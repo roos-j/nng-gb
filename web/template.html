@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>nng-gb</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, nostalgic, but precise like a maths textbook
+   IDEA: a handheld console you pick up, with the proof game cartridge inside
+   PICTURE: the console itself, screen glowing pea-green, fills the first screen
+   COLOUR and TYPE: putty-grey shell, ink-black bezel, berry buttons; Silkscreen pixel type + Space Grotesk
+   LAYOUT: console centred top; tactic cheat sheet and controls below */
+:root{color-scheme:light dark;--bg:light-dark(#e9e3d6,#16171c);--ink:light-dark(#1f1d1a,#ece7dc);--muted:light-dark(#6b655b,#a39d92);--shell:#cfcac2;--shell2:#b9b3aa;--bezel:#4a4b57;--berry:#a3185a;--lcd0:#9bbc0f;--lcd3:#0f380f;--card:light-dark(#f6f2ea,#1f2128)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.pix{font-family:Silkscreen,monospace;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{display:flex;flex-direction:column;align-items:center;padding:16px 12px 8px}
+.shell{width:min(400px,100%);background:linear-gradient(160deg,var(--shell),var(--shell2));border-radius:18px 18px 64px 18px;padding:22px 20px 28px;box-shadow:inset 0 2px 0 #fff8,inset 0 -6px 0 #0002,0 18px 40px #0004;user-select:none;-webkit-user-select:none;touch-action:none}
+.bezel{background:var(--bezel);border-radius:10px 10px 36px 10px;padding:14px 22px 10px;position:relative}
+.bezel .lbl{font:10px/1 Silkscreen,monospace;color:#b8b8c8;letter-spacing:.02em;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bezel .lbl i{flex:1;height:2px;background:#8f2a5c;box-shadow:0 4px 0 #2b4d8f}
+.led{position:absolute;left:8px;top:46%;width:8px;height:8px;border-radius:50%;background:#3a1010}
+.led.on{background:#ff3048;box-shadow:0 0 8px #ff3048}
+canvas{display:block;width:100%;aspect-ratio:10/9;image-rendering:pixelated;background:var(--lcd0);border-radius:2px}
+.brand{font:15px/1 Silkscreen,monospace;color:#2b2f86;margin:14px 2px 0;letter-spacing:.02em}
+.brand b{font-weight:400;color:var(--berry)}
+.pad{display:grid;grid-template-columns:1fr 1fr;align-items:center;margin-top:26px}
+.dpad{position:relative;width:132px;height:132px;justify-self:start;margin-left:4px}
+.dpad div{position:absolute;background:#222;box-shadow:0 3px 0 #0006}
+.dpad .h{left:0;top:44px;width:132px;height:44px;border-radius:6px}
+.dpad .v{left:44px;top:0;width:44px;height:132px;border-radius:6px}
+.dpad .c{left:52px;top:52px;width:28px;height:28px;border-radius:50%;background:#2c2c2c;box-shadow:inset 0 2px 4px #000}
+.dpad span{position:absolute;color:#555;font-size:12px}
+.ab{justify-self:end;display:flex;gap:16px;transform:rotate(-24deg);margin-right:4px}
+.btn{width:58px;height:58px;border-radius:50%;background:var(--berry);box-shadow:0 4px 0 #5c0c33,inset 0 2px 0 #fff4;display:grid;place-items:center;color:#0000;position:relative}
+.btn::after{content:attr(data-k);position:absolute;bottom:-26px;font:14px Silkscreen,monospace;color:#2b2f86;transform:rotate(24deg)}
+.btn:nth-child(1){margin-top:30px}
+.pressed{filter:brightness(.8);transform:translateY(3px);box-shadow:0 1px 0 #5c0c33}
+.ss{display:flex;justify-content:center;gap:22px;margin-top:40px}
+.pill{width:58px;height:16px;border-radius:9px;background:#8b8792;transform:rotate(-24deg);box-shadow:0 2px 0 #0004;position:relative}
+.pill::after{content:attr(data-k);position:absolute;top:22px;left:0;right:0;text-align:center;font:11px Silkscreen,monospace;color:#2b2f86}
+.pill.pressed{background:#6c6874}
+.bar{display:flex;gap:10px;justify-content:center;margin:14px 0 0;flex-wrap:wrap}
+.bar button{font:13px Silkscreen,monospace;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.bar button:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+#status{font-size:13px;color:var(--muted);text-align:center;min-height:20px;margin-top:8px}
+</style>
+<section class="stage">
+  <div class="shell" id="shell">
+    <div class="bezel">
+      <div class="lbl"><i></i>PEANO MATRIX · PROOF SOUND<i></i></div>
+      <div class="led" id="led"></div>
+      <canvas id="lcd" width="160" height="144"></canvas>
+    </div>
+    <div class="brand">Natural Number <b>Game Boy</b></div>
+    <div class="pad">
+      <div class="dpad" id="dpad"><div class="h"></div><div class="v"></div><div class="c"></div></div>
+      <div class="ab"><div class="btn" data-k="B" data-b="b"></div><div class="btn" data-k="A" data-b="a"></div></div>
+    </div>
+    <div class="ss"><div class="pill" data-k="SELECT" data-b="select"></div><div class="pill" data-k="START" data-b="start"></div></div>
+  </div>
+  <div class="bar"><button id="snd" type="button">Sound: off</button><button id="rst" type="button">Reset console</button></div>
+  <div id="status">Loading…</div>
+</section>
+
+<style>
+.info{max-width:820px;margin:0 auto;padding:12px max(5vw,16px) 48px}
+.info h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:18px 0 6px;text-wrap:balance}
+.info h2{font-size:20px;margin:28px 0 8px}
+.info p{max-width:68ch;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px}
+.card h3{margin:0 0 4px;font:15px Silkscreen,monospace;color:var(--berry)}
+.card p{margin:0;font-size:15px}
+kbd{font:13px Silkscreen,monospace;background:var(--card);border:1px solid var(--muted);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;align-items:center}
+.worlds{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.worlds li{background:var(--card);border-radius:999px;padding:6px 14px;font-size:15px}
+small{color:var(--muted)}
+</style>
+<section class="info">
+  <h1>The whole Natural Number Game, on a Game Boy</h1>
+  <p>All 79 levels and 9 worlds of Lean's Natural Number Game (NNG4), plus two new worlds that take you to Euclid's theorem, with the original level statements, texts, hints and documentation, playable with a D-pad. Start at home and walk a little hero along a scrolling road to the worlds, each marked by a big landmark. Earn coins for short proofs and use them to unlock the more advanced worlds; tactics and theorems become yours as you complete the levels that introduce them, and your house shows everything you have unlocked. It starts from Peano's axioms; past the impossible Fermat's Last Theorem level, Divisibility World and the Temple of Primes end with the proof that there are infinitely many primes.</p>
+  <ul class="worlds"><li>Tutorial · 8</li><li>Addition · 5</li><li>Multiplication · 9</li><li>Power · 10</li><li>Implication · 11</li><li>Algorithm · 9</li><li>Advanced Addition · 6</li><li>Inequality · 11</li><li>Advanced Multiplication · 10</li><li>Divisibility · 10</li><li>Temple of Primes · 8</li></ul>
+
+  <h2>Tactics</h2>
+  <p>rfl, rw, nth_rewrite, induction, exact, apply, intro, symm, cases, use, left, right, tauto, have, simp, simp_add, trivial, contrapose, decide and repeat, each behaving as in the real game, plus by_cases and strong_induction in the Temple of Primes. Each unlocks where it does in the original game; read its documentation under <b>START → Tactic help</b>.</p>
+  <div class="grid">
+    <div class="card"><h3>Lean terms</h3><p>exact, apply, rw, nth_rewrite and have := take real Lean terms. Pick a head, then fill its inputs in the editor: numbers, <code>_</code>, hypotheses or nested lemmas (brackets are added for you). As in Lean, inputs are explicit: <code>exact succ_inj _ _ h</code> works, <code>exact succ_inj</code> does not.</p></div>
+    <div class="card"><h3>Easier to read</h3><p>On the small screen succ is written S, 37 becomes 7, and only the current goal is shown, with Goal 1/2 at the top.</p></div>
+    <div class="card"><h3>Typing numbers</h3><p>use, have : and number inputs open a number builder: enter symbols in prefix order (for a + b: +, a, b).</p></div>
+    <div class="card"><h3>Help &amp; hints</h3><p>SELECT shows the level's text; press SELECT again for a hint about your current position.</p></div>
+    <div class="card"><h3>Coins</h3><p>Harder levels pay more, and a proof as short as the official solution (par) pays full. After the Tutorial, coins unlock the padlocked worlds: deeper worlds cost more, and a world that needs a tactic you haven't learned stays locked until you learn it.</p></div>
+    <div class="card"><h3>Tactic shop</h3><p>Spend coins in your house on Mathlib tactics: constructor and exfalso (40), push_neg (100), and the automation: norm_num (160, simp lemmas plus arithmetic, primality and divisibility of numerals), ring (400), exact? (500) and apply? (400). Each goes on sale once the worlds it would make trivial are done. They work in every level, but a proof that uses one gets no under-par bonus and no PERFECT.</p></div>
+  </div>
+
+  <h2>Sandbox: write real Lean</h2>
+  <p>Below your house sits a sandbox. Inside is a small Lean 4 on the Game Boy: a kernel with Lean's full type theory (universes, inductive types with recursors, quotients, definitional equality with native Nat arithmetic up to 2048 bits) and an elaborator for def, theorem, example, axiom, inductive, structure, universe, variable, namespace, section, open, import, infix notation, #check, #reduce and #eval, with implicit arguments, pattern matching, structural recursion and the tactics intro, exact, apply, refine, rw, nth_rewrite, rfl, symm, induction, cases, constructor, left, right, exists/use, have, show, exfalso, contradiction, assumption, trivial, unfold, change, specialize, revert, ·, case, &lt;;&gt;, try, repeat, first and sorry.</p>
+  <div class="grid">
+    <div class="card"><h3>Token editor</h3><p>A offers only the tokens that can come next. Names and numbers come from a preset list, from names already in your file, or from an on-screen keyboard (SELECT switches). B deletes, SELECT starts a new line.</p></div>
+    <div class="card"><h3>Check and goals</h3><p>START → Check file elaborates the file and reports errors; Goals at cursor shows the tactic state where your cursor is; Messages lists #eval/#check output and errors.</p></div>
+    <div class="card"><h3>Files</h3><p>Save your files in the cartridge (they can import each other). Built-in files (Prelude, Logic, Nat, MyNat and examples) can be viewed and saved as copies; import Logic, Nat or MyNat to use them.</p></div>
+  </div>
+
+  <h2>Controls</h2>
+  <div class="keys">
+    <span><kbd>A</kbd> / <kbd>X</kbd></span><span>Tactic menu, confirm</span>
+    <span><kbd>B</kbd> / <kbd>Z</kbd></span><span>Undo, go back</span>
+    <span><kbd>SELECT</kbd> / <kbd>Shift</kbd></span><span>Help, then hint; lemma docs in the lemma list</span>
+    <span><kbd>START</kbd> / <kbd>Enter</kbd></span><span>Menu: tactic help, restart, back to map</span>
+    <span><kbd>D-pad</kbd> / arrows</span><span>Move; ◄ ► flips rw direction and moves between term inputs</span>
+  </div>
+  <p><small>Three save files, kept in the cartridge's battery RAM and in this browser.</small></p>
+  <p><small>Content from the <a href="https://github.com/leanprover-community/NNG4">Natural Number Game (NNG4)</a> by Kevin Buzzard and Jon Eugster (original Lean 3 version by Kevin Buzzard and Mohammad Pedramfar; additional levels by Sian Carey, Ivan Farabella and Archie Browne), Apache 2.0. Emulator: binjgb by Ben Smith (MIT). Built with GBDK-2020.</small></p>
+</section>
+
+<script>/*BINJGB*/</script>
+<script>
+{
+const ROM_B64 = "/*ROM*/";
+const WASM_B64 = "/*WASM*/";
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const $ = s => document.querySelector(s);
+const status = $('#status');
+const PAL = [[155,188,15],[139,172,15],[48,98,48],[15,56,15]];
+let mod = null, e = 0, raf = 0, lastSec = 0, leftover = 0, imgData, ctx, fb, audio = null, soundOn = false;
+const TPS = 4194304, AUDIO_FRAMES = 4096;
+const SAVE_KEY = 'nng4-gb-extram-v2';
+
+function wbuf(ptr, size){ return new Uint8Array(mod.HEAP8.buffer, ptr, size); }
+function withFile(ptr, cb){
+  const buf = wbuf(mod._get_file_data_ptr(ptr), mod._get_file_data_size(ptr));
+  const r = cb(ptr, buf); mod._file_data_delete(ptr); mod._free(ptr); return r;
+}
+function loadRam(){
+  let saved = null;
+  try { const s = localStorage.getItem(SAVE_KEY); if (s) saved = b64(s); } catch(_){}
+  if (!saved) return;
+  withFile(mod._ext_ram_file_data_new(e), (p, buf) => {
+    // older versions had a smaller cartridge RAM: the save files live at its start, so copy what fits
+    if (saved.byteLength && saved.byteLength <= buf.byteLength){ buf.set(saved); mod._emulator_read_ext_ram(e, p); }
+  });
+}
+function saveRam(){
+  const data = withFile(mod._ext_ram_file_data_new(e), (p, buf) => { mod._emulator_write_ext_ram(e, p); return new Uint8Array(buf); });
+  try {
+    let s = ''; for (let i = 0; i < data.length; i += 4096) s += String.fromCharCode.apply(null, data.subarray(i, i + 4096));
+    localStorage.setItem(SAVE_KEY, btoa(s));
+  } catch(_){}
+}
+
+function start(){
+  if (e) { cancelAnimationFrame(raf); mod._emulator_delete(e); }
+  const rom = b64(ROM_B64);
+  const size = (rom.length + 0x7fff) & ~0x7fff;
+  const ptr = mod._malloc(size);
+  wbuf(ptr, size).fill(0).set(rom);
+  e = mod._emulator_new_simple(ptr, size, audioRate(), AUDIO_FRAMES, 0);
+  if (!e) { status.textContent = 'Could not start the emulator.'; return; }
+  mod._emulator_set_default_joypad_callback(e, mod._joypad_new());
+  fb = wbuf(mod._get_frame_buffer_ptr(e), mod._get_frame_buffer_size(e));
+  loadRam();
+  lastSec = 0; leftover = 0;
+  raf = requestAnimationFrame(frame);
+  $('#led').classList.add('on');
+  status.textContent = 'Tap START to begin. Keyboard: arrows, X = A, Z = B, Enter = Start.';
+}
+let ctxA = null, abuf = null, aStart = 0;
+function audioRate(){ try { ctxA = ctxA || new (window.AudioContext || window.webkitAudioContext)(); return ctxA.sampleRate; } catch(_) { return 44100; } }
+function pushAudio(){
+  if (!soundOn || !ctxA) return;
+  if (!abuf) abuf = wbuf(mod._get_audio_buffer_ptr(e), mod._get_audio_buffer_capacity(e));
+  const now = ctxA.currentTime;
+  if (aStart < now) aStart = now + 0.1;
+  const b = ctxA.createBuffer(2, AUDIO_FRAMES, ctxA.sampleRate);
+  const l = b.getChannelData(0), r = b.getChannelData(1);
+  for (let i = 0; i < AUDIO_FRAMES; i++){ l[i] = abuf[2*i] * 0.4 / 255; r[i] = abuf[2*i+1] * 0.4 / 255; }
+  const src = ctxA.createBufferSource(); src.buffer = b; src.connect(ctxA.destination); src.start(aStart);
+  aStart += AUDIO_FRAMES / ctxA.sampleRate;
+}
+function draw(){
+  const d = imgData.data;
+  for (let i = 0; i < 160*144*4; i += 4){
+    const lum = fb[i] * 0.3 + fb[i+1] * 0.59 + fb[i+2] * 0.11;
+    const c = PAL[lum > 200 ? 0 : lum > 128 ? 1 : lum > 60 ? 2 : 3];
+    d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2]; d[i+3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+let ramTimer = 0;
+function frame(ms){
+  raf = requestAnimationFrame(frame);
+  const sec = ms / 1000;
+  const dt = Math.min(Math.max(sec - (lastSec || sec), 0), 5/60);
+  lastSec = sec;
+  const until = mod._emulator_get_ticks_f64(e) + dt * TPS - leftover;
+  let newFrame = false;
+  for (;;){
+    const ev = mod._emulator_run_until_f64(e, until);
+    if (ev & 1) newFrame = true;
+    if (ev & 2) pushAudio();
+    if (ev & 4) break;
+  }
+  leftover = (mod._emulator_get_ticks_f64(e) - until) | 0;
+  if (newFrame) draw();
+  if (mod._emulator_was_ext_ram_updated(e)) ramTimer = 30;
+  if (ramTimer && --ramTimer === 0) saveRam();
+}
+
+const SET = { up:'_set_joyp_up', down:'_set_joyp_down', left:'_set_joyp_left', right:'_set_joyp_right',
+  a:'_set_joyp_A', b:'_set_joyp_B', start:'_set_joyp_start', select:'_set_joyp_select' };
+function joy(k, v){ if (e) mod[SET[k]](e, v ? 1 : 0); }
+
+// buttons: pointer events, multi-touch safe
+document.querySelectorAll('[data-b]').forEach(el => {
+  const k = el.dataset.b;
+  const on = ev => { ev.preventDefault(); el.setPointerCapture?.(ev.pointerId); el.classList.add('pressed'); joy(k, 1); if (navigator.vibrate) try{navigator.vibrate(8)}catch(_){} };
+  const off = ev => { ev.preventDefault(); el.classList.remove('pressed'); joy(k, 0); };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+});
+// d-pad: direction from touch position
+const dpad = $('#dpad');
+let dirs = {up:0,down:0,left:0,right:0};
+function setDirs(n){ for (const k in dirs){ if (dirs[k] !== n[k]) { dirs[k] = n[k]; joy(k, n[k]); } } }
+function dpadMove(ev){
+  ev.preventDefault();
+  const r = dpad.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width * 2 - 1, y = (ev.clientY - r.top) / r.height * 2 - 1;
+  const n = {up:0,down:0,left:0,right:0};
+  if (Math.hypot(x, y) > 0.2){
+    const a = Math.atan2(y, x) * 180 / Math.PI;
+    if (a > -67.5 && a < 67.5) n.right = 1;
+    if (a > 22.5 && a < 157.5) n.down = 1;
+    if (a > 112.5 || a < -112.5) n.left = 1;
+    if (a < -22.5 && a > -157.5) n.up = 1;
+    // prefer pure directions: drop diagonals unless clearly diagonal
+    if (Math.abs(Math.abs(x) - Math.abs(y)) > 0.25){ if (Math.abs(x) > Math.abs(y)) { n.up = n.down = 0; } else { n.left = n.right = 0; } }
+  }
+  setDirs(n);
+}
+dpad.addEventListener('pointerdown', ev => { dpad.setPointerCapture?.(ev.pointerId); dpadMove(ev); });
+dpad.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType === 'touch') dpadMove(ev); });
+const dpadOff = ev => { ev.preventDefault(); setDirs({up:0,down:0,left:0,right:0}); };
+dpad.addEventListener('pointerup', dpadOff); dpad.addEventListener('pointercancel', dpadOff);
+$('#shell').addEventListener('contextmenu', ev => ev.preventDefault());
+
+const KEYS = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyX:'a', KeyZ:'b', KeyA:'a', KeyS:'b', Enter:'start', ShiftRight:'select', ShiftLeft:'select', Backspace:'select' };
+addEventListener('keydown', ev => { const k = KEYS[ev.code]; if (k && !ev.repeat){ joy(k, 1); ev.preventDefault(); } else if (k) ev.preventDefault(); });
+addEventListener('keyup', ev => { const k = KEYS[ev.code]; if (k){ joy(k, 0); ev.preventDefault(); } });
+
+$('#snd').addEventListener('click', () => {
+  soundOn = !soundOn;
+  try { if (ctxA) soundOn ? ctxA.resume() : ctxA.suspend(); } catch(_){}
+  $('#snd').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+});
+$('#rst').addEventListener('click', () => { if (mod) { saveRam(); start(); } });
+addEventListener('pagehide', () => { if (e) saveRam(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && e) saveRam(); });
+
+const cv = $('#lcd'); ctx = cv.getContext('2d'); imgData = ctx.createImageData(160, 144);
+ctx.fillStyle = '#9bbc0f'; ctx.fillRect(0, 0, 160, 144);
+Binjgb({ instantiateWasm: (imports, done) => { WebAssembly.instantiate(b64(WASM_B64), imports).then(r => done(r.instance, r.module)).catch(err => { status.textContent = 'Emulator failed to load: ' + err; }); return {}; } }).then(m => { mod = m; start(); }).catch(err => { status.textContent = 'Emulator failed to load: ' + err; });
+}
+</script>
+</body>
+</html>
