@@ -1,0 +1,4 @@
+#!/bin/sh
+cd "$(dirname "$0")"
+LCC=/home/claude/tools/gbdk/bin/lcc
+$LCC -Wl-m -Wm-yt0x1B -Wm-ya16 -Wm-yo32 -o sbtest.gb sbtest.c sb_mem.c sb_core.c sb_tc.c sb_decl.c sb_ind.c sbenv.c sbd_*.c 2>&1 | grep -v "^$" | grep -v "EVELYN"

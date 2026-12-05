@@ -13,6 +13,10 @@ uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max);
 uint16_t text_len(uint16_t id);
 uint16_t blob_copy(uint16_t id, uint8_t *dst, uint16_t max);
 
+/* The mode memory is the first data of this module: everything after it up to the sandbox globals
+   (this module's data, the level engine, the world map, ...) doubles as the sandbox stack. */
+#include "modemem.h"
+ModeMem MM;
 uint8_t cur_level;
 
 /* ------------------------------------------------------------ save data in SRAM */

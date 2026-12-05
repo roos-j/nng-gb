@@ -141,7 +141,11 @@ for tid, b in enumerate(TEXTS):
         banks.append([]); used.append(0)
     banks[-1].append(tid); used[-1] += sz
     text_loc.append(len(banks) - 1)
-FIRST_TEXT_BANK = 4
+TEXT_BANKS = [4, 5, 6, 7, 11, 19, 20, 21]
+TEXT_IDX_BANK = 15     # ROM banks 8-10 hold code/fonts, 16+ the sandbox
+assert len(banks) <= len(TEXT_BANKS)
+import glob, os
+for f_ in glob.glob(OUT + 'text[0-9]*.c'): os.remove(f_)
 for bi, tids in enumerate(banks):
     with open(OUT + f'text{bi}.c', 'w') as f:
         f.write(f'#pragma bank {FIRST_TEXT_BANK + bi}\n#include <stdint.h>\n')

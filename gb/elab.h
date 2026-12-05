@@ -31,8 +31,8 @@ typedef struct {
     uint8_t lhs[ML + 8], rhs[ML + 8], li[ML + 8], ri[ML + 8], out[ML + 8];
     uint8_t sm[26]; uint8_t sm2[26];
 } ElabState;
-extern uint8_t scratch[];
-#define TT ((TermTree *)scratch)
+#include "modemem.h"
+#define TT ((TermTree *)MM.p.scratch)
 /* elaboration workspace lives in cartridge RAM bank 0 above the save files */
 
 

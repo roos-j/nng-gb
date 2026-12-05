@@ -8,6 +8,8 @@
 #include "world_gfx.h"
 
 uint8_t play_level(uint8_t lvl) BANKED;
+void house_screen(void) BANKED;
+void sb_enter(void) NONBANKED;
 void show_text_id(uint16_t id, const char *title, const char *footer) BANKED;
 extern uint8_t proof_steps;
 uint16_t text_len(uint16_t id);
@@ -612,6 +614,7 @@ static uint8_t buy_world(uint8_t w) {
     return 1;
 }
 
+static uint8_t start_sandbox;
 static void world_map(void) {
     uint8_t cur;
     wm_build();
