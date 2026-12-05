@@ -1,0 +1,493 @@
+"""Build the game database from NNG4 and replay every official solution through the GB engine.
+Produces GB input actions and hint anchor states."""
+import json, re, sys
+from eng import *
+
+SRC = json.load(open('/home/claude/nng2/nng4full.json'))
+WORLDS = SRC['worlds']
+
+AXIOMS = {
+    'one_eq_succ_zero': ': 1 = succ 0',
+    'two_eq_succ_one': ': 2 = succ 1',
+    'three_eq_succ_two': ': 3 = succ 2',
+    'four_eq_succ_three': ': 4 = succ 3',
+    'add_zero': '(a : ℕ) : a + 0 = a',
+    'add_succ': '(a d : ℕ) : a + succ d = succ (a + d)',
+    'mul_zero': '(a : ℕ) : a * 0 = 0',
+    'mul_succ': '(a b : ℕ) : a * succ b = a * b + a',
+    'pow_zero': '(m : ℕ) : m ^ 0 = 1',
+    'pow_succ': '(m n : ℕ) : m ^ succ n = m ^ n * m',
+    'succ_inj': '(a b : ℕ) (h : succ a = succ b) : a = b',
+    'zero_ne_succ': '(a : ℕ) : 0 ≠ succ a',
+    'pred_succ': '(n : ℕ) : pred (succ n) = n',
+    'is_zero_zero': ': is_zero 0 = True',
+    'is_zero_succ': '(n : ℕ) : is_zero (succ n) = False',
+}
+
+# ---------------------------------------------------------------- levels & lemmas in a linear order
+LEVELS = []          # dicts
+for wi, w in enumerate(WORLDS):
+    for l in w['levels']:
+        l['statement'] = re.sub(r'(?<!\d)37(?!\d)', '7', l['statement'])   # GB edition: 37 -> 7
+        name, vars_, hyps, goal = parse_statement(l['statement'])
+        LEVELS.append(dict(world=wi, wkey=w['world'], num=l['level'], title=l['title'], name=name or l['name'],
+                           vars=vars_, hyps=hyps, goal=goal, src=l,
+                           newtac=l['newtactic'], newthm=l['newtheorem'], disabled=l['disabled']))
+
+def stmt_of_level(l):
+    return l['src']['statement']
+
+# items introduced: tactic -> level index, theorem -> level index (available from that level, for NewX)
+TAC_INTRO, THM_INTRO, THM_FROM_LEVEL = {}, {}, {}
+for i, l in enumerate(LEVELS):
+    for t in l['newtac']:
+        TAC_INTRO.setdefault(t, i)
+    for t in l['newthm']:
+        THM_INTRO.setdefault(t, i)
+    if l['name']:
+        THM_FROM_LEVEL[l['name']] = i     # available after level i is solved
+
+# Hidden tactics in NNG4: «repeat», nth_rewrite (Tutorial 2), xyzzy (Power 10), plus a hidden variant of contrapose.
+# They are never listed in NNG's inventory. On the Game Boy, nth_rewrite is listed from Tutorial 8, the level whose
+# text teaches it; xyzzy stays secret.
+# GB edition: nth_rewrite is removed; rw lets you pick a single occurrence instead.
+TAC_INTRO.pop('nth_rewrite', None)
+HIDDEN_TACTICS = {'xyzzy', 'repeat'}
+
+LEMMAS = {}
+for n, s in AXIOMS.items():
+    LEMMAS[n] = Lemma(n, s, THM_INTRO[n])
+for i, l in enumerate(LEVELS):
+    if l['name']:
+        LEMMAS[l['name']] = Lemma(l['name'], stmt_of_level(l), i + 0.5)
+
+# world dependency graph: world W depends on V if W's official solutions use an item introduced in V
+def tactic_words(line):
+    return re.findall(r'[A-Za-z_]+', line)
+
+def world_of_item(kind, name):
+    if kind == 'tac': i = TAC_INTRO.get(name)
+    else:
+        i = THM_INTRO.get(name, THM_FROM_LEVEL.get(name))
+    return None if i is None else LEVELS[i]['world']
+
+DEPS = {wi: set() for wi in range(len(WORLDS))}
+for i, l in enumerate(LEVELS):
+    for it in l['src']['items']:
+        if it[0] != 'tac': continue
+        for wd in tactic_words(it[1]):
+            for kind in ('tac', 'thm'):
+                w2 = world_of_item(kind, wd)
+                if w2 is not None and w2 != l['world'] and w2 < 99:
+                    # ignore items introduced in a *later* position of the same world
+                    DEPS[l['world']].add(w2)
+# explicit dependency from Game.lean
+DEPS[3].add(4)   # Power depends on Implication (≠)
+def closure(w, seen=None):
+    seen = seen if seen is not None else set()
+    for v in DEPS[w]:
+        if v not in seen:
+            seen.add(v); closure(v, seen)
+    return seen
+PREREQ = {w: closure(w) for w in DEPS}
+
+def avail_item(i, strictly_after, level_idx):
+    if i is None: return False
+    if LEVELS[i]['world'] == LEVELS[level_idx]['world']:
+        return i < level_idx or (i == level_idx and not strictly_after)
+    return LEVELS[i]['world'] in PREREQ[LEVELS[level_idx]['world']]
+
+def available(level_idx):
+    """(set of tactics, list of lemma names newest first) available in level"""
+    l = LEVELS[level_idx]
+    tacs = {t for t, i in TAC_INTRO.items() if avail_item(i, False, level_idx)}
+    lem = []
+    for n, L in LEMMAS.items():
+        strict = L.intro != int(L.intro)
+        if avail_item(int(L.intro), strict, level_idx): lem.append((L.intro, n))
+    lem = [n for _, n in sorted(lem, reverse=True) if n not in l['disabled']]
+    return tacs, lem
+
+GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases',
+              'use', 'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose',
+              'decide', 'xyzzy']
+TAC_UNLOCK_NAME = {'left': 'left', 'right': 'right', 'have': 'have', 'nth_rewrite': 'nth_rewrite'}
+
+# ---------------------------------------------------------------- replay
+class Replay:
+    def __init__(self, idx):
+        self.idx = idx
+        l = LEVELS[idx]
+        self.level = l
+        self.tacs, self.lemma_names = available(idx)
+        self.goals = [Goal(l['vars'], [[n, p] for n, p in l['hyps']], l['goal'])]
+        self.names = {}       # lean name -> gb name
+        self.post = {}        # action index -> expected GB view after it
+        self.actions = []
+        self.anchors = []     # (goal snapshot)
+        self.log = []
+
+    # rule list as the GB shows it: hyps of current goal then lemmas
+    def rules(self, g):
+        out = [(h[0], 'hyp', h[1]) for h in g.hyps]
+        for n in self.lemma_names: out.append((n, 'lem', LEMMAS[n]))
+        return out
+
+    def rule_index(self, g, name):
+        name = self.names.get(name, name)
+        for i, r in enumerate(self.rules(g)):
+            if r[0] == name: return i, r
+        raise TacticError(f'rule {name} not available in level {self.idx}')
+
+    def mk_rule(self, r):
+        if r[1] == 'hyp': p, metas, order = rule_of(hyp=r[2])
+        else: p, metas, order = rule_of(lemma=r[2])
+        return p, metas, order
+
+    def term(self, s):
+        s = s.strip()
+        e = parse_term(s)
+        out = []
+        for t in e:
+            if isvar(t) and chr(t) in self.names: out.append(ord(self.names[chr(t)]))
+            else: out.append(t)
+        return out
+
+    def prop(self, s):
+        e = parse_prop(s)
+        return [ord(self.names[chr(t)]) if isvar(t) and chr(t) in self.names else t for t in e]
+
+    def loc_index(self, g, loc):
+        if loc is None: return 0
+        return 1 + [h[0] for h in g.hyps].index(self.names.get(loc, loc))
+
+    def split_args(self, s):
+        """split 'add_comm a (_ * b)' into ['add_comm', 'a', '(_ * b)']"""
+        out = []; i = 0; s = s.strip()
+        while i < len(s):
+            if s[i].isspace(): i += 1; continue
+            if s[i] == '(':
+                d = 0
+                for j in range(i, len(s)):
+                    d += s[j] == '('; d -= s[j] == ')'
+                    if d == 0: break
+                out.append(s[i:j + 1]); i = j + 1
+            else:
+                m = re.match(r'[^\s()]+', s[i:]); out.append(m.group(0)); i += m.end()
+        return out
+
+    def bind_args(self, rule, args, g):
+        """Lean explicit args -> partial binding of metas (vars in order), proof args skipped"""
+        p, metas, order = rule
+        b = {}
+        k = 0
+        for a in args:
+            if k < len(order):
+                t = self.term(a)
+                if any(0x41 <= x <= 0x5A for x in t):
+                    b[order[k]] = t       # contains placeholders; handled by pattern instantiation
+                else:
+                    b[order[k]] = t
+                k += 1
+        return b
+
+    def view_lines(self):
+        if not self.goals: return None
+        g = self.goals[0]; out = []
+        if g.vars: out.append(' '.join(sorted(g.vars)) + ' : ℕ')
+        for n, p in g.hyps: out.append(f'{n} : {show(p)}')
+        out.append('⊢ ' + show(g.target))
+        return out
+
+    def snapshot(self):
+        return [g.copy() for g in self.goals]
+
+    def step(self, line):
+        line = re.sub(r'--.*$', '', line).strip()
+        if line.startswith('·'): line = line[1:].strip()
+        if not line or line in ('Branch',): return
+        m = re.match(r'repeat\s+(.*)', line)
+        if m:
+            n = 0
+            while n < 30:
+                saved = (self.snapshot(), list(self.actions), dict(self.names))
+                try:
+                    self.step(m.group(1)); n += 1
+                except TacticError:
+                    self.goals, self.actions, self.names = saved
+                    break
+            return
+        if not self.goals: raise TacticError('no goals')
+        g = self.goals[0]
+        tac = line.split()[0].rstrip('!')
+        need = {'nth_rewrite': 'rw'}.get(tac, tac)
+        if need not in self.tacs: raise TacticError(f'tactic {tac} not available in level {self.idx}')
+        handler = getattr(self, 't_' + tac, None)
+        if handler is None: raise TacticError('unknown tactic ' + line)
+        before = len(self.actions)
+        snap = sorted(g.vars)
+        handler(g, line)
+        self.actions[before:] = [a + (snap,) for a in self.actions[before:]]
+        if len(self.actions) > before:
+            self.post[len(self.actions) - 1] = self.view_lines()
+
+    def replace_goal(self, new):
+        self.goals[0:1] = new
+
+    def ctx(self, g):
+        return {'nrules': len(self.rules(g)), 'nh': len(g.hyps)}
+
+    # ---- tactic handlers
+    def simple(self, name, fn):
+        def h(g, line):
+            new = fn(g); self.replace_goal(new); self.actions.append((name,))
+        return h
+
+    def t_rfl(self, g, line): self.replace_goal(tac_rfl(g)); self.actions.append(('rfl',))
+    def t_tauto(self, g, line): self.replace_goal(tac_tauto(g)); self.actions.append(('tauto',))
+    def t_trivial(self, g, line): self.replace_goal(tac_trivial(g)); self.actions.append(('trivial',))
+    def t_decide(self, g, line): self.replace_goal(tac_decide(g)); self.actions.append(('decide',))
+    def t_simp(self, g, line): self.replace_goal(tac_simp_add(g)); self.actions.append(('simp',))
+    def t_simp_add(self, g, line): self.replace_goal(tac_simp_add(g)); self.actions.append(('simp_add',))
+    def t_xyzzy(self, g, line): self.replace_goal(tac_xyzzy(g)); self.actions.append(('xyzzy',))
+    def t_left(self, g, line): self.replace_goal(tac_left(g)); self.actions.append(('left',))
+    def t_right(self, g, line): self.replace_goal(tac_left(g, True)); self.actions.append(('right',))
+
+    def t_intro(self, g, line):
+        new, name = tac_intro(g)
+        parts = line.split()
+        if len(parts) > 1: self.names[parts[1]] = name
+        self.replace_goal(new); self.actions.append(('intro',))
+
+    def t_symm(self, g, line):
+        m = re.match(r'symm(\s+at\s+(\w+))?$', line)
+        loc = m.group(2)
+        li = self.loc_index(g, loc)
+        cx = self.ctx(g)
+        self.replace_goal(tac_symm(g, self.names.get(loc, loc) if loc else None)); self.actions.append(('symm', li, cx))
+
+    def t_contrapose(self, g, line):
+        m = re.match(r'contrapose!?\s+(\w+)$', line)
+        hn = self.names.get(m.group(1), m.group(1))
+        hi = [h[0] for h in g.hyps].index(hn)
+        self.replace_goal(tac_contrapose(g, hn)); self.actions.append(('contrapose', hi))
+
+    def t_induction(self, g, line):
+        m = re.match(r'induction\s+(\w+)(\s+with\s+(\S+)\s+(\S+))?(\s+generalizing\s+(\w+))?$', line)
+        v = self.names.get(m.group(1), m.group(1)); gen = m.group(6)
+        gen = self.names.get(gen, gen) if gen else None
+        vlist = sorted(g.vars)
+        vi = vlist.index(v)
+        gi = 0 if gen is None else 1 + [x for x in vlist if x != v].index(gen)
+        new, (d, hd) = tac_induction(g, v, gen)
+        if m.group(3):
+            self.names[m.group(3)] = d; self.names[m.group(4)] = hd
+        self.replace_goal(new); self.actions.append(('induction', vi, gi))
+
+    def t_cases(self, g, line):
+        m = re.match(r'cases\s+(\w+)(\s+with\s+(.*))?$', line)
+        x = self.names.get(m.group(1), m.group(1))
+        withn = m.group(3).split() if m.group(3) else []
+        targets = [h[0] for h in g.hyps] + sorted(g.vars)
+        ti = targets.index(x)
+        if x in [h[0] for h in g.hyps]:
+            new, names = tac_cases_hyp(g, x)
+            p = g.hyp(x)[1]
+            if p[0] in (EX, LE) and withn:
+                self.names[withn[0]] = names[0]
+                if len(withn) > 1: self.names[withn[1]] = names[1]
+            if p[0] == OR and withn:
+                for wn in withn: self.names[wn] = x
+        else:
+            new, names = tac_cases_var(g, x)
+            if withn: self.names[withn[0]] = names[0]
+        self.replace_goal(new); self.actions.append(('cases', ti))
+
+    def t_use(self, g, line):
+        t = self.term(line[4:])
+        self.replace_goal(tac_use(g, t)); self.actions.append(('use', t))
+
+    def t_have(self, g, line):
+        m = re.match(r'have\s+(\w+)\s*:(?!=)\s*(.*)$', line)
+        if m:
+            p = self.prop(m.group(2))
+            new, name = tac_have_prop(g, p)
+            self.names[m.group(1)] = name
+            self.replace_goal(new); self.actions.append(('have_prop', p)); return
+        m = re.match(r'have\s+(\w+)\s*:=\s*(.*)$', line)
+        args = self.split_args(m.group(2))
+        ri, r = self.rule_index(g, args[0])
+        rule = self.mk_rule(r)
+        b = self.bind_args(rule, args[1:], g)
+        vals = [b[o] for o in rule[2]]
+        cx = self.ctx(g)
+        new, name = tac_have_lemma(g, rule, b)
+        self.names[m.group(1)] = name
+        self.replace_goal(new); self.actions.append(('have_lemma', ri, vals, cx))
+
+    def t_exact(self, g, line):
+        args = self.split_args(line[6:])
+        ri, r = self.rule_index(g, args[0])
+        rule = self.mk_rule(r)
+        cx = self.ctx(g)
+        self.replace_goal(tac_exact(g, rule)); self.actions.append(('exact', ri, cx))
+
+    def t_apply(self, g, line):
+        m = re.match(r'apply\s+(.*?)(\s+at\s+(\w+))?$', line)
+        args = self.split_args(m.group(1))
+        ri, r = self.rule_index(g, args[0])
+        rule = self.mk_rule(r)
+        b = self.bind_args(rule, args[1:], g)
+        prompts = []
+        def prompt(ub):
+            vals = {}
+            for u in ub:
+                if u not in b: raise TacticError(f'unbound meta {chr(u)} without explicit arg: {line}')
+                vals[u] = b[u]; prompts.append(b[u])
+            return vals
+        loc = m.group(3)
+        cx = self.ctx(g)
+        if loc:
+            hn = self.names.get(loc, loc)
+            li = self.loc_index(g, loc)
+            new = tac_apply_at(g, rule, hn, prompt)
+        else:
+            li = 0
+            new = tac_apply_goal(g, rule, prompt)
+        self.replace_goal(new); self.actions.append(('apply', ri, li, prompts, cx))
+
+    def t_rw(self, g, line, nth=None):
+        m = re.match(r'(rw|nth_rewrite\s+(\d+))\s*\[(.*)\](\s+at\s+(.*))?$', line)
+        n_occ = int(m.group(2)) if m.group(2) else None
+        rules = [x.strip() for x in m.group(3).split(',')]
+        locs = m.group(5).split() if m.group(5) else ['⊢']
+        for rs in rules:
+            for loc in locs:
+                g = self.goals[0]
+                rev = rs.startswith('←')
+                if rev: rs2 = rs[1:].strip()
+                else: rs2 = rs
+                args = self.split_args(rs2)
+                ri, r = self.rule_index(g, args[0])
+                rule = self.mk_rule(r)
+                p, metas, order = rule
+                b = self.bind_args(rule, args[1:], g)
+                lhs, rhs = eq_sides(p)
+                if rev: lhs, rhs = rhs, lhs
+                # partially instantiated pattern as Lean sees it
+                plhs = []
+                for i2, t in enumerate(lhs):
+                    if t in b: plhs += b[t]
+                    else: plhs.append(t)
+                pmetas = set(metas) - set(b)
+                hn = None if loc == '⊢' else self.names.get(loc, loc)
+                expr = g.target if hn is None else g.hyp(hn)[1]
+                li = self.loc_index(g, None if hn is None else hn)
+                prompts = []
+                def prompt(ub, b=b, prompts=prompts):
+                    vals = {}
+                    for u in ub:
+                        if u not in b: raise TacticError('unbound in rw ' + line)
+                        vals[u] = b[u]; prompts.append(b[u])
+                    return vals
+                cands = rw_candidates(expr, lhs, metas)
+                cx = self.ctx(g); cx['nocc'] = len(cands)
+                if n_occ is None:
+                    lc = rw_candidates(expr, plhs, pmetas)
+                    if not lc: raise TacticError(f'rw failed: {line} on {show(expr)}')
+                    target_inst = sub(expr, lc[0][0])
+                    k = [i3 for i3, c in enumerate(cands) if sub(expr, c[0]) == target_inst][0]
+                    one = False
+                else:
+                    lc = rw_candidates(expr, plhs, pmetas)
+                    pos = lc[n_occ - 1][0]
+                    k = [i3 for i3, c in enumerate(cands) if c[0] == pos][0]
+                    one = True
+                do_rw(g, (p, metas), rev, hn, k, one, prompt)
+                self.actions.append(('rw', ri, rev, li, k, one, prompts, cx))
+
+    def t_nth_rewrite(self, g, line): self.t_rw(g, line)
+
+def parse_items(items):
+    """items -> list of ('hint', hidden, text) / ('tac', line, indent) ; Branch blocks as ('branch', [items])"""
+    return items
+
+def run_level(idx, verbose=False):
+    l = LEVELS[idx]
+    R = Replay(idx)
+    raw = l['src']['items']
+    # recover indentation from source file to find Branch blocks
+    src = open(f"/home/claude/ext/nng4/src/Game/Levels/{l['wkey']}/{l['src']['file']}.lean").read()
+    hints = []   # (state snapshot, hidden, text)
+    i = 0
+    seq = raw
+    branch_mode = False; branch_state = None; branch_names = None; branch_actions = None
+    pending = []
+    lines_iter = []
+    # build tactic lines with indentation from source order
+    body = src[re.search(r'^Statement(.*?):= by', src, re.S | re.M).end():]
+    tac_lines = []
+    for ln in body.split('\n'):
+        st = ln.strip()
+        if not st: continue
+        if not ln.startswith(' '): break
+        tac_lines.append((len(ln) - len(ln.lstrip()), st))
+    # walk raw items, matching tac items with indentation info sequentially
+    ti = 0
+    indent_of = {}
+    tl_idx = 0
+    def find_indent(text):
+        nonlocal tl_idx
+        while tl_idx < len(tac_lines):
+            ind, st = tac_lines[tl_idx]; tl_idx += 1
+            if st.startswith(text[:20]) or text.startswith(st[:20]): return ind
+        return 2
+    stack = []    # branch stack: (indent, saved state)
+    for it in raw:
+        if it[0] == 'hint':
+            hints.append((R.snapshot(), it[1], it[2], bool(stack), dict(R.names)))
+            continue
+        line = it[1]
+        if line.startswith('Hint') or line.startswith('· Hint'):
+            continue
+        ind = find_indent(line)
+        while stack and ind <= stack[-1][0]:
+            ind0, saved = stack.pop()
+            R.goals, R.actions, R.names, R.dead = saved
+            R.post = dict(getattr(R, 'post_saved', R.post))
+        if getattr(R, 'dead', False):
+            continue
+        st = line.lstrip('· ').strip()
+        if st == 'Branch':
+            stack.append((ind, (R.snapshot(), list(R.actions), dict(R.names), getattr(R, 'dead', False))))
+            R.post_saved = dict(R.post)
+            continue
+        if st == 'sorry':
+            R.dead = True; continue
+        try:
+            R.step(line)
+            if verbose: print('   ', line, '=>', R.goals[:1])
+        except TacticError as e:
+            if stack:
+                R.dead = True
+                if verbose: print('    (branch dead)', line, e)
+            else:
+                raise
+    while stack:
+        ind0, saved = stack.pop()
+        R.goals, R.actions, R.names, R.dead = saved
+    if R.goals:
+        raise TacticError(f'level {idx} unsolved: {R.goals}')
+    return R, hints
+
+if __name__ == '__main__':
+    bad = 0
+    for i, l in enumerate(LEVELS):
+        try:
+            R, hints = run_level(i, verbose='-v' in sys.argv and str(i) in sys.argv)
+            print(f"{i:2} {l['wkey'][:6]:6} {l['num']:2} ok  {len(R.actions):2} actions {len(hints)} hints")
+        except Exception as e:
+            bad += 1
+            print(f"{i:2} {l['wkey'][:6]:6} {l['num']:2} FAIL {type(e).__name__}: {e}")
+    print('deps', {WORLDS[w]['world']: sorted(WORLDS[v]['world'] for v in d) for w, d in DEPS.items()})
+    print(bad, 'failures')

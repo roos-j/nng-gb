@@ -1,453 +1,296 @@
 #!/usr/bin/env python3
-"""Level data, a Python mirror of the Game Boy proof engine, solution checker,
-and C data emitter for the Natural Number Game (Game Boy edition)."""
+"""Generate Game Boy data (levels, lemmas, tactics, texts in ROM banks, font) from NNG4 + replay."""
 import json, re, sys
+sys.path.insert(0, '/home/claude/nng2')
+from eng import *
+import replay as RP
+from convert import convert
+from overrides import O, HOWTO
 
-END, ZERO, SUCC, ADD, MUL, POW, EQ = 0, 1, 2, 3, 4, 5, 6
-ML = 48          # max expression length in bytes (must match C)
-MAXG, MAXH = 3, 2
+OUT = '/home/claude/nng2/gb/'
+SRC = RP.SRC
+LEVELS = RP.LEVELS
+WORLDS = RP.WORLDS
 
-def arity(t):
-    if t == SUCC: return 1
-    if t in (ADD, MUL, POW, EQ): return 2
-    return 0
+GLYPH = {'⊢': 1, '←': 2, '→': 11, '≠': 12, '≤': 13, '≥': 14, '∨': 15, '∧': 16, '∃': 17, '∀': 18,
+         'ℕ': 19, '¬': 20, '↔': 21, '⇒': 22, '×': 23, '∈': 24, '·': 26, '’': "'", '‘': "'", '“': '"', '”': '"',
+         '—': '-', '–': '-', '…': '...'}
 
-def isvar(t): return ord('a') <= t <= ord('z')
-
-# ---------------------------------------------------------------- parser
-def tokenize(s):
-    return re.findall(r"succ|[a-z]|\d+|[+*^=()]", s)
-
-def parse(s):
-    toks = tokenize(s); pos = [0]
-    def peek(): return toks[pos[0]] if pos[0] < len(toks) else None
-    def eat(x=None):
-        t = toks[pos[0]]; assert x is None or t == x, (s, t, x); pos[0] += 1; return t
-    def atom():
-        t = peek()
-        if t == '(':
-            eat('('); e = add(); eat(')'); return e
-        if t == 'succ':
-            eat(); return [SUCC] + atom()
-        eat()
-        if t.isdigit():
-            n = int(t); return [ZERO] if n == 0 else [0x80 + n]
-        return [ord(t)]
-    def pw():
-        b = atom()
-        if peek() == '^':
-            eat(); return [POW] + b + pw()
-        return b
-    def mul():
-        e = pw()
-        while peek() == '*':
-            eat(); e = [MUL] + e + pw()
-        return e
-    def add():
-        e = mul()
-        while peek() == '+':
-            eat(); e = [ADD] + e + mul()
-        return e
-    l = add(); eat('='); r = add(); assert pos[0] == len(toks), s
-    return [EQ] + l + r
-
-# ---------------------------------------------------------------- engine
-def tlen(b, i=0):
-    need, j = 1, i
-    while need:
-        need += arity(b[j]) - 1; j += 1
-    return j - i
-
-def match(p, pi, t, ti, meta, bind):
-    tok = p[pi]
-    if meta and isvar(tok):
-        if tok in bind:
-            s = bind[tok]; return s == t[ti:ti + tlen(t, ti)]
-        bind[tok] = t[ti:ti + tlen(t, ti)]; return True
-    if tok != t[ti]: return False
-    a = arity(tok); pi += 1; ti += 1
-    if a >= 1:
-        if not match(p, pi, t, ti, meta, bind): return False
-        if a == 2:
-            return match(p, pi + tlen(p, pi), t, ti + tlen(t, ti), meta, bind)
-    return True
-
-def sides(stmt):
-    l = tlen(stmt, 1); return stmt[1:1 + l], stmt[1 + l:]
-
-def occurrences(goal, lhs, meta):
+def enc(s):
     out = []
-    for i in range(1, len(goal)):
-        if match(lhs, 0, goal, i, meta, {}): out.append(i)
+    for ch in s:
+        if ch == '|': out.append(30)
+        elif ch == '¦': out.append(ord('|'))
+        elif ch == '\n': out.append(10)
+        elif ch in GLYPH:
+            g = GLYPH[ch]
+            if isinstance(g, str): out += [ord(c) for c in g]
+            else: out.append(g)
+        elif 32 <= ord(ch) < 127: out.append(ord(ch))
+        else: raise ValueError(f'unencodable {ch!r} in {s[:60]!r}')
     return out
 
-def instantiate(rhs, bind, meta):
+def cstr_bytes(b):
+    return '{' + ','.join(str(x) for x in b + [0]) + '}'
+
+def inline_str(s):
+    """C string literal for short UI strings with glyphs"""
     out = []
-    for t in rhs:
-        if meta and isvar(t):
-            if t not in bind: return None
-            out += bind[t]
-        else: out.append(t)
-    return out
+    for x in enc(s):
+        if x < 32 or x > 126: out.append('\\x%02x""' % x)
+        elif chr(x) in '"\\': out.append('\\' + chr(x))
+        else: out.append(chr(x))
+    return '"' + ''.join(out) + '"'
 
-def rewrite(goal, lhs, rhs, meta, pos):
-    bind = {}
-    assert match(lhs, 0, goal, pos, meta, bind)
-    ins = instantiate(rhs, bind, meta)
-    if ins is None: return None, 'unbound'
-    new = goal[:pos] + ins + goal[pos + tlen(goal, pos):]
-    if len(new) > ML: return None, 'toolong'
-    return new, None
+# ---------------------------------------------------------------- texts
+def apply_over(key, txt):
+    for old, new in O.get(key, []):
+        if old not in txt: raise SystemExit(f'override not found in {key}: {old[:50]!r}')
+        txt = txt.replace(old, new)
+    return txt
 
-def is_rfl(g):
-    l, r = sides(g); return l == r
+TEXTS = []          # list of byte lists
+def add_text(bytes_):
+    TEXTS.append(bytes_); return len(TEXTS) - 1
 
-def subst(e, v, rep):
-    out = []
-    for t in e: out += rep if t == v else [t]
-    return out
+def gbify(s):
+    # GB edition readability: succ -> S, 37 -> 7
+    s = re.sub(r'(?<![\w])succ(?![\w])', 'S', s)
+    s = re.sub(r'(?<!\d)37(?!\d)', '7', s)
+    return s
 
-# ---------------------------------------------------------------- data
-WORLDS = ["Tutorial", "Addition", "Multiplication", "Power"]
+def T(key, md):
+    return add_text(enc(gbify(apply_over(key, convert(md)))))
 
-# axioms: (name, statement, introduced at level key)
-AXIOMS = [
-    ("one_eq_succ_zero", "1 = succ 0", "T3"),
-    ("two_eq_succ_one", "2 = succ 1", "T3"),
-    ("add_zero", "a + 0 = a", "T5"),
-    ("add_succ", "a + succ b = succ (a + b)", "T6"),
-    ("three_eq_succ_two", "3 = succ 2", "T7"),
-    ("four_eq_succ_three", "4 = succ 3", "T7"),
-    ("mul_zero", "a * 0 = 0", "M1"),
-    ("mul_succ", "a * succ b = a * b + a", "M1"),
-    ("pow_zero", "a ^ 0 = 1", "P1"),
-    ("pow_succ", "a ^ succ b = a ^ b * a", "P1"),
-]
+g = open('/home/claude/ext/nng4/src/Game.lean').read()
+m = re.search(r'^Introduction\s*\n?\s*"(.*?)"\s*\n\s*Info', g, re.S | re.M)
+TEXT_GAME = T('GAME', m.group(1).replace('\\"', '"'))
+TEXT_HOWTO = add_text(enc(gbify(HOWTO)))
 
-# Levels: key, title, theorem name (None = not reusable), goal, hyp, intro, hint, solution
-# Solution steps: ('rfl',) | ('rw', name, reverse, occurrence_index) | ('ind', var)
-L = []
-def lvl(key, title, thm, goal, intro, hint, sol, hyp=None):
-    L.append(dict(key=key, title=title, thm=thm, goal=goal, hyp=hyp,
-                  intro=intro, hint=hint, sol=sol))
+world_intro = [T(f'W{wi}', w['intro']) for wi, w in enumerate(WORLDS)]
 
-R = lambda n, k=0, rev=False: ('rw', n, rev, k)
+# docs
+DOCS = SRC['docs']
+def doc_id(kind, name):
+    k = f'{kind}:{name}'
+    if k not in DOCS: return 0xFFFF
+    return T('D:' + k, DOCS[k]['text'])
 
-# ---- Tutorial
-lvl("T1", "The rfl tactic", None, "37 * x + q = 37 * x + q",
-    "Welcome to the Natural Number Game!|You prove theorems with tactics. "
-    "The goal is shown after the turnstile symbol.|rfl proves any goal of the "
-    "form X = X, where both sides are exactly the same.|Press A, pick rfl.",
-    "Both sides are identical. Use rfl.",
-    [('rfl',)])
-lvl("T2", "The rw tactic", None, "2 * y = 2 * (x + 7)",
-    "Now you have a hypothesis h: y = x+7.|rw [h] rewrites: it replaces y "
-    "with x+7 in the goal. You choose which spot to rewrite.|"
-    "rw only rewrites. When both sides match, finish the goal with rfl.",
-    "rw with h to replace y, then rfl.",
-    [R('h')], hyp="y = x + 7")
-lvl("T3", "Numbers", None, "2 = succ (succ 0)",
-    "Numbers are built from 0 and succ. S(n) is short for succ n: the "
-    "number after n.|So 1 is S(0) and 2 is S(1).|You now have the "
-    "lemmas one_eq_succ_zero and two_eq_succ_one.",
-    "rw two_eq_succ_one on the 2, then rw one_eq_succ_zero, then rfl.",
-    [R('two_eq_succ_one'), R('one_eq_succ_zero')])
-lvl("T4", "Backwards rw", None, "succ (succ 0) = 2",
-    "rw can also go right to left.|In the lemma list press LEFT or RIGHT "
-    "to flip the arrow. rw [<- one_eq_succ_zero] turns S(0) into 1.",
-    "Flip the arrow: rw <- one_eq_succ_zero, then rw <- two_eq_succ_one, then rfl.",
-    [R('one_eq_succ_zero', 0, True), R('two_eq_succ_one', 0, True)])
-lvl("T5", "Adding zero", None, "a + (b + 0) + (c + 0) = a + b + c",
-    "Addition is defined by two axioms. The first is add_zero:|a + 0 = a|"
-    "Here a can be anything, so it matches any x + 0.",
-    "rw add_zero twice, then rfl.",
-    [R('add_zero'), R('add_zero')])
-lvl("T6", "add_succ", "succ_eq_add_one", "succ n = n + 1",
-    "The second axiom is add_succ:|a + S(b) = S(a+b)|Together, add_zero "
-    "and add_succ say exactly how + works.",
-    "Turn 1 into S(0), then add_succ, then add_zero, then rfl.",
-    [R('one_eq_succ_zero'), R('add_succ'), R('add_zero')])
-lvl("T7", "2 + 2 = 4", None, "2 + 2 = 4",
-    "Time for the famous result.|New lemmas: three_eq_succ_two and "
-    "four_eq_succ_three. You choose which 2 to rewrite, so pick carefully.",
-    "Unfold 4 to S(S(2)). Unfold the RIGHT 2 on the left side to S(1), "
-    "then add_succ, 1 to S(0), add_succ, add_zero, rfl.",
-    [R('four_eq_succ_three'), R('three_eq_succ_two', 0), R('two_eq_succ_one', 1),
-     R('add_succ'), R('one_eq_succ_zero'), R('add_succ'), R('add_zero')])
+# ---------------------------------------------------------------- lemmas (newest first, same order as replay)
+lem_sorted = sorted(RP.LEMMAS.items(), key=lambda kv: (kv[1].intro, kv[0]), reverse=True)
+LEM_INDEX = {n: i for i, (n, _) in enumerate(lem_sorted)}
 
-# ---- Addition
-lvl("A1", "zero_add", "zero_add", "0 + n = n",
-    "0 + n = n is not an axiom! You need induction.|induction n splits "
-    "the goal in two: the base case n = 0, and a step case where you get "
-    "ih for n and must prove it for S(n).|Close each case with rfl.",
-    "induction n. Base: add_zero. Step: add_succ, then rw ih.",
-    [('ind', 'n'), R('add_zero'), R('add_succ'), R('ih')])
-lvl("A2", "succ_add", "succ_add", "succ a + b = succ (a + b)",
-    "Every theorem you prove becomes a lemma you can use later.|"
-    "zero_add is now in your lemma list.",
-    "induction b. Step: add_succ, rw ih, add_succ.",
-    [('ind', 'b'), R('add_zero'), R('add_zero'),
-     R('add_succ'), R('ih'), R('add_succ')])
-lvl("A3", "add_comm", "add_comm", "a + b = b + a",
-    "Addition is commutative. A classic.",
-    "induction b. Base: add_zero, zero_add. Step: add_succ, succ_add, ih.",
-    [('ind', 'b'), R('add_zero'), R('zero_add'),
-     R('add_succ'), R('succ_add'), R('ih')])
-lvl("A4", "add_assoc", "add_assoc", "a + b + c = a + (b + c)",
-    "a+b+c means (a+b)+c. Prove you can move the brackets.",
-    "induction c, then add_succ wherever you can, then ih.",
-    [('ind', 'c'), R('add_zero'), R('add_zero'),
-     R('add_succ'), R('add_succ'), R('add_succ'), R('ih')])
-lvl("A5", "add_right_comm", "add_right_comm", "a + b + c = a + c + b",
-    "No induction needed here: combine add_assoc and add_comm.|Remember "
-    "you pick exactly where each rewrite happens.",
-    "add_assoc on the left, add_comm on b+c, then <- add_assoc.",
-    [R('add_assoc'), R('add_comm', 1), R('add_assoc', 0, True)])
+# ---------------------------------------------------------------- tactics
+GB_TACTICS = ['rfl', 'rw', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'xyzzy']
+TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDUCTION', 'exact': 'EXACT',
+              'apply': 'APPLY', 'intro': 'INTRO', 'symm': 'SYMM', 'cases': 'CASES', 'use': 'USE', 'left': 'LEFT',
+              'right': 'RIGHT', 'tauto': 'TAUTO', 'have': 'HAVE', 'simp': 'SIMP', 'simp_add': 'SIMP_ADD',
+              'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'xyzzy': 'XYZZY'}
 
-# ---- Multiplication
-lvl("M1", "mul_one", "mul_one", "m * 1 = m",
-    "Welcome to Multiplication World.|Two new axioms:|mul_zero: a*0 = 0|"
-    "mul_succ: a*S(b) = a*b+a",
-    "1 to S(0), mul_succ, mul_zero, zero_add.",
-    [R('one_eq_succ_zero'), R('mul_succ'), R('mul_zero'), R('zero_add')])
-lvl("M2", "zero_mul", "zero_mul", "0 * m = 0",
-    "Zero times anything is zero. Needs induction.",
-    "induction m. Step: mul_succ, add_zero, ih.",
-    [('ind', 'm'), R('mul_zero'), R('mul_succ'), R('add_zero'), R('ih')])
-lvl("M3", "succ_mul", "succ_mul", "succ a * b = a * b + b",
-    "A trickier one. add_right_comm will come in handy.",
-    "induction b. Step: mul_succ twice, ih, add_succ twice, add_right_comm.",
-    [('ind', 'b'), R('mul_zero'), R('mul_zero'), R('add_zero'),
-     R('mul_succ'), R('ih'), R('mul_succ'), R('add_succ'), R('add_succ'),
-     R('add_right_comm')])
-lvl("M4", "mul_comm", "mul_comm", "a * b = b * a",
-    "Multiplication is commutative too.",
-    "induction b. Base: mul_zero, zero_mul. Step: mul_succ, succ_mul, ih.",
-    [('ind', 'b'), R('mul_zero'), R('zero_mul'),
-     R('mul_succ'), R('succ_mul'), R('ih')])
-lvl("M5", "one_mul", "one_mul", "1 * m = m",
-    "With mul_comm this is quick.",
-    "mul_comm, then mul_one.",
-    [R('mul_comm'), R('mul_one')])
-lvl("M6", "two_mul", "two_mul", "2 * m = m + m",
-    "Doubling.",
-    "2 to S(1), succ_mul, one_mul.",
-    [R('two_eq_succ_one'), R('succ_mul'), R('one_mul')])
-lvl("M7", "mul_add", "mul_add", "a * (b + c) = a * b + a * c",
-    "Multiplication distributes over addition.",
-    "induction c. Step: add_succ, mul_succ, ih, mul_succ, <- add_assoc.",
-    [('ind', 'c'), R('add_zero'), R('mul_zero'), R('add_zero'),
-     R('add_succ'), R('mul_succ'), R('ih'), R('mul_succ'),
-     R('add_assoc', 0, True)])
-lvl("M8", "add_mul", "add_mul", "(a + b) * c = a * c + b * c",
-    "Distributivity on the other side. No induction needed.",
-    "mul_comm on the left side, mul_add, then mul_comm twice.",
-    [R('mul_comm'), R('mul_add'), R('mul_comm', 1), R('mul_comm', 2)])
-lvl("M9", "mul_assoc", "mul_assoc", "a * b * c = a * (b * c)",
-    "The last level of Multiplication World.",
-    "induction c. Step: mul_succ twice, mul_add, ih.",
-    [('ind', 'c'), R('mul_zero'), R('mul_zero'), R('mul_zero'),
-     R('mul_succ'), R('mul_succ'), R('mul_add'), R('ih')])
+# ---------------------------------------------------------------- levels, hints
+MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', '≤', 'Adv. Mult.', 'Algorithm']
+SHORT = ['Tut', 'Add', 'Mul', 'Pow', 'Imp', 'AdvAdd', '≤', 'AdvMul', 'Alg']
+level_rows, hint_rows, anchors = [], [], {}
+SOLUTIONS = {}
+for i, l in enumerate(LEVELS):
+    R, hints = RP.run_level(i)
+    SOLUTIONS[i] = R.actions
+    intro_t = T(f'L{i}I', l['src']['introduction'])
+    concl_t = T(f'L{i}C', l['src']['conclusion'])
+    h0 = len(hint_rows)
+    k = 0
+    for snap, hidden, txt, inbranch, names in hints:
+        key = f'L{i}H{k}'; k += 1
+        if not snap: continue
+        g0 = snap[0]
+        blob = list(g0.target) + [len(g0.hyps)]
+        for _, p in g0.hyps: blob += p
+        bt = tuple(blob)
+        if bt not in anchors:
+            anchors[bt] = add_text([len(blob) & 255, len(blob) >> 8] + blob)
+        t = gbify(apply_over(key, convert(txt)))
+        t = re.sub(r'\{(\w+)\}', lambda mm: names.get(mm.group(1), mm.group(1)), t)
+        hint_rows.append((anchors[bt], add_text(enc(t)), 1 if hidden else 0))
+    level_rows.append(dict(i=i, intro=intro_t, concl=concl_t, hint0=h0, nhint=len(hint_rows) - h0))
 
-# ---- Power
-lvl("P1", "zero_pow_zero", "zero_pow_zero", "0 ^ 0 = 1",
-    "Welcome to Power World. New axioms:|pow_zero: a^0 = 1|"
-    "pow_succ: a^S(b) = a^b*a",
-    "rw pow_zero.",
-    [R('pow_zero')])
-lvl("P2", "zero_pow_succ", "zero_pow_succ", "0 ^ succ m = 0",
-    "Zero to a positive power.",
-    "pow_succ, then mul_zero.",
-    [R('pow_succ'), R('mul_zero')])
-lvl("P3", "pow_one", "pow_one", "a ^ 1 = a",
-    "Anything to the first power.",
-    "1 to S(0), pow_succ, pow_zero, one_mul.",
-    [R('one_eq_succ_zero'), R('pow_succ'), R('pow_zero'), R('one_mul')])
-lvl("P4", "one_pow", "one_pow", "1 ^ m = 1",
-    "One to any power.",
-    "induction m. Step: pow_succ, ih, mul_one.",
-    [('ind', 'm'), R('pow_zero'), R('pow_succ'), R('ih'), R('mul_one')])
-lvl("P5", "pow_two", "pow_two", "a ^ 2 = a * a",
-    "Squares.",
-    "2 to S(1), pow_succ, pow_one.",
-    [R('two_eq_succ_one'), R('pow_succ'), R('pow_one')])
-lvl("P6", "pow_add", "pow_add", "a ^ (m + n) = a ^ m * a ^ n",
-    "Adding exponents.",
-    "induction n. Step: add_succ, pow_succ twice, ih, <- mul_assoc.",
-    [('ind', 'n'), R('add_zero'), R('pow_zero'), R('mul_one'),
-     R('add_succ'), R('pow_succ'), R('ih'), R('pow_succ'),
-     R('mul_assoc', 0, True)])
-lvl("P7", "mul_pow", "mul_pow", "(a * b) ^ n = a ^ n * b ^ n",
-    "Powers of products. Lots of shuffling with mul_assoc and mul_comm.",
-    "induction n. In the step, unfold with pow_succ and ih, flatten with "
-    "<- mul_assoc, then swap the middle with mul_assoc and mul_comm.",
-    [('ind', 'n'), R('pow_zero'), R('pow_zero'), R('pow_zero'), R('mul_one'),
-     R('pow_succ'), R('ih'), R('pow_succ'), R('pow_succ'),
-     R('mul_assoc', 0, True), R('mul_assoc', 0, True),
-     R('mul_assoc', 'a^n*b^n*a'), R('mul_comm', 'b^n*a'), R('mul_assoc', 'a^n*(a*b^n)', True)])
-lvl("P8", "pow_pow", "pow_pow", "(a ^ m) ^ n = a ^ (m * n)",
-    "Powers of powers.",
-    "induction n. Step: pow_succ, ih, mul_succ, pow_add.",
-    [('ind', 'n'), R('pow_zero'), R('mul_zero'), R('pow_zero'),
-     R('pow_succ'), R('ih'), R('mul_succ'), R('pow_add')])
-lvl("P9", "BOSS: add_sq", "add_sq", "(a + b) ^ 2 = a ^ 2 + b ^ 2 + 2 * a * b",
-    "The final boss!|Expand everything, then rearrange the sum. You have "
-    "every lemma you have proved. Good luck!",
-    "pow_two x3, mul_add, add_mul x2, two_mul, add_mul, mul_comm on b*a, "
-    "<- add_assoc on both sides, add_right_comm twice on the right.",
-    [R('pow_two'), R('pow_two'), R('pow_two'),
-     R('mul_add'), R('add_mul'), R('add_mul'),
-     R('two_mul'), R('add_mul'), R('mul_comm', 1),
-     R('add_assoc', 0, True), R('add_assoc', 0, True),
-     R('add_right_comm', 'a*a+b*b+a*b'), R('add_right_comm', 'a*a+a*b+b*b+a*b')])
+lemma_docs = [doc_id('TheoremDoc', n) for n, _ in lem_sorted]
+tactic_docs = [doc_id('TacticDoc', t) for t in GB_TACTICS]
+DEFS = []
+for i, l in enumerate(LEVELS):
+    for dn in l['src'].get('newdef', []):
+        if dn not in [x[0] for x in DEFS]: DEFS.append((dn, i, doc_id('DefinitionDoc', dn)))
+DEF_LABEL = {'MyNat': 'ℕ (definition)', 'Add': '+ (definition)', 'Mul': '* (definition)', 'Pow': '^ (definition)',
+             'Ne': '≠ (definition)', 'LE': '≤ (definition)'}
 
-KEY2IDX = {l['key']: i for i, l in enumerate(L)}
-WORLD_START = [0, 7, 12, 21]
+# ---------------------------------------------------------------- par & difficulty for coins
+PAR, DIFF = {}, {}
+for i, l in enumerate(LEVELS):
+    PAR[i] = len(SOLUTIONS[i])
+    last = (i + 1 == len(LEVELS)) or LEVELS[i + 1]['world'] != l['world']
+    d = 1 + PAR[i] // 4 + (1 if last or 'boss' in l['title'].lower() else 0)
+    DIFF[i] = max(1, min(5, d))
 
-# ---- lemma table: (name, stmt bytes, avail_from level index)
-LEMMAS = []
-for n, s, k in AXIOMS:
-    LEMMAS.append((n, parse(s), KEY2IDX[k]))
-for i, l in enumerate(L):
-    if l['thm']:
-        LEMMAS.append((l['thm'], parse(l['goal']), i + 1))
-# newest first (stable: later-defined first on ties)
-LEMMAS = sorted(enumerate(LEMMAS), key=lambda x: (-x[1][2], -x[0]))
-LEMMAS = [x[1] for x in LEMMAS]
+# ---------------------------------------------------------------- emit text banks
+BANK_SIZE = 16384 - 64
+banks = [[]]; used = [0]
+text_loc = []
+for tid, b in enumerate(TEXTS):
+    sz = len(b) + 1
+    if used[-1] + sz > BANK_SIZE:
+        banks.append([]); used.append(0)
+    banks[-1].append(tid); used[-1] += sz
+    text_loc.append(len(banks) - 1)
+FIRST_TEXT_BANK = 4
+for bi, tids in enumerate(banks):
+    with open(OUT + f'text{bi}.c', 'w') as f:
+        f.write(f'#pragma bank {FIRST_TEXT_BANK + bi}\n#include <stdint.h>\n')
+        for tid in tids:
+            f.write(f'const uint8_t TX{tid}[] = {cstr_bytes(TEXTS[tid])};\n')
+NBANKS_USED = FIRST_TEXT_BANK + len(banks)
 
-def rules_for(level_idx, goal):
-    rules = []
-    for name, h in goal['hyps']:
-        rules.append((name, h, False))
-    for n, s, a in LEMMAS:
-        if a <= level_idx: rules.append((n, s, True))
-    return rules
-
-def vars_in(e):
-    return [chr(c) for c in range(ord('a'), ord('z') + 1) if c in e]
-
-def play(idx, verbose=False):
-    lv = L[idx]
-    goals = [dict(g=parse(lv['goal']),
-                  hyps=[('h', parse(lv['hyp']))] if lv['hyp'] else [])]
-    inputs = []   # abstract actions for ROM driver
-    for step in lv['sol']:
-        assert goals, (lv['key'], 'no goals left', step)
-        g = goals[0]
-        if step[0] == 'rfl':
-            assert is_rfl(g['g']), (lv['key'], 'rfl')
-            goals.pop(0); inputs.append(('rfl',)); continue
-        if step[0] == 'ind':
-            v = ord(step[1]); vs = vars_in(g['g'])
-            assert step[1] in vs
-            assert len(goals) < MAXG and len(g['hyps']) < MAXH
-            base = dict(g=subst(g['g'], v, [ZERO]),
-                        hyps=[(n, subst(h, v, [ZERO])) for n, h in g['hyps']])
-            stp = dict(g=subst(g['g'], v, [SUCC, v]),
-                       hyps=[(n, subst(h, v, [SUCC, v])) for n, h in g['hyps']]
-                       + [('ih', g['g'])])
-            goals[0:1] = [base, stp]
-            inputs.append(('ind', vs.index(step[1])))
-            if is_rfl(base['g']):
-                goals.pop(0); inputs.append(('rfl',))
-            continue
-        _, name, rev, k = step
-        rules = rules_for(idx, g)
-        ri = [r[0] for r in rules].index(name)
-        _, stmt, meta = rules[ri]
-        l, r = sides(stmt)
-        if rev: l, r = r, l
-        occ = occurrences(g['g'], l, meta)
-        if isinstance(k, str):
-            subs = [show([EQ] + g['g'][o:o + tlen(g['g'], o)] + [ZERO]).split(' = ')[0] for o in occ]
-            assert k in subs, (lv['key'], step, show(g['g']), subs)
-            k = subs.index(k)
-        assert k < len(occ), (lv['key'], step, 'occ', occ, show(g['g']))
-        new, err = rewrite(g['g'], l, r, meta, occ[k])
-        assert not err, (lv['key'], step, err)
-        g['g'] = new
-        inputs.append(('rw', ri, rev, k, len(occ)))
-        if verbose: print('   ', show(new))
-        if is_rfl(new):   # NNG's rw does not try rfl: close it explicitly
-            goals.pop(0); inputs.append(('rfl',))
-    assert not goals, (lv['key'], 'unsolved', [show(x['g']) for x in goals])
-    return inputs
-
-# ---------------------------------------------------------------- printer (mirror of C)
-def show(e):
-    out = []
-    def pr(i, ctx, right):
-        t = e[i]
-        if t == ZERO: out.append('0'); return i + 1
-        if t > 0x80: out.append(str(t - 0x80)); return i + 1
-        if isvar(t): out.append(chr(t)); return i + 1
-        if t == SUCC:
-            out.append('S('); j = pr(i + 1, 0, 0); out.append(')'); return j
-        if t == EQ:
-            j = pr(i + 1, 0, 0); out.append(' = '); return pr(j, 0, 0)
-        prec = {ADD: 1, MUL: 2, POW: 3}[t]; sym = {ADD: '+', MUL: '*', POW: '^'}[t]
-        if t == POW: par = ctx > 3 or (ctx == 3 and not right)
-        else: par = ctx > prec or (ctx == prec and right)
-        if par: out.append('(')
-        j = pr(i + 1, prec, 0); out.append(sym); j = pr(j, prec, 1)
-        if par: out.append(')')
-        return j
-    pr(0, 0, 0)
-    return ''.join(out)
-
-# ---------------------------------------------------------------- C emitter
-def cstr(s):
-    return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
-
+# ---------------------------------------------------------------- data.h / data.c
 def carr(b): return '{' + ','.join(str(x) for x in b + [0]) + '}'
-
-def emit(path):
-    o = ['// generated by gen.py', '#include "data.h"', '']
-    for i, (n, s, a) in enumerate(LEMMAS):
-        o.append(f'static const uint8_t LS{i}[] = {carr(s)};')
-    o.append(f'const Lemma lemmas[NLEMMAS] = {{')
-    for i, (n, s, a) in enumerate(LEMMAS):
-        o.append(f'  {{{cstr(n)}, LS{i}, {a}}},')
-    o.append('};')
-    for i, l in enumerate(L):
-        o.append(f'static const uint8_t LG{i}[] = {carr(parse(l["goal"]))};')
-        if l['hyp']:
-            o.append(f'static const uint8_t LH{i}[] = {carr(parse(l["hyp"]))};')
-    o.append('const Level levels[NLEVELS] = {')
-    for i, l in enumerate(L):
-        h = f'LH{i}' if l['hyp'] else '0'
-        o.append(f'  {{{cstr(l["key"])}, {cstr(l["title"])}, {cstr(l["thm"] or "")}, '
-                 f'LG{i}, {h}, {cstr(l["intro"])}, {cstr(l["hint"])}}},')
-    o.append('};')
-    o.append('const char * const world_names[NWORLDS] = {' + ','.join(cstr(w) for w in WORLDS) + '};')
-    o.append('const uint8_t world_start[NWORLDS+1] = {' + ','.join(map(str, WORLD_START + [len(L)])) + '};')
-    open(path, 'w').write('\n'.join(o) + '\n')
-    h = f'''// generated by gen.py
+H = f'''// generated by gen.py
 #ifndef DATA_H
 #define DATA_H
 #include <stdint.h>
-#define NLEMMAS {len(LEMMAS)}
-#define NLEVELS {len(L)}
+#define NLEMMAS {len(lem_sorted)}
+#define NLEVELS {len(LEVELS)}
 #define NWORLDS {len(WORLDS)}
-typedef struct {{ const char *name; const uint8_t *stmt; uint8_t avail; }} Lemma;
-typedef struct {{ const char *key; const char *title; const char *thm;
-  const uint8_t *goal; const uint8_t *hyp; const char *intro; const char *hint; }} Level;
+#define NTACTICS {len(GB_TACTICS)}
+#define NHINTS {len(hint_rows)}
+#define TEXT_GAME {TEXT_GAME}
+#define TEXT_HOWTO {TEXT_HOWTO}
+''' + ''.join(f'#define TAC_{TAC_DEFINE[t]} {k}\n' for k, t in enumerate(GB_TACTICS)) + '''
+typedef struct { uint8_t bank; const char *p; } TextRef;
+typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;
+typedef struct { uint8_t world, num; const char *title; const char *thm; uint8_t nvars; const char *vars;
+  uint8_t nh; const char *hnames; const uint8_t *hyps; const uint8_t *goal; uint16_t intro, concl; uint8_t hint0, nhint; uint8_t par, diff; } Level;
+typedef struct { uint16_t anchor; uint16_t text; uint8_t hidden; } Hint;
+typedef struct { const char *name; const char *shortname; const char *mname; uint8_t first, count; uint16_t prereq; uint16_t intro; } World;
+extern const TextRef text_table[];
 extern const Lemma lemmas[NLEMMAS];
 extern const Level levels[NLEVELS];
-extern const char * const world_names[NWORLDS];
-extern const uint8_t world_start[NWORLDS+1];
+extern const Hint hints[];
+extern const World worlds[NWORLDS];
+extern const char * const tactic_names[NTACTICS];
+extern const uint16_t tactic_docs[NTACTICS];
+extern const uint8_t tactic_hidden[NTACTICS];
+#define NDEFS ''' + str(len(DEFS)) + '''
+typedef struct { const char *name; uint8_t intro; uint16_t doc; } Def;
+extern const Def defs[NDEFS];
+uint8_t def_available(uint8_t d, uint8_t lvl);
+extern const uint8_t font1bpp[1024];
+uint8_t lemma_available(uint8_t i, uint8_t lvl);
+uint8_t tactic_available(uint8_t t, uint8_t lvl);
 #endif
 '''
-    open(path.replace('.c', '.h'), 'w').write(h)
+open(OUT + 'data.h', 'w').write(H)
 
-if __name__ == '__main__':
-    allin = {}
-    maxlen = 0
-    for i, l in enumerate(L):
-        assert len(l['title']) <= 16, l['title']
-        ins = play(i, verbose='-v' in sys.argv)
-        allin[i] = ins
-        print(f"{l['key']:3} ok  {len(ins):2} steps  {show(parse(l['goal']))}")
-    json.dump(allin, open('solutions.json', 'w'))
-    emit('data.c')
-    print(len(LEMMAS), 'lemmas')
+C = ['// generated by gen.py', '#include "data.h"', '']
+for tid in range(len(TEXTS)):
+    C.append(f'extern const uint8_t TX{tid}[];')
+C.append('const TextRef text_table[] = {')
+C.append(','.join(f'{{{FIRST_TEXT_BANK + text_loc[tid]},(const char*)TX{tid}}}' for tid in range(len(TEXTS))))
+C.append('};')
+for k, (n, L) in enumerate(lem_sorted):
+    C.append(f'static const uint8_t LS{k}[] = {carr(L.prop)};')
+C.append('const Lemma lemmas[NLEMMAS] = {')
+for k, (n, L) in enumerate(lem_sorted):
+    C.append(f'  {{{inline_str(n)}, LS{k}, {len(L.vars)}, {int(L.intro)}, {1 if L.intro != int(L.intro) else 0}, {lemma_docs[k]}}},')
+C.append('};')
+for i, l in enumerate(LEVELS):
+    C.append(f'static const uint8_t LG{i}[] = {carr(l["goal"])};')
+    hb = []
+    for _, p in l['hyps']: hb += p
+    C.append(f'static const uint8_t LH{i}[] = {carr(hb)};')
+C.append('const Level levels[NLEVELS] = {')
+for i, l in enumerate(LEVELS):
+    r = level_rows[i]
+    title = gbify(l['title'].replace('`', ''))
+    C.append(f'  {{{l["world"]}, {l["num"]}, {inline_str(title)}, {inline_str(l["name"] or "")}, {len(l["vars"])}, '
+             f'"{"".join(l["vars"])}", {len(l["hyps"])}, "{" ".join(n for n, _ in l["hyps"])}", LH{i}, LG{i}, '
+             f'{r["intro"]}, {r["concl"]}, {r["hint0"]}, {r["nhint"]}, {PAR[i]}, {DIFF[i]}}},')
+C.append('};')
+C.append('const Hint hints[] = {' + ','.join(f'{{{a},{t},{h}}}' for a, t, h in hint_rows) + ('{0,0,0}' if not hint_rows else '') + '};')
+C.append('const World worlds[NWORLDS] = {')
+first = 0
+for wi, w in enumerate(WORLDS):
+    cnt = len(w['levels'])
+    mask = sum(1 << v for v in RP.PREREQ[wi])
+    C.append(f'  {{{inline_str(w["title"])}, {inline_str(SHORT[wi])}, {inline_str(MENU[wi])}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
+    first += cnt
+C.append('};')
+C.append('const char * const tactic_names[NTACTICS] = {' + ','.join(inline_str(t) for t in GB_TACTICS) + '};')
+C.append('const uint16_t tactic_docs[NTACTICS] = {' + ','.join(str(x) for x in tactic_docs) + '};')
+C.append('const uint8_t tactic_hidden[NTACTICS] = {' + ','.join('1' if t in RP.HIDDEN_TACTICS else '0' for t in GB_TACTICS) + '};')
+C.append('const Def defs[NDEFS] = {' + ','.join(f'{{{inline_str(DEF_LABEL.get(n, n))},{i},{d}}}' for n, i, d in DEFS) + '};')
+tac_intro = [RP.TAC_INTRO.get(t, 255) for t in GB_TACTICS]
+C.append('static const uint8_t tac_intro[NTACTICS] = {' + ','.join(map(str, tac_intro)) + '};')
+dis = []
+for i, l in enumerate(LEVELS):
+    for n in l['disabled']:
+        if n in LEM_INDEX: dis.append((i, LEM_INDEX[n]))
+C.append(f'static const uint8_t disabled[][2] = {{' + ','.join(f'{{{a},{b}}}' for a, b in dis) + '};')
+C.append(f'''
+static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {{
+    uint8_t wi, wl;
+    if (intro == 255) return 0;
+    wi = levels[intro].world; wl = levels[lvl].world;
+    if (wi == wl) return intro < lvl || (intro == lvl && !strict);
+    return (worlds[wl].prereq >> wi) & 1;
+}}
+uint8_t lemma_available(uint8_t i, uint8_t lvl) {{
+    for (uint8_t k = 0; k < {len(dis)}; k++) if (disabled[k][0] == lvl && disabled[k][1] == i) return 0;
+    return avail_item(lemmas[i].intro, lemmas[i].strict, lvl);
+}}
+uint8_t tactic_available(uint8_t t, uint8_t lvl) {{ return avail_item(tac_intro[t], 0, lvl); }}
+uint8_t def_available(uint8_t d, uint8_t lvl) {{ return avail_item(defs[d].intro, 0, lvl); }}
+''')
+open(OUT + 'data.c', 'w').write('\n'.join(C) + '\n')
+
+# ---------------------------------------------------------------- font
+fnt = json.load(open('/home/claude/nng/fontdump/font.json'))
+font = [[0] * 8 for _ in range(128)]
+for c in range(32, 128): font[c] = fnt[str(c)]
+def pic(rows): return [int(r.replace('.', '0').replace('#', '1'), 2) for r in rows]
+custom = {
+ 1: ["........", ".##.....", ".##.....", ".######.", ".######.", ".##.....", ".##.....", "........"],
+ 2: ["........", "..#.....", ".##.....", "#######.", ".##.....", "..#.....", "........", "........"],
+ 3: [".#......", ".##.....", ".###....", ".####...", ".###....", ".##.....", ".#......", "........"],
+ 4: ["........", ".......#", "......##", "#....##.", "##..##..", ".####...", "..##....", "........"],
+ 5: ["..###...", ".#...#..", ".#...#..", "#######.", "###.###.", "###.###.", "#######.", "........"],
+ 6: ["........", "........", "........", "########", "........", "........", "........", "........"],
+ 7: ["......#.", ".....##.", "....###.", "...####.", "....###.", ".....##.", "......#.", "........"],
+ 8: ["...#....", "..###...", ".#####..", "...#....", "...#....", "...#....", "........", "........"],
+ 9: ["........", "...#....", "...#....", "...#....", ".#####..", "..###...", "...#....", "........"],
+ 11: ["........", ".....#..", ".....##.", "#######.", ".....##.", ".....#..", "........", "........"],
+ 12: ["........", "....##..", "######..", "...##...", "######..", ".##.....", "........", "........"],
+ 13: ["....##..", "..##....", "##......", "..##....", "....##..", "........", "######..", "........"],
+ 14: ["##......", "..##....", "....##..", "..##....", "##......", "........", "######..", "........"],
+ 15: ["........", "##...##.", "##...##.", ".##.##..", ".##.##..", "..###...", "...#....", "........"],
+ 16: ["........", "...#....", "..###...", ".##.##..", ".##.##..", "##...##.", "##...##.", "........"],
+ 17: ["######..", "....##..", "....##..", ".#####..", "....##..", "....##..", "######..", "........"],
+ 18: ["##...##.", "##...##.", ".#####..", ".##.##..", "..###...", "..###...", "...#....", "........"],
+ 19: ["##...##.", "###..##.", "#.##.##.", "#.#####.", "#.#.###.", "#.#..##.", "##...##.", "........"],
+ 20: ["........", "........", "######..", "....##..", "....##..", "........", "........", "........"],
+ 21: ["........", "..#..#..", ".##..##.", "########", ".##..##.", "..#..#..", "........", "........"],
+ 22: ["........", "....#...", "######..", "......#.", "######..", "....#...", "........", "........"],
+ 23: ["........", "##...##.", ".##.##..", "..###...", ".##.##..", "##...##.", "........", "........"],
+ 24: ["........", "..####..", ".##.....", ".#####..", ".##.....", "..####..", "........", "........"],
+ 25: ["#######.", "#.....#.", "#.....#.", "#.....#.", "#.....#.", "#.....#.", "#######.", "........"],
+ 26: ["........", "........", "........", "...##...", "...##...", "........", "........", "........"],
+ 27: ["..####..", ".##..##.", "##.##.##", "##.##.##", "##.##.##", "##.##.##", ".##..##.", "..####.."],
+ 28: ["...#....", "...#....", "..###...", "#######.", ".#####..", "..###...", ".##.##..", ".#...#.."],
+}
+for k, v in custom.items(): font[k] = pic(v)
+with open(OUT + 'font.c', 'w') as f:
+    f.write('#pragma bank 8\n#include <stdint.h>\nconst uint8_t font1bpp[1024] = {\n')
+    for r in font: f.write(','.join(str(x) for x in r) + ',\n')
+    f.write('};\n')
+
+json.dump({str(k): v for k, v in SOLUTIONS.items()}, open('/home/claude/nng2/solutions.json', 'w'))
+print('texts', len(TEXTS), 'bytes', sum(len(t) for t in TEXTS), 'banks', len(banks), 'hints', len(hint_rows),
+      'anchors', len(anchors), 'lemmas', len(lem_sorted), 'rombanks needed', NBANKS_USED)
+open(OUT + 'nbanks.txt', 'w').write(str(NBANKS_USED))

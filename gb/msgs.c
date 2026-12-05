@@ -1,0 +1,26 @@
+#include <stdint.h>
+const char M0[] = "unknown input";
+const char M1[] = "too long";
+const char M2[] = "too many inputs";
+const char M3[] = "too many goals";
+const char M4[] = "rw needs an equation";
+const char M5[] = "no match found";
+const char M6[] = "rfl failed";
+const char M7[] = "trivial failed";
+const char M8[] = "exact failed";
+const char M9[] = "apply failed";
+const char M10[] = "not an implication";
+const char M11[] = "apply at failed";
+const char M12[] = "too many hyps";
+const char M13[] = "nothing to intro";
+const char M14[] = "symm needs = or \x0c";
+const char M15[] = "goal is not \x0f";
+const char M16[] = "contrapose: only = and \x0c";
+const char M17[] = "use needs \x11 or \x0d";
+const char M18[] = "too many variables";
+const char M19[] = "cannot do cases on that";
+const char M20[] = "decide: it is false";
+const char M21[] = "decide failed";
+const char M22[] = "simp failed";
+const char M23[] = "tauto failed";
+const char M24[] = "tauto: too complex";

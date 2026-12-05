@@ -1,6 +1,7 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")"
-python3 gen.py > /dev/null
-/home/claude/tools/gbdk/bin/lcc -Wa-l -Wm-yt0x1B -Wm-ya1 -Wm-yn"NATNUMGAME" -o nng.gb main.c data.c font.c
-/home/claude/tools/gbdk/bin/romusage nng.gb -g 2>/dev/null | head -20 || true
+LCC=/home/claude/tools/gbdk/bin/lcc
+TEXTS=$(ls text*.c | grep -v '^text.c$')
+$LCC -Wa-l -Wm-yt0x1B -Wm-ya4 -Wm-yo16 -Wm-yn"NNG4 GB" -Wl-m -o nng4.gb start.c common.c text.c util.c msgs.c data.c font.c main.c engine.c world.c world_gfx.c world_px.c world_themes.c $TEXTS
+/home/claude/tools/gbdk/bin/romusage nng4.gb -g 2>/dev/null | head -14 || true

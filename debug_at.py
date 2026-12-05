@@ -1,0 +1,87 @@
+import sys; sys.path.insert(0,'/home/claude/nng2')
+from pyboy import PyBoy
+import drive2, replay as RP
+from drive2 import GB, Player, GB_TACTICS, cursor_row, nav_to_world
+
+def gb_with_progress(upto):
+    gb = GB.__new__(GB)
+    gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False)
+    gb.p.set_emulation_speed(0)
+    m = gb.p.memory
+    w = RP.LEVELS[upto]['world']
+    first = [i for i, l in enumerate(RP.LEVELS) if l['world'] == w][0]
+    name = [ord(c) for c in 'TEST'] + [0] * 5
+    done = [0 if i == upto else 1 for i in range(79)]
+    data = [ord(c) for c in 'NGB2'] + name + done + [5] * 79 + [0xFF, 0x01] + [w, upto - first] + [0xFF, 0x01, 0, 0]
+    for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
+    gb.tick(90)
+    return gb
+
+def goto_level(gb, idx):
+    for _ in range(10):
+        if gb.has('Select a file'): break
+        gb.press('start', 40)
+    gb.press('a', 40)          # file 1 -> world map
+    gb.tick(240)
+    gb.press('a', 60)          # enter world -> level map, hero on target level
+    gb.tick(240)
+    gb.press('a', 40)          # play
+    gb.tick(60)
+
+def play_partial(gb, idx, nact):
+    R = RP.Replay(idx); avail = [t for t in GB_TACTICS if t in R.tacs]
+    gb.press('a', 12)
+    P = Player(gb); P.level_start()
+    Rf, _ = RP.run_level(idx)
+    for act0 in Rf.actions[:nact]:
+        P.do(act0[:-1], avail, act0[-1], None)
+    return Rf
+
+NCMP = 0
+def screen_items(gb):
+    rows = gb.text()[1:13]
+    items = []
+    for r in rows:
+        r2 = r[:19] if r.endswith(('↑', '↓')) else r
+        if r2.startswith('  ') and items: items[-1] += r2[2:].rstrip()
+        elif r2.strip(): items.append(r2.rstrip())
+    return items
+
+def truncated(got, exp):
+    # state view taller than the screen: compare the visible prefix only
+    return len(got) >= 1 and all(g == e or e.startswith(g) for g, e in zip(got, exp))
+
+def test_level(idx, shot=None):
+    gb = gb_with_progress(idx)
+    goto_level(gb, idx)
+    R = RP.Replay(idx); avail = [t for t in GB_TACTICS if t in R.tacs and t not in RP.HIDDEN_TACTICS]
+    assert gb.has('A:tactic'), gb.text()
+    P = Player(gb); P.level_start()
+    Rf, _ = RP.run_level(idx)
+    for n, act0 in enumerate(Rf.actions):
+        P.do(act0[:-1], avail, act0[-1], None)
+        for _ in range(80):
+            if gb.has('LEVEL CLEAR') or gb.has('A:tactic'): break
+            gb.tick(5)
+        if gb.has('LEVEL CLEAR'): break
+        msg = gb.text()[14].strip()
+        if not gb.has('A:tactic') or (msg and msg != 'Undone.'):
+            return False, f'action {n} {act0[:-1]}: ' + '\n'.join(gb.text())
+        if Rf.post.get(n) is not None:
+            global NCMP; NCMP += 1
+            got = [x.replace(' ', '') for x in screen_items(gb)]; exp = [x.replace(' ', '') for x in Rf.post[n]]
+            if got != exp and not truncated(got, exp):
+                return False, f'state mismatch after action {n} {act0[:-1]}:\n GB: {got}\n PY: {exp}'
+    gb.tick(30)
+    if shot: gb.shot(shot)
+    ok = gb.has('LEVEL CLEAR')
+    return ok, '' if ok else '\n'.join(gb.text())
+
+if __name__ == '__main__':
+    lv = [int(x) for x in sys.argv[1:]] or range(79)
+    bad = []
+    for i in lv:
+        ok, info = test_level(i)
+        print(i, RP.LEVELS[i]['wkey'], RP.LEVELS[i]['num'], 'OK' if ok else 'FAIL', flush=True)
+        if not ok: print(info); bad.append(i)
+    print('failures:', bad, 'state comparisons:', NCMP)

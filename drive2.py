@@ -1,0 +1,210 @@
+"""PyBoy driver for the full NNG Game Boy ROM."""
+import json, sys
+from pyboy import PyBoy
+GLY = {1: '⊢', 2: '←', 3: '►', 4: '✓', 5: '#', 6: '─', 7: '◄', 8: '↑', 9: '↓', 11: '→', 12: '≠', 13: '≤', 14: '≥',
+       15: '∨', 16: '∧', 17: '∃', 18: '∀', 19: 'ℕ', 20: '¬', 21: '↔', 22: '⇒', 23: '×', 24: '∈', 25: '□', 26: '·'}
+class GB:
+    def __init__(self, rom='/home/claude/nng2/gb/nng4.gb'):
+        self.p = PyBoy(rom, window='null', sound_emulated=False)
+        self.p.set_emulation_speed(0)
+        self.tick(90)
+    def tick(self, n=1):
+        for _ in range(n): self.p.tick()
+    def press(self, b, wait=6):
+        self.p.button(b, delay=3); self.tick(wait)
+    def text(self):
+        rows = []
+        for y in range(18):
+            r = ''
+            for x in range(20):
+                c = self.p.memory[0x9800 + y * 32 + x] & 0x7F
+                r += GLY.get(c, chr(c) if 32 <= c < 127 else '?')
+            rows.append(r)
+        return rows
+    def show(self):
+        print('+' + '-' * 20 + '+')
+        for r in self.text(): print('|' + r + '|')
+        print('+' + '-' * 20 + '+')
+    def has(self, s): return any(s in r for r in self.text())
+    def shot(self, path): self.p.screen.image.convert('RGB').resize((320, 288), 0).save(path)
+
+# ---------------------------------------------------------------- automated play
+sys.path.insert(0, '/home/claude/nng2')
+import replay as RP
+from eng import *
+GB_TACTICS = ['rfl', 'rw', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'xyzzy']
+
+def move(gb, cur, target, up='up', down='down'):
+    while cur < target: gb.press(down); cur += 1
+    while cur > target: gb.press(up); cur -= 1
+    return target
+
+def palette(gb, mode, nvars_sorted):
+    pal = []
+    if mode: pal += [EQ, NE, LE]
+    pal += [ord(v) for v in nvars_sorted]
+    pal += [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC]
+    return pal
+
+def enter_term(gb, term, mode, vars_sorted):
+    pal = palette(gb, mode, vars_sorted)
+    cur = 0
+    for t in term:
+        idx = pal.index(t)
+        cur = move(gb, cur, idx, 'left', 'right')
+        gb.press('a')
+    gb.press('start', 10)
+
+class Player:
+    def __init__(self, gb):
+        self.gb = gb; self.rw_rev = False
+
+    def level_start(self):
+        self.tac_cur = 0; self.rw_cur = 0
+
+    def choose_tactic(self, avail, name):
+        gb = self.gb
+        gb.press('a', 8)
+        idx = avail.index(name)
+        self.tac_cur = move(gb, self.tac_cur, idx)
+        gb.press('a', 8)
+
+    def choose_rule(self, ri, nrules, rev=None):
+        gb = self.gb
+        if self.rw_cur >= nrules: self.rw_cur = 0
+        self.rw_cur = move(gb, self.rw_cur, ri)
+        if rev is not None and rev != self.rw_rev:
+            gb.press('left'); self.rw_rev = rev
+        gb.press('a', 8)
+
+    def choose_index(self, i):
+        move(self.gb, 0, i); self.gb.press('a', 8)
+
+    def do(self, act, avail, vars_sorted, goal):
+        gb = self.gb; k = act[0]
+        if k == 'xyzzy':
+            for b in ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a']: gb.press(b, 6)
+            gb.tick(10); return
+        self.choose_tactic(avail, 'have' if k.startswith('have') else k)
+        if k in ('rfl', 'intro', 'left', 'right', 'tauto', 'trivial', 'decide', 'simp', 'simp_add', 'xyzzy'):
+            return
+        if k == 'rw':
+            _, ri, rev, li, kk, one, prompts, cx = act
+            self.choose_rule(ri, cx['nrules'], rev)
+            if cx['nh']: self.choose_index(li)
+            if cx['nocc'] > 1:
+                for _ in range(kk): gb.press('right')
+                if one: gb.press('up')
+                gb.press('a', 8)
+            for t in prompts: enter_term(gb, t, 0, vars_sorted)
+        elif k == 'exact':
+            _, ri, cx = act
+            self.choose_rule(ri, cx['nrules'])
+        elif k == 'apply':
+            _, ri, li, prompts, cx = act
+            self.choose_rule(ri, cx['nrules'])
+            if cx['nh']: self.choose_index(li)
+            for t in prompts: enter_term(gb, t, 0, vars_sorted)
+        elif k == 'symm':
+            _, li, cx = act
+            if cx['nh']: self.choose_index(li)
+        elif k == 'induction':
+            _, vi, gi = act
+            self.choose_index(vi); self.choose_index(gi)
+        elif k == 'cases':
+            self.choose_index(act[1])
+        elif k == 'contrapose':
+            self.choose_index(act[1])
+        elif k == 'use':
+            enter_term(gb, act[1], 0, vars_sorted)
+        elif k == 'have_prop':
+            self.choose_index(0); enter_term(gb, act[1], 1, vars_sorted)
+        elif k == 'have_lemma':
+            _, ri, vals, cx = act
+            self.choose_index(1); self.choose_rule(ri, cx['nrules'])
+            for t in vals: enter_term(gb, t, 0, vars_sorted)
+        gb.tick(4)
+
+def replay_actions_with_states(idx):
+    """re-run the Python replay, yielding (action, state-before)"""
+    R, hints = RP.run_level(idx)
+    return R
+
+def play_all(shots=None, upto=None):
+    gb = GB(); P = Player(gb)
+    for _ in range(5):
+        if gb.has('Natural Number Game'): break
+        gb.press('start', 30)
+    order = list(range(len(RP.LEVELS))) if upto is None else list(range(upto))
+    # play world by world in a valid unlock order
+    world_order = [0, 1, 2, 4, 3, 8, 5, 6, 7]
+    results = {}
+    for w in world_order:
+        levels = [i for i, l in enumerate(RP.LEVELS) if l['world'] == w]
+        if upto is not None and levels[0] >= upto: continue
+        # navigate to world w in world menu (cursor index = w); go top first
+        assert gb.has('Natural Number Game'), gb.text()
+        nav_to_world(gb, w)
+        gb.press('a', 15)
+        # world intro (first time) then level list
+        for _ in range(15):
+            if gb.has('A:play'): break
+            gb.press('a', 12)
+        else:
+            raise SystemExit(f'world {w}: level list not found\n' + '\n'.join(gb.text()))
+        gb.press('a', 12)
+        for i in levels:
+            if upto is not None and i >= upto: break
+            l = RP.LEVELS[i]
+            R = RP.Replay(i)
+            avail = [t for t in GB_TACTICS if t in R.tacs]
+            for _ in range(15):
+                if gb.has('A: start'): break
+                gb.press('a', 10)
+            else:
+                raise SystemExit(f'level {i}: intro not found\n' + '\n'.join(gb.text()))
+            gb.press('a', 12)
+            assert gb.has('A:tactic'), ('level not started', i, gb.text())
+            P.level_start()
+            Rfull, _ = RP.run_level(i)
+            for n, act0 in enumerate(Rfull.actions):
+                vs = act0[-1]; act = act0[:-1]
+                P.do(act, avail, vs, None)
+                if gb.has('Level complete'): break
+                if not gb.has('A:tactic'):
+                    raise SystemExit(f'level {i} stuck after action {n} {act}: ' + '\n'.join(gb.text()))
+                msg = gb.text()[14].strip()
+                if msg and msg not in ('Undone.',):
+                    raise SystemExit(f'level {i} action {n} {act} error: {msg}\n' + '\n'.join(gb.text()))
+            gb.tick(240)
+            assert gb.has('Level complete'), (i, gb.text())
+            results[i] = True
+            print('solved', i, l['wkey'], l['num'], flush=True)
+            if shots and i in shots: gb.shot(f'/home/claude/nng2/shots/win{i}.png')
+            gb.press('a', 15)
+            # conclusion pages
+            for _ in range(10):
+                if gb.has('A: start') or gb.has('Natural Number Game') or gb.has('A:play'): break
+                gb.press('a', 12)
+        # back at world menu (last level of world returns there)
+        for _ in range(10):
+            if gb.has('Natural Number Game'): break
+            gb.press('b', 10)
+    return gb, results
+
+def nav_to_world(gb, w):
+    # world menu cursor: we track absolute position by pressing 'down' from the top.
+    # Find which row is inverted by reading tile high bit
+    for _ in range(30):
+        row = cursor_row(gb)
+        if row == w: return
+        gb.press('down' if row < w else 'up', 4)
+    raise SystemExit('cannot navigate to world')
+
+def cursor_row(gb):
+    for y in range(1, 16):
+        if all(gb.p.memory[0x9800 + y * 32 + x] & 0x80 for x in range(20)):
+            return y - 1
+    return -1
+
