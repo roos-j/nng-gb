@@ -1,0 +1,50 @@
+#define N_BASE 37
+#define N_HERO_TILES 24
+#define LMW 7
+#define LMH 5
+#define POOL 35
+#define NPOOL 5
+#define FREE0 165
+#define MT_GRASS 128
+#define MT_GRASS2 129
+#define MT_FLOWER 130
+#define MT_ROCK 131
+#define MT_BAND 132
+#define MT_BORDER 133
+#define MT_PATH0 134
+#define MT_PATH1 135
+#define MT_PATH2 136
+#define MT_PATH3 137
+#define MT_PATH4 138
+#define MT_PATH5 139
+#define MT_PATH6 140
+#define MT_PATH7 141
+#define MT_PATH8 142
+#define MT_PATH9 143
+#define MT_PATH10 144
+#define MT_PATH11 145
+#define MT_PATH12 146
+#define MT_PATH13 147
+#define MT_PATH14 148
+#define MT_PATH15 149
+#define MT_OPEN1 150
+#define MT_OPEN2 151
+#define MT_OPEN4 152
+#define MT_OPEN8 153
+#define MT_OPEN10 154
+#define MT_DONE1 155
+#define MT_DONE2 156
+#define MT_DONE4 157
+#define MT_DONE8 158
+#define MT_DONE10 159
+#define MT_LOCK1 160
+#define MT_LOCK2 161
+#define MT_LOCK4 162
+#define MT_LOCK8 163
+#define MT_LOCK10 164
+#define LM_HOME 9
+#define LM_CASTLE 10
+extern const uint8_t * const lm_px[];
+extern const uint8_t lm_nt[];
+extern const uint8_t lm_cells[][35];
+extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16];

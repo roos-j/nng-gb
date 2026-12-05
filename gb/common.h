@@ -1,0 +1,76 @@
+#ifndef COMMON_H
+#define COMMON_H
+#include <gb/gb.h>
+#include <stdint.h>
+
+#define C_TURN 1
+#define C_LARR 2
+#define C_RTRI 3
+#define C_CHECK 4
+#define C_LOCK 5
+#define C_HLINE 6
+#define C_LTRI 7
+#define C_UP 8
+#define C_DOWN 9
+#define C_NL 10
+#define C_RARR 11
+#define C_NE 12
+#define C_LE 13
+#define C_OR 15
+#define C_AND 16
+#define C_EX 17
+#define C_ALL 18
+#define C_NAT 19
+#define C_HOLE 25
+#define C_COIN 27
+#define C_STAR 28
+#define C_PARA 30
+#define INV 0x80
+
+extern uint8_t scr[18][20];
+void cls(void);
+void flush(void);
+void put(uint8_t x, uint8_t y, const char *s, uint8_t inv);
+void putc_at(uint8_t x, uint8_t y, uint8_t c);
+void bar(uint8_t y);
+void hline(uint8_t y);
+void put_num(uint8_t x, uint8_t y, uint16_t n, uint8_t inv);
+void header(const char *a);
+uint8_t getkey(void);
+void wait_release(void);
+extern uint8_t lastkey_raw;
+
+/* sound */
+void snd_init(void);
+void sfx(uint8_t id);
+void jingle(uint8_t id);
+void music(uint8_t id);
+void music_stop(void);
+uint8_t jingle_busy(void);
+#define SFX_MOVE 0
+#define SFX_OK 1
+#define SFX_ERR 2
+#define SFX_BACK 3
+#define SFX_STEP 4
+#define SFX_GOAL 5
+#define SFX_UNDO 6
+#define SFX_COIN 7
+#define SFX_REVEAL 8
+#define SFX_ENTER 9
+#define SFX_PAGE 10
+#define SFX_TYPE 11
+#define SFX_MAGIC 12
+#define JG_CLEAR 0
+#define JG_WORLD 1
+#define JG_START 2
+#define JG_PERFECT 3
+#define M_MAP 0
+#define M_WORLD 1
+void gfx_font(uint8_t inv);
+void gfx_base(uint8_t theme);
+void gfx_pool(const uint8_t *px, uint8_t n, uint8_t pool);
+uint8_t pool_slot(uint8_t logical);
+void split_init(void);
+void split_set(uint8_t on);
+void gfx_hero(uint8_t n);
+#endif
