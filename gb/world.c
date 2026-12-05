@@ -86,7 +86,8 @@ static uint8_t nn, nx[MAXN], ny[MAXN], nk[MAXN];    /* nk: 0 path point, 1 circl
 static uint8_t ne; static Edge ed[MAXN]; static uint8_t evis[MAXN];
 static uint8_t nlm, lmx[MAXL], lmy[MAXL], lmid[MAXL], lmpool[MAXL];
 static uint8_t pool_owner[NPOOL];
-static uint8_t mapbuf[MH][MAXW];
+extern uint8_t scratch[];
+#define MB(y,x) scratch[(uint16_t)(y)*MAXW+(x)]
 static uint16_t cam;
 static uint8_t col_lo, col_hi;
 
@@ -176,9 +177,9 @@ static uint8_t lm_tile(uint8_t x, uint8_t y) {
 
 static void compute_map(void) {
     uint8_t x, y, i;
-    for (y = 0; y < MH; y++) for (x = 0; x < mw; x++) mapbuf[y][x] = base_tile(x, y);
+    for (y = 0; y < MH; y++) for (x = 0; x < mw; x++) MB(y,x) = base_tile(x, y);
     for (i = 0; i < nlm; i++)
-        for (y = 0; y < LMH; y++) for (x = 0; x < LMW; x++) mapbuf[lmy[i] + y][lmx[i] + x] = 0;
+        for (y = 0; y < LMH; y++) for (x = 0; x < LMW; x++) MB(lmy[i] + y, lmx[i] + x) = 0;
     for (i = 0; i < ne; i++) {
         if (!evis[i]) continue;
         const Edge *e = &ed[i];
@@ -186,23 +187,23 @@ static void compute_map(void) {
             uint8_t x0 = e->px[s], y0 = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1];
             x = x0; y = y0;
             while (1) {
-                mapbuf[y][x] = cell_tile(x, y);
+                MB(y,x) = cell_tile(x, y);
                 if (x == x1 && y == y1) break;
                 if (x < x1) x++; else if (x > x1) x--;
                 if (y < y1) y++; else if (y > y1) y--;
             }
         }
     }
-    for (i = 0; i < nn; i++) if (nk[i] == 1 || nk[i] == 2 || nk[i] == 4) mapbuf[ny[i]][nx[i]] = cell_tile(nx[i], ny[i]);
+    for (i = 0; i < nn; i++) if (nk[i] == 1 || nk[i] == 2 || nk[i] == 4) MB(ny[i], nx[i]) = cell_tile(nx[i], ny[i]);
 }
 
 static void draw_col(uint8_t x) {
     uint8_t col[MH];
-    for (uint8_t y = 0; y < MH; y++) { uint8_t t = mapbuf[y][x]; col[y] = t ? t : lm_tile(x, y); }
+    for (uint8_t y = 0; y < MH; y++) { uint8_t t = MB(y,x); col[y] = t ? t : lm_tile(x, y); }
     set_bkg_tiles(x & 31, 0, 1, MH, col);
 }
 static void set_cell(uint8_t x, uint8_t y, uint8_t t) {
-    mapbuf[y][x] = t;
+    MB(y,x) = t;
     if (x >= col_lo && x < col_hi) set_bkg_tile_xy(x & 31, y, t);
 }
 /* make sure every landmark near columns [lo,hi) has its tiles in a pool */

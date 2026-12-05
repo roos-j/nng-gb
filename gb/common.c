@@ -5,6 +5,7 @@
 #include "common.h"
 
 uint8_t scr[18][20];
+uint8_t scratch[1280];
 void cls(void) { memset(scr, ' ', sizeof(scr)); }
 void flush(void) { set_bkg_tiles(0, 0, 20, 18, &scr[0][0]); }
 void put(uint8_t x, uint8_t y, const char *s, uint8_t inv) { while (*s && x < 20) scr[y][x++] = (uint8_t)(*s++) | inv; }

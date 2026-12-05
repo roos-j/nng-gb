@@ -23,3 +23,26 @@ extern const char M21[];
 extern const char M22[];
 extern const char M23[];
 extern const char M24[];
+extern const char M25[];
+extern const char M26[];
+extern const char M27[];
+extern const char M28[];
+extern const char M29[];
+extern const char M30[];
+extern const char M31[];
+extern const char M32[];
+extern const char M33[];
+#define M_TOOMANY M2
+#define M_LONG M1
+#define M_TOOMANYG M3
+#define M_TOOMANYH M12
+#define M_TRIVF M7
+#define M_PLACE M25
+#define M_FUNEXP M26
+#define M_APPMIS M27
+#define M_TYPEMIS M28
+#define M_NOARG M29
+#define M_APPLYF M30
+#define M_MOTIVE M31
+#define M_NOINST M32
+#define M_EQEXP M33

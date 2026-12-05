@@ -18,14 +18,7 @@ O = {
  'L3I': [(' Type and then hit the space bar to get this arrow.', ' In the lemma list, press LEFT or RIGHT to get this arrow.')],
  'L6I': [(' Switch between the + (addition) and 012 (numerals) tabs under "Theorems" on the right to see which proofs you can rewrite.', '')],
  'L7C': [('|Optional extra: you can run this proof yourself. Switch the game into "Raw code" mode by clicking on the >_ button in the top left. You can now see your proof written as several lines of code. Move your cursor between lines to see the goal state at any point. Now cut and paste your code elsewhere if you want to save it, and paste the above proof in instead. Move your cursor around to investigate. When you\'ve finished, use the >_ menu again to move back into "Typewriter" mode.', ''),
-         ('Click "Home" to go back to the overworld, and select Addition World', 'Go back to the world map and select Addition World'),
-         ('nth_rewrite 2 [two_eq_succ_one] -- only change the second 2 to succ 1.', 'rw [two_eq_succ_one] -- only this one: the second 2 to succ 1.')],
- 'L7I': [('If you only want to change one of them, say the 3rd one, then use nth_rewrite 3 [h].',
-          'If you only want to change one of them, say the 3rd one, then pick it and choose "only this one".')],
- 'L7H0': [('nth_rewrite 2 [two_eq_succ_one] is I think quicker than rw [two_eq_succ_one].',
-           'rw [two_eq_succ_one] on only the second 2 is I think quicker than rewriting both.')],
- 'L69H0': [('Reduce to the previous lemma with nth_rewrite 2 [← mul_one a] at h', 'Reduce to the previous lemma with rw [← mul_one a] at h, rewriting only the second a')],
- 'L69C': [('nth_rewrite 2 [← mul_one a] at h', 'rw [← mul_one a] at h -- only the 2nd a')],
+         ('Click "Home" to go back to the overworld, and select Addition World', 'Go back to the world map and select Addition World')],
  'L8I': [('|(By the way, if you are still in the "Raw code" mode from the last world, you can swap back to "Typewriter" mode by clicking the >_ button in the top right.)', '')],
  'L8H0': [('by typing:', 'with:')],
  'L8H1': [('visible in your inventory', 'visible in your lemma list')],
@@ -45,7 +38,7 @@ O = {
  'L38I': [('if you need help then click on "Show more help!".', 'if you need help then choose "Show more help".')],
  'L40I': [(' To learn about this result, click on it in the list of lemmas on the right.', ' To learn about this result, press SELECT on it in the list of lemmas.')],
  'L42C': [(' Click "Home" and decide your route.', '')],
- 'L45C': [('nth_rewrite 2 [← zero_add y]', 'rw [← zero_add y] -- only the 2nd y'), (' If you want to inspect it, you can go into "Raw code" mode by clicking >_ in the top left and then just cut and paste the proof and move your cursor around it to see the hypotheses and goal at any given point (although you\'ll lose your own proof this way). Click >_ to get back to "Typewriter" mode.', '')],
+ 'L45C': [(' If you want to inspect it, you can go into "Raw code" mode by clicking >_ in the top left and then just cut and paste the proof and move your cursor around it to see the hypotheses and goal at any given point (although you\'ll lose your own proof this way). Click >_ to get back to "Typewriter" mode.', '')],
  'L46H0': [('in the inventory', 'in the lemma list')],
  'L46H1': [('in the inventory', 'in the lemma list')],
  'L48C': [(' Click on "Home" to access it.', '')],
@@ -68,9 +61,7 @@ O = {
  'L77C': [('by clicking on it in the top right.', 'in Tactic help.')],
  'D:TacticDoc:rw': [(' (changes Ys to Xs; get the back arrow by typing eft or .)', ' (changes Ys to Xs)'),
                     (' (changes Xs to Ys in two hypotheses and the goal; get the ⊢ symbol with |-.)', ' (changes Xs to Ys in two hypotheses and the goal)'),
-                    ('look it up in the list of lemmas on the right.', 'look it up in the list of lemmas.'),
-                    ('- nth_rewrite 2 [h] will change only the second X in the goal to Y.', '- choosing "only this one" will change only the chosen X in the goal to Y.'),
-                    ('If you only want to change the 37th occurrence of X to Y then do nth_rewrite 37 [h].', 'If you only want to change one occurrence of X to Y, pick it and choose "only this one".')],
+                    ('look it up in the list of lemmas on the right.', 'look it up in the list of lemmas.')],
 }
 
 HOWTO = (
@@ -84,17 +75,23 @@ HOWTO = (
  "|PROOF SCREEN|The top shows your variables, hypotheses and the goal (after the turnstile). "
  "Other open goals are listed below it.\nA: tactic menu\nB: undo last tactic\nSELECT: help (the level's text); "
  "press SELECT again for a hint\nSTART: menu (tactic help, restart, back to map)\nUP/DOWN: scroll a long proof state"
- "|LEMMAS|When a tactic needs a hypothesis or lemma, a list appears with the statement shown below it. "
- "SELECT shows the lemma's documentation. For rw, LEFT/RIGHT puts a back arrow (rewrite right to left)."
- "|CHOOSING WHERE|When rw has several spots, move the highlight with LEFT/RIGHT. UP/DOWN switches between "
- "rewriting every copy of that term (like Lean's rw) and only this one. This replaces giving explicit inputs "
- "like rw [add_zero c], and nth_rewrite. If there are hypotheses you are asked where to rewrite (the goal, or "
- "at a hypothesis)."
+ "|TERMS|exact, apply, rw, nth_rewrite and have := take a term, built like in Lean. First pick its head "
+ "(a hypothesis or lemma) from the list; START there uses it with no inputs, A opens the term editor. "
+ "The statement is shown below the list and SELECT shows a lemma's documentation. For rw and nth_rewrite, "
+ "LEFT/RIGHT puts a back arrow (rewrite right to left).\nIn the editor, LEFT/RIGHT moves between the inputs "
+ "and the box for a new input. A fills the selected input: a number input opens the number builder, a proof "
+ "input opens the list again (choose _ or a hypothesis or lemma, which can take inputs of its own; brackets "
+ "are added for you). _ is a placeholder Lean must work out. B clears inputs, START runs the tactic. The "
+ "screen shows what the selected input must be and what the whole term proves. As in Lean, every lemma "
+ "input is explicit: exact succ_inj _ _ h or exact succ_inj a b h, not exact succ_inj h."
+ "|WHERE|If there are hypotheses you are asked where to rewrite or apply (the goal, or at a hypothesis). "
+ "rw rewrites every copy of the first match, as in Lean; nth_rewrite asks for the number n first."
  "|DIFFERENCES|For readability on the Game Boy, succ is written S and the number 37 is written 7. "
- "When there are several goals only the current one is shown, with Goal 1/2 at the top."
- "|TYPING TERMS|use, have, and missing inputs open a term builder. Add symbols in prefix order: "
- "for a + b choose +, then a, then b. B deletes, START finishes."
- "|NAMES|New names are chosen for you: induction n gives d and hd, cases h : a ≤ b gives c and hc, "
+ "When there are several goals only the current one is shown, with Goal 1/2 at the top. New names are "
+ "chosen for you (see below). A rw or nth_rewrite step takes one rewrite at a time; rw [h1, h2] is two steps."
+ "|NUMBER BUILDER|use, have :, and number inputs open the number builder. Add symbols in prefix order: "
+ "for a + b choose +, then a, then b. _ is a placeholder. B deletes, START finishes."
+ "|NAMES|New names: induction n gives d and hd, cases h : a ≤ b gives c and hc, "
  "intro gives h, have gives h2."
  "|COINS|Finishing a level earns coins: more for harder levels, and the most when your proof is as short as "
  "the official solution (par). Replay a level to improve your best and earn the difference. Prices: Addition 30, "

@@ -2,6 +2,7 @@
 Produces GB input actions and hint anchor states."""
 import json, re, sys
 from eng import *
+import lean as L
 
 SRC = json.load(open('/home/claude/nng2/nng4full.json'))
 WORLDS = SRC['worlds']
@@ -51,8 +52,12 @@ for i, l in enumerate(LEVELS):
 # They are never listed in NNG's inventory. On the Game Boy, nth_rewrite is listed from Tutorial 8, the level whose
 # text teaches it; xyzzy stays secret.
 # GB edition: nth_rewrite is removed; rw lets you pick a single occurrence instead.
-TAC_INTRO.pop('nth_rewrite', None)
-HIDDEN_TACTICS = {'xyzzy', 'repeat'}
+# Hidden in NNG (never listed in its inventory). On the Game Boy they are listed from the level whose
+# text teaches them: repeat after Tutorial 5's conclusion, nth_rewrite in Tutorial 8. xyzzy stays secret.
+def _lvl(w, n): return [i for i, l in enumerate(LEVELS) if l['wkey'] == w and l['num'] == n][0]
+TAC_INTRO['repeat'] = _lvl('Tutorial', 6)
+TAC_INTRO['nth_rewrite'] = _lvl('Tutorial', 8)
+HIDDEN_TACTICS = {'xyzzy'}
 
 LEMMAS = {}
 for n, s in AXIOMS.items():
@@ -220,7 +225,7 @@ class Replay:
         if not self.goals: raise TacticError('no goals')
         g = self.goals[0]
         tac = line.split()[0].rstrip('!')
-        need = {'nth_rewrite': 'rw'}.get(tac, tac)
+        need = tac
         if need not in self.tacs: raise TacticError(f'tactic {tac} not available in level {self.idx}')
         handler = getattr(self, 't_' + tac, None)
         if handler is None: raise TacticError('unknown tactic ' + line)
@@ -235,7 +240,8 @@ class Replay:
         self.goals[0:1] = new
 
     def ctx(self, g):
-        return {'nrules': len(self.rules(g)), 'nh': len(g.hyps)}
+        return {'nrules': len(self.rules(g)), 'nh': len(g.hyps),
+                'rules': [L.lemma_type(r[2]) if r[1] == 'lem' else r[2] for r in self.rules(g)]}
 
     # ---- tactic handlers
     def simple(self, name, fn):
@@ -245,8 +251,8 @@ class Replay:
 
     def t_rfl(self, g, line): self.replace_goal(tac_rfl(g)); self.actions.append(('rfl',))
     def t_tauto(self, g, line): self.replace_goal(tac_tauto(g)); self.actions.append(('tauto',))
-    def t_trivial(self, g, line): self.replace_goal(tac_trivial(g)); self.actions.append(('trivial',))
-    def t_decide(self, g, line): self.replace_goal(tac_decide(g)); self.actions.append(('decide',))
+    def t_trivial(self, g, line): self.replace_goal(L.t_trivial(self.ctxo(g))); self.actions.append(('trivial',))
+    def t_decide(self, g, line): self.replace_goal(L.t_decide(self.ctxo(g))); self.actions.append(('decide',))
     def t_simp(self, g, line): self.replace_goal(tac_simp_add(g)); self.actions.append(('simp',))
     def t_simp_add(self, g, line): self.replace_goal(tac_simp_add(g)); self.actions.append(('simp_add',))
     def t_xyzzy(self, g, line): self.replace_goal(tac_xyzzy(g)); self.actions.append(('xyzzy',))
@@ -315,48 +321,84 @@ class Replay:
             self.names[m.group(1)] = name
             self.replace_goal(new); self.actions.append(('have_prop', p)); return
         m = re.match(r'have\s+(\w+)\s*:=\s*(.*)$', line)
-        args = self.split_args(m.group(2))
-        ri, r = self.rule_index(g, args[0])
-        rule = self.mk_rule(r)
-        b = self.bind_args(rule, args[1:], g)
-        vals = [b[o] for o in rule[2]]
         cx = self.ctx(g)
-        new, name = tac_have_lemma(g, rule, b)
+        term = self.build(m.group(2), g)
+        enc = self.enc(term, g)
+        new, name = L.t_have_term(self.ctxo(g), term)
         self.names[m.group(1)] = name
-        self.replace_goal(new); self.actions.append(('have_lemma', ri, vals, cx))
+        self.replace_goal(new); self.actions.append(('have_lemma', enc, cx))
+
+    # ---- Lean terms
+    class _Ctx:
+        pass
+    def ctxo(self, g):
+        c = Replay._Ctx(); c.goal = g; c.lemmas = LEMMAS; return c
+
+    def strip(self, a):
+        a = a.strip()
+        while a.startswith('(') and a.endswith(')'):
+            d = 0; ok = True
+            for k, ch in enumerate(a):
+                d += ch == '('; d -= ch == ')'
+                if d == 0 and k < len(a) - 1: ok = False; break
+            if not ok: break
+            a = a[1:-1].strip()
+        return a
+
+    def build(self, s, g):
+        parts = self.split_args(self.strip(s))
+        head = parts[0]
+        hn = self.names.get(head, head)
+        if hn in [h[0] for h in g.hyps]:
+            kind, name, ty = 'hyp', hn, list(g.hyp(hn)[1])
+        else:
+            if head not in self.lemma_names: raise TacticError(f'unknown identifier {head}')
+            kind, name, ty = 'lem', head, L.lemma_type(LEMMAS[head])
+        E = L.Elab(); args = []
+        for a in parts[1:]:
+            b = E.peel(ty)
+            if b is None: raise TacticError('function expected: ' + s)
+            a2 = self.strip(a)
+            if b[0] == 'nat':
+                if a2 == '_': args.append(('hole',))
+                else: args.append(('nat', self.term(a2)))
+                ty = subst(b[2], b[1], [E.fresh()])
+            else:
+                args.append(('hole',) if a2 == '_' else self.build(a2, g))
+                ty = b[2]
+        return (kind, name, args)
+
+    def enc(self, term, g):
+        """encode a term as the GB editor sees it: head index in the rule list, then the inputs"""
+        rl = [r[0] for r in self.rules(g)]
+        def e(t):
+            idx = rl.index(t[1])
+            out = []
+            for a in t[2]:
+                if a[0] == 'hole': out.append(('_',))
+                elif a[0] == 'nat': out.append(('n', a[1]))
+                else: out.append(('p', e(a)))
+            return (idx, out)
+        return e(term)
 
     def t_exact(self, g, line):
-        args = self.split_args(line[6:])
-        ri, r = self.rule_index(g, args[0])
-        rule = self.mk_rule(r)
-        cx = self.ctx(g)
-        self.replace_goal(tac_exact(g, rule)); self.actions.append(('exact', ri, cx))
+        term = self.build(line[6:], g)
+        cx = self.ctx(g); enc = self.enc(term, g)
+        self.replace_goal(L.t_exact(self.ctxo(g), term)); self.actions.append(('exact', enc, cx))
 
     def t_apply(self, g, line):
         m = re.match(r'apply\s+(.*?)(\s+at\s+(\w+))?$', line)
-        args = self.split_args(m.group(1))
-        ri, r = self.rule_index(g, args[0])
-        rule = self.mk_rule(r)
-        b = self.bind_args(rule, args[1:], g)
-        prompts = []
-        def prompt(ub):
-            vals = {}
-            for u in ub:
-                if u not in b: raise TacticError(f'unbound meta {chr(u)} without explicit arg: {line}')
-                vals[u] = b[u]; prompts.append(b[u])
-            return vals
-        loc = m.group(3)
         cx = self.ctx(g)
+        term = self.build(m.group(1), g); enc = self.enc(term, g)
+        loc = m.group(3)
         if loc:
-            hn = self.names.get(loc, loc)
-            li = self.loc_index(g, loc)
-            new = tac_apply_at(g, rule, hn, prompt)
+            hn = self.names.get(loc, loc); li = self.loc_index(g, loc)
+            new = L.t_apply_at(self.ctxo(g), term, hn)
         else:
-            li = 0
-            new = tac_apply_goal(g, rule, prompt)
-        self.replace_goal(new); self.actions.append(('apply', ri, li, prompts, cx))
+            li = 0; new = L.t_apply(self.ctxo(g), term)
+        self.replace_goal(new); self.actions.append(('apply', enc, li, cx))
 
-    def t_rw(self, g, line, nth=None):
+    def t_rw(self, g, line):
         m = re.match(r'(rw|nth_rewrite\s+(\d+))\s*\[(.*)\](\s+at\s+(.*))?$', line)
         n_occ = int(m.group(2)) if m.group(2) else None
         rules = [x.strip() for x in m.group(3).split(',')]
@@ -365,46 +407,17 @@ class Replay:
             for loc in locs:
                 g = self.goals[0]
                 rev = rs.startswith('←')
-                if rev: rs2 = rs[1:].strip()
-                else: rs2 = rs
-                args = self.split_args(rs2)
-                ri, r = self.rule_index(g, args[0])
-                rule = self.mk_rule(r)
-                p, metas, order = rule
-                b = self.bind_args(rule, args[1:], g)
-                lhs, rhs = eq_sides(p)
-                if rev: lhs, rhs = rhs, lhs
-                # partially instantiated pattern as Lean sees it
-                plhs = []
-                for i2, t in enumerate(lhs):
-                    if t in b: plhs += b[t]
-                    else: plhs.append(t)
-                pmetas = set(metas) - set(b)
+                rs2 = rs[1:].strip() if rev else rs
+                cx = self.ctx(g)
+                term = self.build(rs2, g); enc = self.enc(term, g)
                 hn = None if loc == '⊢' else self.names.get(loc, loc)
-                expr = g.target if hn is None else g.hyp(hn)[1]
-                li = self.loc_index(g, None if hn is None else hn)
-                prompts = []
-                def prompt(ub, b=b, prompts=prompts):
-                    vals = {}
-                    for u in ub:
-                        if u not in b: raise TacticError('unbound in rw ' + line)
-                        vals[u] = b[u]; prompts.append(b[u])
-                    return vals
-                cands = rw_candidates(expr, lhs, metas)
-                cx = self.ctx(g); cx['nocc'] = len(cands)
+                li = self.loc_index(g, hn)
                 if n_occ is None:
-                    lc = rw_candidates(expr, plhs, pmetas)
-                    if not lc: raise TacticError(f'rw failed: {line} on {show(expr)}')
-                    target_inst = sub(expr, lc[0][0])
-                    k = [i3 for i3, c in enumerate(cands) if sub(expr, c[0]) == target_inst][0]
-                    one = False
+                    new = L.t_rw(self.ctxo(g), term, rev, hn)
+                    self.replace_goal(new); self.actions.append(('rw', enc, rev, li, cx))
                 else:
-                    lc = rw_candidates(expr, plhs, pmetas)
-                    pos = lc[n_occ - 1][0]
-                    k = [i3 for i3, c in enumerate(cands) if c[0] == pos][0]
-                    one = True
-                do_rw(g, (p, metas), rev, hn, k, one, prompt)
-                self.actions.append(('rw', ri, rev, li, k, one, prompts, cx))
+                    new = L.t_nth(self.ctxo(g), n_occ, term, rev, hn)
+                    self.replace_goal(new); self.actions.append(('nth_rewrite', n_occ, enc, rev, li, cx))
 
     def t_nth_rewrite(self, g, line): self.t_rw(g, line)
 

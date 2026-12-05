@@ -32,8 +32,17 @@ class GB:
 sys.path.insert(0, '/home/claude/nng2')
 import replay as RP
 from eng import *
-GB_TACTICS = ['rfl', 'rw', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
-              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'xyzzy']
+GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy']
+HOLE = 95
+
+def nbind(t):
+    n = 0
+    while True:
+        if t[0] == ALL: t = t[2:]; n += 1
+        elif t[0] == IMP: t = t[1 + tlen(t, 1):]; n += 1
+        elif t[0] == NE: return n + 1
+        else: return n
 
 def move(gb, cur, target, up='up', down='down'):
     while cur < target: gb.press(down); cur += 1
@@ -42,9 +51,10 @@ def move(gb, cur, target, up='up', down='down'):
 
 def palette(gb, mode, nvars_sorted):
     pal = []
-    if mode: pal += [EQ, NE, LE]
+    if mode == 1: pal += [EQ, NE, LE]
     pal += [ord(v) for v in nvars_sorted]
     pal += [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC]
+    if mode == 2: pal.append(HOLE)
     return pal
 
 def enter_term(gb, term, mode, vars_sorted):
@@ -54,7 +64,7 @@ def enter_term(gb, term, mode, vars_sorted):
         idx = pal.index(t)
         cur = move(gb, cur, idx, 'left', 'right')
         gb.press('a')
-    gb.press('start', 10)
+    gb.press('start', 40)
 
 class Player:
     def __init__(self, gb):
@@ -78,6 +88,35 @@ class Player:
             gb.press('left'); self.rw_rev = rev
         gb.press('a', 8)
 
+    def cursor_to(self, target, n):
+        if self.rw_cur >= n: self.rw_cur = 0
+        self.rw_cur = move(self.gb, self.rw_cur, target)
+
+    def term(self, enc, cx, vars_sorted, rev=None):
+        """enter a term with the head chooser + editor"""
+        gb = self.gb; nr = cx['nrules']; rules = cx['rules']
+        idx, args = enc
+        self.cursor_to(idx, nr)
+        if rev is not None and rev != self.rw_rev:
+            gb.press('left'); self.rw_rev = rev
+        if not args:
+            gb.press('start', 10); return
+        gb.press('a', 40)
+        def fill(args):
+            for a in args:
+                gb.press('a', 10)
+                if a[0] == 'n': enter_term(gb, a[1], 2, vars_sorted)
+                elif a[0] == '_':
+                    if gb.has('number input'): enter_term(gb, [HOLE], 2, vars_sorted)
+                    else: self.cursor_to(0, nr + 1); gb.press('a', 40)
+                else:
+                    sidx, sargs = a[1]
+                    self.cursor_to(sidx + 1, nr + 1); gb.press('a', 40)
+                    fill(sargs)
+                    if nbind(rules[sidx]) > len(sargs): gb.press('right', 40)
+        fill(args)
+        gb.press('start', 20)
+
     def choose_index(self, i):
         move(self.gb, 0, i); self.gb.press('a', 8)
 
@@ -89,23 +128,20 @@ class Player:
         self.choose_tactic(avail, 'have' if k.startswith('have') else k)
         if k in ('rfl', 'intro', 'left', 'right', 'tauto', 'trivial', 'decide', 'simp', 'simp_add', 'xyzzy'):
             return
-        if k == 'rw':
-            _, ri, rev, li, kk, one, prompts, cx = act
-            self.choose_rule(ri, cx['nrules'], rev)
+        if k in ('rw', 'nth_rewrite'):
+            if k == 'rw': _, enc, rev, li, cx = act
+            else:
+                _, n, enc, rev, li, cx = act
+                self.choose_index(n - 1)
+            self.term(enc, cx, vars_sorted, rev)
             if cx['nh']: self.choose_index(li)
-            if cx['nocc'] > 1:
-                for _ in range(kk): gb.press('right')
-                if one: gb.press('up')
-                gb.press('a', 8)
-            for t in prompts: enter_term(gb, t, 0, vars_sorted)
         elif k == 'exact':
-            _, ri, cx = act
-            self.choose_rule(ri, cx['nrules'])
+            _, enc, cx = act
+            self.term(enc, cx, vars_sorted)
         elif k == 'apply':
-            _, ri, li, prompts, cx = act
-            self.choose_rule(ri, cx['nrules'])
+            _, enc, li, cx = act
+            self.term(enc, cx, vars_sorted)
             if cx['nh']: self.choose_index(li)
-            for t in prompts: enter_term(gb, t, 0, vars_sorted)
         elif k == 'symm':
             _, li, cx = act
             if cx['nh']: self.choose_index(li)
@@ -121,9 +157,8 @@ class Player:
         elif k == 'have_prop':
             self.choose_index(0); enter_term(gb, act[1], 1, vars_sorted)
         elif k == 'have_lemma':
-            _, ri, vals, cx = act
-            self.choose_index(1); self.choose_rule(ri, cx['nrules'])
-            for t in vals: enter_term(gb, t, 0, vars_sorted)
+            _, enc, cx = act
+            self.choose_index(1); self.term(enc, cx, vars_sorted)
         gb.tick(4)
 
 def replay_actions_with_states(idx):

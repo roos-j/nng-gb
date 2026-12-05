@@ -7,6 +7,7 @@
 #include "engine.h"
 #include "data.h"
 #include "common.h"
+#include "elab.h"
 
 uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max);
 uint16_t text_len(uint16_t id);
@@ -100,6 +101,7 @@ void show_text_id(uint16_t id, const char *title, const char *footer) BANKED { p
 static uint8_t pb[160];
 static uint8_t pbl;
 static const uint8_t *pbase;
+static uint8_t pr_metaq;
 static const uint8_t *hlmask;
 static void pch(uint8_t c) { if (pbl < sizeof(pb)) pb[pbl++] = c; }
 static void pstr(const char *s) { while (*s) pch(*s++); }
@@ -108,6 +110,7 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
     const uint8_t *r;
     if (t == T_ZERO) { pch('0'); r = e + 1; }
     else if (t == C_HOLE) { pch(C_HOLE); r = e + 1; }
+    else if (t == HOLE_TOK) { pch('_'); r = e + 1; }
     else if (ISNUM(t)) {
         uint8_t n = t - NUM0;
         if (n >= 100) pch('0' + n / 100);
@@ -115,7 +118,8 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
         pch('0' + n % 10); r = e + 1;
     }
     else if (ISVAR(t)) { pch(t); r = e + 1; }
-    else if (ISMETA(t)) { pch(t + 32); r = e + 1; }
+    else if (ISMETA(t)) { if (pr_metaq) pch('?'); pch(t + 32); r = e + 1; }
+    else if (t >= BTOK && t < BTOK + 5) { pch('a' + t - BTOK); r = e + 1; }
     else if (t == T_TRUE) { pstr("True"); r = e + 1; }
     else if (t == T_FALSE) { pstr("False"); r = e + 1; }
     else if (t == T_SUCC || t == T_PRED || t == T_ISZERO) {
@@ -128,7 +132,7 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
     else if (t == T_EX || t == T_ALL) {
         par = ctx > 0 && !right;
         if (par) pch('(');
-        pch(t == T_EX ? C_EX : C_ALL); pch(e[1]); pch(','); pch(' ');
+        pch(t == T_EX ? C_EX : C_ALL); pr(e + 1, 0, 0); pch(','); pch(' ');
         r = pr(e + 2, 0, 1);
         if (par) pch(')');
     }
@@ -361,58 +365,65 @@ static void hyp_item(uint8_t i, char *out) { strcpy(out, st.g[0].h[i].name); }
 
 /* ------------------------------------------------------------ rule chooser (full screen) */
 static uint8_t rw_cur, rw_top;
-uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev) {
-    uint8_t dirty = 1;
+/* head/argument chooser. with_hole: item 0 is "_" (returns 254). START returns 0x80|index (use without inputs). */
+static const uint8_t hole_stmt[1] = {0};
+uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t with_hole) {
+    uint8_t dirty = 1, n, i;
     build_rules();
-    if (rw_cur >= nrules) { rw_cur = 0; rw_top = 0; }
+    n = nrules + with_hole;
+    if (rw_cur >= n) { rw_cur = 0; rw_top = 0; }
     wait_release();
     while (1) {
         if (dirty) {
+            uint8_t ri = rw_cur - with_hole, ishole = with_hole && rw_cur == 0;
+            const char *nm = ishole ? "_" : rule_name(ri);
             cls(); bar(0);
             uint8_t x = 1;
             put(x, 0, verb, INV); x += strlen(verb);
             putc_at(x++, 0, ' ' | INV);
             if (can_flip) putc_at(x++, 0, '[' | INV);
             if (can_flip && *rev) { putc_at(x++, 0, C_LARR | INV); putc_at(x++, 0, ' ' | INV); }
-            put(x, 0, rule_name(rw_cur), INV);
-            x += strlen(rule_name(rw_cur));
+            put(x, 0, nm, INV);
+            x += strlen(nm);
             if (can_flip && x < 20) putc_at(x, 0, ']' | INV);
             if (rw_cur < rw_top) rw_top = rw_cur;
             if (rw_cur >= rw_top + 10) rw_top = rw_cur - 9;
-            for (uint8_t i = 0; i < 10 && rw_top + i < nrules; i++) {
-                uint8_t ri = rw_top + i;
-                if (ri == rw_cur) { bar(1 + i); putc_at(0, 1 + i, C_RTRI | INV); }
-                put(1, 1 + i, rule_name(ri), ri == rw_cur ? INV : 0);
+            for (i = 0; i < 10 && rw_top + i < n; i++) {
+                uint8_t it = rw_top + i;
+                const char *lab = (with_hole && it == 0) ? "_ (placeholder)" : rule_name(it - with_hole);
+                if (it == rw_cur) { bar(1 + i); putc_at(0, 1 + i, C_RTRI | INV); }
+                put(1, 1 + i, lab, it == rw_cur ? INV : 0);
             }
             if (rw_top > 0) putc_at(19, 1, C_UP);
-            if (rw_top + 10 < nrules) putc_at(19, 10, C_DOWN);
+            if (rw_top + 10 < n) putc_at(19, 10, C_DOWN);
             hline(11);
-            /* statement */
-            render_expr(rule_stmt(rw_cur), 0);
-            {
+            if (!ishole) {
+                render_expr(rule_stmt(ri), 0);
                 uint8_t r = 12, cx = 0;
-                for (uint8_t i = 0; i < pbl && r < 16; i++) {
+                for (i = 0; i < pbl && r < 16; i++) {
                     if (cx >= 20) { r++; cx = 1; if (r >= 16) break; }
                     scr[r][cx++] = pb[i];
                 }
             }
-            put(0, 16, "A:ok B:back SEL:doc", 0);
+            put(0, 16, with_hole ? "A:ok B:back SEL:doc" : "A:edit START:go SEL", 0);
             if (can_flip) { put(0, 17, "LEFT/RIGHT: flip", 0); putc_at(17, 17, C_LARR); }
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
-        if (k & J_UP) { rw_cur = rw_cur ? rw_cur - 1 : nrules - 1; sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_DOWN) { rw_cur = rw_cur + 1 < nrules ? rw_cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
+        if (k & J_UP) { rw_cur = rw_cur ? rw_cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; }
+        if (k & J_DOWN) { rw_cur = rw_cur + 1 < n ? rw_cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
         if ((k & (J_LEFT | J_RIGHT)) && can_flip) { *rev ^= 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_SELECT) {
-            if (rule_is_lemma[rw_cur] && lemmas[rule_idx[rw_cur]].doc != 0xFFFF) {
-                show_text_id(lemmas[rule_idx[rw_cur]].doc, lemmas[rule_idx[rw_cur]].name, "A: back");
+            uint8_t ri = rw_cur - with_hole;
+            if (!(with_hole && rw_cur == 0) && rule_is_lemma[ri] && lemmas[rule_idx[ri]].doc != 0xFFFF) {
+                show_text_id(lemmas[rule_idx[ri]].doc, lemmas[rule_idx[ri]].name, "A: back");
                 wait_release();
             } else sfx(SFX_ERR);
             dirty = 1;
         }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
-        if (k & J_A) { sfx(SFX_MOVE); return rw_cur; }
+        if (k & J_A) { sfx(SFX_MOVE); return (with_hole && rw_cur == 0) ? 254 : rw_cur - with_hole; }
+        if ((k & J_START) && !with_hole) { sfx(SFX_MOVE); return 0x80 | rw_cur; }
     }
 }
 
@@ -420,7 +431,7 @@ uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev) {
 static uint8_t tb_tok[ML];
 static uint8_t tb_n;
 static int8_t tb_need;
-#define PAL_MAX 26
+#define PAL_MAX 28
 static uint8_t pal[PAL_MAX];
 static uint8_t npal;
 static const char *pal_label(uint8_t t, char *b) {
@@ -428,6 +439,7 @@ static const char *pal_label(uint8_t t, char *b) {
     if (ISVAR(t)) { b[0] = t; return b; }
     if (t == T_ZERO) { b[0] = '0'; return b; }
     if (ISNUM(t)) { b[0] = '0' + (t - NUM0); return b; }
+    if (t == HOLE_TOK) return "_";
     switch (t) {
         case T_ADD: return "+"; case T_MUL: return "*"; case T_POW: return "^";
         case T_SUCC: return "S";
@@ -439,17 +451,18 @@ static const char *pal_label(uint8_t t, char *b) {
 }
 static uint8_t tb_complete(void) { return tb_n > 0 && tb_need == 0; }
 
-/* mode 0: term, mode 1: proposition (relation first) */
+/* mode 0: term, mode 1: proposition (relation first), mode 2: term with _ allowed */
 uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
     uint8_t cur = 0, dirty = 1, i;
     char vs[MAXV], lb[3];
     uint8_t nv = goal_sorted_vars(vs);
     npal = 0;
-    if (mode) { pal[npal++] = T_EQ; pal[npal++] = T_NE; pal[npal++] = T_LE; }
+    if (mode == 1) { pal[npal++] = T_EQ; pal[npal++] = T_NE; pal[npal++] = T_LE; }
     for (i = 0; i < nv; i++) pal[npal++] = vs[i];
     pal[npal++] = T_ZERO;
     for (i = 1; i <= 9; i++) pal[npal++] = NUM0 + i;
     pal[npal++] = T_ADD; pal[npal++] = T_MUL; pal[npal++] = T_POW; pal[npal++] = T_SUCC;
+    if (mode == 2) { pal[npal++] = HOLE_TOK; mode = 0; }
     tb_n = 0; tb_need = 1;
     wait_release();
     while (1) {
@@ -510,34 +523,201 @@ uint8_t ui_ask_term(uint8_t meta, uint8_t *buf) BANKED {
     return term_builder(p, 0, buf);
 }
 
-/* ------------------------------------------------------------ occurrence picker */
-static uint8_t occ_cur, occ_one;
-/* pick an occurrence; UP/DOWN toggles 'every copy' / 'only this one' */
-uint8_t pick_occurrence(const char *verb, uint8_t loc) {
-    uint8_t dirty = 1;
-    occ_cur = 0; occ_one = 0;
+/* ------------------------------------------------------------ term editor (Lean application terms) */
+#define TBIT(n) (1U << (n))
+static void tmark(uint8_t n, uint16_t *m) {
+    TNode *t = &TT->tn[n];
+    *m |= TBIT(n);
+    if (t->kind == TK_HYP || t->kind == TK_LEM) for (uint8_t i = 0; i < t->nargs; i++) tmark(t->arg[i], m);
+}
+static uint8_t node_alloc(void) {
+    uint16_t m = 0;
+    tmark(0, &m);
+    for (uint8_t i = 1; i < MAXTN; i++) if (!(m & TBIT(i))) { TT->tn[i].kind = TK_HOLE; TT->tn[i].nargs = 0; return i; }
+    return 255;
+}
+/* store a number term for node n (repacks the pool) */
+static uint8_t store_num(uint8_t n, const uint8_t *e) {
+    uint8_t tmp[96], tp = 0, l = tlen(e), i;
+    uint16_t m = 0;
+    TT->tn[n].kind = TK_HOLE;
+    tmark(0, &m);
+    for (i = 0; i < MAXTN; i++) if ((m & TBIT(i)) && TT->tn[i].kind == TK_NAT) {
+        uint8_t *src = TT->numpool + TT->tn[i].ref, sl = tlen(src);
+        memcpy(tmp + tp, src, sl); TT->tn[i].ref = tp; tp += sl;
+    }
+    memcpy(TT->numpool, tmp, tp);
+    if (tp + l > sizeof(TT->numpool)) return 0;
+    memcpy(TT->numpool + tp, e, l);
+    TT->tn[n].kind = TK_NAT; TT->tn[n].ref = tp;
+    return 1;
+}
+
+/* cursor positions: (node, slot); slot == nargs is the "new input" box */
+#define MAXPOS 24
+static uint8_t pos_n[MAXPOS], pos_s[MAXPOS], npos;
+static uint8_t more[MAXTN];        /* node can take another input */
+static uint8_t ed_node, ed_slot;
+static uint8_t rb[128], rbl;
+static uint8_t ed_kind, ed_slot_ty[ML + 8], ed_res[ML + 8], ed_ok;
+
+static void collect(uint8_t n) {
+    TNode *t = &TT->tn[n];
+    uint8_t k;
+    for (uint8_t i = 0; i < t->nargs; i++) {
+        if (npos < MAXPOS) { pos_n[npos] = n; pos_s[npos] = i; npos++; }
+        k = TT->tn[t->arg[i]].kind;
+        if (k == TK_HYP || k == TK_LEM) collect(t->arg[i]);
+    }
+    elab_preview(n, t->nargs, &k, ed_slot_ty, ed_res);
+    more[n] = k != 0;
+    if (more[n] && npos < MAXPOS) { pos_n[npos] = n; pos_s[npos] = t->nargs; npos++; }
+}
+static void rch(uint8_t c) { if (rbl < sizeof(rb)) rb[rbl++] = c; }
+static void rstr(const char *s) { while (*s) rch(*s++); }
+static void rnode(uint8_t n) {
+    TNode *t = &TT->tn[n];
+    rstr(t->kind == TK_HYP ? st.g[0].h[t->ref].name : lemmas[t->ref].name);
+    for (uint8_t i = 0; i <= t->nargs; i++) {
+        uint8_t st0, sel = (n == ed_node && i == ed_slot);
+        if (i == t->nargs) {
+            if (sel) { rch(' '); rch(C_HOLE | INV); }
+            break;
+        }
+        TNode *a = &TT->tn[t->arg[i]];
+        rch(' '); st0 = rbl;
+        if (a->kind == TK_HOLE) rch('_');
+        else if (a->kind == TK_NAT) {
+            const uint8_t *e = TT->numpool + a->ref;
+            uint8_t par = tlen(e) > 1;
+            render_expr(e, 0);
+            if (par) rch('(');
+            for (uint8_t j = 0; j < pbl; j++) rch(pb[j]);
+            if (par) rch(')');
+        } else {
+            uint8_t par = a->nargs > 0 || (ed_node == t->arg[i] && ed_slot == 0);
+            if (par) rch('(');
+            rnode(t->arg[i]);
+            if (par) rch(')');
+        }
+        if (sel) for (uint8_t j = st0; j < rbl; j++) rb[j] |= INV;
+    }
+}
+static uint8_t put_wrapped(const uint8_t *b, uint8_t n, uint8_t r, uint8_t r1, uint8_t x0) {
+    uint8_t cx = x0;
+    for (uint8_t i = 0; i < n && r <= r1; i++) {
+        if (cx >= 20) { r++; cx = 1; if (r > r1) break; }
+        scr[r][cx++] = b[i];
+    }
+    return r;
+}
+/* parent of node n (and arg index) */
+static uint8_t parent_of(uint8_t n, uint8_t *idx) {
+    uint16_t m = 0;
+    tmark(0, &m);
+    for (uint8_t p = 0; p < MAXTN; p++) if (m & TBIT(p)) {
+        TNode *t = &TT->tn[p];
+        if (t->kind != TK_HYP && t->kind != TK_LEM) continue;
+        for (uint8_t i = 0; i < t->nargs; i++) if (t->arg[i] == n) { *idx = i; return p; }
+    }
+    return 255;
+}
+
+/* edit TT (root already set). Returns 1 to run, 0 cancelled. */
+uint8_t term_editor(const char *verb) {
+    uint8_t dirty = 1, cur = 0, i, k;
+    ed_node = 0; ed_slot = 0;
     wait_release();
     while (1) {
         if (dirty) {
-            hl_loc = loc; rw_highlight(occ_cur, occ_one, hl_mask);
-            draw_proof();
-            hl_loc = 255;
-            put(0, 14, verb, 0);
-            put(4, 14, "spot", 0);
-            put_num(9, 14, occ_cur + 1, 0);
-            { uint8_t x = occ_cur + 1 >= 10 ? 11 : 10; put(x, 14, "/", 0); put_num(x + 1, 14, nocc, 0); }
-            putc_at(0, 15, C_UP); putc_at(1, 15, C_DOWN);
-            put(3, 15, occ_one ? "only this one" : "every copy", 0);
-            putc_at(0, 16, C_LTRI); putc_at(1, 16, C_RTRI); put(3, 16, "move  A:rewrite", 0);
-            put(0, 17, "B:back", 0);
+            npos = 0; collect(0);
+            cur = 0;
+            for (i = 0; i < npos; i++) if (pos_n[i] == ed_node && pos_s[i] == ed_slot) cur = i;
+            if (npos) { ed_node = pos_n[cur]; ed_slot = pos_s[cur]; }
+            ed_ok = elab_preview(ed_node, ed_slot, &ed_kind, ed_slot_ty, ed_res);
+            /* result of the whole term */
+            { uint8_t kk, tmp[ML + 8]; ed_ok = elab_preview(0, 0, &kk, tmp, ed_res); }
+            cls(); header(verb);
+            pr_metaq = 1;
+            rbl = 0; rnode(0);
+            put_wrapped(rb, rbl, 1, 5, 0);
+            hline(6);
+            if (npos) {
+                put(0, 7, "input:", 0);
+                if (ed_kind == 1) put(7, 7, "a number", 0);
+                else if (ed_kind == 2) { render_expr(ed_slot_ty, 0); put_wrapped(pb, pbl, 7, 9, 7); }
+            } else put(0, 7, "no inputs", 0);
+            put(0, 10, "proves:", 0);
+            if (ed_ok) { render_expr(ed_res, 0); put_wrapped(pb, pbl, 10, 14, 8); }
+            else put_wrapped((const uint8_t *)(err_msg ? err_msg : "?"), strlen(err_msg ? err_msg : "?"), 11, 14, 0);
+            pr_metaq = 0;
+            putc_at(0, 16, C_LTRI); putc_at(1, 16, C_RTRI); put(2, 16, "move A:set B:del", 0);
+            put(0, 17, "START:run  SEL:doc", 0);
             flush(); dirty = 0;
         }
-        uint8_t k = getkey();
-        if (k & J_LEFT) { occ_cur = occ_cur ? occ_cur - 1 : nocc - 1; sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_RIGHT) { occ_cur = occ_cur + 1 < nocc ? occ_cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
-        if (k & (J_UP | J_DOWN)) { occ_one ^= 1; sfx(SFX_TYPE); dirty = 1; }
-        if (k & J_B) { sfx(SFX_BACK); return 255; }
-        if (k & J_A) return occ_cur;
+        k = getkey();
+        if (!k) continue;
+        if (k & J_LEFT) { if (npos) { cur = cur ? cur - 1 : npos - 1; ed_node = pos_n[cur]; ed_slot = pos_s[cur]; } sfx(SFX_MOVE); dirty = 1; }
+        if (k & J_RIGHT) { if (npos) { cur = cur + 1 < npos ? cur + 1 : 0; ed_node = pos_n[cur]; ed_slot = pos_s[cur]; } sfx(SFX_MOVE); dirty = 1; }
+        if (k & J_START) { sfx(SFX_MOVE); return 1; }
+        if (k & J_SELECT) {
+            TNode *t = &TT->tn[ed_node];
+            if (t->kind == TK_LEM && lemmas[t->ref].doc != 0xFFFF) { show_text_id(lemmas[t->ref].doc, lemmas[t->ref].name, "A: back"); wait_release(); }
+            else sfx(SFX_ERR);
+            dirty = 1;
+        }
+        if (k & J_A) {
+            TNode *t = &TT->tn[ed_node];
+            uint8_t n, kind = ed_kind;
+            dirty = 1;
+            if (!npos || !kind) { sfx(SFX_ERR); continue; }
+            if (ed_slot == t->nargs) {
+                if (t->nargs >= MAXARG || (n = node_alloc()) == 255) { sfx(SFX_ERR); continue; }
+            } else n = t->arg[ed_slot];
+            if (kind == 1) {
+                static uint8_t num[ML];
+                if (!term_builder("number input", 2, num)) continue;
+                if (num[0] == HOLE_TOK) TT->tn[n].kind = TK_HOLE;
+                else if (!store_num(n, num)) { sfx(SFX_ERR); continue; }
+            } else {
+                uint8_t rev = 0, ri = choose_rule("input", 0, &rev, 1);
+                if (ri == 255) continue;
+                if (ri == 254) { TT->tn[n].kind = TK_HOLE; TT->tn[n].nargs = 0; }
+                else {
+                    TT->tn[n].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP;
+                    TT->tn[n].ref = rule_idx[ri]; TT->tn[n].nargs = 0;
+                }
+            }
+            if (ed_slot == t->nargs) { t->arg[t->nargs++] = n; }
+            /* move on to the next position */
+            npos = 0; collect(0);
+            for (i = 0; i < npos; i++) if (pos_n[i] == ed_node && pos_s[i] == ed_slot) break;
+            if (i + 1 < npos) { ed_node = pos_n[i + 1]; ed_slot = pos_s[i + 1]; }
+        }
+        if (k & J_B) {
+            TNode *t = &TT->tn[ed_node];
+            dirty = 1; sfx(SFX_BACK);
+            if (ed_slot < t->nargs) { t->nargs = ed_slot; continue; }      /* drop this input and the ones after it */
+            if (t->nargs) { t->nargs--; ed_slot = t->nargs; continue; }
+            if (ed_node == 0) return 0;
+            { uint8_t idx, p = parent_of(ed_node, &idx); if (p != 255) { TT->tn[p].nargs = idx; ed_node = p; ed_slot = idx; } }
+        }
+    }
+}
+
+/* choose the head and edit; returns 1 to run */
+static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
+    uint8_t ri = choose_rule(verb, can_flip, rev, 0), go = 0;
+    if (ri == 255) return 0;
+    if (ri & 0x80) { ri &= 0x7F; go = 1; }
+    TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP;
+    TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
+    if (go) return 1;
+    {
+        char vb[16];
+        strcpy(vb, verb);
+        if (can_flip && *rev) { uint8_t l = strlen(vb); vb[l] = ' '; vb[l + 1] = C_LARR; vb[l + 2] = 0; }
+        return term_editor(vb);
     }
 }
 
@@ -564,101 +744,122 @@ static void cases_item(uint8_t i, char *out) {
 static const char *const have_opts[2] = {"a new fact (:)", "a lemma (:=)"};
 static void have_item(uint8_t i, char *out) { strcpy(out, have_opts[i]); }
 
-/* run tactic t (index in tactic_names) */
-uint8_t run_tactic(uint8_t t) {
-    uint8_t r = E_FAIL, ri, loc, k, rev = 0;
-    static uint8_t rw_rev;
+/* a tactic is configured once (UI), then executed; repeat re-executes the same configuration */
+static struct { uint8_t t, rev, loc, nth, k; char v, gen; uint8_t term[ML]; } cf;
+static uint8_t rw_rev;
+static void nth_item(uint8_t i, char *out) { out[0] = '1' + i; out[1] = 0; }
+static void rep_item(uint8_t i, char *out) { strcpy(out, tactic_names[tac_avail[i]]); }
+
+static uint8_t configure(uint8_t t) {
     const char *name = tactic_names[t];
-    err_msg = 0;
+    uint8_t k;
+    cf.t = t; cf.loc = 0; cf.rev = 0;
     switch (t) {
-    case TAC_RFL: r = t_rfl(); break;
-    case TAC_INTRO: r = t_intro(); break;
-    case TAC_LEFT: r = t_left(0); break;
-    case TAC_RIGHT: r = t_left(1); break;
-    case TAC_TAUTO: r = t_tauto(); break;
-    case TAC_TRIVIAL: r = t_trivial(); break;
-    case TAC_DECIDE: r = t_decide(); break;
-    case TAC_SIMP: case TAC_SIMP_ADD: r = t_simp(); break;
-    case TAC_XYZZY: r = t_xyzzy(); break;
-    case TAC_RW:
-        rev = rw_rev;
-        ri = choose_rule(name, 1, &rev);
-        rw_rev = rev;
-        if (ri == 255) { r = E_CANCEL; break; }
-        loc = choose_loc();
-        if (loc == 255) { r = E_CANCEL; break; }
-        r = rw_prepare(ri, rev, loc);
-        if (r) break;
-        occ_one = 0;
-        if (nocc == 1) k = 0;
-        else { k = pick_occurrence(name, loc); if (k == 255) { r = E_CANCEL; break; } }
-        r = rw_apply(k, occ_one);
-        break;
+    case TAC_RW: case TAC_NTH:
+        if (t == TAC_NTH) {
+            k = choose_bottom("nth_rewrite n: n=?", 9, nth_item, 0);
+            if (k == 255) return 0;
+            cf.nth = k + 1;
+        } else cf.nth = 0;
+        cf.rev = rw_rev;
+        if (!get_term(name, 1, &cf.rev)) return 0;
+        rw_rev = cf.rev;
+        if ((cf.loc = choose_loc()) == 255) return 0;
+        return 1;
     case TAC_EXACT:
-        ri = choose_rule(name, 0, &rev);
-        if (ri == 255) { r = E_CANCEL; break; }
-        r = t_exact(ri); break;
+        return get_term(name, 0, &cf.rev);
     case TAC_APPLY:
-        ri = choose_rule(name, 0, &rev);
-        if (ri == 255) { r = E_CANCEL; break; }
-        loc = choose_loc();
-        if (loc == 255) { r = E_CANCEL; break; }
-        r = t_apply(ri, loc); break;
+        if (!get_term(name, 0, &cf.rev)) return 0;
+        return (cf.loc = choose_loc()) != 255;
     case TAC_SYMM:
-        loc = choose_loc();
-        if (loc == 255) { r = E_CANCEL; break; }
-        r = t_symm(loc); break;
+        return (cf.loc = choose_loc()) != 255;
     case TAC_INDUCTION: {
-        char v, gen = 0;
         nilist = goal_sorted_vars(ilist);
-        if (!nilist) { err_msg = "no variables"; break; }
+        if (!nilist) { err_msg = "no variables"; return 2; }
         k = choose_bottom("induction on?", nilist, char_item, 0);
-        if (k == 255) { r = E_CANCEL; break; }
-        v = ilist[k];
-        /* generalizing: other variables */
+        if (k == 255) return 0;
+        cf.v = ilist[k]; cf.gen = 0;
         {
             uint8_t j = 0;
             char all[MAXV]; uint8_t na = goal_sorted_vars(all);
-            for (uint8_t i = 0; i < na; i++) if (all[i] != v) ilist[j++] = all[i];
+            for (uint8_t i = 0; i < na; i++) if (all[i] != cf.v) ilist[j++] = all[i];
             nilist = j;
         }
         k = choose_bottom("generalizing?", nilist + 1, gen_item, 0);
-        if (k == 255) { r = E_CANCEL; break; }
-        if (k) gen = ilist[k - 1];
-        r = t_induction(v, gen);
-        break;
+        if (k == 255) return 0;
+        if (k) cf.gen = ilist[k - 1];
+        return 1;
     }
     case TAC_CASES:
         nilist = goal_sorted_vars(ilist);
         k = choose_bottom("cases on?", st.g[0].nh + nilist, cases_item, 0);
-        if (k == 255) { r = E_CANCEL; break; }
-        r = t_cases(k); break;
-    case TAC_USE: {
-        static uint8_t term[ML];
-        if (!term_builder("use", 0, term)) { r = E_CANCEL; break; }
-        r = t_use(term); break;
-    }
+        if (k == 255) return 0;
+        cf.k = k; return 1;
+    case TAC_USE:
+        return term_builder("use", 0, cf.term);
     case TAC_CONTRAPOSE:
-        if (!st.g[0].nh) { err_msg = "no hypothesis"; break; }
+        if (!st.g[0].nh) { err_msg = "no hypothesis"; return 2; }
         k = choose_bottom("contrapose which?", st.g[0].nh, hyp_item, 0);
-        if (k == 255) { r = E_CANCEL; break; }
-        r = t_contrapose(k); break;
+        if (k == 255) return 0;
+        cf.k = k; return 1;
     case TAC_HAVE:
         k = choose_bottom("have", 2, have_item, 0);
-        if (k == 255) { r = E_CANCEL; break; }
-        if (k == 0) {
-            static uint8_t prop[ML];
-            if (!term_builder("have h :", 1, prop)) { r = E_CANCEL; break; }
-            r = t_have_prop(prop);
-        } else {
-            ri = choose_rule("have :=", 0, &rev);
-            if (ri == 255) { r = E_CANCEL; break; }
-            r = t_have_lemma(ri);
-        }
-        break;
-    default: break;
+        if (k == 255) return 0;
+        cf.k = k;
+        if (k == 0) return term_builder("have h :", 1, cf.term);
+        return get_term("have h :=", 0, &cf.rev);
+    default: return 1;
     }
-    return r;
+}
+
+static uint8_t execute(void) {
+    err_msg = 0;
+    switch (cf.t) {
+    case TAC_RFL: return t_rfl();
+    case TAC_INTRO: return t_intro();
+    case TAC_LEFT: return t_left(0);
+    case TAC_RIGHT: return t_left(1);
+    case TAC_TAUTO: return t_tauto();
+    case TAC_TRIVIAL: return x_trivial();
+    case TAC_DECIDE: return x_decide();
+    case TAC_SIMP: case TAC_SIMP_ADD: return t_simp();
+    case TAC_XYZZY: return t_xyzzy();
+    case TAC_RW: case TAC_NTH: return x_rw(cf.rev, cf.loc, cf.nth);
+    case TAC_EXACT: return x_exact();
+    case TAC_APPLY: return x_apply(cf.loc);
+    case TAC_SYMM: return t_symm(cf.loc);
+    case TAC_INDUCTION: return t_induction(cf.v, cf.gen);
+    case TAC_CASES: return t_cases(cf.k);
+    case TAC_USE: return t_use(cf.term);
+    case TAC_CONTRAPOSE: return t_contrapose(cf.k);
+    case TAC_HAVE: return cf.k == 0 ? t_have_prop(cf.term) : x_have();
+    }
+    return E_FAIL;
+}
+
+/* run tactic t (index in tactic_names) */
+uint8_t run_tactic(uint8_t t) {
+    uint8_t c;
+    err_msg = 0;
+    if (t == TAC_REPEAT) {
+        uint8_t n = 0, others = st.ng - 1, k;
+        k = choose_bottom("repeat which?", ntac, rep_item, 0);
+        if (k == 255 || tac_avail[k] == TAC_REPEAT) return E_CANCEL;
+        c = configure(tac_avail[k]);
+        if (c != 1) return c == 0 ? E_CANCEL : E_FAIL;
+        /* repeat t: run t until it fails (on the goals it creates); never fails itself */
+        while (n < 30 && st.ng > others) {
+            push_undo();
+            if (execute() != E_OK) { pop_undo(); break; }
+            drop_undo();
+            n++;
+        }
+        err_msg = 0;
+        return E_OK;
+    }
+    c = configure(t);
+    if (c != 1) return c == 0 ? E_CANCEL : E_FAIL;
+    return execute();
 }
 
 /* ------------------------------------------------------------ proof screen */

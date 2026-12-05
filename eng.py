@@ -18,7 +18,7 @@ TERM_HEADS = {ZERO, SUCC, ADD, MUL, POW, PRED}
 def isvar(t): return 0x61 <= t <= 0x7A
 def ismeta(t): return 0x41 <= t <= 0x5A
 def isnum(t): return t > NUM0
-def is_term_head(t): return t in TERM_HEADS or isvar(t) or isnum(t) or ismeta(t)
+def is_term_head(t): return t in TERM_HEADS or isvar(t) or isnum(t) or ismeta(t) or t == 95
 def arity(t):
     if t in UNARY: return 1
     if t in BINARY: return 2
@@ -114,7 +114,7 @@ class Parser:
         if t == 'True': return [TRUE]
         if t == 'False': return [FALSE]
         if t == '_':
-            self.metas += 1; return [ord('Q') - self.metas]   # placeholder meta (uppercase P, O, ...)
+            return [ord('_')]                                  # placeholder (HOLE)
         if t.isdigit():
             n = int(t); return [ZERO] if n == 0 else [NUM0 + n]
         assert len(t) == 1 and t.isalpha(), (self.s, t)
@@ -163,7 +163,8 @@ def show(e, i=0, hl=None):
         if t == ZERO: out.append('0'); r = j + 1
         elif isnum(t): out.append(str(t - NUM0)); r = j + 1
         elif isvar(t): out.append(chr(t)); r = j + 1
-        elif ismeta(t): out.append(chr(t + 32)); r = j + 1
+        elif ismeta(t): out.append('?' + chr(t + 32)); r = j + 1
+        elif t == 95: out.append('_'); r = j + 1
         elif t == TRUE: out.append('True'); r = j + 1
         elif t == FALSE: out.append('False'); r = j + 1
         elif t in (SUCC, PRED, ISZERO):

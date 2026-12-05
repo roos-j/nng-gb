@@ -81,12 +81,12 @@ lem_sorted = sorted(RP.LEMMAS.items(), key=lambda kv: (kv[1].intro, kv[0]), reve
 LEM_INDEX = {n: i for i, (n, _) in enumerate(lem_sorted)}
 
 # ---------------------------------------------------------------- tactics
-GB_TACTICS = ['rfl', 'rw', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
-              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'xyzzy']
+GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy']
 TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDUCTION', 'exact': 'EXACT',
               'apply': 'APPLY', 'intro': 'INTRO', 'symm': 'SYMM', 'cases': 'CASES', 'use': 'USE', 'left': 'LEFT',
               'right': 'RIGHT', 'tauto': 'TAUTO', 'have': 'HAVE', 'simp': 'SIMP', 'simp_add': 'SIMP_ADD',
-              'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'xyzzy': 'XYZZY'}
+              'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'repeat': 'REPEAT', 'xyzzy': 'XYZZY'}
 
 # ---------------------------------------------------------------- levels, hints
 MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', '≤', 'Adv. Mult.', 'Algorithm']
