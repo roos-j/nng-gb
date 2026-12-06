@@ -247,3 +247,17 @@ void gfx_pool(const uint8_t *px, uint8_t n, uint8_t pool) NONBANKED {
     for (uint8_t i = 0; i < n; i++) set_sprite_data(pool_slot(pool * POOL + i), 1, px + (uint16_t)i * 16);
     SWITCH_ROM(save);
 }
+
+/* moved to bank 0 (callers' banks are full) */
+/* the map HUD on the window layer (two lines under a border) */
+void hud(const char *a0, const char *b) NONBANKED {
+    uint8_t buf[60];
+    char a[48]; uint8_t i;
+    for (i = 0; i < 47 && a0[i]; i++) a[i] = a0[i];
+    a[i] = 0;
+    fit_title(a, 20);
+    for (uint8_t c = 0; c < 20; c++) { buf[c] = MT_BORDER; buf[20 + c] = ' '; buf[40 + c] = ' '; }
+    for (uint8_t c = 0; a[c] && c < 20; c++) buf[20 + c] = (uint8_t)a[c];
+    for (uint8_t c = 0; b[c] && c < 20; c++) buf[40 + c] = (uint8_t)b[c];
+    set_win_tiles(0, 0, 20, 3, buf);
+}

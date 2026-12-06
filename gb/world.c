@@ -252,7 +252,7 @@ static void cam_reset(uint16_t px) {
 }
 
 /* ------------------------------------------------------------ hero sprite */
-static uint16_t hx; static uint8_t hy, hdir, hanim, hflip;
+static uint16_t hx, hy; static uint8_t hdir, hanim, hflip;
 static void hero_show(void) {
     uint8_t base_t = (hdir * 2 + hanim) * 4;
     uint8_t sx = (uint8_t)(hx - cam), sy = hy + 4;
@@ -314,13 +314,6 @@ static void show_node(uint8_t n, uint8_t kind) {
 }
 
 /* ------------------------------------------------------------ HUD on the window layer */
-static void hud(const char *a, const char *b) {
-    uint8_t buf[60];
-    for (uint8_t c = 0; c < 20; c++) { buf[c] = MT_BORDER; buf[20 + c] = ' '; buf[40 + c] = ' '; }
-    for (uint8_t c = 0; a[c] && c < 20; c++) buf[20 + c] = (uint8_t)a[c];
-    for (uint8_t c = 0; b[c] && c < 20; c++) buf[40 + c] = (uint8_t)b[c];
-    set_win_tiles(0, 0, 20, 3, buf);
-}
 static void num_str(char *b, uint16_t v) {
     char t[6]; uint8_t k = 5; t[5] = 0;
     do { t[--k] = '0' + v % 10; v /= 10; } while (v);
@@ -548,22 +541,34 @@ static void wm_hud(uint8_t node) {
         b[0] = C_COIN; num_str(b + 1, wallet(&sv)); strcat(b, "  START:menu");
         hud(a, b); return;
     }
-    if (w == 255) { b[0] = C_COIN; num_str(b + 1, wallet(&sv)); hud("", b); return; }
-    if (!world_unlocked(w)) {
-        b[0] = C_LOCK; b[1] = ' '; num_str(b + 2, price[w]); strcat(b, " coins A:buy");
-        hud(worlds[w].name, b); return;
-    }
-    uint8_t n = 0, c = world_count_s(&sv, w), t = worlds[w].count;
-    if (c >= 10) b[n++] = '0' + c / 10;
-    b[n++] = '0' + c % 10; b[n++] = '/';
-    if (t >= 10) b[n++] = '0' + t / 10;
-    b[n++] = '0' + t % 10; b[n++] = ' '; b[n] = 0;
-    strcat(b, "A:enter SEL:info");
-    hud(worlds[w].name, b);
+    hud(a, b);
 }
-/* returns 1 if bought */
-static uint8_t buy_world(uint8_t w) {
-    char a[21], b[21];
+/* the first tactic a world needs that the player has not unlocked yet, or 255 */
+static uint8_t missing_tactic(uint8_t w) {
+    uint32_t m = world_req_tacs[w];
+    done_flags = sv.done;
+    for (uint8_t t = 0; t < NTACTICS; t++) if (((m >> t) & 1) && !tactic_unlocked(t)) return t;
+    return 255;
+}
+/* returns 1 if unlocked */
+static uint8_t unlock_world(uint8_t w) {
+    char a[48], b[21];
+    uint8_t t = missing_tactic(w);
+    for (uint8_t v = 0; v < NWORLDS; v++)
+        if (((worlds[w].prereq >> v) & 1) && !world_done(v)) {
+            /* the road is open, but the world builds on one that is not complete yet */
+            uint8_t i;
+            strcpy(a, "First complete");
+            for (i = 0; worlds[v].mname[i] && i < 18; i++) b[i] = worlds[v].mname[i];
+            b[i] = 0;
+            hud(a, b); sfx(SFX_ERR); return 0;
+        }
+    if (t != 255) {
+        uint8_t ti = tactic_intro_level(t);
+        strcpy(a, "Needs "); strcat(a, tactic_names[t]);
+        strcpy(b, "From "); strcat(b, worlds[levels[ti].world].mname);
+        hud(a, b); sfx(SFX_ERR); return 0;
+    }
     if (wallet(&sv) < price[w]) {
         strcpy(a, "Need "); num_str(a + 5, price[w]); strcat(a, " coins");
         b[0] = 'Y'; b[1] = 'o'; b[2] = 'u'; b[3] = ' '; b[4] = 'h'; b[5] = 'a'; b[6] = 'v'; b[7] = 'e'; b[8] = ' ';
@@ -593,7 +598,7 @@ static void world_map(void) {
     while (1) {
         wm_build();
         hero_at(cur);
-        map_enter(hx); wm_hud(cur);
+        map_enter(hx, hy); wm_hud(cur);
         fade_in();
         if (world_done(0) && !(sv.revealed & 2)) {
             hud("The Tutorial is done!", "New roads open...");

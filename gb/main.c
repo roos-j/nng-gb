@@ -61,7 +61,11 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
         flush(); wait_release();
         while (1) {
             uint8_t k = getkey();
-            if (k & (J_A | J_START)) { sfx(SFX_PAGE); break; }
+            if (k & (J_A | J_START | J_DOWN)) {
+                if (!more) { if (k & J_DOWN) continue; return 0; }
+                sfx(SFX_PAGE); break;
+            }
+            if ((k & J_UP) && np) { sfx(SFX_PAGE); off = prev[--np]; goto again; }
             if (k & J_B) { sfx(SFX_BACK); return 0; }
             if ((k & J_SELECT) && allow_sel) { sfx(SFX_MOVE); return 1; }
         }
@@ -71,6 +75,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
             text_copy(id, off, tbuf, 1);
             if (tbuf[0] == ' ' || (uint8_t)tbuf[0] == C_PARA || (uint8_t)tbuf[0] == C_NL) off++; else break;
         }
+    again:;
     }
 }
 void show_text_id(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }
