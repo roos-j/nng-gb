@@ -191,6 +191,9 @@ uint8_t def_available(uint8_t d, uint8_t lvl);
 extern const uint8_t font1bpp[1024];
 uint8_t lemma_available(uint8_t i, uint8_t lvl);
 uint8_t tactic_available(uint8_t t, uint8_t lvl);
+uint8_t tactic_unlocked(uint8_t t);
+uint8_t tactic_intro_level(uint8_t t);
+extern const uint32_t world_req_tacs[];
 #endif
 '''
 open(OUT + 'data.h', 'w').write(H)
@@ -243,6 +246,36 @@ for i, l in enumerate(LEVELS):
     for n in l['disabled']:
         if n in LEM_INDEX: dis.append((i, LEM_INDEX[n]))
 C.append(f'static const uint8_t disabled[][2] = {{' + ','.join(f'{{{a},{b}}}' for a, b in dis) + '};')
+_used = json.load(open('used_lemmas.json'))
+_lv_need, _lv_ix, _tacs = [], [], []
+_kind2tac = {'have_lemma': 'have', 'have_prop': 'have'}
+for i in range(len(LEVELS)):
+    _lv_ix.append(len(_lv_need))
+    for n in _used[str(i)]:
+        L_ = RP.LEMMAS.get(n)
+        if L_ is not None and L_.intro != int(L_.intro) and n in LEM_INDEX: _lv_need.append(LEM_INDEX[n])
+    R_, _ = RP.run_level(i)
+    m = 0
+    for a in R_.actions:
+        t = _kind2tac.get(a[0], a[0])
+        if t in GB_TACTICS: m |= 1 << GB_TACTICS.index(t)
+    _tacs.append(m)
+_lv_ix.append(len(_lv_need))
+def _world_req(wi):
+    # tactics the world's levels need that are introduced in other worlds: these must be
+    # unlocked before the world can be unlocked
+    m = 0
+    for i, l in enumerate(LEVELS):
+        if l['world'] != wi: continue
+        for t, name in enumerate(GB_TACTICS):
+            if not (_tacs[i] >> t) & 1 or name == 'rfl' or name in RP.HIDDEN_TACTICS: continue
+            ti = RP.TAC_INTRO.get(name, 255)
+            if ti == 255 or LEVELS[ti]['world'] != wi: m |= 1 << t
+    return m
+need_tables = ('static const uint8_t lvl_need[] = {' + ','.join(map(str, _lv_need or [0])) + '};\n'
+    + 'static const uint8_t lvl_need_ix[] = {' + ','.join(map(str, _lv_ix)) + '};\n'
+    + 'static const uint32_t lvl_tacs[] = {' + ','.join('%dUL' % m for m in _tacs) + '};\n'
+    + 'static uint32_t lvl_avail_tacs(uint8_t lvl) { uint32_t m = 0; for (uint8_t t = 0; t < NTACTICS; t++) if (tactic_available(t, lvl)) m |= 1UL << t; return m; }')
 C.append(f'''
 static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {{
     uint8_t wi, wl;
@@ -255,7 +288,7 @@ uint8_t lemma_available(uint8_t i, uint8_t lvl) {{
     for (uint8_t k = 0; k < {len(dis)}; k++) if (disabled[k][0] == lvl && disabled[k][1] == i) return 0;
     return avail_item(lemmas[i].intro, lemmas[i].strict, lvl);
 }}
-uint8_t tactic_available(uint8_t t, uint8_t lvl) {{ return avail_item(tac_intro[t], 0, lvl); }}
+const uint32_t world_req_tacs[] = {{{','.join('%dUL' % _world_req(wi) for wi in range(len(WORLDS)))}}};
 uint8_t def_available(uint8_t d, uint8_t lvl) {{ return avail_item(defs[d].intro, 0, lvl); }}
 ''')
 open(OUT + 'data.c', 'w').write('\n'.join(C) + '\n')
