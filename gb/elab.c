@@ -96,6 +96,28 @@ static const uint8_t *unfold(const uint8_t *e) {
         memcpy(o + n, e + 1 + a, b); n += b; o[n++] = T_ADD; memcpy(o + n, e + 1, a); n += a; o[n++] = bv;
         return o;
     }
+    if (t == T_DVD) {
+        uint8_t a = tlen(e + 1), b = tlen(e + 1 + a), bv = 'c', n = 0;
+        while (occurs_tok(e + 1, bv) || occurs_tok(e + 1 + a, bv)) bv++;
+        if (!(o = talloc(a + b + 6))) return 0;
+        o[n++] = T_EX; o[n++] = bv; o[n++] = T_EQ;
+        memcpy(o + n, e + 1 + a, b); n += b; o[n++] = T_MUL; memcpy(o + n, e + 1, a); n += a; o[n++] = bv;
+        return o;
+    }
+    if (t == T_PRIME) {
+        /* prime p := 2 ≤ p ∧ ((∃ a, a ∣ p ∧ 2 ≤ a ∧ S a ≤ p) → False) */
+        const uint8_t *p = e + 1;
+        uint8_t l = tlen(p), bv = 'a', n = 0;
+        while (occurs_tok(p, bv)) bv++;
+        if (!(o = talloc(17 + 3 * l))) return 0;
+        o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; memcpy(o + n, p, l); n += l;
+        o[n++] = T_IMP; o[n++] = T_EX; o[n++] = bv; o[n++] = T_AND; o[n++] = T_DVD; o[n++] = bv;
+        memcpy(o + n, p, l); n += l;
+        o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; o[n++] = bv;
+        o[n++] = T_LE; o[n++] = T_SUCC; o[n++] = bv; memcpy(o + n, p, l); n += l;
+        o[n++] = T_FALSE;
+        return o;
+    }
     if (t == T_PRED) {
         uint8_t x = e[1];
         if (x == T_SUCC) return e + 2;

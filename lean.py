@@ -59,6 +59,11 @@ class Elab:
             used = free_vars(l) | free_vars(r)
             bv = next(c for c in range(ord('c'), ord('z') + 1) if c not in used)
             return [EX, bv, EQ] + r + [ADD] + l + [bv]
+        if t == DVD:
+            a, b = children(e, i)
+            return unfold_dvd(sub(e, a), sub(e, b))
+        if t == PRIME:
+            return unfold_prime(sub(e, i + 1))
         if t == PRED:
             x = e[i + 1]
             if x == SUCC: return sub(e, i + 2)

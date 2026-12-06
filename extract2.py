@@ -1,7 +1,7 @@
 """Full extraction: per-level texts, hints with positions, docs."""
 import re, json, os, glob
 BASE = '/home/claude/ext/nng4/src/Game'
-WORLDS = ['Tutorial','Addition','Multiplication','Power','Implication','AdvAddition','LessOrEqual','AdvMultiplication','Algorithm']
+WORLDS = ['Tutorial','Addition','Multiplication','Power','Implication','AdvAddition','LessOrEqual','AdvMultiplication','Algorithm','Divisibility','Prime']
 def strlit(s, i):
     j = i+1; out=''
     while s[j] != '"':
@@ -11,7 +11,7 @@ def strlit(s, i):
 def unesc(s): return re.sub(r'\\(.)', lambda m: {'n': '\n', 't': ' '}.get(m.group(1), m.group(1)), s)
 docs = {}
 for f in glob.glob(BASE+'/**/*.lean', recursive=True):
-    if re.search(r'Old|WIP|Level_\d|EvenOdd|Prime|Strong|Hard|FuncProg', f): continue
+    if re.search(r'Old|WIP|Level_\d|EvenOdd|WIPPrime|Strong|Hard|FuncProg', f): continue
     s = open(f).read()
     for m in re.finditer(r'/--((?:(?!/--).)*?)-/\s*(TheoremDoc|TacticDoc|DefinitionDoc)\s+([\w.«»]+)(\s+as\s+"([^"]*)")?(\s+in\s+"([^"]*)")?', s, re.S):
         key = (m.group(2), m.group(3).replace('MyNat.','').strip('«»'))

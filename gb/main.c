@@ -126,10 +126,11 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
     else if (t >= BTOK && t < BTOK + 5) { pch('a' + t - BTOK); r = e + 1; }
     else if (t == T_TRUE) { pstr("True"); r = e + 1; }
     else if (t == T_FALSE) { pstr("False"); r = e + 1; }
-    else if (t == T_SUCC || t == T_PRED || t == T_ISZERO) {
+    else if (t == T_FACT) { r = pr(e + 1, 100, 1); pch('!'); }
+    else if (t == T_SUCC || t == T_PRED || t == T_ISZERO || t == T_PRIME) {
         par = ctx > 90;
         if (par) pch('(');
-        pstr(t == T_SUCC ? "S " : t == T_PRED ? "pred " : "is_zero ");
+        pstr(t == T_SUCC ? "S " : t == T_PRED ? "pred " : t == T_PRIME ? "prime " : "is_zero ");
         r = pr(e + 1, 100, 1);
         if (par) pch(')');
     }
@@ -148,6 +149,7 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
             case T_EQ: prec = 50; sym = '='; break;
             case T_NE: prec = 50; sym = C_NE; break;
             case T_LE: prec = 50; sym = C_LE; break;
+            case T_DVD: prec = 50; sym = '|'; break;
             case T_AND: prec = 35; sym = C_AND; assoc = 2; break;
             case T_OR: prec = 30; sym = C_OR; assoc = 2; break;
             default: prec = 25; sym = C_RARR; assoc = 2; break;
@@ -157,7 +159,8 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
         else par = ctx >= prec;
         if (par) pch('(');
         r = pr(e + 1, prec, 0);
-        if (t == T_MUL || t == T_POW) pch(sym);
+        /* + = ≠ ≤ have built-in side margins: no space cells, so more fits on a line */
+        if (t == T_MUL || t == T_POW || t == T_ADD || t == T_EQ || t == T_NE || t == T_LE || t == T_DVD) pch(sym);
         else { pch(' '); pch(sym); pch(' '); }
         r = pr(r, prec, 1);
         if (par) pch(')');
@@ -435,7 +438,8 @@ uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t wi
 static uint8_t tb_tok[ML];
 static uint8_t tb_n;
 static int8_t tb_need;
-#define PAL_MAX 28
+#define PAL_MAX 32
+#define W_DIV 9      /* first world with ∣ and prime; factorial from W_DIV + 1 */
 static uint8_t pal[PAL_MAX];
 static uint8_t npal;
 static const char *pal_label(uint8_t t, char *b) {
@@ -450,6 +454,9 @@ static const char *pal_label(uint8_t t, char *b) {
         case T_EQ: return "=";
         case T_NE: b[0] = C_NE; return b;
         case T_LE: b[0] = C_LE; return b;
+        case T_DVD: return "|";
+        case T_PRIME: return "prim";
+        case T_FACT: return "!";
     }
     return "?";
 }
@@ -461,11 +468,15 @@ uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
     char vs[MAXV], lb[3];
     uint8_t nv = goal_sorted_vars(vs);
     npal = 0;
-    if (mode == 1) { pal[npal++] = T_EQ; pal[npal++] = T_NE; pal[npal++] = T_LE; }
+    if (mode == 1) {
+        pal[npal++] = T_EQ; pal[npal++] = T_NE; pal[npal++] = T_LE;
+        if (wl >= W_DIV) { pal[npal++] = T_DVD; pal[npal++] = T_PRIME; }
+    }
     for (i = 0; i < nv; i++) pal[npal++] = vs[i];
     pal[npal++] = T_ZERO;
     for (i = 1; i <= 9; i++) pal[npal++] = NUM0 + i;
     pal[npal++] = T_ADD; pal[npal++] = T_MUL; pal[npal++] = T_POW; pal[npal++] = T_SUCC;
+    if (wl > W_DIV) pal[npal++] = T_FACT;
     if (mode == 2) { pal[npal++] = HOLE_TOK; mode = 0; }
     tb_n = 0; tb_need = 1;
     wait_release();
@@ -501,7 +512,7 @@ uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
         if (k & J_DOWN) { cur = cur + 4 < npal ? cur + 4 : cur; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_A) {
             uint8_t t = pal[cur];
-            uint8_t isrel = (t == T_EQ || t == T_NE || t == T_LE);
+            uint8_t isrel = (t == T_EQ || t == T_NE || t == T_LE || t == T_DVD || t == T_PRIME);
             if (tb_need > 0 && tb_n < ML - 2 && (!mode || (tb_n == 0) == isrel)) {
                 tb_tok[tb_n++] = t; tb_need += (int8_t)arity(t) - 1; sfx(SFX_MOVE);
             } else sfx(SFX_ERR);

@@ -23,6 +23,8 @@ AXIOMS = {
     'pred_succ': '(n : ℕ) : pred (succ n) = n',
     'is_zero_zero': ': is_zero 0 = True',
     'is_zero_succ': '(n : ℕ) : is_zero (succ n) = False',
+    'fact_zero': ': 0 ! = 1',
+    'fact_succ': '(n : ℕ) : (succ n)! = succ n * n !',
 }
 
 # ---------------------------------------------------------------- levels & lemmas in a linear order
@@ -299,7 +301,7 @@ class Replay:
         if x in [h[0] for h in g.hyps]:
             new, names = tac_cases_hyp(g, x)
             p = g.hyp(x)[1]
-            if p[0] in (EX, LE) and withn:
+            if p[0] in (EX, LE, DVD, AND, PRIME) and withn:
                 self.names[withn[0]] = names[0]
                 if len(withn) > 1: self.names[withn[1]] = names[1]
             if p[0] == OR and withn:
@@ -308,6 +310,13 @@ class Replay:
             new, names = tac_cases_var(g, x)
             if withn: self.names[withn[0]] = names[0]
         self.replace_goal(new); self.actions.append(('cases', ti))
+
+    def t_by_cases(self, g, line):
+        m = re.match(r'by_cases\s+(\w+)\s*:\s*(.*)$', line)
+        p = self.prop(m.group(2))
+        new, name = tac_by_cases(g, p)
+        self.names[m.group(1)] = name
+        self.replace_goal(new); self.actions.append(('by_cases', p))
 
     def t_use(self, g, line):
         t = self.term(line[4:])

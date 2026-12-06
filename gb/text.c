@@ -3,9 +3,19 @@
 #include <stdint.h>
 #include "data.h"
 
+/* look up a text's bank and address (the index is banked too) */
+static uint8_t tbank; static const char *tptr;
+static void tref(uint16_t id) NONBANKED {
+    uint8_t save = _current_bank;
+    SWITCH_ROM(TEXT_IDX_BANK);
+    tbank = text_table[id].bank; tptr = text_table[id].p;
+    SWITCH_ROM(save);
+}
+
 uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max) NONBANKED {
-    uint8_t bank = text_table[id].bank;
-    const char *p = text_table[id].p;
+    tref(id);
+    uint8_t bank = tbank;
+    const char *p = tptr;
     uint8_t save = _current_bank;
     uint16_t n = 0;
     SWITCH_ROM(bank);
@@ -17,8 +27,9 @@ uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max) NONBANKED
 }
 
 uint16_t text_len(uint16_t id) NONBANKED {
-    uint8_t bank = text_table[id].bank;
-    const char *p = text_table[id].p;
+    tref(id);
+    uint8_t bank = tbank;
+    const char *p = tptr;
     uint8_t save = _current_bank;
     uint16_t n = 0;
     SWITCH_ROM(bank);
@@ -29,8 +40,9 @@ uint16_t text_len(uint16_t id) NONBANKED {
 
 /* raw byte blob copy (anchors), length-prefixed by 2 bytes */
 uint16_t blob_copy(uint16_t id, uint8_t *dst, uint16_t max) NONBANKED {
-    uint8_t bank = text_table[id].bank;
-    const uint8_t *p = (const uint8_t *)text_table[id].p;
+    tref(id);
+    uint8_t bank = tbank;
+    const uint8_t *p = (const uint8_t *)tptr;
     uint8_t save = _current_bank;
     uint16_t n, i;
     SWITCH_ROM(bank);

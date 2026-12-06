@@ -51,9 +51,12 @@ def move(gb, cur, target, up='up', down='down'):
 
 def palette(gb, mode, nvars_sorted):
     pal = []
-    if mode == 1: pal += [EQ, NE, LE]
+    if mode == 1:
+        pal += [EQ, NE, LE]
+        if CUR_WORLD[0] >= 9: pal += [DVD, PRIME]
     pal += [ord(v) for v in nvars_sorted]
     pal += [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC]
+    if CUR_WORLD[0] > 9: pal.append(FACT)
     if mode == 2: pal.append(HOLE)
     return pal
 
@@ -154,6 +157,8 @@ class Player:
             self.choose_index(act[1])
         elif k == 'use':
             enter_term(gb, act[1], 0, vars_sorted)
+        elif k == 'by_cases':
+            enter_term(gb, act[1], 1, vars_sorted)
         elif k == 'have_prop':
             self.choose_index(0); enter_term(gb, act[1], 1, vars_sorted)
         elif k == 'have_lemma':

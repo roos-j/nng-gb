@@ -1,0 +1,27 @@
+import Game.Levels.Divisibility.L03dvd_zero
+
+World "Divisibility"
+Level 4
+Title "dvd_mul_right"
+
+TheoremTab "∣"
+
+namespace MyNat
+
+/-- `dvd_mul_right a b` is a proof that `a ∣ a * b`. -/
+TheoremDoc MyNat.dvd_mul_right as "dvd_mul_right" in "∣"
+
+
+Introduction
+"
+A number divides any multiple of itself.
+"
+
+Statement dvd_mul_right (a b : ℕ) : a ∣ a * b := by
+  use b
+  Hint "This goal is true by definition."
+  rfl
+
+Conclusion "
+We will often need this one later.
+"

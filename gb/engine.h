@@ -20,6 +20,9 @@
 #define T_ISZERO 15
 #define T_EX 16
 #define T_ALL 17
+#define T_DVD 18
+#define T_PRIME 19
+#define T_FACT 20
 #define NUM0 0x80
 #define ISVAR(t) ((t) >= 'a' && (t) <= 'z')
 #define ISMETA(t) ((t) >= 'A' && (t) <= 'Z')

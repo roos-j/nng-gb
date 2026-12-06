@@ -507,7 +507,7 @@ uint8_t t_contrapose(uint8_t hi) BANKED {
 uint8_t t_use(const uint8_t *term) BANKED {
     uint8_t *t = G()->t;
     uint8_t tl = tlen(term), n;
-    if (t[0] == T_LE) {
+    if (t[0] == T_LE || t[0] == T_DVD) {
         uint8_t a = tlen(t + 1), b = tlen(t + 1 + a);
         if (2 + a + b + tl > ML) { err_msg = M1; return E_LONG; }
         tmp[0] = T_EQ; memcpy(tmp + 1, t + 1 + a, b);
@@ -533,6 +533,23 @@ uint8_t t_have_prop(const uint8_t *p) BANKED {
     set_expr(h->e, p, tlen(p));
     g1->nh++;
     set_expr(st.g[0].t, p, tlen(p));
+    return E_OK;
+}
+
+/* by_cases h : P  ->  goal with h : P, then goal with h : P → False */
+uint8_t t_by_cases(const uint8_t *p) BANKED {
+    uint8_t l = tlen(p);
+    Goal *g = G();
+    if (g->nh >= MAXH) { err_msg = M12; return E_FULL; }
+    if (l + 2 > ML) { err_msg = M1; return E_LONG; }
+    if (!insert_goal_after_first()) return E_FULL;
+    Hyp *h0 = &st.g[0].h[st.g[0].nh], *h1 = &st.g[1].h[st.g[1].nh];
+    fresh_hyp(&st.g[0], "h", h0->name, 0);
+    memcpy(h1->name, h0->name, 4);
+    set_expr(h0->e, p, l);
+    tmp[0] = T_IMP; memcpy(tmp + 1, p, l); tmp[l + 1] = T_FALSE;
+    set_expr(h1->e, tmp, l + 2);
+    st.g[0].nh++; st.g[1].nh++;
     return E_OK;
 }
 
@@ -654,13 +671,13 @@ uint8_t t_cases(uint8_t target) BANKED {
         memcpy(tmp, p + 1 + a, l - 1 - a); set_expr(p1, tmp, l - 1 - a);
         return E_OK;
     }
-    if (p[0] == T_LE) {
-        uint8_t a = tlen(p + 1), b = tlen(p + 1 + a), n = 0;
-        if (5 + a + b > ML) { err_msg = M1; return E_LONG; }
-        tmp[n++] = T_EX; tmp[n++] = 'c'; tmp[n++] = T_EQ;
-        memcpy(tmp + n, p + 1 + a, b); n += b;
-        tmp[n++] = T_ADD; memcpy(tmp + n, p + 1, a); n += a; tmp[n++] = 'c';
-        memcpy(mbuf, tmp, n); p = mbuf;
+    if (p[0] == T_LE || p[0] == T_DVD) {
+        if (!unfold_rel(p, mbuf)) { err_msg = M1; return E_LONG; }
+        p = mbuf;
+    }
+    if (p[0] == T_PRIME) {
+        if (!unfold_prime(p, mbuf, ML)) { err_msg = M1; return E_LONG; }
+        p = mbuf;
     }
     if (p[0] == T_EX) {
         char bv = p[1], c;
@@ -781,6 +798,7 @@ static int8_t atom_id(const uint8_t *p) {
 static uint8_t collect(const uint8_t *p) {
     uint8_t t = p[0];
     if (t == T_IMP || t == T_OR || t == T_AND) return collect(p + 1) && collect(p + 1 + tlen(p + 1));
+    if (t == T_PRIME) return collect_prime(p);
     if (t == T_TRUE || t == T_FALSE) return 1;
     if (atom_id(p) >= 0) return 1;
     if (nat >= MAXAT) return 0;
@@ -795,6 +813,7 @@ static uint8_t ev(const uint8_t *p) {
     if (t == T_AND) return ev(p + 1) && ev(p + 1 + tlen(p + 1));
     if (t == T_TRUE) return 1;
     if (t == T_FALSE) return 0;
+    if (t == T_PRIME) return ev_prime(p);
     {
         int8_t id = atom_id(p);
         uint8_t v = (aval >> id) & 1;
