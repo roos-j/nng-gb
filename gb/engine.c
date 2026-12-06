@@ -795,6 +795,11 @@ static int8_t atom_id(const uint8_t *p) {
     for (uint8_t i = 0; i < nat; i++) if (same(atoms[i], cbuf)) return i;
     return -1;
 }
+static uint8_t collect(const uint8_t *p);
+static uint8_t ev(const uint8_t *p);
+/* separate functions so that only frames that meet a 'prime' carry the unfolding buffer */
+static uint8_t collect_prime(const uint8_t *p) { uint8_t ub[ML + 8]; return unfold_prime(p, ub, ML + 8) && collect(ub); }
+static uint8_t ev_prime(const uint8_t *p) { uint8_t ub[ML + 8]; unfold_prime(p, ub, ML + 8); return ev(ub); }
 static uint8_t collect(const uint8_t *p) {
     uint8_t t = p[0];
     if (t == T_IMP || t == T_OR || t == T_AND) return collect(p + 1) && collect(p + 1 + tlen(p + 1));

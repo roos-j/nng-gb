@@ -39,7 +39,7 @@ typedef struct {
     uint8_t nv; char v[MAXV];
     uint8_t nh; Hyp h[MAXH];
 } Goal;
-typedef struct { uint8_t ng; Goal g[MAXG]; } State;
+typedef struct { uint8_t ng; Goal g[MAXG]; uint32_t feat; } State;   /* feat: style features used so far */
 
 extern State st;
 

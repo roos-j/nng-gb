@@ -368,53 +368,24 @@ static uint8_t menu(const char *title, const char *const *items, uint8_t n) {
 }
 
 /* ------------------------------------------------------------ coin screen */
+extern uint32_t last_feat;     /* main.c: style features of the winning proof */
+static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 1); m >>= 1; } return n; }
+void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clear, uint8_t coins, uint8_t old,
+                   uint16_t total, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED;   /* house.c */
 static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clear) {
     const Level *lv = &levels[lvl];
-    uint8_t maxc = 10 * lv->diff, coins, perfect = steps <= lv->par;
-    coins = perfect ? maxc : (uint8_t)(((uint16_t)maxc * lv->par + steps / 2) / steps);
+    LevelStyle ls;
+    level_style(lvl, &ls);
+    uint32_t miss = ls.style & ~last_feat;
+    uint8_t nreq = popc(ls.style), nok = nreq - popc(miss);
+    uint8_t maxc = 10 * lv->diff, coins;
+    coins = steps <= lv->par ? maxc : (uint8_t)(((uint16_t)maxc * lv->par + steps / 2) / steps);
+    /* style: half of the reward depends on using what the level teaches */
+    if (nreq) coins = (uint8_t)(((uint16_t)coins * (nreq + nok) + nreq) / (2 * nreq));
     if (!coins) coins = 1;
     uint8_t old = sv.coins[lvl];
     if (coins > old) sv.coins[lvl] = coins;
-    text_mode();
-    jingle(JG_CLEAR);
-    cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV);
-    put(0, 2, lv->title, 0);
-    put(1, 4, "Steps", 0); put_num(14, 4, steps, 0);
-    put(1, 5, "Par", 0); put_num(14, 5, lv->par, 0);
-    put(1, 6, "Difficulty", 0);
-    for (uint8_t i = 0; i < lv->diff; i++) putc_at(14 + i, 6, C_STAR);
-    put(1, 8, "Coins", 0); putc_at(12, 8, '+'); putc_at(19, 8, C_COIN);
-    if (lv->thm[0] && first) { put(1, 13, "New theorem:", 0); put(1, 14, lv->thm, 0); }
-    flush();
-    while (jingle_busy()) wait_vbl_done();
-    for (uint8_t c = 0; c <= coins; c++) {
-        put_num(14, 8, c, 0);
-        set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
-        if (c) sfx(SFX_COIN);
-        for (uint8_t j = 0; j < 4; j++) wait_vbl_done();
-    }
-    if (perfect) { put(5, 10, "PERFECT!", INV); flush(); jingle(JG_PERFECT); }
-    put(1, 11, coins > old && old ? "New best!" : "", 0);
-    put(1, 12, "Total", 0); put_num(14, 12, total_coins(&sv), 0); putc_at(19, 12, C_COIN);
-    if (world_clear) { bar(15); put(4, 15, "WORLD CLEAR!", INV); }
-    bar(17); put(1, 17, "A:map  SEL:read", INV);
-    flush();
-    if (world_clear) { while (jingle_busy()) wait_vbl_done(); jingle(JG_WORLD); }
-    wait_release();
-    while (1) {
-        uint8_t k = getkey();
-        if (k & (J_A | J_START | J_B)) { sfx(SFX_OK); break; }
-        if ((k & J_SELECT) && text_len(lv->concl)) {
-            show_text_id(lv->concl, lv->title, "A: back");
-            text_mode(); flush(); wait_release();
-            /* redraw */
-            cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV); put(0, 2, lv->title, 0);
-            put(1, 4, "Steps", 0); put_num(14, 4, steps, 0); put(1, 5, "Par", 0); put_num(14, 5, lv->par, 0);
-            put(1, 8, "Coins", 0); put_num(14, 8, coins, 0); putc_at(19, 8, C_COIN);
-            put(1, 12, "Total", 0); put_num(14, 12, total_coins(&sv), 0); putc_at(19, 12, C_COIN);
-            bar(17); put(1, 17, "A:map  SEL:read", INV); flush();
-        }
-    }
+    coin_screen_b(lvl, steps, first, world_clear, coins, old, total_coins(&sv), nreq, nok, miss);
 }
 
 /* ------------------------------------------------------------ level map */
@@ -524,7 +495,6 @@ static void level_map(uint8_t w) {
                 map_enter(hx); lm_hud(cur); fade_in();
                 if (!was_done && cur < n) {
                     for (uint8_t j = 0; j < 20; j++) wait_vbl_done();
-                    reveal_edge(cur);
                     show_node(cur + 1, 1);
                     cam_to(hx); hero_show();
                 }
@@ -618,7 +588,8 @@ static uint8_t start_sandbox;
 static void world_map(void) {
     uint8_t cur;
     wm_build();
-    cur = (sv.last_world < NWORLDS && (sv.last_world == 0 || (world_done(0) && (sv.revealed & 2)))) ? wnode[sv.last_world] : 0;
+    cur = (sv.last_world < NWORLDS && map_shown(sv.last_world)) ? wnode[sv.last_world] : 0;
+    if (start_sandbox) { cur = sbnode; start_sandbox = 0; }
     while (1) {
         wm_build();
         hero_at(cur);

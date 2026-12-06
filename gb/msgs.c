@@ -16,7 +16,7 @@ const char M13[] = "nothing to intro";
 const char M14[] = "symm needs = or \x0c";
 const char M15[] = "goal is not \x0f";
 const char M16[] = "contrapose: only = and \x0c";
-const char M17[] = "use needs \x11 or \x0d";
+const char M17[] = "use needs \x11, \x0d or |";
 const char M18[] = "too many variables";
 const char M19[] = "cannot do cases on that";
 const char M20[] = "decide: it is false";

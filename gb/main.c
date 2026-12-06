@@ -47,32 +47,6 @@ void drop_undo(void) {   /* discard the last pushed snapshot (tactic failed) */
 
 /* ------------------------------------------------------------ text pages */
 static char tbuf[420];
-/* render wrapped text from buf into rows y0..y1; returns chars consumed */
-uint16_t wrap_buf(const char *s, uint16_t n, uint8_t y0, uint8_t y1) {
-    uint8_t x = 0, y = y0;
-    uint16_t i = 0;
-    while (i < n && s[i]) {
-        uint8_t c = (uint8_t)s[i];
-        if (c == C_PARA) { i++; if (x || y > y0) { y += 2; x = 0; } if (y > y1) return i; continue; }
-        if (c == C_NL) { i++; y++; x = 0; if (y > y1) return i; continue; }
-        if (c == ' ') { i++; if (x > 0 && x < 20) x++; continue; }
-        uint8_t wl = 0;
-        while (i + wl < n && s[i + wl] && s[i + wl] != ' ' && (uint8_t)s[i + wl] != C_PARA && (uint8_t)s[i + wl] != C_NL) wl++;
-        if (i + wl >= n && s[i + wl] && n == sizeof(tbuf) - 1) {
-            /* word may continue beyond buffer: stop here */
-            if (wl < 20) return i;
-        }
-        if (x > 0 && x + wl > 20) { y++; x = 0; }
-        if (y > y1) return i;
-        for (uint8_t k = 0; k < wl; k++) {
-            if (x >= 20) { y++; x = 0; if (y > y1) return i + k; }
-            scr[y][x++] = (uint8_t)s[i + k];
-        }
-        i += wl;
-    }
-    return i;
-}
-
 /* show a text id with paging. returns 1 if SELECT pressed (when allowed), 0 otherwise */
 uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
     uint16_t off = 0, total = text_len(id);
@@ -852,6 +826,11 @@ static uint8_t execute(void) {
     return E_FAIL;
 }
 
+/* style: features of a successful step (which tactic, ←, at h, generalizing, the level's key theorems) */
+uint32_t last_feat;
+uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t gen, uint8_t k, uint8_t lvl) BANKED;   /* house.c */
+#define step_features(tt_) style_features(tt_, cf.t, cf.rev, cf.loc, (uint8_t)cf.gen, cf.k, cur_level)
+
 /* run tactic t (index in tactic_names) */
 uint8_t run_tactic(uint8_t t) {
     uint8_t c;
@@ -962,7 +941,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
     proof_steps = 0; kpos = 0;
     wait_release();
     while (1) {
-        if (st.ng == 0) return 1;
+        if (st.ng == 0) { last_feat = st.feat; return 1; }
         if (dirty) {
             draw_proof();
             if (msg) put(0, 14, msg, 0);

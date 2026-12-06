@@ -259,6 +259,37 @@ uint8_t tactic_available(uint8_t t, uint8_t lvl) {{ return avail_item(tac_intro[
 uint8_t def_available(uint8_t d, uint8_t lvl) {{ return avail_item(defs[d].intro, 0, lvl); }}
 ''')
 open(OUT + 'data.c', 'w').write('\n'.join(C) + '\n')
+DATA9_CODE = r'''static uint8_t can_rebuild(uint8_t li, uint8_t lvl, uint8_t depth) {
+    /* a missing theorem can be re-proved inside the level (with have) if its usual proof only
+       needs tactics available here and theorems that are available or can be rebuilt too */
+    uint8_t pl = lemmas[li].intro, k;
+    if (depth > 6) return 0;
+    if ((lvl_tacs[pl] & ~lvl_avail_tacs(lvl)) != 0) return 0;
+    /* proofs by induction need a general (∀) statement, which have : cannot state here */
+    if (lvl_tacs[pl] & (1UL << TAC_INDUCTION)) return 0;
+    for (k = lvl_need_ix[pl]; k < lvl_need_ix[pl + 1]; k++) {
+        uint8_t d = lvl_need[k];
+        if (!lemma_available(d, lvl) && !can_rebuild(d, lvl, depth + 1)) return 0;
+    }
+    return 1;
+}
+/* fills out[] with the theorems the level's usual proof needs that the player lacks and cannot
+   re-prove there; returns how many */
+uint8_t missing_needed(uint8_t lvl, uint8_t *out) BANKED {
+    uint8_t n = 0, k;
+    for (k = lvl_need_ix[lvl]; k < lvl_need_ix[lvl + 1]; k++) {
+        uint8_t d = lvl_need[k];
+        if (!lemma_available(d, lvl) && !can_rebuild(d, lvl, 0)) out[n++] = d;
+    }
+    return n;
+}
+'''
+# bank-9 data and code (bank 0 is full): style tables, rebuild analysis
+with open(OUT + 'data9.c', 'w') as f_:
+    f_.write('#pragma bank 12\n#include "data.h"\n' + need_tables + '\n')
+    f_.write('static const LevelStyle lstyle[NLEVELS] = {' + ','.join('{%dUL,{%s}}' % (STYLE[i], ','.join(map(str, KEYLEM[i]))) for i in range(len(LEVELS))) + '};\n')
+    f_.write('void level_style(uint8_t lvl, LevelStyle *out) BANKED { *out = lstyle[lvl]; }\n')
+    f_.write(DATA9_CODE)
 
 # ---------------------------------------------------------------- font
 fnt = json.load(open('/home/claude/nng/fontdump/font.json'))
@@ -301,6 +332,7 @@ with open(OUT + 'font.c', 'w') as f:
     for r in font: f.write(','.join(str(x) for x in r) + ',\n')
     f.write('};\n')
 
+json.dump({str(i): [STYLE[i], KEYLEM[i]] for i in STYLE}, open('/home/claude/nng2/style.json', 'w'))
 json.dump({str(k): v for k, v in SOLUTIONS.items()}, open('/home/claude/nng2/solutions.json', 'w'))
 print('texts', len(TEXTS), 'bytes', sum(len(t) for t in TEXTS), 'banks', len(banks), 'hints', len(hint_rows),
       'anchors', len(anchors), 'lemmas', len(lem_sorted), 'rombanks needed', NBANKS_USED)
