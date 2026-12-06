@@ -89,7 +89,7 @@ for i, l in enumerate(LEVELS):
                     # ignore items introduced in a *later* position of the same world
                     DEPS[l['world']].add(w2)
 # explicit dependency from Game.lean
-DEPS[3].add(4)   # Power depends on Implication (≠)
+# GB edition: Power does not depend on Implication (only its joke last level shows ≠)
 def closure(w, seen=None):
     seen = seen if seen is not None else set()
     for v in DEPS[w]:
