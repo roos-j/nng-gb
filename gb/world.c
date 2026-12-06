@@ -83,15 +83,17 @@ static void text_mode(void) {
 #define MAXN 22
 #define MAXL 12
 typedef struct { uint8_t a, b, n, da, db; uint8_t px[4], py[4]; } Edge;
-static uint8_t mw, map_theme;
+static uint8_t mw, mh = MH, map_theme;
+static uint8_t vmode;           /* 1: the world map, one screen wide, scrolling vertically */
+static uint8_t mstride = MAXW;  /* row length of the map buffer */
 static uint8_t nn, nx[MAXN], ny[MAXN], nk[MAXN];    /* nk: 0 path point, 1 circle, 2 done, 3 hidden, 4 locked */
 static uint8_t ne; static Edge ed[MAXN]; static uint8_t evis[MAXN];
-static uint8_t nlm, lmx[MAXL], lmy[MAXL], lmid[MAXL], lmpool[MAXL];
-static uint8_t pool_owner[NPOOL];
-extern uint8_t scratch[];
-#define MB(y,x) scratch[(uint16_t)(y)*MAXW+(x)]
-static uint16_t cam;
-static uint8_t col_lo, col_hi;
+static uint8_t nlm, lmx[MAXL], lmy[MAXL], lmid[MAXL];
+static uint8_t lmbase[MAXL], lmnt[MAXL], lmloaded[MAXL];   /* landmark tile slots (fixed per map) */
+#include "modemem.h"
+#define MB(y,x) MM.raw[(uint16_t)(y)*mstride+(x)]   /* the world map uses more than the scratch area */
+static uint16_t cam, camy;
+static uint8_t col_lo, col_hi;   /* drawn columns (horizontal maps) or rows (the world map) */
 
 static uint8_t add_node(uint8_t x, uint8_t y, uint8_t k) { nx[nn] = x; ny[nn] = y; nk[nn] = k; return nn++; }
 static uint8_t add_edge(uint8_t a, uint8_t b, uint8_t da, uint8_t db, uint8_t vis) {
@@ -173,15 +175,15 @@ static uint8_t cell_tile(uint8_t x, uint8_t y) {
 static uint8_t lm_tile(uint8_t x, uint8_t y) {
     for (uint8_t i = 0; i < nlm; i++) {
         if (x < lmx[i] || x >= lmx[i] + LMW || y < lmy[i] || y >= lmy[i] + LMH) continue;
-        if (lmpool[i] == 255) return MT_GRASS;
-        return pool_slot(lmpool[i] * POOL + lm_cells[lmid[i]][(y - lmy[i]) * LMW + (x - lmx[i])]);
+        if (!lmloaded[i]) return MT_GRASS;
+        return pool_slot(lmbase[i] + lm_cell(lmid[i], (y - lmy[i]) * LMW + (x - lmx[i])));
     }
     return MT_GRASS;
 }
 
 static void compute_map(void) {
     uint8_t x, y, i;
-    for (y = 0; y < MH; y++) for (x = 0; x < mw; x++) MB(y,x) = base_tile(x, y);
+    for (y = 0; y < mh; y++) for (x = 0; x < mw; x++) MB(y,x) = base_tile(x, y);
     for (i = 0; i < nlm; i++)
         for (y = 0; y < LMH; y++) for (x = 0; x < LMW; x++) MB(lmy[i] + y, lmx[i] + x) = 0;
     for (i = 0; i < ne; i++) {
@@ -206,51 +208,88 @@ static void draw_col(uint8_t x) {
     for (uint8_t y = 0; y < MH; y++) { uint8_t t = MB(y,x); col[y] = t ? t : lm_tile(x, y); }
     set_bkg_tiles(x & 31, 0, 1, MH, col);
 }
+static void draw_row(uint8_t y) {
+    uint8_t row[32];
+    for (uint8_t x = 0; x < mw; x++) { uint8_t t = MB(y,x); row[x] = t ? t : lm_tile(x, y); }
+    set_bkg_tiles(0, y & 31, mw, 1, row);
+}
+static void draw_line(uint8_t k) { if (vmode) draw_row(k); else draw_col(k); }
 static void set_cell(uint8_t x, uint8_t y, uint8_t t) {
     MB(y,x) = t;
     if (x >= col_lo && x < col_hi) set_bkg_tile_xy(x & 31, y, t);
 }
-/* make sure every landmark near columns [lo,hi) has its tiles in a pool */
-static void ensure_lms(uint8_t lo, uint8_t hi) {
-    uint8_t wlo = lo > 3 ? lo - 3 : 0, whi = hi + 3;
-    for (uint8_t i = 0; i < nlm; i++) {
-        if (lmx[i] + LMW <= wlo || lmx[i] >= whi || lmpool[i] != 255) continue;
-        uint8_t p, best = 255, bestd = 0;
-        for (p = 0; p < NPOOL; p++) {
-            uint8_t o = pool_owner[p];
-            if (o == 255) { best = p; break; }
-            uint8_t d = lmx[o] + LMW <= wlo ? wlo - (lmx[o] + LMW) + 1 : lmx[o] >= whi ? lmx[o] - whi + 1 : 0;
-            if (d > bestd) { bestd = d; best = p; }
-        }
-        if (best == 255) continue;
-        if (pool_owner[best] != 255) lmpool[pool_owner[best]] = 255;
-        gfx_pool(lm_px[lmid[i]], lm_nt[lmid[i]], best);
-        pool_owner[best] = i; lmpool[i] = best;
-        for (uint8_t x = lmx[i]; x < lmx[i] + LMW; x++) if (x >= col_lo && x < col_hi) draw_col(x);
+/* Landmark tiles: every landmark gets fixed tile slots when the map is built, chosen so that two landmarks
+   that can be on screen (or about to be) at the same time never share slots. A landmark's tiles are then
+   loaded as soon as it comes within a few lines of the screen, well before it is visible. */
+static uint8_t lm_lo(uint8_t i) { return vmode ? lmy[i] : lmx[i]; }
+#define LM_AHEAD 3
+static uint8_t lm_conflict(uint8_t i, uint8_t j) {
+    uint8_t sz = vmode ? LMH : LMW, win = (vmode ? 16 : 21) + 2 * LM_AHEAD;
+    uint8_t a = lm_lo(i), b = lm_lo(j), gap;
+    if (a > b) { uint8_t t = a; a = b; b = t; }
+    gap = b >= a + sz ? b - (a + sz) : 0;
+    return gap + 2 <= win;
+}
+static void lm_assign(void) {
+    uint8_t i, j, base, moved;
+    for (i = 0; i < nlm; i++) {
+        lmnt[i] = lm_ntiles(lmid[i]); lmloaded[i] = 0;
+        base = 0;
+        do {
+            moved = 0;
+            for (j = 0; j < i; j++)
+                if (lm_conflict(i, j) && base < lmbase[j] + lmnt[j] && lmbase[j] < base + lmnt[i]) { base = lmbase[j] + lmnt[j]; moved = 1; }
+        } while (moved && base + lmnt[i] <= LM_SLOTS);
+        if (base + lmnt[i] > LM_SLOTS) base = 0;      /* (does not happen with the maps of this game) */
+        lmbase[i] = base;
     }
 }
-static void cam_to(uint16_t px) {
-    uint16_t maxc = (uint16_t)mw * 8 - 160;
-    cam = px > 80 ? px - 80 : 0;
-    if (cam > maxc) cam = maxc;
-    uint8_t lo = cam >> 3, hi = lo + 21;
-    if (hi > mw) hi = mw;
-    ensure_lms(lo, hi);
-    while (col_hi < hi) { draw_col(col_hi); col_hi++; }
-    while (col_lo > lo) { col_lo--; draw_col(col_lo); }
-    if (col_hi - col_lo > 31) { if (col_lo < lo) col_lo = lo; else col_hi = col_lo + 31; }
-    SCX_REG = (uint8_t)cam;
+static void ensure_lms(uint8_t lo, uint8_t hi) {
+    uint8_t wlo = lo > LM_AHEAD ? lo - LM_AHEAD : 0, whi = hi + LM_AHEAD, sz = vmode ? LMH : LMW, i, j;
+    for (i = 0; i < nlm; i++) {
+        if (lm_lo(i) + sz <= wlo || lm_lo(i) >= whi || lmloaded[i]) continue;
+        lm_load_at(lmid[i], lmbase[i]);
+        for (j = 0; j < nlm; j++)
+            if (j != i && lmbase[i] < lmbase[j] + lmnt[j] && lmbase[j] < lmbase[i] + lmnt[i]) lmloaded[j] = 0;
+        lmloaded[i] = 1;
+        for (uint8_t k = lm_lo(i); k < lm_lo(i) + sz; k++) if (k >= col_lo && k < col_hi) draw_line(k);
+    }
 }
-static void cam_reset(uint16_t px) {
-    uint16_t maxc = (uint16_t)mw * 8 - 160;
-    cam = px > 80 ? px - 80 : 0;
-    if (cam > maxc) cam = maxc;
-    col_lo = cam >> 3; col_hi = col_lo + 21; if (col_hi > mw) col_hi = mw;
-    for (uint8_t p = 0; p < NPOOL; p++) pool_owner[p] = 255;
-    for (uint8_t i = 0; i < nlm; i++) lmpool[i] = 255;
+/* camera: horizontal maps follow px, the world map follows py */
+static void cam_set(uint16_t px, uint16_t py) {
+    if (vmode) {
+        /* the world map is as wide as the background (32 tiles): rows are drawn whole, SCX follows the hero */
+        uint16_t maxc = (uint16_t)mh * 8 - 120, maxx = (uint16_t)mw * 8 - 160;
+        camy = py > 60 ? py - 60 : 0;
+        if (camy > maxc) camy = maxc;
+        cam = px > 80 ? px - 80 : 0;
+        if (cam > maxx) cam = maxx;
+    } else {
+        uint16_t maxc = (uint16_t)mw * 8 - 160;
+        camy = 0; cam = px > 80 ? px - 80 : 0;
+        if (cam > maxc) cam = maxc;
+    }
+}
+static void cam_regs(void) { SCX_REG = (uint8_t)cam; SCY_REG = (uint8_t)camy; }
+static void cam_to(uint16_t px, uint16_t py) {
+    uint8_t lo, hi, lim = vmode ? mh : mw;
+    cam_set(px, py);
+    lo = vmode ? camy >> 3 : cam >> 3; hi = lo + (vmode ? 16 : 21);
+    if (hi > lim) hi = lim;
+    ensure_lms(lo, hi);
+    while (col_hi < hi) { draw_line(col_hi); col_hi++; }
+    while (col_lo > lo) { col_lo--; draw_line(col_lo); }
+    if (col_hi - col_lo > 31) { if (col_lo < lo) col_lo = lo; else col_hi = col_lo + 31; }
+    cam_regs();
+}
+static void cam_reset(uint16_t px, uint16_t py) {
+    uint8_t lim = vmode ? mh : mw;
+    cam_set(px, py);
+    col_lo = vmode ? camy >> 3 : cam >> 3; col_hi = col_lo + (vmode ? 16 : 21); if (col_hi > lim) col_hi = lim;
+    lm_assign();
     ensure_lms(col_lo, col_hi);
-    for (uint8_t x = col_lo; x < col_hi; x++) draw_col(x);
-    SCX_REG = (uint8_t)cam;
+    for (uint8_t k = col_lo; k < col_hi; k++) draw_line(k);
+    cam_regs();
 }
 
 /* ------------------------------------------------------------ hero sprite */
@@ -278,7 +317,7 @@ static void walk_edge(const Edge *e, uint8_t forward) {
             steps++;
             if ((steps & 7) == 0) hanim ^= 1;
             if ((steps & 15) == 0) sfx(SFX_STEP);
-            cam_to(hx); hero_show();
+            cam_to(hx, hy); hero_show();
             wait_vbl_done();
         }
     }
@@ -293,20 +332,17 @@ static uint8_t try_move(uint8_t cur, uint8_t d) {
     }
     return cur;
 }
-static void reveal_edge(uint8_t i) {
-    const Edge *e = &ed[i];
-    evis[i] = 1;
-    for (uint8_t s = 0; s + 1 < e->n; s++) {
-        uint8_t x = e->px[s], y = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1];
-        while (1) {
-            cam_to(x * 8 + 4); hero_show();
-            set_cell(x, y, cell_tile(x, y));
-            if ((x + y) & 1) sfx(SFX_REVEAL);
-            for (uint8_t j = 0; j < 3; j++) wait_vbl_done();
-            if (x == x1 && y == y1) break;
-            if (x < x1) x++; else if (x > x1) x--;
-            if (y < y1) y++; else if (y > y1) y--;
-        }
+static void reveal_edge(uint8_t i) { evis[i] = 1; }   /* roads are always drawn: this only opens them */
+/* glide the camera so that it centres (tx, ty) */
+static void pan_to(uint16_t tx, uint16_t ty) {
+    uint16_t cx = cam + 80, cy = camy + 60;
+    cam_set(tx, ty); tx = cam + 80; ty = camy + 60;      /* the clamped target */
+    cam_set(cx, cy);
+    while (cx != tx || cy != ty) {
+        if (cx < tx) cx += (tx - cx > 4) ? 4 : tx - cx; else if (cx > tx) cx -= (cx - tx > 4) ? 4 : cx - tx;
+        if (cy < ty) cy += (ty - cy > 4) ? 4 : ty - cy; else if (cy > ty) cy -= (cy - ty > 4) ? 4 : cy - ty;
+        cam_to(cx, cy); hero_show();
+        wait_vbl_done();
     }
 }
 static void show_node(uint8_t n, uint8_t kind) {
@@ -329,8 +365,7 @@ static void map_enter(uint16_t px) {
     load_font_normal();
     gfx_base(map_theme);
     compute_map();
-    cam_reset(px);
-    SCY_REG = 0;
+    cam_reset(px, py);
     move_win(7, 120);
     SHOW_WIN; SHOW_SPRITES;
     hero_show();
@@ -399,6 +434,7 @@ static const uint8_t lvl_y[NWORLDS][11] = {
 static void lm_build(uint8_t w) {
     uint8_t n = worlds[w].count, f = worlds[w].first, i;
     lm_world = w; map_theme = w;
+    vmode = 0; mstride = MAXW; mh = MH;
     nn = 0; ne = 0; nlm = 0;
     mw = 14 + 6 * n;
     add_node(3, 7, 0);
@@ -444,7 +480,7 @@ static void level_map(uint8_t w) {
     if (sv.last_world == w && sv.last_level < n && level_unlocked(f + sv.last_level)) cur = sv.last_level + 1;
     else { cur = 1; for (uint8_t k = 0; k < n; k++) if (!sv.done[f + k]) { cur = k + 1; break; } }
     hero_at(cur);
-    map_enter(hx); lm_hud(cur);
+    map_enter(hx, hy); lm_hud(cur);
     music(M_WORLD);
     fade_in();
     wait_release();
@@ -460,7 +496,7 @@ static void level_map(uint8_t w) {
         if (k & J_SELECT) {
             sfx(SFX_MOVE); music_stop(); text_mode();
             show_text_id(worlds[w].intro, worlds[w].name, "A: back");
-            map_enter(hx); lm_hud(cur); music(M_WORLD); wait_release();
+            map_enter(hx, hy); lm_hud(cur); music(M_WORLD); wait_release();
         }
         if (k & J_START) {
             static const char *const it[] = {"Continue", "How to play", "World intro", "Save & quit"};
@@ -469,7 +505,7 @@ static void level_map(uint8_t w) {
             if (c == 1) show_text_id(TEXT_HOWTO, "How to play", "A: back");
             if (c == 2) show_text_id(worlds[w].intro, worlds[w].name, "A: back");
             if (c == 3) { slot_write(); HIDE_SPRITES; reset(); }
-            map_enter(hx); lm_hud(cur); music(M_WORLD); wait_release();
+            map_enter(hx, hy); lm_hud(cur); music(M_WORLD); wait_release();
         }
         if ((k & J_A) && cur == 0) { sfx(SFX_BACK); fade_out(); return; }
         if ((k & J_A) && cur > 0) {
@@ -477,6 +513,11 @@ static void level_map(uint8_t w) {
             uint8_t was_done = sv.done[li], wdone_before = world_done(w);
             sfx(SFX_ENTER); music_stop();
             fade_out();
+            if (!warn_missing(li)) {
+                map_enter(hx, hy); lm_hud(cur); fade_in(); music(M_WORLD); wait_release();
+                continue;
+            }
+            music_stop();
             sv.last_world = w; sv.last_level = cur - 1; slot_write();
             text_mode();
             uint8_t ok = play_level(li);
@@ -487,7 +528,7 @@ static void level_map(uint8_t w) {
                 slot_write();
                 fade_out();
                 nk[cur] = 2;
-                map_enter(hx); lm_hud(cur); fade_in();
+                map_enter(hx, hy); lm_hud(cur); fade_in();
                 if (!was_done && cur < n) {
                     for (uint8_t j = 0; j < 20; j++) wait_vbl_done();
                     show_node(cur + 1, 1);
@@ -496,7 +537,7 @@ static void level_map(uint8_t w) {
                 if (wclear) { for (uint8_t j = 0; j < 30; j++) wait_vbl_done(); fade_out(); return; }
                 music(M_WORLD);
             } else {
-                fade_out(); map_enter(hx); lm_hud(cur); music(M_WORLD); fade_in();
+                fade_out(); map_enter(hx, hy); lm_hud(cur); music(M_WORLD); fade_in();
             }
             wait_release();
         }

@@ -240,6 +240,30 @@ uint8_t pool_slot(uint8_t logical) {
     uint8_t hi_n = 256 - FREE0;
     return logical < hi_n ? FREE0 + logical : 24 + (logical - hi_n);
 }
+/* landmark tables are in LM_BANK with the pixels */
+uint8_t lm_cell(uint8_t id, uint8_t k) NONBANKED {
+    uint8_t save = _current_bank, v;
+    SWITCH_ROM(LM_BANK);
+    v = lm_cells[id][k];
+    SWITCH_ROM(save);
+    return v;
+}
+uint8_t lm_ntiles(uint8_t id) NONBANKED {
+    uint8_t save = _current_bank, n;
+    SWITCH_ROM(LM_BANK);
+    n = lm_nt[id];
+    SWITCH_ROM(save);
+    return n;
+}
+/* load a landmark's tiles at logical slots base.. (see pool_slot) */
+void lm_load_at(uint8_t id, uint8_t base) NONBANKED {
+    uint8_t save = _current_bank, n, i;
+    const uint8_t *px;
+    SWITCH_ROM(LM_BANK);
+    px = lm_px[id]; n = lm_nt[id];
+    for (i = 0; i < n; i++) set_sprite_data(pool_slot(base + i), 1, px + (uint16_t)i * 16);
+    SWITCH_ROM(save);
+}
 void gfx_pool(const uint8_t *px, uint8_t n, uint8_t pool) NONBANKED {
     uint8_t save = _current_bank;
     SWITCH_ROM(GFXB);

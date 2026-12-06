@@ -618,6 +618,7 @@ static uint8_t parent_of(uint8_t n, uint8_t *idx) {
 }
 
 /* edit TT (root already set). Returns 1 to run, 0 cancelled. */
+static void numhyp_item(uint8_t i, char *out);
 uint8_t term_editor(const char *verb) {
     uint8_t dirty = 1, cur = 0, i, k;
     ed_node = 0; ed_slot = 0;
@@ -699,6 +700,10 @@ uint8_t term_editor(const char *verb) {
     }
 }
 
+static void numhyp_item(uint8_t i, char *out) {
+    if (i == 0) strcpy(out, "a number...");
+    else strcpy(out, st.g[0].h[i - 1].name);
+}
 /* choose the head and edit; returns 1 to run */
 static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
     uint8_t ri = choose_rule(verb, can_flip, rev, 0), go = 0;

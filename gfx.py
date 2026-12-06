@@ -98,7 +98,7 @@ def tower(cv, x0, x1, ytop, ybot, wall=1, roof=2):
     cv.hline(x0, x1, ytop + 2, 3)
 
 # ---------------------------------------------------------------- landmarks
-def lm_school():
+def lm_school():   # Villa Maria
     c = Cv()
     # schoolyard fence
     for x in range(0, 56, 3): c.vline(x, 34, 38, 3)
@@ -144,6 +144,28 @@ def lm_home():
     c.hline(42, 55, 32, 3)
     c.rect(1, 26, 5, 29, 1, 3); c.vline(3, 30, 36, 3); c.px(5, 25, 3); c.px(5, 24, 3)
     for x in (10, 16, 32, 38): c.px(x, 37, 3); c.px(x - 1, 36, 2); c.px(x + 1, 36, 2)
+    return c
+
+def lm_sandbox():
+    c = Cv()
+    # wooden frame of the sandbox (seen slightly from above)
+    c.rect(2, 22, 53, 37, 1, 3)
+    c.rect(5, 25, 50, 34, 0, 3)
+    for x in range(8, 50, 7): c.vline(x, 22, 24, 3); c.vline(x, 35, 37, 3)   # plank joints
+    # sand with grains
+    for y in range(26, 34):
+        for x in range(6, 50):
+            if (x * 3 + y * 5) % 11 == 0: c.px(x, y, 2)
+    # a little sand castle with a flag
+    c.rect(18, 14, 34, 30, 1, 3)
+    for x in range(18, 35, 4): c.rect(x, 11, x + 1, 13, 1, 3)
+    c.rect(24, 22, 28, 30, 2, 3)                      # gate
+    c.vline(26, 3, 13, 3); c.rect(27, 3, 31, 6, 2, 3)  # flag
+    # bucket and spade
+    c.rect(39, 16, 47, 25, 2, 3); c.hline(38, 48, 16, 3)
+    for x in (40, 46): c.px(x, 14, 3)
+    c.hline(41, 45, 13, 3)
+    c.vline(10, 8, 24, 3); c.rect(8, 20, 12, 27, 2, 3)  # spade
     return c
 
 def lm_addition():
@@ -305,7 +327,9 @@ def lm_castle():
     return c
 
 LANDMARKS = [lm_school, lm_addition, lm_multiplication, lm_power, lm_implication, lm_advaddition, lm_lessorequal,
-             lm_advmult, lm_algorithm, lm_home, lm_castle]          # indices: worlds 0..8, home 9, castle 10
+             lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox]
+# worlds 0..10, then home, castle, sandbox
+NW_LM = 11
 
 def lm_tiles(cv):
     tiles = []
@@ -514,10 +538,7 @@ with open(OUT + 'world_px.c', 'w') as f:
     f.write('#pragma bank 8\n#include <stdint.h>\n')
     for i, (u, _) in enumerate(lms):
         f.write(f'const uint8_t lm_px{i}[{len(u) * 16}] = {{\n' + ''.join(','.join(map(str, t)) + ',\n' for t in u) + '};\n')
-    f.write(f'const uint8_t hero_tiles[{len(spr) * 16}] = {{\n' + ''.join(','.join(map(str, t)) + ',\n' for t in spr) + '};\n')
-with open(OUT + 'world_gfx.c', 'w') as f:
-    f.write('#pragma bank 3\n#include <stdint.h>\n')
-    for i in range(len(lms)): f.write(f'extern const uint8_t lm_px{i}[];\n')
+    # landmark tables live here too (bank 3 is full); common.c reads them with lm_info / lm_cell
     f.write('const uint8_t * const lm_px[%d] = {%s};\n' % (len(lms), ','.join(f'lm_px{i}' for i in range(len(lms)))))
     f.write('const uint8_t lm_nt[%d] = {%s};\n' % (len(lms), ','.join(str(len(u)) for u, _ in lms)))
     f.write('const uint8_t lm_cells[%d][%d] = {%s};\n' % (len(lms), LW * LH, ','.join('{' + ','.join(map(str, c)) + '}' for _, c in lms)))
@@ -530,7 +551,8 @@ with open(OUT + 'world_gfx.h', 'w') as f:
     for k, v in named.items(): f.write(f'#define MT_{k.upper()} {BASE_SLOT + v}\n')
     f.write('#define LM_HOME 9\n#define LM_CASTLE 10\n')
     f.write('extern const uint8_t * const lm_px[];\nextern const uint8_t lm_nt[];\nextern const uint8_t lm_cells[][%d];\n' % (LW * LH))
-    f.write('extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16];\n')
+    f.write('#define LM_BANK 8\nuint8_t lm_cell(uint8_t id, uint8_t k);\nuint8_t lm_ntiles(uint8_t id);\nvoid lm_load_at(uint8_t id, uint8_t base);\n')
+    f.write('extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16], nlockopen_t[16];\n')
 
 # preview
 from PIL import Image

@@ -55,4 +55,8 @@
 extern const uint8_t * const lm_px[];
 extern const uint8_t lm_nt[];
 extern const uint8_t lm_cells[][35];
-extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16];
+#define LM_BANK 8
+uint8_t lm_cell(uint8_t id, uint8_t k);
+uint8_t lm_ntiles(uint8_t id);
+void lm_load_at(uint8_t id, uint8_t base);
+extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16], nlockopen_t[16];
