@@ -446,6 +446,8 @@ def theme_set(t):
     for m in range(16): addb(f'path{m}', styled_path(t, m))
     for kind in ('open', 'done', 'lock'):
         for m in NODE_MASKS: addb(f'{kind}{m}', styled_path(t, m, kind))
+    # a locked wooden door across a road (world map: between <= and Advanced Multiplication)
+    addb('door', [".######.", "#-+--+-#", "#-+--+-#", "#-+##+-#", "#-+-#+-#", "#-+--+-#", "#-+--+-#", "########"])
     return out
 base_sets = [theme_set(t) for t in THEMES]
 base = base_sets[0]

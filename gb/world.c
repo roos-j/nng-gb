@@ -164,6 +164,8 @@ static uint8_t cell_tile(uint8_t x, uint8_t y) {
         if (nk[n] == 1) return nopen_t[m];
         if (nk[n] == 2) return ndone_t[m];
         if (nk[n] == 4) return nlock_t[m];
+        if (nk[n] == 5) return nlockopen_t[m];
+        if (nk[n] == 6) return MT_DOOR;
     }
     return m ? path_t[m] : base_tile(x, y);
 }
@@ -533,13 +535,28 @@ static void wm_build(void) {
         prev = j;
     }
 }
+void door_message(void) BANKED;   /* house.c */
+/* bottom line: always the wallet and a level count (the world's, or the whole game's) */
 static void wm_hud(uint8_t node) {
-    char a[21], b[21];
-    uint8_t w = node_world(node);
-    if (node == 0) {
-        strcpy(a, "Home of "); strcat(a, sv.name);
-        b[0] = C_COIN; num_str(b + 1, wallet(&sv)); strcat(b, "  START:menu");
-        hud(a, b); return;
+    char a[48], b[21];
+    uint8_t w = node_world(node), c, t, i;
+    b[0] = C_COIN; num_str(b + 1, wallet(&sv)); strcat(b, "  Lvls ");
+    if (w != 255) { c = world_count_s(&sv, w); t = worlds[w].count; }
+    else { c = total_done(&sv); t = NLEVELS; }
+    num_str(b + strlen(b), c); strcat(b, "/"); num_str(b + strlen(b), t);
+    a[0] = 0;
+    if (node == 0) { strcpy(a, "Home of "); strcat(a, sv.name); }
+    else if (node == sbnode) strcpy(a, "Sandbox");
+    else if (node == doornode && nk[node] == 6) strcpy(a, "A locked door");
+    else if (w != 255) {
+        for (i = 0; i < 47 && worlds[w].name[i]; i++) a[i] = worlds[w].name[i];
+        a[i] = 0;
+        if (!world_unlocked(w)) {
+            char p[8];
+            p[0] = ' '; p[1] = C_LOCK; num_str(p + 2, price[w]); { uint8_t l = strlen(p); p[l] = C_COIN; p[l + 1] = 0; }
+            fit_title(a, 20 - strlen(p));
+            strcat(a, p);
+        }
     }
     hud(a, b);
 }

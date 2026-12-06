@@ -42,8 +42,16 @@
 #define MT_LOCK4 162
 #define MT_LOCK8 163
 #define MT_LOCK10 164
-#define LM_HOME 9
-#define LM_CASTLE 10
+#define MT_LOCKOPEN1 165
+#define MT_LOCKOPEN2 166
+#define MT_LOCKOPEN4 167
+#define MT_LOCKOPEN8 168
+#define MT_LOCKOPEN10 169
+#define MT_DOOR 170
+#define LM_HOME 11
+#define LM_CASTLE 12
+#define LM_SANDBOX 13
+#define WM_THEME 11
 extern const uint8_t * const lm_px[];
 extern const uint8_t lm_nt[];
 extern const uint8_t lm_cells[][35];
