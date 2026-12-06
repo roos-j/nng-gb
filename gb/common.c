@@ -5,7 +5,7 @@
 #include "common.h"
 
 uint8_t scr[18][20];
-uint8_t scratch[1280];
+#include "modemem.h"
 void cls(void) { memset(scr, ' ', sizeof(scr)); }
 void flush(void) { set_bkg_tiles(0, 0, 20, 18, &scr[0][0]); }
 void put(uint8_t x, uint8_t y, const char *s, uint8_t inv) { while (*s && x < 20) scr[y][x++] = (uint8_t)(*s++) | inv; }
@@ -17,7 +17,15 @@ void put_num(uint8_t x, uint8_t y, uint16_t n, uint8_t inv) {
     do { b[--i] = '0' + n % 10; n /= 10; } while (n && i);
     put(x, y, b + i, inv);
 }
-void header(const char *a) { bar(0); put(1, 0, a, INV); }
+void fit_title(char *s, uint8_t w) BANKED;
+/* the title is abbreviated to fit (house.c: fit_title) */
+void header(const char *a) {
+    char buf[48]; uint8_t i;
+    for (i = 0; i < 47 && a[i]; i++) buf[i] = a[i];
+    buf[i] = 0;
+    fit_title(buf, 19);
+    bar(0); put(1, 0, buf, INV);
+}
 
 static uint8_t prevk, rep;
 uint8_t lastkey_raw;
@@ -79,6 +87,9 @@ static const uint8_t j_start_m[] = {C5,5, E5,5, G5,5, C6,20, END};
 static const uint8_t j_start_b[] = {C3,15, C4,20, END};
 static const uint8_t j_perf_m[] = {C6,4, E6,4, G6,4, E6,4, G6,16, END};
 static const uint8_t j_perf_b[] = {R,36, END};
+/* unlock: a quick click, then a bright rising chime */
+static const uint8_t j_unlock_m[] = {G5,3, R,3, D5,4, G5,4, B5,4, D6,4, G6,18, END};
+static const uint8_t j_unlock_b[] = {R,6, G4,8, D5,8, G5,22, END};
 
 static const uint8_t m_map_m[] = {
     E5,8, G5,8, A5,8, G5,8, E5,8, C5,8, D5,16,
@@ -159,6 +170,7 @@ void jingle(uint8_t id) {
             case JG_CLEAR: m = j_clear_m; b = j_clear_b; break;
             case JG_WORLD: m = j_world_m; b = j_world_b; break;
             case JG_START: m = j_start_m; b = j_start_b; break;
+            case JG_UNLOCK: m = j_unlock_m; b = j_unlock_b; break;
             default: m = j_perf_m; b = j_perf_b; break;
         }
         start_voice(0, m, 0, 0xF2); start_voice(1, b, 0, 0);

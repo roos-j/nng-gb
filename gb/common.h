@@ -38,6 +38,7 @@ void bar(uint8_t y);
 void hline(uint8_t y);
 void put_num(uint8_t x, uint8_t y, uint16_t n, uint8_t inv);
 void header(const char *a);
+void fit_title(char *s, uint8_t w) BANKED;   /* abbreviate a title in place to at most w cells */
 uint8_t getkey(void);
 void wait_release(void);
 extern uint8_t lastkey_raw;
@@ -66,6 +67,7 @@ uint8_t jingle_busy(void);
 #define JG_WORLD 1
 #define JG_START 2
 #define JG_PERFECT 3
+#define JG_UNLOCK 4
 #define M_MAP 0
 #define M_WORLD 1
 void gfx_font(uint8_t inv);

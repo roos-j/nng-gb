@@ -49,7 +49,9 @@ void drop_undo(void) {   /* discard the last pushed snapshot (tactic failed) */
 static char tbuf[420];
 /* show a text id with paging. returns 1 if SELECT pressed (when allowed), 0 otherwise */
 uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
-    uint16_t off = 0, total = text_len(id);
+    /* DOWN (or A) shows the next page, UP the previous one */
+    uint16_t off = 0, total = text_len(id), prev[16];
+    uint8_t np = 0;
     if (!total) return 0;
     while (1) {
         uint16_t n = text_copy(id, off, tbuf, sizeof(tbuf) - 1);
@@ -954,8 +956,14 @@ uint8_t play_level(uint8_t lvl) BANKED {
         if (st.ng == 0) { last_feat = st.feat; return 1; }
         if (dirty) {
             draw_proof();
-            if (msg) put(0, 14, msg, 0);
-            put(0, 15, "SELECT:help", 0);
+            /* a message may take two lines (it then covers the SELECT:help line) */
+            if (msg) {
+                static char mbuf2[48];
+                uint8_t ml;
+                strncpy(mbuf2, msg, 47); mbuf2[47] = 0; ml = strlen(mbuf2);      /* RAM copy for the banked wrapper */
+                if (wrap_buf(mbuf2, ml, 14, 14) < ml) wrap_buf(mbuf2, ml, 14, 15); else put(0, 15, "SELECT:help", 0);
+            }
+            else put(0, 15, "SELECT:help", 0);
             put(0, 16, "A:tactic   B:undo", 0);
             put(0, 17, "START:menu", 0);
             put(12, 17, "steps", 0); put_num(18, 17, proof_steps, 0);

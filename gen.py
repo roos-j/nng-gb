@@ -89,8 +89,8 @@ TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDU
               'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'repeat': 'REPEAT', 'xyzzy': 'XYZZY'}
 
 # ---------------------------------------------------------------- levels, hints
-MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', '≤', 'Adv. Mult.', 'Algorithm']
-SHORT = ['Tut', 'Add', 'Mul', 'Pow', 'Imp', 'AdvAdd', '≤', 'AdvMul', 'Alg']
+MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', 'Inequality', 'Adv. Mult.', 'Algorithm', 'Divisibility', 'Primes']
+SHORT = ['Tut', 'Add', 'Mul', 'Pow', 'Imp', 'AdvAdd', '≤', 'AdvMul', 'Alg', 'Div', 'Prime']
 level_rows, hint_rows, anchors = [], [], {}
 SOLUTIONS = {}
 for i, l in enumerate(LEVELS):
@@ -219,6 +219,8 @@ C.append('const Level levels[NLEVELS] = {')
 for i, l in enumerate(LEVELS):
     r = level_rows[i]
     title = gbify(l['title'].replace('`', ''))
+    if title == '≠': title = 'not equal'
+    title = title.rstrip('.')
     C.append(f'  {{{l["world"]}, {l["num"]}, {inline_str(title)}, {inline_str(l["name"] or "")}, {len(l["vars"])}, '
              f'"{"".join(l["vars"])}", {len(l["hyps"])}, "{" ".join(n for n, _ in l["hyps"])}", LH{i}, LG{i}, '
              f'{r["intro"]}, {r["concl"]}, {r["hint0"]}, {r["nhint"]}, {PAR[i]}, {DIFF[i]}}},')
@@ -232,7 +234,8 @@ first = 0
 for wi, w in enumerate(WORLDS):
     cnt = len(w['levels'])
     mask = sum(1 << v for v in RP.PREREQ[wi])
-    C.append(f'  {{{inline_str(w["title"])}, {inline_str(SHORT[wi])}, {inline_str(MENU[wi])}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
+    wt = {'≤ World': 'Inequality World'}.get(w['title'], w['title'])
+    C.append(f'  {{{inline_str(wt)}, {inline_str(SHORT[wi])}, {inline_str(MENU[wi])}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
     first += cnt
 C.append('};')
 C.append('const char * const tactic_names[NTACTICS] = {' + ','.join(inline_str(t) for t in GB_TACTICS) + '};')
@@ -286,7 +289,10 @@ static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {{
 }}
 uint8_t lemma_available(uint8_t i, uint8_t lvl) {{
     for (uint8_t k = 0; k < {len(dis)}; k++) if (disabled[k][0] == lvl && disabled[k][1] == i) return 0;
-    return avail_item(lemmas[i].intro, lemmas[i].strict, lvl);
+    if (!avail_item(lemmas[i].intro, lemmas[i].strict, lvl)) return 0;
+    /* a theorem proved in a level is only usable once the player has proved it */
+    if (lemmas[i].strict && !(done_flags && done_flags[lemmas[i].intro])) return 0;
+    return 1;
 }}
 const uint32_t world_req_tacs[] = {{{','.join('%dUL' % _world_req(wi) for wi in range(len(WORLDS)))}}};
 uint8_t def_available(uint8_t d, uint8_t lvl) {{ return avail_item(defs[d].intro, 0, lvl); }}

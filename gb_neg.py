@@ -5,7 +5,7 @@ from eng import NUM0
 
 def setup(idx, nact):
     gb = gb_with_progress(idx); goto_level(gb, idx)
-    R = RP.Replay(idx); avail = [t for t in GB_TACTICS if t in R.tacs and t not in RP.HIDDEN_TACTICS]
+    avail = gb_avail(idx)
     P = Player(gb); P.level_start()
     Rf, _ = RP.run_level(idx)
     for a in Rf.actions[:nact]: P.do(a[:-1], avail, a[-1], None); gb.tick(30)
@@ -41,7 +41,17 @@ gb, P, avail, Rf = setup(35, 2)
 P.do(('exact', (1, [('n', [ord('x')]), ('n', [NUM0 + 4]), ('p', (0, []))]), cx), avail, vs, None)
 check('exact succ_inj x 4 h is rejected', msg(gb) != '', gb)
 P.do(('apply', (1, []), 0, cx), avail, vs, None)
-check('apply succ_inj works', msg(gb) == '' and gb.has('S x = S 3') or gb.has('S x = S3'), gb)
+check('apply succ_inj works', msg(gb) == '' and gb.has('⊢ S x=S 3'), gb)
+# a number input offers the hypotheses: picking h gives succ_inj _ _ h
+gb, P, avail, Rf = setup(35, 2)
+P.choose_tactic(avail, 'exact'); P.cursor_to(1, cx['nrules']); gb.press('a', 40)
+gb.press('a', 20)
+check('number input offers hypotheses', gb.has('a number...'), gb)
+gb.press('down', 8); gb.press('a', 40)
+check('picking h fills succ_inj _ _ h', gb.has('succ_inj _ _ h'), gb)
+gb.press('start', 30); gb.tick(200)
+check('succ_inj _ _ h via hypothesis pick solves the level', gb.has('LEVEL CLEAR'), gb)
+gb.tick(400); gb.shot('/home/claude/nng2/shots/coin_tip.png')
 print('ALL OK' if ok else 'SOME FAILED')
 
 # repeat rw [add_zero] in Tutorial 6

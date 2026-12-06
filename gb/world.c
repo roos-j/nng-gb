@@ -119,6 +119,7 @@ static uint8_t hash(uint8_t x, uint8_t y) {
 
 static uint8_t cell_mask(uint8_t x, uint8_t y) {
     uint8_t m = 0;
+    /* every road is drawn from the start; evis only says which ones can be walked yet */
     for (uint8_t i = 0; i < ne; i++) {
         if (!evis[i]) continue;
         const Edge *e = &ed[i];
@@ -421,16 +422,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world
 /* ------------------------------------------------------------ level map */
 static uint8_t lm_world;
 /* road shape inside each world (row of each level) */
-static const uint8_t lvl_y[NWORLDS][11] = {
-    {5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5},           /* Tutorial: an even school walk */
-    {7, 4, 7, 10, 7, 4, 7, 10, 7, 4, 7},         /* Addition: waves */
-    {4, 7, 10, 4, 7, 10, 4, 7, 10, 4, 7},        /* Multiplication: rows of the array */
-    {11, 9, 7, 5, 11, 9, 7, 5, 3, 11, 9},        /* Power: climbing again and again */
-    {4, 11, 4, 11, 4, 11, 4, 11, 4, 11, 4},      /* Implication: back and forth over the river */
-    {6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6},           /* Advanced Addition: along the walls */
-    {11, 10, 9, 8, 7, 6, 5, 4, 3, 3, 2},         /* <= : each step a little higher */
-    {5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5},           /* Advanced Multiplication */
-    {4, 4, 10, 10, 4, 4, 10, 10, 4, 4, 10}};     /* Algorithm: a square wave signal */
+extern const uint8_t lvl_y[NWORLDS][11];   /* worldtab.c (bank 0) */          /* Prime: up to the temple */
 static void lm_build(uint8_t w) {
     uint8_t n = worlds[w].count, f = worlds[w].first, i;
     lm_world = w; map_theme = w;
@@ -530,6 +522,7 @@ static void level_map(uint8_t w) {
                 nk[cur] = 2;
                 map_enter(hx, hy); lm_hud(cur); fade_in();
                 if (!was_done && cur < n) {
+                    /* the next level's circle appears and the hero walks there */
                     for (uint8_t j = 0; j < 20; j++) wait_vbl_done();
                     show_node(cur + 1, 1);
                     cam_to(hx); hero_show();
@@ -557,23 +550,139 @@ static uint8_t world_kind(uint8_t w, uint8_t open) {
     if (!world_unlocked(w)) return 4;
     return world_done(w) ? 2 : 1;
 }
+static uint8_t sbnode;
+/* a path through up to two corner points; da/db: directions to leave a and b along it */
+static uint8_t add_path(uint8_t a, uint8_t b, uint8_t n, uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2,
+                        uint8_t da, uint8_t db, uint8_t vis) {
+    Edge *e = &ed[ne];
+    e->a = a; e->b = b; e->da = da; e->db = db; e->n = 0;
+    e->px[e->n] = nx[a]; e->py[e->n++] = ny[a];
+    if (n > 0) { e->px[e->n] = x1; e->py[e->n++] = y1; }
+    if (n > 1) { e->px[e->n] = x2; e->py[e->n++] = y2; }
+    e->px[e->n] = nx[b]; e->py[e->n++] = ny[b];
+    evis[ne] = vis; return ne++;
+}
+/* What the world map shows. Buildings (landmarks) are always there; the roads to them appear step by
+   step: Addition, Multiplication and Power after the Tutorial, every other world once all the worlds it
+   builds on are complete, and the sandbox once Addition is complete. sv.revealed bit k records that the
+   road of world k (bit 11: the sandbox) has been revealed (animated) already. */
+#define OWN_SB 11
+#define OWN_ALWAYS 255
+static uint8_t eown[MAXN];
+/* the door on the road between <= and Advanced Multiplication: it opens once <= and Multiplication are
+   complete, and then the road to all three remaining worlds appears at once */
+#define W_MUL 2
+#define W_LE 6
+#define W_ADVMUL 7
+static uint8_t door_open(void) { return world_done(W_LE) && world_done(W_MUL); }
+static uint8_t map_visible(uint8_t o) {
+    if (o == OWN_ALWAYS || o == 0) return 1;
+    if (o == OWN_SB) return world_done(1);
+    if (o <= 3) return world_done(0);
+    if (o == W_ADVMUL || o == 9 || o == 10) return door_open();
+    for (uint8_t v = 0; v < NWORLDS; v++) if (((worlds[o].prereq >> v) & 1) && !world_done(v)) return 0;
+    return 1;
+}
+static uint8_t map_shown(uint8_t o) {
+    return map_visible(o) && (o == OWN_ALWAYS || o == 0 || ((sv.revealed >> o) & 1));
+}
+static void wm_hud(uint8_t node);
+static uint8_t E(uint8_t i, uint8_t o) { eown[i] = o; evis[i] = map_shown(o); return i; }
+static uint8_t doornode;
+/* The world map: 32 x 67 tiles (one and a half screens wide), the road snakes upward from home at the
+   bottom, with at least 3 tiles of meadow beside it. Road bands are 13 rows apart, so the landmarks of two
+   bands that are not neighbours are never on screen together (see lm_assign).
+       Prime─────Div────────┐            y 7
+                            │
+     ┌──AdvAdd────≤───▓──AdvMul┘         y 20   (▓ the door)
+     │
+     └──Alg───────Imp───────┐            y 33
+                            │
+          Pow───────Mul─────┤            y 46
+                            │
+     Home───Tut───────Add───┘            y 59
+             │
+            Sbox                         y 64                                  */
 static void wm_build(void) {
-    uint8_t k, open = world_done(0) && (sv.revealed & 2);
-    map_theme = 9; nn = 0; ne = 0; nlm = 0; mw = 76;
-    add_node(3, 7, 0);                         /* home */
-    add_lm(0, 2, LM_HOME);
-    wnode[0] = add_node(12, 7, world_kind(0, open));   /* the Tutorial sits on the road */
-    add_lm(9, 1, 0);
-    add_edge(0, wnode[0], J_RIGHT, J_LEFT, 1);
-    uint8_t prev = wnode[0];
-    for (k = 0; k < 8; k++) {
-        uint8_t w = road_order[k], x = 20 + 7 * k, up = !(k & 1);
-        uint8_t j = add_node(x, 7, 0);
-        add_edge(prev, j, J_RIGHT, J_LEFT, open);
-        wnode[w] = add_node(x, up ? 5 : 9, world_kind(w, open));
-        add_edge(j, wnode[w], up ? J_UP : J_DOWN, up ? J_DOWN : J_UP, open);
-        add_lm(x - 3, up ? 0 : 10, w);
-        prev = j;
+    uint8_t j1, j2, j3, j4, w;
+    vmode = 1; mstride = 32; mw = 32; mh = 67;
+    map_theme = WM_THEME; nn = 0; ne = 0; nlm = 0;
+    add_node(5, 59, 0);                        /* home */
+    add_lm(2, 60, LM_HOME);
+    wnode[0] = add_node(12, 59, 0);            /* Tutorial */
+    add_lm(9, 54, 0);
+    E(add_edge(0, wnode[0], J_RIGHT, J_LEFT, 0), OWN_ALWAYS);
+    sbnode = add_node(12, 64, map_shown(OWN_SB) ? 1 : 3);      /* the sandbox, below the Tutorial */
+    add_lm(14, 62, LM_SANDBOX);
+    E(add_edge(wnode[0], sbnode, J_DOWN, J_UP, 0), OWN_SB);
+    wnode[1] = add_node(22, 59, 0);            /* Addition */
+    add_lm(19, 54, 1);
+    E(add_edge(wnode[0], wnode[1], J_RIGHT, J_LEFT, 0), 1);
+    j1 = add_node(28, 46, 0);
+    E(add_path(wnode[1], j1, 1, 28, 59, 0, 0, J_RIGHT, J_DOWN, 0), 2);
+    wnode[2] = add_node(22, 46, 0);            /* Multiplication */
+    add_lm(19, 41, 2);
+    E(add_edge(j1, wnode[2], J_LEFT, J_RIGHT, 0), 2);
+    wnode[3] = add_node(12, 46, 0);            /* Power */
+    add_lm(9, 41, 3);
+    E(add_edge(wnode[2], wnode[3], J_LEFT, J_RIGHT, 0), 3);
+    j2 = add_node(28, 33, 0);
+    E(add_edge(j1, j2, J_UP, J_DOWN, 0), 4);
+    wnode[4] = add_node(22, 33, 0);            /* Implication */
+    add_lm(19, 28, 4);
+    E(add_edge(j2, wnode[4], J_LEFT, J_RIGHT, 0), 4);
+    wnode[8] = add_node(12, 33, 0);            /* Algorithm */
+    add_lm(9, 28, 8);
+    E(add_edge(wnode[4], wnode[8], J_LEFT, J_RIGHT, 0), 8);
+    j3 = add_node(3, 33, 0);
+    E(add_edge(wnode[8], j3, J_LEFT, J_RIGHT, 0), 5);
+    wnode[5] = add_node(8, 20, 0);             /* Advanced Addition */
+    add_lm(5, 15, 5);
+    E(add_path(j3, wnode[5], 1, 3, 20, 0, 0, J_UP, J_LEFT, 0), 5);
+    wnode[6] = add_node(16, 20, 0);            /* <= */
+    add_lm(13, 15, 6);
+    E(add_edge(wnode[5], wnode[6], J_RIGHT, J_LEFT, 0), 6);
+    doornode = add_node(20, 20, door_open() && ((sv.revealed >> W_ADVMUL) & 1) ? 0 : 6);
+    E(add_edge(wnode[6], doornode, J_RIGHT, J_LEFT, 0), 6);
+    wnode[7] = add_node(24, 20, 0);            /* Advanced Multiplication */
+    add_lm(21, 15, 7);
+    E(add_edge(doornode, wnode[7], J_RIGHT, J_LEFT, 0), W_ADVMUL);
+    j4 = add_node(28, 20, 0);
+    E(add_edge(wnode[7], j4, J_RIGHT, J_LEFT, 0), W_ADVMUL);
+    wnode[9] = add_node(20, 7, 0);             /* Divisibility */
+    add_lm(17, 2, 9);
+    E(add_path(j4, wnode[9], 1, 28, 7, 0, 0, J_UP, J_RIGHT, 0), W_ADVMUL);
+    wnode[10] = add_node(10, 7, 0);            /* Prime */
+    add_lm(7, 2, 10);
+    E(add_edge(wnode[9], wnode[10], J_LEFT, J_RIGHT, 0), W_ADVMUL);
+    for (w = 0; w < NWORLDS; w++) nk[wnode[w]] = world_kind(w, map_shown(w) || (w > W_ADVMUL && map_shown(W_ADVMUL)));
+}
+/* reveal, with the road animation, everything that became visible since the last visit */
+static void wm_reveal_new(uint8_t cur) {
+    uint8_t o, i, any = 0;
+    for (o = 1; o <= OWN_SB; o++) {
+        if (o == 9 || o == 10) continue;               /* revealed together with Advanced Multiplication */
+        if (!(o < NWORLDS || o == OWN_SB)) continue;
+        if (!map_visible(o) || ((sv.revealed >> o) & 1)) continue;
+        if (!any) {
+            hud(o <= 3 ? "Tutorial complete!" : o == W_ADVMUL ? "The door opens!" : "New worlds open...",
+                o <= 3 || o == W_ADVMUL ? "New worlds open..." : "");
+            for (uint8_t j = 0; j < 40; j++) wait_vbl_done();
+            music(M_MAP); any = 1;
+        }
+        if (o == W_ADVMUL) {
+            pan_to(nx[doornode] * 8 + 4, ny[doornode] * 8 + 4);
+            show_node(doornode, 0);
+        }
+        for (i = 0; i < ne; i++) if (eown[i] == o && !evis[i]) reveal_edge(i);
+        if (o == OWN_SB) { pan_to(nx[sbnode] * 8 + 4, ny[sbnode] * 8 + 4); show_node(sbnode, 1); }
+        else { pan_to(nx[wnode[o]] * 8 + 4, ny[wnode[o]] * 8 + 4); show_node(wnode[o], world_kind(o, 1)); }
+        sv.revealed |= 1U << o;
+        if (o == W_ADVMUL) {
+            pan_to(nx[wnode[9]] * 8 + 4, ny[wnode[9]] * 8 + 4); show_node(wnode[9], world_kind(9, 1));
+            pan_to(nx[wnode[10]] * 8 + 4, ny[wnode[10]] * 8 + 4); show_node(wnode[10], world_kind(10, 1));
+            sv.revealed |= (1U << 9) | (1U << 10);
+        }
     }
 }
 void door_message(void) BANKED;   /* house.c */
