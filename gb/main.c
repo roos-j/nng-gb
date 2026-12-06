@@ -40,6 +40,9 @@ uint8_t pop_undo(void) {
     ENABLE_RAM; memcpy(&st, undo_slot(undo_top), sizeof(State)); DISABLE_RAM;
     return 1;
 }
+static void peek_undo(void) {   /* back to the last pushed snapshot, keeping it */
+    ENABLE_RAM; memcpy(&st, undo_slot((undo_top + UNDO_N - 1) % UNDO_N), sizeof(State)); DISABLE_RAM;
+}
 void drop_undo(void) {   /* discard the last pushed snapshot (tactic failed) */
     if (!undo_cnt) return;
     undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
@@ -60,6 +63,8 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
         uint8_t more = off + used < total;
         bar(17);
         put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A: more  B: back") : footer, INV);
+        if (np) putc_at(18, 17, C_UP | INV);
+        if (more) putc_at(19, 17, C_DOWN | INV);
         flush(); wait_release();
         while (1) {
             uint8_t k = getkey();
@@ -71,7 +76,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
             if (k & J_B) { sfx(SFX_BACK); return 0; }
             if ((k & J_SELECT) && allow_sel) { sfx(SFX_MOVE); return 1; }
         }
-        if (!more) return 0;
+        if (np < 16) prev[np++] = off;
         off += used;
         while (off < total) {
             text_copy(id, off, tbuf, 1);
@@ -83,7 +88,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
 void show_text_id(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }
 
 /* ------------------------------------------------------------ expression printer */
-static uint8_t pb[160];
+#define pb (MM.p.pb)
 static uint8_t pbl;
 static const uint8_t *pbase;
 static uint8_t pr_metaq;
@@ -159,7 +164,7 @@ void render_expr(const uint8_t *e, const uint8_t *mask) {
 
 /* ------------------------------------------------------------ proof state view (virtual lines) */
 #define VL 40
-static uint8_t vlines[VL][20];
+#define vlines (MM.p.vlines)
 static uint8_t nvl;
 static uint8_t scroll;
 static uint8_t hl_row;   /* first row with highlight, to auto-scroll */
@@ -222,15 +227,22 @@ static const char *msg;
 
 void level_header(void) {
     const Level *lv = &levels[cur_level];
-    char h[21]; uint8_t n;
-    strcpy(h, worlds[lv->world].shortname);
-    n = strlen(h); h[n++] = ' ';
-    if (lv->num >= 10) h[n++] = '0' + lv->num / 10;
-    h[n++] = '0' + lv->num % 10; h[n++] = ' '; h[n] = 0;
-    header(h);
+    header("");
     if (st.ng > 1) {
-        put(1 + n, 0, "Goal 1/", INV); putc_at(8 + n, 0, ('0' + st.ng) | INV);
-    } else put(1 + n, 0, lv->title, INV);
+        put(1, 0, "Goal 1/", INV); putc_at(8, 0, ('0' + st.ng) | INV);
+    } else {
+        /* just the level name, abbreviated once per level (fit_title is slow for long titles) */
+        static char t[20]; static uint8_t tl = 0xFF;
+        if (tl != cur_level) {
+            char b[48]; uint8_t i;
+            for (i = 0; i < 47 && lv->title[i]; i++) b[i] = lv->title[i];
+            b[i] = 0;
+            fit_title(b, 19);
+            strcpy(t, b);
+            tl = cur_level;
+        }
+        put(1, 0, t, INV);
+    }
 }
 
 void draw_proof(void) {
@@ -242,7 +254,7 @@ void draw_proof(void) {
 }
 
 /* ------------------------------------------------------------ hints */
-static uint8_t abuf[200];
+#define abuf (MM.p.abuf)
 static uint8_t hint_match[24];
 static uint8_t nhm;
 static uint8_t has_hidden;
@@ -264,12 +276,13 @@ static uint8_t anchor_matches(uint16_t aid) {
     }
     return 1;
 }
+void hint_get(uint16_t i, Hint *out) BANKED;   /* house.c */
 void compute_hints(void) {
     const Level *lv = &levels[cur_level];
     nhm = 0; has_hidden = 0;
     if (!st.ng) return;
     for (uint8_t i = 0; i < lv->nhint && nhm < 24; i++) {
-        const Hint *h = &hints[lv->hint0 + i];
+        Hint hh; hint_get(lv->hint0 + i, &hh); const Hint *h = &hh;
         if (anchor_matches(h->anchor)) { hint_match[nhm++] = lv->hint0 + i; if (h->hidden) has_hidden = 1; }
     }
 }
@@ -277,7 +290,7 @@ void show_hints(void) {
     uint8_t pass, i, any = 0;
     for (pass = 0; pass < 2; pass++) {
         for (i = 0; i < nhm; i++) {
-            const Hint *h = &hints[hint_match[i]];
+            Hint hh; hint_get(hint_match[i], &hh); const Hint *h = &hh;
             if (h->hidden != pass) continue;
             any = 1;
             show_text_id(h->text, pass ? "More help" : "Hint", "A: ok");
@@ -447,7 +460,7 @@ static uint8_t tb_complete(void) { return tb_n > 0 && tb_need == 0; }
 uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
     uint8_t cur = 0, dirty = 1, i;
     char vs[MAXV], lb[3];
-    uint8_t nv = goal_sorted_vars(vs);
+    uint8_t nv = goal_sorted_vars(vs), wl = levels[cur_level].world;
     npal = 0;
     if (mode == 1) {
         pal[npal++] = T_EQ; pal[npal++] = T_NE; pal[npal++] = T_LE;
@@ -551,11 +564,22 @@ static uint8_t store_num(uint8_t n, const uint8_t *e) {
 
 /* cursor positions: (node, slot); slot == nargs is the "new input" box */
 #define MAXPOS 24
-static uint8_t pos_n[MAXPOS], pos_s[MAXPOS], npos;
-static uint8_t more[MAXTN];        /* node can take another input */
-static uint8_t ed_node, ed_slot;
-static uint8_t rb[128], rbl;
-static uint8_t ed_kind, ed_slot_ty[ML + 8], ed_res[ML + 8], ed_ok;
+/* editor buffers live in the shared scratch area after the term tree (saves stack room) */
+typedef struct {
+    uint8_t pos_n[MAXPOS], pos_s[MAXPOS];
+    uint8_t more[MAXTN];
+    uint8_t rb[128];
+    uint8_t slot_ty[ML + 8], res[ML + 8];
+    uint8_t num[ML];
+} EdBuf;
+#define EB ((EdBuf *)(MM.p.scratch + sizeof(TermTree)))
+#define pos_n (EB->pos_n)
+#define pos_s (EB->pos_s)
+#define more (EB->more)
+#define rb (EB->rb)
+#define ed_slot_ty (EB->slot_ty)
+#define ed_res (EB->res)
+static uint8_t npos, ed_node, ed_slot, rbl, ed_kind, ed_ok;
 
 static void collect(uint8_t n) {
     TNode *t = &TT->tn[n];
@@ -569,7 +593,7 @@ static void collect(uint8_t n) {
     more[n] = k != 0;
     if (more[n] && npos < MAXPOS) { pos_n[npos] = n; pos_s[npos] = t->nargs; npos++; }
 }
-static void rch(uint8_t c) { if (rbl < sizeof(rb)) rb[rbl++] = c; }
+static void rch(uint8_t c) { if (rbl < 128) rb[rbl++] = c; }
 static void rstr(const char *s) { while (*s) rch(*s++); }
 static void rnode(uint8_t n) {
     TNode *t = &TT->tn[n];
@@ -671,8 +695,33 @@ uint8_t term_editor(const char *verb) {
             if (ed_slot == t->nargs) {
                 if (t->nargs >= MAXARG || (n = node_alloc()) == 255) { sfx(SFX_ERR); continue; }
             } else n = t->arg[ed_slot];
+            if (kind == 1 && ed_slot == t->nargs && st.g[0].nh) {
+                /* a number input: hypotheses are offered too. Choosing one fills this and the following
+                   number inputs with _ and puts the hypothesis into the next proof input (succ_inj _ _ h) */
+                uint8_t c = choose_bottom("input", st.g[0].nh + 1, numhyp_item, 0), node = ed_node;
+                if (c == 255) continue;
+                if (c > 0) {
+                    uint8_t kk, ok2 = 0;
+                    while (TT->tn[node].nargs < MAXARG) {
+                        elab_preview(node, TT->tn[node].nargs, &kk, ed_slot_ty, ed_res);
+                        if (kk == 0) break;
+                        if ((n = node_alloc()) == 255) break;
+                        if (kk == 2) {
+                            TT->tn[n].kind = TK_HYP; TT->tn[n].ref = c - 1; TT->tn[n].nargs = 0;
+                            TT->tn[node].arg[TT->tn[node].nargs++] = n; ok2 = 1; break;
+                        }
+                        TT->tn[n].kind = TK_HOLE; TT->tn[n].nargs = 0;
+                        TT->tn[node].arg[TT->tn[node].nargs++] = n;
+                    }
+                    if (!ok2) { sfx(SFX_ERR); }
+                    npos = 0; collect(0);
+                    cur = npos ? npos - 1 : 0;
+                    if (npos) { ed_node = pos_n[cur]; ed_slot = pos_s[cur]; }
+                    continue;
+                }
+            }
             if (kind == 1) {
-                static uint8_t num[ML];
+                uint8_t *num = EB->num;
                 if (!term_builder("number input", 2, num)) continue;
                 if (num[0] == HOLE_TOK) TT->tn[n].kind = TK_HOLE;
                 else if (!store_num(n, num)) { sfx(SFX_ERR); continue; }
@@ -714,6 +763,12 @@ static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
     TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP;
     TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
     if (go) return 1;
+    {
+        /* a head that takes no inputs needs no editor: just continue */
+        uint8_t kk, tmp[ML + 8];
+        elab_preview(0, 0, &kk, tmp, ed_res);
+        if (!kk) return 1;
+    }
     {
         char vb[16];
         strcpy(vb, verb);
@@ -809,8 +864,45 @@ static uint8_t configure(uint8_t t) {
         cf.k = k;
         if (k == 0) return term_builder("have h :", 1, cf.term);
         return get_term("have h :=", 0, &cf.rev);
+    case TAC_BY_CASES:
+        return term_builder("by_cases h :", 1, cf.term);
+    case TAC_STRONG:
+        nilist = goal_sorted_vars(ilist);
+        if (!nilist) { err_msg = "no variables"; return 2; }
+        k = choose_bottom("strong_induction on?", nilist, char_item, 0);
+        if (k == 255) return 0;
+        cf.v = ilist[k]; return 1;
+    case TAC_NORM_NUM: case TAC_PUSH_NEG:
+        return (cf.loc = choose_loc()) != 255;
     default: return 1;
     }
+}
+
+/* exact? / apply?: try every hypothesis and available theorem with apply (number inputs are found by
+   unification); exact? then has to close the new goals from the hypotheses. The state before each try
+   is the undo snapshot pushed for this step. */
+static char found_msg[32];
+static const char *info_msg;
+static uint8_t x_search(uint8_t exact) {
+    uint8_t ri, n, i, ng0 = st.ng, tl = tlen(st.g[0].t), old[ML];
+    memcpy(old, st.g[0].t, tl);
+    put(0, 15, "searching...", 0); flush();
+    build_rules();
+    for (ri = 0; ri < nrules; ri++) {
+        strcpy(found_msg, exact ? "Found: exact " : "Found: apply ");
+        strncat(found_msg, rule_name(ri), 18);
+        TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
+        if (x_apply(0) == E_OK) {
+            n = st.ng + 1 - ng0;
+            if (exact) {
+                for (i = 0; i < n; i++) if (x_trivial() != E_OK) break;
+                if (i == n) { info_msg = found_msg; return E_OK; }
+            } else if (!(n == 1 && tlen(st.g[0].t) == tl && !memcmp(st.g[0].t, old, tl))) { info_msg = found_msg; return E_OK; }
+        }
+        peek_undo();
+    }
+    err_msg = exact ? "exact? found nothing" : "apply? found nothing";
+    return E_FAIL;
 }
 
 static uint8_t execute(void) {
@@ -834,6 +926,15 @@ static uint8_t execute(void) {
     case TAC_USE: return t_use(cf.term);
     case TAC_CONTRAPOSE: return t_contrapose(cf.k);
     case TAC_HAVE: return cf.k == 0 ? t_have_prop(cf.term) : x_have();
+    case TAC_BY_CASES: return t_by_cases(cf.term);
+    case TAC_STRONG: return t_strong(cf.v);
+    case TAC_CONSTRUCTOR: return t_constructor();
+    case TAC_EXFALSO: return t_exfalso();
+    case TAC_NORM_NUM: return t_norm_num(cf.loc);
+    case TAC_PUSH_NEG: return t_push_neg(cf.loc);
+    case TAC_RING: return t_ring();
+    case TAC_EXACTQ: return x_search(1);
+    case TAC_APPLYQ: return x_search(0);
     }
     return E_FAIL;
 }
@@ -991,7 +1092,8 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 uint8_t r = run_tactic(tac_avail[c]);
                 if (r != E_OK) { drop_undo(); report(r); }
                 else {
-                    msg = 0; proof_steps++;
+                    st.feat |= step_features(tac_avail[c]);
+                    msg = info_msg; info_msg = 0; proof_steps++;
                     sfx(st.ng < ng0 ? SFX_GOAL : SFX_OK);
                 }
                 compute_hints();
@@ -1015,4 +1117,12 @@ uint8_t play_level(uint8_t lvl) BANKED {
             wait_release();
         }
     }
+}
+
+/* render an expression into a caller buffer (used by other banks); returns its length */
+uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED {
+    render_expr(e, 0);
+    if (pbl < max) max = pbl;
+    memcpy(out, pb, max);
+    return max;
 }

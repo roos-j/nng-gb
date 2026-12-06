@@ -71,6 +71,66 @@ world_intro = [T(f'W{wi}', w['intro']) for wi, w in enumerate(WORLDS)]
 
 # docs
 DOCS = SRC['docs']
+SHOP_DOCS = {
+ 'constructor': '''## Summary
+
+`constructor` splits a goal `P ∧ Q` into two goals, `P` and `Q`.
+
+Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+ 'exfalso': '''## Summary
+
+`exfalso` changes any goal into `False`.
+
+Use it when your hypotheses contradict each other: then proving `False` is enough.
+
+Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+ 'norm_num': '''## Summary
+
+`norm_num` computes with numerals. It replaces every part of the goal that has no
+variables, like `2 + 3 * 4`, by its value, here `14`. Then it proves the goal if it is
+a true `=`, `≠` or `≤` between numbers, and it fails if that is false.
+
+It also proves any goal when a hypothesis is a false statement about numbers, like `h : 2 ≤ 1`.
+
+Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+ 'push_neg': '''## Summary
+
+`push_neg` pushes `¬` inwards in the goal (or `push_neg at h` in a hypothesis):
+
+`¬ ∃ x, P x` becomes `∀ x, ¬ P x`, `¬ ∀ x, P x` becomes `∃ x, ¬ P x`,
+`¬ (P ∧ Q)` becomes `P → ¬ Q`, `¬ (P ∨ Q)` becomes `¬ P ∧ ¬ Q`,
+`¬ (P → Q)` becomes `P ∧ ¬ Q`, `¬ ¬ P` becomes `P`,
+`¬ a = b` becomes `a ≠ b`, and `¬ a ≤ b` becomes `succ b ≤ a`.
+
+Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+ 'ring': '''## Summary
+
+`ring` proves equations that follow from the laws of addition and multiplication:
+it multiplies everything out on both sides and compares.
+
+For example it proves `(a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2` in one step.
+Powers need a number as exponent; anything else (like `a ^ n`) is treated as a block.
+It fails if the two sides are not equal as polynomials.
+
+Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+ 'exact?': '''## Summary
+
+`exact?` searches your hypotheses and the theorems you have for one that closes the goal,
+with the extra premises it needs taken from your hypotheses. It tells you what it found,
+like `exact add_zero`.
+
+The search takes a moment.
+
+Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+ 'apply?': '''## Summary
+
+`apply?` searches your hypotheses and the theorems you have for one that can be applied
+to the goal, and applies the first it finds. It tells you which one it used. The goal is
+replaced by the premises of that theorem.
+
+Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+}
+for _k, _v in SHOP_DOCS.items(): DOCS['TacticDoc:' + _k] = {'text': _v}
 def doc_id(kind, name):
     k = f'{kind}:{name}'
     if k not in DOCS: return 0xFFFF
@@ -82,11 +142,17 @@ LEM_INDEX = {n: i for i, (n, _) in enumerate(lem_sorted)}
 
 # ---------------------------------------------------------------- tactics
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
-              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy']
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy', 'by_cases', 'strong_induction']
+# tactics bought in the shop (in the house): no level introduces them, they never count for style
+SHOP_TACTICS = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?']
+NCORE_TAC = len(GB_TACTICS)
+GB_TACTICS = GB_TACTICS + SHOP_TACTICS
 TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDUCTION', 'exact': 'EXACT',
               'apply': 'APPLY', 'intro': 'INTRO', 'symm': 'SYMM', 'cases': 'CASES', 'use': 'USE', 'left': 'LEFT',
               'right': 'RIGHT', 'tauto': 'TAUTO', 'have': 'HAVE', 'simp': 'SIMP', 'simp_add': 'SIMP_ADD',
-              'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'repeat': 'REPEAT', 'xyzzy': 'XYZZY'}
+              'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'repeat': 'REPEAT', 'xyzzy': 'XYZZY', 'by_cases': 'BY_CASES',
+              'strong_induction': 'STRONG', 'constructor': 'CONSTRUCTOR', 'exfalso': 'EXFALSO', 'norm_num': 'NORM_NUM',
+              'push_neg': 'PUSH_NEG', 'ring': 'RING', 'exact?': 'EXACTQ', 'apply?': 'APPLYQ'}
 
 # ---------------------------------------------------------------- levels, hints
 MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', 'Inequality', 'Adv. Mult.', 'Algorithm', 'Divisibility', 'Primes']
@@ -132,6 +198,46 @@ for i, l in enumerate(LEVELS):
     d = 1 + PAR[i] // 4 + (1 if last or 'boss' in l['title'].lower() else 0)
     DIFF[i] = max(1, min(5, d))
 
+# ---------------------------------------------------------------- style: did the player use what the level teaches?
+# A level asks for a feature when its official solution uses it AND the level's own text (introduction or
+# hints) talks about it: the tactic, rewriting backwards (←), working at a hypothesis, generalizing, or a
+# named theorem. Order never matters; only whether the feature was used somewhere in the proof.
+F_REV, F_AT, F_GEN, F_SHOP, F_KEY0 = 1 << 23, 1 << 24, 1 << 25, 1 << 26, 1 << 28
+assert NCORE_TAC <= 23
+STYLE, KEYLEM = {}, {}
+def _lemmas_in(enc, names, out):
+    idx, args = enc
+    if names[idx] is not None: out.add(names[idx])
+    for a in args:
+        if a[0] == 'p': _lemmas_in(a[1], names, out)
+for i, l in enumerate(LEVELS):
+    txt = l['src']['introduction'] + ' ' + ' '.join(it[2] for it in l['src']['items'] if it[0] == 'hint')
+    code = ' '.join(re.findall(r'`([^`]*)`', txt))          # only what the text shows as Lean
+    words = set(re.findall(r'[A-Za-z_][A-Za-z_0-9]*', code))
+    feat, used_lem = 0, set()
+    for a in SOLUTIONS[i]:
+        k = a[0]
+        t = {'have_prop': 'have', 'have_lemma': 'have'}.get(k, k)
+        if t in GB_TACTICS: feat |= 1 << GB_TACTICS.index(t)
+        if k == 'rw' and a[2]: feat |= F_REV
+        if k == 'nth_rewrite' and a[3]: feat |= F_REV
+        if (k == 'rw' and a[3]) or (k == 'nth_rewrite' and a[4]) or (k == 'apply' and a[2]) or (k == 'symm' and a[1]): feat |= F_AT
+        if k == 'induction' and a[2]: feat |= F_GEN
+        if k in ('rw', 'nth_rewrite', 'exact', 'apply', 'have_lemma'):
+            enc_ = a[2] if k == 'nth_rewrite' else a[1]
+            cx = a[-2]
+            _lemmas_in(enc_, cx['names'], used_lem)
+    req = 0
+    for t, name in enumerate(GB_TACTICS):
+        if not (feat >> t) & 1 or name in ('rfl', 'repeat', 'xyzzy'): continue
+        if name in words: req |= 1 << t           # only what the level's help or hints tell you to use
+    if feat & F_REV and '←' in code: req |= F_REV
+    if feat & F_AT and re.search(r'\bat\b', code): req |= F_AT
+    if feat & F_GEN and 'generalizing' in words: req |= F_GEN
+    keys = [n for n in sorted(used_lem, key=lambda n: code.find(n)) if n in words and n in LEM_INDEX][:4]
+    for k_, n in enumerate(keys): req |= F_KEY0 << k_
+    STYLE[i] = req; KEYLEM[i] = [LEM_INDEX[n] for n in keys] + [255] * (4 - len(keys))
+
 # ---------------------------------------------------------------- emit text banks
 BANK_SIZE = 16384 - 64
 banks = [[]]; used = [0]
@@ -169,6 +275,14 @@ H = f'''// generated by gen.py
 #define NHINTS {len(hint_rows)}
 #define TEXT_GAME {TEXT_GAME}
 #define TEXT_HOWTO {TEXT_HOWTO}
+#define TEXT_IDX_BANK {TEXT_IDX_BANK}
+#define F_REV (1UL << 23)
+#define F_AT (1UL << 24)
+#define F_GEN (1UL << 25)
+#define F_SHOP (1UL << 26)
+#define F_KEY0 (1UL << 28)
+#define NCORE_TAC {NCORE_TAC}
+#define NSHOP {len(SHOP_TACTICS)}
 ''' + ''.join(f'#define TAC_{TAC_DEFINE[t]} {k}\n' for k, t in enumerate(GB_TACTICS)) + '''
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;
@@ -190,6 +304,11 @@ extern const Def defs[NDEFS];
 uint8_t def_available(uint8_t d, uint8_t lvl);
 extern const uint8_t font1bpp[1024];
 uint8_t lemma_available(uint8_t i, uint8_t lvl);
+extern const uint8_t *done_flags;
+extern uint8_t shop_owned;     /* bit k: shop tactic NCORE_TAC + k was bought */
+uint8_t missing_needed(uint8_t lvl, uint8_t *out) BANKED;
+typedef struct { uint32_t style; uint8_t keylem[4]; } LevelStyle;
+void level_style(uint8_t lvl, LevelStyle *out) BANKED;
 uint8_t tactic_available(uint8_t t, uint8_t lvl);
 uint8_t tactic_unlocked(uint8_t t);
 uint8_t tactic_intro_level(uint8_t t);
@@ -287,6 +406,25 @@ static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {{
     if (wi == wl) return intro < lvl || (intro == lvl && !strict);
     return (worlds[wl].prereq >> wi) & 1;
 }}
+const uint8_t *done_flags;   /* points at the current save's per-level completion flags */
+/* a tactic is usable once the level introducing it is completed (rfl from the start);
+   in its own introducing level it may of course be used */
+uint8_t shop_owned;
+uint8_t tactic_unlocked(uint8_t t) {{
+    uint8_t i = tac_intro[t];
+    if (t == TAC_RFL) return 1;
+    if (t >= NCORE_TAC) return (shop_owned >> (t - NCORE_TAC)) & 1;
+    if (i == 255) return 0;
+    return done_flags && done_flags[i];
+}}
+/* once unlocked, a tactic can be used in every level (also in earlier worlds) */
+uint8_t tactic_available(uint8_t t, uint8_t lvl) {{
+    if (t == TAC_RFL) return 1;
+    if (t >= NCORE_TAC) return tactic_unlocked(t);
+    if (tac_intro[t] == 255) return 0;
+    return tac_intro[t] == lvl || tactic_unlocked(t);
+}}
+uint8_t tactic_intro_level(uint8_t t) {{ return tac_intro[t]; }}
 uint8_t lemma_available(uint8_t i, uint8_t lvl) {{
     for (uint8_t k = 0; k < {len(dis)}; k++) if (disabled[k][0] == lvl && disabled[k][1] == i) return 0;
     if (!avail_item(lemmas[i].intro, lemmas[i].strict, lvl)) return 0;

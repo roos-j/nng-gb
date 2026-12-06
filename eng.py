@@ -10,7 +10,7 @@ EQ, NE, LE, OR, AND, IMP, FALSE, TRUE, ISZERO, EX, ALL = 7, 8, 9, 10, 11, 12, 13
 DVD, PRIME, FACT = 18, 19, 20
 NUM0 = 0x80
 ML = 64            # max expression length (C must match)
-MAXG = 4           # max goals
+MAXG = 3           # max goals
 MAXH = 6           # max hypotheses per goal
 UNARY = {SUCC, PRED, ISZERO, PRIME, FACT}
 BINARY = {ADD, MUL, POW, EQ, NE, LE, OR, AND, IMP, EX, ALL, DVD}
@@ -85,7 +85,7 @@ class Parser:
             self.eat(); return [PRIME] + self.app()
         l = self.add()
         op = self.peek()
-        if op in ('=', '≠', '≤'):
+        if op in ('=', '≠', '≤', '∣'):
             self.eat(); r = self.add()
             return [{'=': EQ, '≠': NE, '≤': LE, '∣': DVD}[op]] + l + r
         return l
@@ -549,6 +549,21 @@ def tac_induction(g, v, gen=None):
         if len(x.hyps) > MAXH: raise TacticError('too many hyps')
     return [base, step], (d, hd)
 
+def tac_strong_induction(g, v):
+    """strong_induction n with n ih: one goal, ih : ∀ m, succ m ≤ n → (hyps about n →) P m"""
+    vt = ord(v)
+    if v not in g.vars: raise TacticError('not a variable')
+    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
+    motive = g.target
+    for n, p in reversed([h for h in g.hyps if vt in free_vars(h[1])]): motive = [IMP] + p + motive
+    used = set(motive) | {vt}
+    bv = pick_bv(used, 'm')
+    ih = [ALL, bv, IMP, LE, SUCC, bv, vt] + subst(motive, vt, [bv])
+    if len(ih) > ML: raise TacticError('too long')
+    name = g.fresh_hyp('ih')
+    g.hyps.append([name, ih])
+    return [g], name
+
 def tac_cases_var(g, v):
     vt = ord(v)
     d = g.fresh_var('d')
@@ -586,8 +601,14 @@ def tac_cases_hyp(g, hname):
     if p[0] == AND:
         a = sub(p, 1); b = p[1 + len(a):]
         gg = g.copy(); del gg.hyps[idx]
-        gg.hyps.insert(idx, [hname[:2] + 'r', b]); gg.hyps.insert(idx, [hname[:2] + 'l', a])
-        return [gg], ()
+        names = {h[0] for h in gg.hyps}
+        ln, rn = hname[:2] + 'l', hname[:2] + 'r'
+        if ln in names or rn in names:          # nested ∧: fall back to fresh names
+            ln = gg.fresh_hyp('h'); names.add(ln)
+            rn = next(n for n in ['h'] + ['h' + str(k) for k in range(2, 10)] if n not in names)
+        gg.hyps.insert(idx, [rn, b]); gg.hyps.insert(idx, [ln, a])
+        if len(gg.hyps) > MAXH: raise TacticError('too many hyps')
+        return [gg], (ln, rn)
     raise TacticError('cannot do cases on this')
 
 def tac_use(g, term):
@@ -598,7 +619,7 @@ def tac_use(g, term):
         l, r = eq_sides(t); g.target = [EQ] + r + [MUL] + l + term
     elif t[0] == EX:
         g.target = subst(t[2:], t[1], term)
-    else: raise TacticError('use needs ∃ or ≤')
+    else: raise TacticError('use needs ∃, ≤ or ∣')
     if len(g.target) > ML: raise TacticError('too long')
     return [g]
 
@@ -679,6 +700,10 @@ def atom_forced(p):
         if l == r: return True
         vl, vr = closed_val(l), closed_val(r)
         if vl is not None and vr is not None: return vl == vr
+    if p[0] == LE:
+        l, r = eq_sides(p)
+        vl, vr = closed_val(l), closed_val(r)
+        if vl is not None and vr is not None: return vl <= vr
     if p[0] == TRUE: return True
     if p[0] == FALSE: return False
     return None

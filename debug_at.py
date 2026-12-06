@@ -1,3 +1,4 @@
+import os
 import sys; sys.path.insert(0,'/home/claude/nng2')
 from pyboy import PyBoy
 import drive2, replay as RP
@@ -5,14 +6,15 @@ from drive2 import GB, Player, GB_TACTICS, cursor_row, nav_to_world
 
 def gb_with_progress(upto):
     gb = GB.__new__(GB)
-    gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False)
+    gb.p = PyBoy(__import__('os').environ.get('NNG_ROM','/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False)
     gb.p.set_emulation_speed(0)
     m = gb.p.memory
     w = RP.LEVELS[upto]['world']
     first = [i for i, l in enumerate(RP.LEVELS) if l['world'] == w][0]
     name = [ord(c) for c in 'TEST'] + [0] * 5
-    done = [0 if i == upto else 1 for i in range(79)]
-    data = [ord(c) for c in 'NGB2'] + name + done + [5] * 79 + [0xFF, 0x01] + [w, upto - first] + [0xFF, 0x01, 0, 0]
+    N = len(RP.LEVELS)
+    done = [0 if i == upto else 1 for i in range(N)]
+    data = [ord(c) for c in 'NGB4'] + name + done + [5] * N + [0xFF, 0x0F] + [w, upto - first] + [0xFF, 0x07, 0, 0] + [int(os.environ.get('SHOP', '0'), 0)]
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     return gb
@@ -21,10 +23,11 @@ def goto_level(gb, idx):
     for _ in range(10):
         if gb.has('Select a file'): break
         gb.press('start', 40)
+    gb.tick(60)
     gb.press('a', 40)          # file 1 -> world map
-    gb.tick(240)
+    gb.tick(420)
     gb.press('a', 60)          # enter world -> level map, hero on target level
-    gb.tick(240)
+    gb.tick(300)
     gb.press('a', 40)          # play
     gb.tick(60)
 
@@ -38,6 +41,9 @@ def play_partial(gb, idx, nact):
     return Rf
 
 NCMP = 0
+def gb_avail(idx):
+    # the test save has every level but idx done, so every tactic is unlocked (and usable everywhere)
+    return [t for t in GB_TACTICS if (t == 'rfl' or t in RP.TAC_INTRO) and t not in RP.HIDDEN_TACTICS]
 def screen_items(gb):
     rows = gb.text()[1:13]
     items = []
@@ -53,8 +59,9 @@ def truncated(got, exp):
 
 def test_level(idx, shot=None):
     gb = gb_with_progress(idx)
+    drive2.CUR_WORLD[0] = RP.LEVELS[idx]['world']
     goto_level(gb, idx)
-    R = RP.Replay(idx); avail = [t for t in GB_TACTICS if t in R.tacs and t not in RP.HIDDEN_TACTICS]
+    avail = gb_avail(idx)
     assert gb.has('A:tactic'), gb.text()
     P = Player(gb); P.level_start()
     Rf, _ = RP.run_level(idx)
@@ -69,16 +76,17 @@ def test_level(idx, shot=None):
             return False, f'action {n} {act0[:-1]}: ' + '\n'.join(gb.text())
         if Rf.post.get(n) is not None:
             global NCMP; NCMP += 1
-            got = [x.replace(' ', '') for x in screen_items(gb)]; exp = [x.replace(' ', '') for x in Rf.post[n]]
+            got = [x.replace(' ', '') for x in screen_items(gb)]; exp = [x.replace(' ', '').replace('∣', '|') for x in Rf.post[n]]
             if got != exp and not truncated(got, exp):
                 return False, f'state mismatch after action {n} {act0[:-1]}:\n GB: {got}\n PY: {exp}'
     gb.tick(30)
+    if os.environ.get('SHOWCLEAR'): gb.tick(400); gb.show()
     if shot: gb.shot(shot)
     ok = gb.has('LEVEL CLEAR')
     return ok, '' if ok else '\n'.join(gb.text())
 
 if __name__ == '__main__':
-    lv = [int(x) for x in sys.argv[1:]] or range(79)
+    lv = [int(x) for x in sys.argv[1:]] or range(len(RP.LEVELS))
     bad = []
     for i in lv:
         ok, info = test_level(i)

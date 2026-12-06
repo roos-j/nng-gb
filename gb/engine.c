@@ -6,7 +6,7 @@
 #include "msgs.h"
 #include "data.h"
 
-State st;
+/* State st lives in MM (modemem.h) */
 const char *err_msg;
 extern uint8_t cur_level;
 
@@ -87,7 +87,7 @@ static uint8_t inst(const uint8_t *p, uint8_t *out, uint8_t n) {
 }
 
 /* prompt for unbound metas appearing in p */
-static uint8_t pbuf[3][ML];
+#define pbuf (MM.p.pbuf)
 static uint8_t npbuf;
 static uint8_t ask_unbound(const uint8_t *p) {
     uint8_t l = tlen(p), i, t, m;
@@ -107,12 +107,12 @@ static uint8_t ask_unbound(const uint8_t *p) {
 }
 
 /* ------------------------------------------------------------ helpers */
-static uint8_t tmp[ML + 8];
-static uint8_t ibuf[ML + 8];
-static uint8_t sbuf[ML + 8];
-static uint8_t mbuf[ML + 8];
-static uint8_t rbuf[ML + 8];
-static uint8_t nebuf[ML + 8];
+#define tmp (MM.p.etmp[0])
+#define ibuf (MM.p.etmp[1])
+#define sbuf (MM.p.etmp[2])
+#define mbuf (MM.p.etmp[3])
+#define rbuf (MM.p.etmp[4])
+#define nebuf (MM.p.etmp[5])
 static const uint8_t falsebuf[1] = {T_FALSE};
 
 static uint8_t set_expr(uint8_t *dst, const uint8_t *src, uint8_t n) {
@@ -156,6 +156,38 @@ static uint8_t occurs(const uint8_t *e, uint8_t v) {
 }
 
 static Goal *G(void) { return &st.g[0]; }
+/* a whole Goal is too big for the stack: tactics copy goals into the (then idle) map/editor scratch area */
+#define GSCR ((Goal *)(MM.p.scratch + 640))   /* after the term tree and editor buffers */
+
+/* ------------------------------------------------------------ definitions (mirror eng.py) */
+/* first letter from start (wrapping) not occurring in e */
+static uint8_t pick_bv(const uint8_t *e, uint8_t start) {
+    uint8_t c = start;
+    for (uint8_t k = 0; k < 26; k++) { if (!occurs(e, c)) return c; c = (c == 'z') ? 'a' : c + 1; }
+    return start;
+}
+/* a ≤ b / a ∣ b (e points at the relation) -> ∃ c, b = a + c / ∃ c, b = a * c ; returns length, 0 if too long */
+static uint8_t unfold_rel(const uint8_t *e, uint8_t *o) {
+    uint8_t a = tlen(e + 1), b = tlen(e + 1 + a), bv = pick_bv(e, 'c'), n = 0;
+    if (5 + a + b > ML) return 0;
+    o[n++] = T_EX; o[n++] = bv; o[n++] = T_EQ;
+    memcpy(o + n, e + 1 + a, b); n += b; o[n++] = e[0] == T_LE ? T_ADD : T_MUL;
+    memcpy(o + n, e + 1, a); n += a; o[n++] = bv;
+    return n;
+}
+/* prime p (e points at T_PRIME) -> 2 ≤ p ∧ ((∃ a, a ∣ p ∧ 2 ≤ a ∧ S a ≤ p) → False); 0 if longer than lim */
+static uint8_t unfold_prime(const uint8_t *e, uint8_t *o, uint8_t lim) {
+    const uint8_t *p = e + 1;
+    uint8_t l = tlen(p), bv = pick_bv(p, 'a'), n = 0;
+    if (17 + 3 * (uint16_t)l > lim) return 0;
+    o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; memcpy(o + n, p, l); n += l;
+    o[n++] = T_IMP; o[n++] = T_EX; o[n++] = bv; o[n++] = T_AND; o[n++] = T_DVD; o[n++] = bv;
+    memcpy(o + n, p, l); n += l;
+    o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; o[n++] = bv;
+    o[n++] = T_LE; o[n++] = T_SUCC; o[n++] = bv; memcpy(o + n, p, l); n += l;
+    o[n++] = T_FALSE;
+    return n;
+}
 
 static uint8_t taken(uint8_t c) {
     Goal *g = G();
@@ -416,7 +448,8 @@ uint8_t t_apply(uint8_t ri, uint8_t loc) BANKED {
             for (i = 0; i < k; i++) if (!ask_unbound(prem[i])) return E_CANCEL;
             if (st.ng - 1 + k > MAXG) { err_msg = M3; return E_FULL; }
             /* build premises into goals */
-            Goal base; memcpy(&base, g, sizeof(Goal));
+            Goal *basep = GSCR; memcpy(basep, g, sizeof(Goal));
+#define base (*basep)
             uint8_t built[4][ML]; uint8_t bln[4];
             for (i = 0; i < k; i++) {
                 n = inst(prem[i], built[i], 0);
@@ -448,6 +481,7 @@ uint8_t t_apply(uint8_t ri, uint8_t loc) BANKED {
     return E_OK;
 }
 
+#undef base
 uint8_t t_intro(void) BANKED {
     Goal *g = G();
     uint8_t *t = g->t;
@@ -511,7 +545,7 @@ uint8_t t_use(const uint8_t *term) BANKED {
         uint8_t a = tlen(t + 1), b = tlen(t + 1 + a);
         if (2 + a + b + tl > ML) { err_msg = M1; return E_LONG; }
         tmp[0] = T_EQ; memcpy(tmp + 1, t + 1 + a, b);
-        n = 1 + b; tmp[n++] = T_ADD; memcpy(tmp + n, t + 1, a); n += a;
+        n = 1 + b; tmp[n++] = t[0] == T_LE ? T_ADD : T_MUL; memcpy(tmp + n, t + 1, a); n += a;
         memcpy(tmp + n, term, tl); n += tl;
         return set_expr(t, tmp, n) ? E_OK : E_LONG;
     }
@@ -600,7 +634,8 @@ uint8_t t_induction(char v, char gen) BANKED {
         if (n + l > ML) { err_msg = M1; return E_LONG; }
         memcpy(mbuf + n, g->t, l); n += l;
     }
-    Goal old; memcpy(&old, g, sizeof(Goal));
+    Goal *oldp = GSCR; memcpy(oldp, g, sizeof(Goal));
+#define old (*oldp)
     if (!insert_goal_after_first()) return E_FULL;
     Goal *b = &st.g[0], *s = &st.g[1];
     uint8_t zero = T_ZERO, sv[2]; sv[0] = T_SUCC; sv[1] = d;
@@ -635,6 +670,50 @@ uint8_t t_induction(char v, char gen) BANKED {
 fail:
     close_goal(); memcpy(&st.g[0], &old, sizeof(Goal));
     return E_LONG;
+}
+
+#undef old
+/* strong_induction v: ih : ∀ m, succ m ≤ v → (hyps mentioning v →) goal[m]; the goal stays */
+uint8_t t_strong(char v) BANKED {
+    Goal *g = G();
+    uint8_t i, n = 0, l, bv = 'm', k;
+    if (g->nh >= MAXH) { err_msg = M12; return E_FULL; }
+    for (i = 0; i < g->nh; i++) if (occurs(g->h[i].e, v)) {
+        l = tlen(g->h[i].e);
+        if (n + 1 + l > ML) { err_msg = M1; return E_LONG; }
+        mbuf[n++] = T_IMP; memcpy(mbuf + n, g->h[i].e, l); n += l;
+    }
+    l = tlen(g->t);
+    if (n + l > ML) { err_msg = M1; return E_LONG; }
+    memcpy(mbuf + n, g->t, l); n += l;
+    /* a bound variable that appears nowhere in the motive */
+    for (k = 0; k < 26; k++) {
+        for (i = 0; i < n && mbuf[i] != bv; i++) ;
+        if (bv != v && i == n) break;
+        bv = bv == 'z' ? 'a' : bv + 1;
+    }
+    {
+        uint8_t b1[1]; b1[0] = bv;
+        if (!subst(mbuf, v, b1, 1)) return E_LONG;
+    }
+    n = tlen(mbuf);
+    if (n + 7 > ML) { err_msg = M1; return E_LONG; }
+    {
+        Hyp *h = &g->h[g->nh];
+        uint8_t *e = h->e;
+        e[0] = T_ALL; e[1] = bv; e[2] = T_IMP; e[3] = T_LE; e[4] = T_SUCC; e[5] = bv; e[6] = v;
+        memcpy(e + 7, mbuf, n); if (n + 7 < ML) e[n + 7] = 0;
+        fresh_hyp(g, "ih", h->name, 1);
+        g->nh++;
+    }
+    return E_OK;
+}
+static uint8_t and_name_clash(Goal *g, uint8_t t) {
+    for (uint8_t i = 0; i < g->nh; i++) {
+        if (i == t || i == t + 1) continue;
+        if (!strcmp(g->h[i].name, g->h[t].name) || !strcmp(g->h[i].name, g->h[t + 1].name)) return 1;
+    }
+    return 0;
 }
 
 uint8_t t_cases(uint8_t target) BANKED {
@@ -706,6 +785,13 @@ uint8_t t_cases(uint8_t target) BANKED {
         memcpy(h2->name, h->name, 4);
         uint8_t nl = strlen(h->name); if (nl > 2) nl = 2;
         h->name[nl] = 'l'; h->name[nl + 1] = 0; h2->name[nl] = 'r'; h2->name[nl + 1] = 0;
+        if (and_name_clash(g, target)) {
+            /* nested ∧: the usual names are taken, fall back to fresh ones (eng.py does the same) */
+            char n1[4], n2[4];
+            h->name[0] = h2->name[0] = 0;
+            fresh_hyp(g, "h", n1, 1); memcpy(h->name, n1, 4);
+            fresh_hyp(g, "h", n2, 1); memcpy(h2->name, n2, 4);
+        }
         memcpy(tmp, p + 1 + a, l - 1 - a); set_expr(h2->e, tmp, l - 1 - a);
         memcpy(tmp, p + 1, a); set_expr(h->e, tmp, a);
         return E_OK;
@@ -771,9 +857,9 @@ uint8_t t_simp(void) BANKED {
 
 /* tauto */
 #define MAXAT 10
-static uint8_t atoms[MAXAT][ML];
+#define atoms (MM.p.atoms)
 static uint8_t nat;
-static int8_t forced[MAXAT];
+#define forced (MM.p.forced)
 static uint16_t aval;
 
 static void canon(const uint8_t *p, uint8_t *out) {
@@ -841,6 +927,10 @@ uint8_t t_tauto(void) BANKED {
                 uint16_t x = cval(a + 1), y = cval(a + 1 + l);
                 if (x != 0xFFFF && y != 0xFFFF) forced[i] = (x == y);
             }
+        } else if (a[0] == T_LE) {
+            uint8_t l = tlen(a + 1);
+            uint16_t x = cval(a + 1), y = cval(a + 1 + l);
+            if (x != 0xFFFF && y != 0xFFFF) forced[i] = (x <= y);
         }
         if (forced[i] < 0) freeidx[nf++] = i;
     }

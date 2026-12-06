@@ -33,7 +33,7 @@ sys.path.insert(0, '/home/claude/nng2')
 import replay as RP
 from eng import *
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
-              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy']
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy', 'by_cases', 'strong_induction']
 HOLE = 95
 
 def nbind(t):
@@ -49,6 +49,7 @@ def move(gb, cur, target, up='up', down='down'):
     while cur > target: gb.press(up); cur -= 1
     return target
 
+CUR_WORLD = [0]
 def palette(gb, mode, nvars_sorted):
     pal = []
     if mode == 1:
@@ -108,6 +109,7 @@ class Player:
         def fill(args):
             for a in args:
                 gb.press('a', 10)
+                if gb.has('a number...'): gb.press('a', 10)      # number input: hypotheses are offered first
                 if a[0] == 'n': enter_term(gb, a[1], 2, vars_sorted)
                 elif a[0] == '_':
                     if gb.has('number input'): enter_term(gb, [HOLE], 2, vars_sorted)
@@ -154,6 +156,8 @@ class Player:
         elif k == 'cases':
             self.choose_index(act[1])
         elif k == 'contrapose':
+            self.choose_index(act[1])
+        elif k == 'strong_induction':
             self.choose_index(act[1])
         elif k == 'use':
             enter_term(gb, act[1], 0, vars_sorted)

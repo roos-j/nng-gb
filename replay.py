@@ -117,7 +117,7 @@ def available(level_idx):
 
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases',
               'use', 'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose',
-              'decide', 'xyzzy']
+              'decide', 'xyzzy', 'by_cases', 'strong_induction']
 TAC_UNLOCK_NAME = {'left': 'left', 'right': 'right', 'have': 'have', 'nth_rewrite': 'nth_rewrite'}
 
 # ---------------------------------------------------------------- replay
@@ -243,7 +243,8 @@ class Replay:
 
     def ctx(self, g):
         return {'nrules': len(self.rules(g)), 'nh': len(g.hyps),
-                'rules': [L.lemma_type(r[2]) if r[1] == 'lem' else r[2] for r in self.rules(g)]}
+                'rules': [L.lemma_type(r[2]) if r[1] == 'lem' else r[2] for r in self.rules(g)],
+                'names': [r[2].name if r[1] == 'lem' else None for r in self.rules(g)]}
 
     # ---- tactic handlers
     def simple(self, name, fn):
@@ -291,6 +292,14 @@ class Replay:
         if m.group(3):
             self.names[m.group(3)] = d; self.names[m.group(4)] = hd
         self.replace_goal(new); self.actions.append(('induction', vi, gi))
+
+    def t_strong_induction(self, g, line):
+        m = re.match(r'strong_induction\s+(\w+)\s+with\s+(\w+)\s+(\w+)$', line)
+        v = self.names.get(m.group(1), m.group(1))
+        vi = sorted(g.vars).index(v)
+        new, name = tac_strong_induction(g, v)
+        self.names[m.group(2)] = v; self.names[m.group(3)] = name
+        self.replace_goal(new); self.actions.append(('strong_induction', vi))
 
     def t_cases(self, g, line):
         m = re.match(r'cases\s+(\w+)(\s+with\s+(.*))?$', line)

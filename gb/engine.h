@@ -29,8 +29,8 @@
 #define ISNUM(t) ((t) > NUM0)
 
 #define ML 48
-#define MAXG 4
-#define MAXH 5
+#define MAXG 3
+#define MAXH 6
 #define MAXV 10
 
 typedef struct { char name[4]; uint8_t e[ML]; } Hyp;
@@ -41,7 +41,8 @@ typedef struct {
 } Goal;
 typedef struct { uint8_t ng; Goal g[MAXG]; uint32_t feat; } State;   /* feat: style features used so far */
 
-extern State st;
+#define st (MM.p.st_)
+#include "modemem.h"
 
 /* errors */
 #define E_OK 0
@@ -93,6 +94,14 @@ uint8_t t_trivial(void) BANKED;
 uint8_t t_decide(void) BANKED;
 uint8_t t_simp(void) BANKED;
 uint8_t t_xyzzy(void) BANKED;
+uint8_t t_by_cases(const uint8_t *p) BANKED;
+uint8_t t_strong(char v) BANKED;
+/* shop tactics (shop.c) */
+uint8_t t_constructor(void) BANKED;
+uint8_t t_exfalso(void) BANKED;
+uint8_t t_norm_num(uint8_t loc) BANKED;
+uint8_t t_push_neg(uint8_t loc) BANKED;
+uint8_t t_ring(void) BANKED;
 
 uint8_t goal_sorted_vars(char *out) BANKED;
 

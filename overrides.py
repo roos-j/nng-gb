@@ -103,3 +103,59 @@ HOWTO = (
  "Implication 60, Multiplication 80, Algorithm 120, Power 150, Advanced Addition 150, ≤ 200, Advanced "
  "Multiplication 250."
 )
+
+# ---- Divisibility/Prime edition: map reveal, unlocked tactics everywhere, style coins
+for _a, _b in [
+    ("Each other world is a circle at the end of a side path, next to a landmark; the circle is filled in once the world is complete.",
+     "Each world is a circle next to its landmark; the circle is filled in once the world is complete. The buildings are always there, but a road only appears once you are ready for it: Addition, Multiplication and Power after the Tutorial, every other world once the worlds it builds on are complete. The sandbox lane opens after Addition World."),
+    ("the level itself already lets you use it.",
+     "the level itself already lets you use it. A tactic you have unlocked can be used in every level, also in earlier worlds."),
+    ("the most when your proof is as short as the official solution (par).",
+     "the most when your proof is as short as the official solution (par) and has good style. Style checks that you used what the level teaches, for example the new tactic, rewriting backwards with ←, working at a hypothesis or a theorem the text points you to; the order never matters. Half of the coins depend on style, and the coin screen gives a tip when something was missed."),
+    ("Advanced Multiplication 250.", "Advanced Multiplication 250, Divisibility 280, Temple of Primes 320."),
+    ("intro gives h, have gives h2.", "intro gives h, have and by_cases give h2."),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
+for _a, _b in [
+    ("use, have :, and number inputs open the number builder.",
+     "use, have :, by_cases and number inputs open the number builder. In the last two worlds it also offers | (divides), prim (prime) and ! (factorial)."),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
+for _a, _b in [
+    ("Half of the coins depend on style, and the coin screen gives a tip when something was missed.",
+     "Half of the coins depend on style, and the coin screen gives a tip when something was missed. Beating par earns a bonus of 5 coins for every step under par. The coin screen shows your earlier best plus what this run adds, for example 17 + 3."),
+    ("A fills the selected input: a number input opens the number builder,",
+     "A fills the selected input: a number input lets you pick a hypothesis instead (the number inputs before it become _, as in succ_inj _ _ h) or opens the number builder,"),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
+for _a, _b in [
+    ("Addition, Multiplication and Power after the Tutorial, every other world once the worlds it builds on are complete. The sandbox lane opens after Addition World.",
+     "Addition, Multiplication and Power after the Tutorial, every other world once the worlds it builds on are complete. The road snakes upward from your home; the sandbox lane below the Tutorial opens after Addition World. A locked door stands between ≤ World and Advanced Multiplication: it opens once ≤ World and Multiplication World are both complete, and then the road to the last three worlds appears (each still has to be unlocked with coins, and only after the worlds it builds on are complete)."),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
+for _a, _b in [
+    ("A locked door stands between ≤ World and Advanced Multiplication: it opens once ≤ World and Multiplication World",
+     "A locked door stands between Inequality World and Advanced Multiplication: it opens once Inequality World and Multiplication World"),
+    ("Advanced Addition 150, ≤ 200,", "Advanced Addition 150, Inequality 200,"),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
+# ---- tactic shop and strong_induction
+for _a, _b in [
+    ("Press A at home to enter your house: it lists the tactics and theorems you have unlocked.",
+     "Press A at home to enter your house: it lists the tactics and theorems you have unlocked, and LEFT/RIGHT also lead to the tactic shop."),
+    ("intro gives h, have and by_cases give h2.", "intro gives h, have and by_cases give h2, strong_induction gives ih."),
+    ("Divisibility 280, Temple of Primes 320.",
+     "Divisibility 280, Temple of Primes 320."
+     "|TACTIC SHOP|The shop in your house sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, "
+     "norm_num 80, push_neg 100, ring 200, exact? 250 and apply? 200 coins. Each goes on sale once the worlds "
+     "whose lessons it would make trivial are complete (the shop says which). A bought tactic can be used in every "
+     "level, and SELECT in the shop shows what it does. Shop tactics never count for style, and a proof that uses "
+     "one earns no under-par bonus and no PERFECT."),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
