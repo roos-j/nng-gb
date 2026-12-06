@@ -1,10 +1,11 @@
-#define N_BASE 37
+#define N_BASE 43
 #define N_HERO_TILES 24
 #define LMW 7
 #define LMH 5
 #define POOL 35
 #define NPOOL 5
-#define FREE0 165
+#define FREE0 171
+#define LM_SLOTS 189
 #define MT_GRASS 128
 #define MT_GRASS2 129
 #define MT_FLOWER 130

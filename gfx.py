@@ -76,7 +76,9 @@ FONT3 = {
  '^': [".#.", "#.#", "...", "...", "..."], 'n': ["...", "##.", "#.#", "#.#", "#.#"], '>': ["#..", ".#.", "..#", ".#.", "#.."],
  '<': ["..#", ".#.", "#..", ".#.", "..#"], '_': ["...", "...", "...", "...", "###"],
  '4': ["#.#", "#.#", "###", "..#", "..#"], '5': ["###", "#..", "###", "..#", "###"], '9': ["###", "#.#", "###", "..#", "###"],
- 'P': ["##.", "#.#", "##.", "#..", "#.."], 'Q': ["###", "#.#", "#.#", "###", "..#"],
+ 'P': ["##.", "#.#", "##.", "#..", "#.."], 'V': ["#.#", "#.#", "#.#", "#.#", ".#."],
+ 'I': ["###", ".#.", ".#.", ".#.", "###"], '|': [".#.", ".#.", ".#.", ".#.", ".#."], '!': [".#.", ".#.", ".#.", "...", ".#."],
+ 'N': ["#.#", "###", "###", "###", "#.#"], '7': ["###", "..#", ".#.", ".#.", ".#."], 'M': ["#.#", "###", "###", "#.#", "#.#"], 'R': ["##.", "#.#", "##.", "#.#", "#.#"], 'Q': ["###", "#.#", "#.#", "###", "..#"],
 }
 
 def bricks(cv, x0, y0, x1, y1, c=2):
@@ -116,10 +118,10 @@ def lm_school():   # Villa Maria
     c.px(28, 7, 2); c.px(27, 9, 3)
     flag(c, 33, 0, 6)
     # clock
-    c.circle(27, 14, 3, 0); c.px(27, 13, 3); c.px(27, 12, 3); c.px(28, 14, 3)
+    c.circle(27, 14, 2, 0); c.px(27, 13, 3); c.px(28, 14, 3)
     # sign
-    c.rect(13, 18, 42, 24, 0, 3)
-    c.text(16, 19, 'SCHOOL')
+    c.rect(4, 18, 51, 24, 0, 3)
+    c.text(6, 19, 'VILLA MARIA')
     # windows
     for x in (7, 12, 39, 44): c.rect(x, 26, x + 4, 32, 2, 3); c.vline(x + 2, 26, 32, 3); c.px(x + 1, 27, 0)
     # doors and steps
@@ -326,6 +328,39 @@ def lm_castle():
     c.px(27, 7, 3); c.px(28, 7, 3)
     return c
 
+def lm_divisibility():
+    c = Cv()
+    # a big round pie cut into six equal slices on a table, and a sign 3|12
+    c.rect(4, 33, 51, 36, 2, 3); c.vline(8, 37, 39, 3); c.vline(47, 37, 39, 3)
+    cx, cy, r = 27, 19, 13
+    c.circle(cx, cy, r, 1)
+    c.circle(cx, cy, r - 3, 0)
+    import math
+    for k in range(6):
+        a = math.pi / 6 + k * math.pi / 3
+        c.line(cx, cy, round(cx + r * math.cos(a)), round(cy + r * math.sin(a)), 3)
+    for k in range(6):                       # a cherry on each slice
+        a = k * math.pi / 3
+        c.px(round(cx + 7 * math.cos(a)), round(cy + 7 * math.sin(a)), 3)
+    c.rect(36, 0, 54, 7, 0, 3); c.text(38, 1, '3|12')
+    c.vline(46, 8, 9, 3)
+    return c
+
+def lm_prime():
+    c = Cv()
+    # Euclid's temple: steps, columns, a pediment inscribed N!+1
+    c.rect(2, 35, 53, 38, 1, 3); c.rect(5, 32, 50, 35, 0, 3)
+    for x in range(8, 48, 8):
+        c.rect(x, 15, x + 4, 31, 0, 3)
+        c.vline(x + 2, 17, 29, 1)
+        c.rect(x - 1, 13, x + 5, 14, 1, 3)
+    c.rect(4, 11, 51, 13, 1, 3)
+    c.tri(3, 52, 0, 10, 0)
+    for yy, row in enumerate(["#.##.", "##..#", "#...#", "##..#", "#.##.", "#....", "#...."]):   # a big p
+        for xx, ch in enumerate(row):
+            if ch == "#": c.px(25 + xx, 3 + yy, 3)
+    return c
+
 LANDMARKS = [lm_school, lm_addition, lm_multiplication, lm_power, lm_implication, lm_advaddition, lm_lessorequal,
              lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox]
 # worlds 0..10, then home, castle, sandbox
@@ -348,7 +383,7 @@ def lm_tiles(cv):
 # ---------------------------------------------------------------- themed base tile sets
 # Each theme: ground, ground2, prop1, prop2, band (special ground), path style, node rings.
 T = {}
-T[9] = dict(  # world map: meadow
+T[11] = dict(  # world map: meadow
     ground=GRASS, ground2=GRASS2,
     prop1=["........", "...#....", "..#.#...", "...#....", "...-....", "..---...", "........", "........"],
     prop2=["........", "........", "...###..", "..#--+#.", ".#--+++#", ".#+++++#", "..#####.", "........"],
@@ -446,6 +481,14 @@ def styled_path(theme, mask, node=None):
         if speck == 'planks' and (x % 3 == 0 if mask & 5 and not mask & 10 else y % 3 == 0): g[y][x] = '#'
         if speck == 'ladder' and y % 3 == 1: g[y][x] = '+'
         if speck == 'dots' and (x + 2 * y) % 5 == 0: g[y][x] = '#'
+    if node in ('lock', 'lockopen'):
+        # a padlock instead of a circle (closed, or with the shackle swung open)
+        pad = {'lock':     ["..###...", ".#...#..", ".#...#..", "#######.", "#-----#.", "#--#--#.", "#--#--#.", "#######."],
+               'lockopen': ["....###.", "...#...#", "...#....", "#######.", "#-----#.", "#--#--#.", "#--#--#.", "#######."]}[node]
+        for y in range(8):
+            for x in range(8):
+                if pad[y][x] != '.': g[y][x] = pad[y][x]
+        return [''.join(r) for r in g]
     if node is not None:
         ring = ["..####..", ".#----#.", "#------#", "#------#", "#------#", "#------#", ".#----#.", "..####.."]
         inn = {'done': ["........", "........", "...##...", "..####..", "..####..", "...##...", "........", "........"],
@@ -459,7 +502,7 @@ def styled_path(theme, mask, node=None):
 
 BORDER = ["########", "########", "........", "........", "........", "........", "........", "........"]
 NODE_MASKS = [1, 2, 4, 8, 10]
-THEMES = list(range(10))
+THEMES = list(range(12))     # worlds 0..10, world map 11
 named = {}
 def theme_set(t):
     th = T[t]; out = []
@@ -468,7 +511,7 @@ def theme_set(t):
     addb('grass', th['ground']); addb('grass2', th['ground2']); addb('flower', th['prop1']); addb('rock', th['prop2'])
     addb('band', th['band']); addb('border', BORDER)
     for m in range(16): addb(f'path{m}', styled_path(t, m))
-    for kind in ('open', 'done', 'lock'):
+    for kind in ('open', 'done', 'lock', 'lockopen'):
         for m in NODE_MASKS: addb(f'{kind}{m}', styled_path(t, m, kind))
     # a locked wooden door across a road (world map: between <= and Advanced Multiplication)
     addb('door', [".######.", "#-+--+-#", "#-+--+-#", "#-+##+-#", "#-+-#+-#", "#-+--+-#", "#-+--+-#", "########"])
@@ -542,14 +585,17 @@ with open(OUT + 'world_px.c', 'w') as f:
     f.write('const uint8_t * const lm_px[%d] = {%s};\n' % (len(lms), ','.join(f'lm_px{i}' for i in range(len(lms)))))
     f.write('const uint8_t lm_nt[%d] = {%s};\n' % (len(lms), ','.join(str(len(u)) for u, _ in lms)))
     f.write('const uint8_t lm_cells[%d][%d] = {%s};\n' % (len(lms), LW * LH, ','.join('{' + ','.join(map(str, c)) + '}' for _, c in lms)))
+    f.write(f'const uint8_t hero_tiles[{len(spr) * 16}] = {{\n' + ''.join(','.join(map(str, t)) + ',\n' for t in spr) + '};\n')
+with open(OUT + 'world_gfx.c', 'w') as f:
+    f.write('/* bank 0 (no pragma): read by world.c on every map cell */\n#include <stdint.h>\n')
     f.write('const uint8_t path_t[16] = {' + ','.join(str(BASE_SLOT + named[f'path{m}']) for m in range(16)) + '};\n')
-    for kind in ('open', 'done', 'lock'):
+    for kind in ('open', 'done', 'lock', 'lockopen'):
         f.write(f'const uint8_t n{kind}_t[16] = {{' + ','.join(str(BASE_SLOT + named[f'{kind}{m}']) if m in NODE_MASKS else str(BASE_SLOT + named[f'path{m}']) for m in range(16)) + '};\n')
 with open(OUT + 'world_gfx.h', 'w') as f:
     f.write(f'#define N_BASE {len(base)}\n#define N_HERO_TILES {len(spr)}\n#define LMW {LW}\n#define LMH {LH}\n')
-    f.write(f'#define POOL {POOL}\n#define NPOOL {NPOOL}\n#define FREE0 {BASE_SLOT + len(base)}\n')
+    f.write(f'#define POOL {POOL}\n#define NPOOL {NPOOL}\n#define FREE0 {BASE_SLOT + len(base)}\n#define LM_SLOTS {len(FREE)}\n')
     for k, v in named.items(): f.write(f'#define MT_{k.upper()} {BASE_SLOT + v}\n')
-    f.write('#define LM_HOME 9\n#define LM_CASTLE 10\n')
+    f.write(f'#define LM_HOME {NW_LM}\n#define LM_CASTLE {NW_LM + 1}\n#define LM_SANDBOX {NW_LM + 2}\n#define WM_THEME 11\n')
     f.write('extern const uint8_t * const lm_px[];\nextern const uint8_t lm_nt[];\nextern const uint8_t lm_cells[][%d];\n' % (LW * LH))
     f.write('#define LM_BANK 8\nuint8_t lm_cell(uint8_t id, uint8_t k);\nuint8_t lm_ntiles(uint8_t id);\nvoid lm_load_at(uint8_t id, uint8_t base);\n')
     f.write('extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16], nlockopen_t[16];\n')
@@ -557,7 +603,7 @@ with open(OUT + 'world_gfx.h', 'w') as f:
 # preview
 from PIL import Image
 pal = [(224, 248, 208), (136, 192, 112), (52, 104, 86), (8, 24, 32)]
-img = Image.new('RGB', (4 * 60, 3 * 44 + 20), (255, 255, 255))
+img = Image.new('RGB', (4 * 60, 4 * 44 + 20), (255, 255, 255))
 for i, fn in enumerate(LANDMARKS):
     cv = fn()
     for y in range(40):
@@ -568,9 +614,9 @@ for i, nm in enumerate(['down0', 'down1', 'up0', 'up1', 'side0', 'side1']):
     art = opaque(HERO[nm])
     for y, r in enumerate(art):
         for x, ch in enumerate(r):
-            if ch != '.': img.putpixel((i * 18 + x, 3 * 44 + 2 + y), pal[[0, 0, 2, 3][CH[ch]]])
+            if ch != '.': img.putpixel((i * 18 + x, 4 * 44 + 2 + y), pal[[0, 0, 2, 3][CH[ch]]])
 img.resize((img.width * 4, img.height * 4), 0).save('/home/claude/nng2/shots/art.png')
-timg = Image.new('RGB', (10 * 8 * 7, 10 * 9), (255, 255, 255))
+timg = Image.new('RGB', (10 * 8 * 7, 12 * 9), (255, 255, 255))
 for ti, bs in enumerate(base_sets):
     sel = [0, 1, 2, 3, 4, 6 + 10, 6 + 6, 6 + 5, 22 + 1, 22 + 6, 22 + 3]
     for k, idx in enumerate(sel):
