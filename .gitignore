@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+# build outputs
+gb/*.gb
+gb/*.map
+gb/*.noi
+gb/*.sym
+gb/*.lst
+gb/*.o
+gb/*.ihx
+gb/sb/*.gb
+gb/sb/*.map
+gb/sb/*.noi
+*.zip
+pkg/
+shots/
+Natural Number Game NNG4.gb
+web/index.html
