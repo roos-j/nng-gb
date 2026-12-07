@@ -96,3 +96,8 @@ exact wording was not kept; they are summarized.
 - **2026-12-07 10:01** — Use proposal 4, the fine double rule (a dark-grey outer line and a light-grey inner line, 1 px
   apart), as the one window border throughout the game: the file select title and card, the erase dialog, the title
   screen, name entry, the menus, the level-clear card, the shop list, the locked door and the warning screen.
+- **2026-12-07 10:31** — Make the cover's blackboard N nicer; proposals first (3, then 5 more).
+- **2026-12-07 10:47** — Replicate LaTeX's actual blackboard-bold N (\mathbb{N}, the msbm10 glyph), using the grey
+  shades. Five proposals were rendered from the real font.
+- **2026-12-07 12:38** — Use proposal 5: the \mathbb{N} in chalk on a small blackboard. Remove "Game Boy Edition" from
+  the cover.

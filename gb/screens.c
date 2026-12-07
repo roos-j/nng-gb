@@ -5,18 +5,19 @@
 #include "common.h"
 #include "data.h"
 void text_mode_b(void) BANKED;
+extern const uint8_t logo_tiles[];   /* logo.c, this bank */
 
 void title_screen_b(void) BANKED {
-    static const char *const logo[7] = {
-        "###....##", "#.##...##", "#.#.#..##", "#.#..#.##", "#.#...###", "#.#....##", "###....##"};
     text_mode_b();
     cls();
-    for (uint8_t y = 0; y < 7; y++) for (uint8_t x = 0; x < 9; x++) if (logo[y][x] == '#') scr[1 + y][5 + x] = ' ' | INV;
-    frame(1, 8, 18, 14);
-    put(3, 9, "NATURAL NUMBER", 0);
-    put(8, 11, "GAME", 0);
-    put(2, 13, "Game Boy Edition", 0);
-    put(4, 16, "PRESS START", 0);
+    /* the logo: 63 tiles over the inverse font (the title screen uses none of it; the file select reloads it).
+       Slots 160-222 leave out the border tiles at 128, 138, 159 and 255. */
+    set_bkg_data(160, 63, logo_tiles);
+    for (uint8_t y = 0; y < 7; y++) for (uint8_t x = 0; x < 9; x++) scr[1 + y][5 + x] = 160 + y * 9 + x;
+    frame(2, 9, 17, 13);
+    put(3, 10, "NATURAL NUMBER", 0);
+    put(8, 12, "GAME", 0);
+    put(4, 15, "PRESS START", 0);
     put(0, 17, "after Lean's NNG4", 0);
     {   /* the build number, top right */
         char b[10] = "build ";
@@ -34,8 +35,8 @@ void title_screen_b(void) BANKED {
         uint8_t k = getkey();
         if (k & (J_START | J_A)) { music_stop(); jingle(JG_START); break; }
         t++;
-        if (t == 30) { put(4, 16, "           ", 0); set_bkg_tiles(0, 16, 20, 1, &scr[16][0]); }
-        if (t == 60) { put(4, 16, "PRESS START", 0); set_bkg_tiles(0, 16, 20, 1, &scr[16][0]); t = 0; }
+        if (t == 30) { put(4, 15, "           ", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); }
+        if (t == 60) { put(4, 15, "PRESS START", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); t = 0; }
     }
     for (uint8_t j = 0; j < 40; j++) wait_vbl_done();
 }
