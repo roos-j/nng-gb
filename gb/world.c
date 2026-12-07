@@ -10,7 +10,6 @@
 uint8_t play_level(uint8_t lvl) BANKED;
 void house_screen(void) BANKED;
 void sb_enter(void) NONBANKED;
-void show_text_id(uint16_t id, const char *title, const char *footer) BANKED;
 extern uint8_t proof_steps;
 uint16_t text_len(uint16_t id);
 
@@ -23,10 +22,19 @@ static uint8_t world_count_s(const Save *s, uint8_t w) {
     for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) c += s->done[i] ? 1 : 0;
     return c;
 }
-static uint8_t world_done(uint8_t w) { return world_count_s(&sv, w) == worlds[w].count; }
-/* coin prices: Tutorial is free; deeper worlds of NNG's world graph cost more */
-static const uint16_t price[NWORLDS] = {0, 30, 80, 150, 60, 150, 200, 250, 120, 280, 320};
-static uint8_t world_unlocked(uint8_t w) { return w == 0 || ((sv.unlocked >> w) & 1); }
+/* complete: every level done; Fermat's Last Theorem does not count (only the claude tactic proves it) */
+static uint8_t world_done(uint8_t w) {
+    uint8_t n = worlds[w].count;
+    if (levels[FLT_LEVEL].world == w && !sv.done[FLT_LEVEL]) n--;
+    return world_count_s(&sv, w) == n;
+}
+static uint8_t missing_tactic(uint8_t w);
+/* a world opens by itself once the worlds it builds on are complete (and its tactics are known) */
+static uint8_t world_unlocked(uint8_t w) {
+    if (w == 0) return 1;
+    for (uint8_t v = 0; v < NWORLDS; v++) if (((worlds[w].prereq >> v) & 1) && !world_done(v)) return 0;
+    return missing_tactic(w) == 255;
+}
 static uint8_t level_unlocked(uint8_t i) {
     uint8_t w = levels[i].world;
     return i == worlds[w].first || sv.done[i - 1] || sv.done[i];
@@ -72,6 +80,7 @@ static uint16_t cam, camy;
 static uint8_t col_lo, col_hi;   /* drawn columns (horizontal maps) or rows (the world map) */
 
 static uint8_t add_node(uint8_t x, uint8_t y, uint8_t k) { nx[nn] = x; ny[nn] = y; nk[nn] = k; return nn++; }
+static uint32_t nperf;      /* nodes of perfect levels / worlds: a double check mark beside the circle */
 static uint8_t add_edge(uint8_t a, uint8_t b, uint8_t da, uint8_t db, uint8_t vis) {
     Edge *e = &ed[ne];
     e->a = a; e->b = b; e->da = da; e->db = db; e->n = 2;
@@ -176,6 +185,14 @@ static void compute_map(void) {
         }
     }
     for (i = 0; i < nn; i++) if (nk[i] == 1 || nk[i] == 2 || nk[i] == 4 || nk[i] == 6) MB(ny[i], nx[i]) = cell_tile(nx[i], ny[i]);
+    for (i = 0; i < nn; i++) if ((nperf >> i) & 1) {        /* above the circle, else below, else beside it */
+        x = nx[i]; y = ny[i];
+        static const int8_t off[8][2] = {{0, -1}, {0, 1}, {1, -1}, {-1, -1}, {1, 1}, {-1, 1}, {-1, 0}, {1, 0}};
+        for (uint8_t k = 0; k < 8; k++) {
+            uint8_t xx = x + off[k][0], yy = y + off[k][1];
+            if (xx < mw && yy < mh && MB(yy, xx) >= MT_GRASS && MB(yy, xx) <= MT_ROCK) { MB(yy, xx) = MT_PERFECT; break; }
+        }
+    }
 }
 
 static void draw_col(uint8_t x) {
@@ -389,6 +406,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world
     level_style(lvl, &ls);
     uint32_t miss = ls.style & ~last_feat;
     uint8_t nreq = popc(ls.style), nok = nreq - popc(miss);
+    if (last_feat & F_SHOP) { miss = F_SHOP; if (!nreq) nreq = 1; nok = 0; }   /* a shop tactic: no style marks */
     uint8_t maxc = 10 * lv->diff, coins;
     coins = steps <= lv->par ? maxc : (uint8_t)(((uint16_t)maxc * lv->par + steps / 2) / steps);
     /* style: half of the reward depends on using what the level teaches */
@@ -398,6 +416,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world
     if (steps < lv->par && !(last_feat & F_SHOP)) { uint16_t c2 = coins + 5u * (lv->par - steps); coins = c2 > 250 ? 250 : (uint8_t)c2; }
     uint8_t old = sv.coins[lvl];
     if (coins > old) sv.coins[lvl] = coins;
+    if (steps <= lv->par && !miss) sv.done[lvl] = 2;      /* perfect: within par, full style marks */
     coin_screen_b(lvl, steps, first, world_clear, coins, old, total_coins(&sv), nreq, nok, miss);
 }
 
@@ -413,9 +432,10 @@ static void lm_build(uint8_t w) {
     mw = 14 + 6 * n;
     add_node(3, 7, 0);
     add_lm(0, 0, w);
+    nperf = 0;
     for (i = 0; i < n; i++) {
         uint8_t li = f + i;
-        add_node(10 + 6 * i, lvl_y[w][i], sv.done[li] ? 2 : level_unlocked(li) ? 1 : 3);
+        if (add_node(10 + 6 * i, lvl_y[w][i], sv.done[li] ? 2 : level_unlocked(li) ? 1 : 3) && sv.done[li] == 2) nperf |= 1UL << (i + 1);
     }
     add_edge4(0, 1, 8, 7, 8, ny[1], 1);
     for (i = 0; i + 1 < n; i++) {
@@ -439,7 +459,7 @@ static void lm_hud(uint8_t k) {
     a[n] = 0;
     n = 0;
     if (sv.done[li]) {
-        b[n++] = C_CHECK; b[n++] = ' ';
+        b[n++] = sv.done[li] == 2 ? C_CHECK2 : C_CHECK; b[n++] = ' ';
         uint8_t c = sv.coins[li];
         if (c >= 10) b[n++] = '0' + c / 10;
         b[n++] = '0' + c % 10; b[n++] = C_COIN; b[n++] = ' ';
@@ -497,12 +517,13 @@ static void level_map(uint8_t w) {
             done_flags = sv.done;
             uint8_t ok = play_level(li);
             if (ok) {
-                sv.done[li] = 1;
+                if (!sv.done[li]) sv.done[li] = 1;
                 uint8_t wclear = !wdone_before && world_done(w);
-                coin_screen(li, proof_steps, !was_done, wclear);
+                coin_screen(li, proof_steps, !was_done, wclear);     /* sets done = 2 for a perfect proof */
                 slot_write();
                 fade_out();
                 nk[cur] = 2;
+                if (sv.done[li] == 2) nperf |= 1UL << cur;     /* a double check mark beside it */
                 map_enter(hx, hy); lm_hud(cur); fade_in();
                 if (!was_done && cur < n) {
                     /* the next level's circle appears and the hero walks there */
@@ -537,7 +558,7 @@ static uint8_t world_kind(uint8_t w, uint8_t open) {
     if (!world_unlocked(w)) return 4;
     return world_done(w) ? 2 : 1;
 }
-static uint8_t sbnode;
+static uint8_t sbnode, shopnode;
 /* a path through up to two corner points; da/db: directions to leave a and b along it */
 static uint8_t add_path(uint8_t a, uint8_t b, uint8_t n, uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2,
                         uint8_t da, uint8_t db, uint8_t vis) {
@@ -599,6 +620,9 @@ static void wm_build(void) {
     wnode[0] = add_node(12, 59, 0);            /* Tutorial */
     add_lm(9, 54, 0);
     E(add_edge(0, wnode[0], J_RIGHT, J_LEFT, 0), OWN_ALWAYS);
+    shopnode = add_node(5, 53, map_shown(1) ? 1 : 3);          /* the tactic shop, above home */
+    add_lm(2, 48, LM_SHOP);
+    E(add_edge(0, shopnode, J_UP, J_DOWN, 0), 1);
     sbnode = add_node(12, 64, map_shown(OWN_SB) ? 1 : 3);      /* the sandbox, below the Tutorial */
     add_lm(14, 62, LM_SANDBOX);
     E(add_edge(wnode[0], sbnode, J_DOWN, J_UP, 0), OWN_SB);
@@ -642,7 +666,13 @@ static void wm_build(void) {
     wnode[10] = add_node(10, 7, 0);            /* Prime */
     add_lm(7, 2, 10);
     E(add_edge(wnode[9], wnode[10], J_LEFT, J_RIGHT, 0), W_ADVMUL);
-    for (w = 0; w < NWORLDS; w++) nk[wnode[w]] = world_kind(w, map_shown(w) || (w > W_ADVMUL && map_shown(W_ADVMUL)));
+    nperf = 0;
+    for (w = 0; w < NWORLDS; w++) {
+        uint8_t i, open = map_shown(w) || (w > W_ADVMUL && map_shown(W_ADVMUL));
+        nk[wnode[w]] = world_kind(w, open);
+        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && sv.done[i] == 2; i++) ;
+        if (open && i == worlds[w].first + worlds[w].count) nperf |= 1UL << wnode[w];
+    }
 }
 /* reveal, with the road animation, everything that became visible since the last visit */
 static void wm_reveal_new(uint8_t cur) {
@@ -662,6 +692,7 @@ static void wm_reveal_new(uint8_t cur) {
             show_node(doornode, 0);
         }
         for (i = 0; i < ne; i++) if (eown[i] == o && !evis[i]) reveal_edge(i);
+        if (o == 1) show_node(shopnode, 1);
         if (o == OWN_SB) { pan_to(nx[sbnode] * 8 + 4, ny[sbnode] * 8 + 4); show_node(sbnode, 1); }
         else { pan_to(nx[wnode[o]] * 8 + 4, ny[wnode[o]] * 8 + 4); show_node(wnode[o], world_kind(o, 1)); }
         sv.revealed |= 1U << o;
@@ -690,15 +721,14 @@ static void wm_hud(uint8_t node) {
     a[0] = 0;
     if (node == 0) { strcpy(a, "Home of "); strcat(a, sv.name); }
     else if (node == sbnode) strcpy(a, "Sandbox");
+    else if (node == shopnode) strcpy(a, "Tactic shop");
     else if (node == doornode && nk[node] == 6) strcpy(a, "A locked door");
     else if (w != 255) {
         for (i = 0; i < 47 && worlds[w].name[i]; i++) a[i] = worlds[w].name[i];
         a[i] = 0;
         if (!world_unlocked(w)) {
-            char p[8];
-            p[0] = ' '; p[1] = C_LOCK; num_str(p + 2, price[w]); { uint8_t l = strlen(p); p[l] = C_COIN; p[l + 1] = 0; }
-            fit_title(a, 20 - strlen(p));
-            strcat(a, p);
+            fit_title(a, 18);
+            i = strlen(a); a[i] = ' '; a[i + 1] = C_LOCK; a[i + 2] = 0;
         }
     }
     hud(a, b);
@@ -710,48 +740,22 @@ static uint8_t missing_tactic(uint8_t w) {
     for (uint8_t t = 0; t < NTACTICS; t++) if (((m >> t) & 1) && !tactic_unlocked(t)) return t;
     return 255;
 }
-/* returns 1 if unlocked */
-static uint8_t unlock_world(uint8_t w) {
+/* why a world is still closed */
+static void locked_reason(uint8_t w) {
     char a[48], b[21];
-    uint8_t t = missing_tactic(w);
+    uint8_t t = missing_tactic(w), i;
     for (uint8_t v = 0; v < NWORLDS; v++)
         if (((worlds[w].prereq >> v) & 1) && !world_done(v)) {
-            /* the road is open, but the world builds on one that is not complete yet */
-            uint8_t i;
             strcpy(a, "First complete");
             for (i = 0; worlds[v].mname[i] && i < 18; i++) b[i] = worlds[v].mname[i];
             b[i] = 0;
-            hud(a, b); sfx(SFX_ERR); return 0;
+            hud(a, b); sfx(SFX_ERR); return;
         }
     if (t != 255) {
-        uint8_t ti = tactic_intro_level(t);
         strcpy(a, "Needs "); strcat(a, tactic_names[t]);
-        strcpy(b, "From "); strcat(b, worlds[levels[ti].world].mname);
-        hud(a, b); sfx(SFX_ERR); return 0;
+        strcpy(b, "From "); strcat(b, worlds[levels[tactic_intro_level(t)].world].mname);
+        hud(a, b); sfx(SFX_ERR);
     }
-    if (wallet(&sv) < price[w]) {
-        strcpy(a, "Need "); num_str(a + 5, price[w]); { uint8_t l = strlen(a); a[l] = C_COIN; a[l + 1] = 0; }
-        strcpy(b, "You have "); { uint8_t l = strlen(b); b[l] = C_COIN; num_str(b + l + 1, wallet(&sv)); }
-        hud(a, b); sfx(SFX_ERR); return 0;
-    }
-    strcpy(a, "Unlock for "); num_str(a + 11, price[w]); { uint8_t l = strlen(a); a[l] = C_COIN; a[l + 1] = '?'; a[l + 2] = 0; }
-    hud(a, "A:yes  B:no");
-    wait_release();
-    while (1) {
-        uint8_t k = getkey();
-        if (k & J_A) break;
-        if (k & J_B) { sfx(SFX_BACK); return 0; }
-    }
-    sv.spent += price[w]; sv.unlocked |= 1 << w; slot_write();
-    for (uint8_t i = 0; i < 4; i++) { sfx(SFX_COIN); for (uint8_t j = 0; j < 5; j++) wait_vbl_done(); }
-    /* the padlock springs open, then becomes a world circle */
-    nk[wnode[w]] = 5; set_cell(nx[wnode[w]], ny[wnode[w]], cell_tile(nx[wnode[w]], ny[wnode[w]]));
-    jingle(JG_UNLOCK);
-    hud(worlds[w].name, "Unlocked!");
-    while (jingle_busy()) wait_vbl_done();
-    nk[wnode[w]] = 1; set_cell(nx[wnode[w]], ny[wnode[w]], cell_tile(nx[wnode[w]], ny[wnode[w]]));
-    for (uint8_t j = 0; j < 20; j++) wait_vbl_done();
-    return 1;
 }
 
 static uint8_t start_sandbox;
@@ -787,6 +791,11 @@ static void world_map(void) {
                     house_screen();
                     leave = 1;
                 }
+                else if (cur == shopnode) {
+                    sfx(SFX_ENTER); music_stop(); fade_out(); text_mode();
+                    shop_screen();
+                    leave = 1;
+                }
                 else if (cur == sbnode) {
                     /* the sandbox needs all of the work memory: save, mark the resume point, and come
                        back here through a warm restart when it ends */
@@ -799,11 +808,10 @@ static void world_map(void) {
                 else if (cur == doornode && nk[cur] == 6) { door_message(); leave = 1; }
                 else if (w == 255) sfx(SFX_ERR);
                 else if (!world_unlocked(w)) {
-                    if (!unlock_world(w)) {
-                        /* keep the reason on screen until a button is pressed */
-                        wait_release();
-                        for (uint16_t j = 0; j < 600 && !joypad(); j++) wait_vbl_done();
-                    }
+                    /* keep the reason on screen until a button is pressed */
+                    locked_reason(w);
+                    wait_release();
+                    for (uint16_t j = 0; j < 600 && !joypad(); j++) wait_vbl_done();
                     wait_release(); music(M_MAP); wm_hud(cur);
                 }
                 else { sfx(SFX_ENTER); music_stop(); fade_out(); level_map(w); leave = 1; }
@@ -836,13 +844,13 @@ static void make_dev_save(void) {
     Save *tmpp = (Save *)MM.p.scratch;   /* the map buffer is idle on the title and file screens */
 #define tmp (*tmpp)
     /* keep an existing slot 3, unless it is an older Dev save that was not fully unlocked */
-    if (slot_read(2, &tmp) && !(strcmp(tmp.name, "Dev") == 0 && tmp.shop != 0x7F)) return;
+    if (slot_read(2, &tmp) && !(strcmp(tmp.name, "Dev") == 0 && tmp.shop != 0xFF)) return;
     memset(&tmp, 0, sizeof(tmp));
-    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '4';
+    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '5';
     strcpy(tmp.name, "Dev");
     /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
     for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 1; tmp.coins[i] = 10 * levels[i].diff; }
-    tmp.revealed = 0xFFF; tmp.unlocked = 0x7FF; tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0x7F;
+    tmp.revealed = 0xFFF; tmp.unlocked = 0x7FF; tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF;
     slot_write_to(2, &tmp);
 }
 
@@ -899,7 +907,7 @@ static uint8_t file_select(void) {
             if (valid[cur]) { slot_read(cur, &sv); return cur; }
             memset(&sv, 0, sizeof(sv));
             name_entry(sv.name);
-            sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '4';
+            sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '5';
             sv.revealed = 1; sv.last_world = 255;
             slot_write();
             return cur;

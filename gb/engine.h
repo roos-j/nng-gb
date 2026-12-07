@@ -102,6 +102,21 @@ uint8_t t_exfalso(void) BANKED;
 uint8_t t_norm_num(uint8_t loc) BANKED;
 uint8_t t_push_neg(uint8_t loc) BANKED;
 uint8_t t_ring(void) BANKED;
+uint8_t t_claude(void) BANKED;
+/* a configured tactic (main.c) */
+typedef struct { uint8_t t, rev, loc, nth, k; char v, gen; uint8_t term[ML]; } TacCfg;
+extern TacCfg cf;
+uint8_t term_text(uint8_t *out, uint8_t max) BANKED;            /* main.c */
+uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED;
+/* step log (shop.c) */
+void step_text(uint8_t repeat) BANKED;
+void log_step(uint8_t xyzzy) BANKED;
+uint8_t steps_view(uint8_t nvl, uint8_t maxl) BANKED;
+/* undo snapshots (shop.c) */
+void undo_reset(void) BANKED;
+void push_undo(void) BANKED;
+uint8_t pop_undo(void) BANKED;
+void drop_undo(void) BANKED;
 
 uint8_t goal_sorted_vars(char *out) BANKED;
 

@@ -361,9 +361,26 @@ def lm_prime():
             if ch == "#": c.px(25 + xx, 3 + yy, 3)
     return c
 
+def lm_shop():
+    c = Cv()
+    # a little shop: striped awning, a big window with goods, a door and a coin sign
+    c.rect(6, 16, 49, 37, 0, 3)                       # walls
+    for x in range(4, 52, 6):                         # striped awning
+        c.rect(x, 10, x + 2, 15, 2, 2); c.rect(x + 3, 10, x + 5, 15, 0, 0)
+    c.hline(4, 51, 9, 3); c.hline(4, 51, 15, 3)
+    for x in range(4, 52, 3): c.px(x + 1, 16, 3)      # scalloped edge
+    c.rect(10, 20, 30, 31, 2, 3)                      # shop window
+    for x in (13, 19, 25):                            # goods: little bottles
+        c.rect(x, 25, x + 3, 30, 1, 3); c.vline(x + 1, 23, 24, 3)
+    c.rect(35, 21, 44, 37, 1, 3); c.px(42, 29, 3)    # door
+    c.rect(15, 0, 40, 8, 0, 3)                        # sign
+    c.text(18, 1, 'SHOP')
+    c.hline(4, 51, 37, 3)
+    return c
+
 LANDMARKS = [lm_school, lm_addition, lm_multiplication, lm_power, lm_implication, lm_advaddition, lm_lessorequal,
-             lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox]
-# worlds 0..10, then home, castle, sandbox
+             lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox, lm_shop]
+# worlds 0..10, then home, castle, sandbox, shop
 NW_LM = 11
 
 def lm_tiles(cv):
@@ -515,6 +532,9 @@ def theme_set(t):
         for m in NODE_MASKS: addb(f'{kind}{m}', styled_path(t, m, kind))
     # a locked wooden door across a road (world map: between <= and Advanced Multiplication)
     addb('door', [".######.", "#-+--+-#", "#-+--+-#", "#-+##+-#", "#-+-#+-#", "#-+--+-#", "#-+--+-#", "########"])
+    # a double check mark on a light badge, next to the circle of a perfect level or world
+    g = [list(r) for r in ['........', '......#.', '.....##.', '#...##.#', '##.##.##', '.###.##.', '..#.##..', '...##...']]
+    addb('perfect', [''.join(r) for r in g])
     return out
 base_sets = [theme_set(t) for t in THEMES]
 base = base_sets[0]
@@ -595,7 +615,7 @@ with open(OUT + 'world_gfx.h', 'w') as f:
     f.write(f'#define N_BASE {len(base)}\n#define N_HERO_TILES {len(spr)}\n#define LMW {LW}\n#define LMH {LH}\n')
     f.write(f'#define POOL {POOL}\n#define NPOOL {NPOOL}\n#define FREE0 {BASE_SLOT + len(base)}\n#define LM_SLOTS {len(FREE)}\n')
     for k, v in named.items(): f.write(f'#define MT_{k.upper()} {BASE_SLOT + v}\n')
-    f.write(f'#define LM_HOME {NW_LM}\n#define LM_CASTLE {NW_LM + 1}\n#define LM_SANDBOX {NW_LM + 2}\n#define WM_THEME 11\n')
+    f.write(f'#define LM_HOME {NW_LM}\n#define LM_CASTLE {NW_LM + 1}\n#define LM_SANDBOX {NW_LM + 2}\n#define LM_SHOP {NW_LM + 3}\n#define WM_THEME 11\n')
     f.write('extern const uint8_t * const lm_px[];\nextern const uint8_t lm_nt[];\nextern const uint8_t lm_cells[][%d];\n' % (LW * LH))
     f.write('#define LM_BANK 8\nuint8_t lm_cell(uint8_t id, uint8_t k);\nuint8_t lm_ntiles(uint8_t id);\nvoid lm_load_at(uint8_t id, uint8_t base);\n')
     f.write('extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16], nlockopen_t[16];\n')

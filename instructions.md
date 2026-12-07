@@ -58,3 +58,13 @@ exact wording was not kept; they are summarized.
 - **2026-12-06 19:39** — Make a git repository.
 - **2026-12-06 19:44** — Rebuild the git history as one commit per file-changing prompt with fitting timestamps (rough
   reconstruction is fine); add this file, AGENTS.md and CLAUDE.md with the standing rules above.
+- **2026-12-06 20:00** — Leave the published web player's title as it is. In levels, list the steps taken so far below
+  the hypotheses and goal, scrolling sensibly. Any shop tactic in a proof means zero style marks. Draw multiplication as
+  a centered dot. A locked shop item names the latest world still needed. The shop becomes its own building on the map.
+  Add a joke tactic "claude": 999 coins, for sale once every level except FLT is done, finishes any built-in level in one
+  step (not in the sandbox or custom theorems), no under-par bonus and zero style; it is the only way to prove FLT. Rewrite
+  the FLT level text: no "you finished the game" congratulations; say FLT was proved in Lean by Claude in September 2026
+  and hint at the shop. Worlds are no longer bought: they open when their prerequisites are complete. A perfect level
+  (within par, full style) gets a double check mark (as in Lean's VS Code extension) in its HUD and above its circle on the
+  map; a world whose levels are all perfect gets one beside its circle on the world map.
+- **2026-12-06 20:01** — Send the most recent ROM before continuing.

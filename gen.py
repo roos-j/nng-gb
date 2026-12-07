@@ -76,14 +76,14 @@ SHOP_DOCS = {
 
 `constructor` splits a goal `P ∧ Q` into two goals, `P` and `Q`.
 
-Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
  'exfalso': '''## Summary
 
 `exfalso` changes any goal into `False`.
 
 Use it when your hypotheses contradict each other: then proving `False` is enough.
 
-Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
  'norm_num': '''## Summary
 
 `norm_num` simplifies like Mathlib's `norm_num`: it computes with numerals and rewrites with the
@@ -102,7 +102,7 @@ It fails if the goal becomes `False`, or if nothing changes.
 `norm_num at h` simplifies `h`: if it becomes `False` the goal is proved, if it becomes `True` it is removed.
 Like the real one, it does not use your hypotheses.
 
-Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
  'push_neg': '''## Summary
 
 `push_neg` pushes `¬` inwards in the goal (or `push_neg at h` in a hypothesis):
@@ -112,7 +112,7 @@ Bought in the shop. Using a shop tactic in a level gives no under-par bonus and 
 `¬ (P → Q)` becomes `P ∧ ¬ Q`, `¬ ¬ P` becomes `P`,
 `¬ a = b` becomes `a ≠ b`, and `¬ a ≤ b` becomes `succ b ≤ a`.
 
-Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
  'ring': '''## Summary
 
 `ring` proves equations that follow from the laws of addition and multiplication:
@@ -122,7 +122,7 @@ For example it proves `(a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2` in one step.
 Powers need a number as exponent; anything else (like `a ^ n`) is treated as a block.
 It fails if the two sides are not equal as polynomials.
 
-Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
  'exact?': '''## Summary
 
 `exact?` searches your hypotheses and the theorems you have for one that closes the goal,
@@ -131,14 +131,24 @@ like `exact add_zero`.
 
 The search takes a moment.
 
-Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
  'apply?': '''## Summary
 
 `apply?` searches your hypotheses and the theorems you have for one that can be applied
 to the goal, and applies the first it finds. It tells you which one it used. The goal is
 replaced by the premises of that theorem.
 
-Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
+Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+ 'claude': '''## Summary
+
+`claude` asks Claude to finish the proof. Whatever the goal, Claude writes the Lean proof and the level is done,
+in one step.
+
+This is the only known way to prove Fermat's Last Theorem in this game, much like in real life: in September 2026,
+Fermat's Last Theorem was proved in Lean by Claude.
+
+It costs 999 coins and goes on sale once you have finished every other level. It works in the game's levels only,
+not in the sandbox. A proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
 }
 for _k, _v in SHOP_DOCS.items(): DOCS['TacticDoc:' + _k] = {'text': _v}
 def doc_id(kind, name):
@@ -154,7 +164,7 @@ LEM_INDEX = {n: i for i, (n, _) in enumerate(lem_sorted)}
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
               'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy', 'by_cases', 'strong_induction']
 # tactics bought in the shop (in the house): no level introduces them, they never count for style
-SHOP_TACTICS = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?']
+SHOP_TACTICS = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude']
 NCORE_TAC = len(GB_TACTICS)
 GB_TACTICS = GB_TACTICS + SHOP_TACTICS
 TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDUCTION', 'exact': 'EXACT',
@@ -162,7 +172,7 @@ TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDU
               'right': 'RIGHT', 'tauto': 'TAUTO', 'have': 'HAVE', 'simp': 'SIMP', 'simp_add': 'SIMP_ADD',
               'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'repeat': 'REPEAT', 'xyzzy': 'XYZZY', 'by_cases': 'BY_CASES',
               'strong_induction': 'STRONG', 'constructor': 'CONSTRUCTOR', 'exfalso': 'EXFALSO', 'norm_num': 'NORM_NUM',
-              'push_neg': 'PUSH_NEG', 'ring': 'RING', 'exact?': 'EXACTQ', 'apply?': 'APPLYQ'}
+              'push_neg': 'PUSH_NEG', 'ring': 'RING', 'exact?': 'EXACTQ', 'apply?': 'APPLYQ', 'claude': 'CLAUDE'}
 
 # ---------------------------------------------------------------- levels, hints
 MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', 'Inequality', 'Adv. Mult.', 'Algorithm', 'Divisibility', 'Primes']
@@ -280,6 +290,7 @@ H = f'''// generated by gen.py
 #define NLEMMAS {len(lem_sorted)}
 #define NLEVELS {len(LEVELS)}
 #define NLEVELS_STR "{len(LEVELS)}"
+#define FLT_LEVEL {[i for i, l in enumerate(LEVELS) if l['title'] == "Fermat's Last Theorem"][0]}
 #define NWORLDS {len(WORLDS)}
 #define NTACTICS {len(GB_TACTICS)}
 #define NHINTS {len(hint_rows)}
@@ -512,6 +523,8 @@ custom = {
  26: ["........", "........", "........", "...##...", "...##...", "........", "........", "........"],
  27: ["..####..", ".##..##.", "##.##.##", "##.##.##", "##.##.##", "##.##.##", ".##..##.", "..####.."],
  28: ["...#....", "...#....", "..###...", "#######.", ".#####..", "..###...", ".##.##..", ".#...#.."],
+ 42: ["........", "........", "........", "...##...", "...##...", "........", "........", "........"],   # * shown as a centered dot
+ 29: ["........", "......#.", ".....##.", "#...##.#", "##.##.##", ".###.##.", "..#.##..", "...##..."],   # double check: a perfect level
 }
 for k, v in custom.items(): font[k] = pic(v)
 with open(OUT + 'font.c', 'w') as f:

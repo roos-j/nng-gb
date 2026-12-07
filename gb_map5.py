@@ -1,0 +1,58 @@
+"""World map: shop building, automatic unlocking, perfect marks; claude in the shop."""
+import sys; sys.path.insert(0, '/home/claude/nng2')
+from pyboy import PyBoy
+import replay as RP
+from drive2 import GB
+
+def boot(done, shop=0, last_world=255, spent=0):
+    gb = GB.__new__(GB)
+    gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    m = gb.p.memory
+    N = len(RP.LEVELS)
+    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0, 0, spent & 255, spent >> 8, shop]
+    for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
+    gb.tick(90)
+    for _ in range(10):
+        if gb.has('Select a file'): break
+        gb.press('start', 40)
+    gb.tick(60); gb.press('a', 40); gb.tick(700)
+    return gb
+
+ok = True
+def check(name, c, gb):
+    global ok
+    print(('PASS ' if c else 'FAIL ') + name)
+    if not c: ok = False; print('\n'.join(gb.text())); print(gb.hud())
+
+N = len(RP.LEVELS)
+FLT = [i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem"][0]
+# Tutorial perfect, Addition done (not perfect)
+done = [2 if l['world'] == 0 else 1 if l['world'] == 1 else 0 for l in RP.LEVELS]
+gb = boot(done)
+gb.shot('/home/claude/nng2/shots/map_home.png')
+check('HUD at home', 'Home of MAP' in gb.hud()[0], gb)
+gb.press('up', 400)
+check('shop above home', 'Tactic shop' in gb.hud()[0], gb)
+gb.shot('/home/claude/nng2/shots/map_shop.png')
+gb.press('a', 120)
+check('shop opens from the map', gb.has('Tactic shop') and gb.has('claude'), gb)
+for _ in range(7): gb.press('down', 10)
+check('claude locked until every other level', gb.has('finish every') and gb.has('other level'), gb)
+gb.shot('/home/claude/nng2/shots/shop_claude.png')
+gb.press('b', 400)
+check('back on the map', 'Tactic shop' in gb.hud()[0], gb)
+# walk to Multiplication: needs Addition (done) -> open without coins
+gb.press('down', 300); gb.press('right', 300)   # tutorial
+gb.shot('/home/claude/nng2/shots/map_tut_perfect.png')
+gb.press('a', 160)
+gb.shot('/home/claude/nng2/shots/lm_tut_perfect.png')
+gb.press('right', 300)
+print(gb.hud())
+check('level HUD shows a double check', gb.p.memory[0x9C00 + 64] == 29, gb)
+# all levels but FLT done -> claude for sale
+done2 = [1] * N; done2[FLT] = 0
+gb = boot(done2, last_world=255)
+gb.press('up', 400); gb.press('a', 120)
+for _ in range(7): gb.press('down', 10)
+check('claude for sale (999)', gb.has('999') and gb.has('A:buy'), gb)
+print('ALL OK' if ok else 'SOME FAILED')

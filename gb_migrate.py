@@ -22,5 +22,5 @@ N = 97
 r = [m[0, 0xA000 + 16 + i] for i in range(13 + 2 * N + 9)]
 print('magic', bytes(r[:4]), 'done 94..96', r[13 + 94:13 + 97], 'coins 94..96', r[13 + N + 94:13 + N + 97],
       'tail', r[13 + 2 * N:])
-ok = bytes(r[:4]) == b'NGB4' and r[13 + 95:13 + 97] == [1, 0] and r[13 + N + 95:13 + N + 97] == [20, 30] and r[13 + 2 * N + 6] == 7
+ok = bytes(r[:4]) == b'NGB5' and r[13 + 2 * N + 6] + 256 * r[13 + 2 * N + 7] == 0 and r[13 + 95:13 + 97] == [1, 0] and r[13 + N + 95:13 + N + 97] == [20, 30] 
 print('ALL OK' if ok else 'FAILED')

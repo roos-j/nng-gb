@@ -6,8 +6,9 @@
 #define NLEMMAS 90
 #define NLEVELS 97
 #define NLEVELS_STR "97"
+#define FLT_LEVEL 31
 #define NWORLDS 11
-#define NTACTICS 30
+#define NTACTICS 31
 #define NHINTS 154
 #define TEXT_GAME 0
 #define TEXT_HOWTO 1
@@ -18,7 +19,7 @@
 #define F_SHOP (1UL << 26)
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC 23
-#define NSHOP 7
+#define NSHOP 8
 #define TAC_RFL 0
 #define TAC_RW 1
 #define TAC_NTH 2
@@ -49,6 +50,7 @@
 #define TAC_RING 27
 #define TAC_EXACTQ 28
 #define TAC_APPLYQ 29
+#define TAC_CLAUDE 30
 
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;

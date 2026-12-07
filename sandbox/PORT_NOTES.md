@@ -116,3 +116,10 @@ Rules learned the hard way:
   main.c (`x_search`, tries apply with every rule, restores from the step's undo snapshot). They never
   count for style and set F_SHOP (no under-par bonus, no PERFECT). Tests: gb_shop.py, gb_shopui.py, gb_migrate.py.
 - Text now uses banks 4-7, 11, 19 (TEXT_BANKS 4,5,6,7,11,19,20,21). Banks 1 and 2 are nearly full (10/55 bytes free).
+- Step list: shop.c keeps each step's Lean-like text in cartridge RAM bank 0 (0xA400, 25 x 40 chars) and adds it under
+  the goal (`steps_view`); main.c's `term_text` renders the term. Text pages use `MM.p.vlines` as their buffer (frees
+  420 bytes of WRAM for the stack; deep `have :=` terms overflowed it before).
+- Worlds open by themselves (prerequisites complete); coins only buy shop tactics. Save NGB5: NGB4 `spent` is recomputed
+  from the owned shop tactics, older saves get 0. `done[i] == 2` marks a perfect level (double check, map badge MT_PERFECT).
+- Fermat's Last Theorem only falls to the `claude` shop tactic (999 coins, after every other level); world completion
+  ignores FLT. The shop is a building above home (LM_SHOP).

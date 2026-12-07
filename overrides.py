@@ -58,6 +58,9 @@ O = {
  'L65H0': [(' (you can type ≠ with ne)', '')],
  'L65H3': [('cases h2 with h0 h1', 'cases h2')],
  'L75H2': [(' Look at the new lemmas and tactic available on the right.', ' Look at the new lemmas and tactic available.')],
+ 'L31I': [("The author of this game, Kevin Buzzard, is working on translating the proof by Wiles and Taylor into Lean, although this task will take many years.|CONGRATULATIONS!|You've finished the main quest of the natural number game! If you would like to learn more about how to use Lean to prove theorems in mathematics, then take a look at Mathematics In Lean, an interactive textbook which you can read in your browser, and which explains how to work with many more mathematical concepts in Lean.",
+           "Kevin Buzzard, the author of this game, set out to translate the proof by Wiles and Taylor into Lean, a task expected to take many years. In September 2026, Fermat's Last Theorem was proved in Lean by Claude.|None of your tactics will get you there. But maybe there is a place in town that sells something stronger...")],
+ 'L31C': [("Either that, or you used magic...", "Or rather, Claude did. Either way, it is in Lean now.")],
  'L77C': [('by clicking on it in the top right.', 'in Tactic help.')],
  'D:TacticDoc:rw': [(' (changes Ys to Xs; get the back arrow by typing eft or .)', ' (changes Ys to Xs)'),
                     (' (changes Xs to Ys in two hypotheses and the goal; get the ⊢ symbol with |-.)', ' (changes Xs to Ys in two hypotheses and the goal)'),
@@ -119,7 +122,7 @@ for _a, _b in [
     HOWTO = HOWTO.replace(_a, _b)
 for _a, _b in [
     ("use, have :, and number inputs open the number builder.",
-     "use, have :, by_cases and number inputs open the number builder. In the last two worlds it also offers | (divides), prim (prime) and ! (factorial)."),
+     "use, have :, by_cases and number inputs open the number builder. In the last two worlds it also offers ∣ (divides), prim (prime) and ! (factorial)."),
 ]:
     assert _a in HOWTO, _a
     HOWTO = HOWTO.replace(_a, _b)
@@ -156,6 +159,24 @@ for _a, _b in [
      "whose lessons it would make trivial are complete (the shop says which). A bought tactic can be used in every "
      "level, and SELECT in the shop shows what it does. Shop tactics never count for style, and a proof that uses "
      "one earns no under-par bonus and no PERFECT."),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
+# ---- shop building, automatic unlocking, perfect levels, step list, claude
+for _a, _b in [
+    (" (each still has to be unlocked with coins, and only after the worlds it builds on are complete)", ""),
+    (" After the Tutorial, locked worlds (shown with a padlock) are unlocked with coins: walk to one and press A to unlock it. More advanced worlds cost more, and a world that needs a tactic you have not learned yet stays locked until you learn it.",
+     " A world shown with a padlock opens by itself once the worlds it builds on are complete; walk to it and press A to see what it still needs."),
+    (" Press A at home to enter your house: it lists the tactics and theorems you have unlocked, and LEFT/RIGHT also lead to the tactic shop.",
+     " Press A at home to enter your house: it lists the tactics and theorems you have unlocked. The tactic shop is the building above your home."),
+    ("Other open goals are listed below it.", "Below them is the list of steps you have taken so far, newest last."),
+    ("UP/DOWN: scroll a long proof state", "UP/DOWN: scroll the proof state and the step list"),
+    (" Prices: Addition 30, Implication 60, Multiplication 80, Algorithm 120, Power 150, Advanced Addition 150, Inequality 200, Advanced Multiplication 250, Divisibility 280, Temple of Primes 320.",
+     " Coins are spent in the tactic shop. A finished level shows a check mark; a perfect one (within par and with full style marks) shows a double check mark, also above its circle on the map, and a world whose levels are all perfect gets one on the world map."),
+    ("The shop in your house sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins.",
+     "The shop, the building above your home, sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins. And one more: claude, 999 coins, for those who have finished every other level."),
+    ("Shop tactics never count for style, and a proof that uses one earns no under-par bonus and no PERFECT.",
+     "A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT."),
 ]:
     assert _a in HOWTO, _a
     HOWTO = HOWTO.replace(_a, _b)

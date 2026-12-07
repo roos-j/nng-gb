@@ -45,9 +45,12 @@ def gb_avail(idx):
     # the test save has every level but idx done, so every tactic is unlocked (and usable everywhere)
     return [t for t in GB_TACTICS if (t == 'rfl' or t in RP.TAC_INTRO) and t not in RP.HIDDEN_TACTICS]
 def screen_items(gb):
+    for _ in range(12): gb.press('up', 8)     # scroll to the top of the proof state
+    gb.tick(30)
     rows = gb.text()[1:13]
     items = []
     for r in rows:
+        if r.startswith('──'): break          # the step list starts below the context
         r2 = r[:19] if r.endswith(('↑', '↓')) else r
         if r2.startswith('  ') and items: items[-1] += r2[2:].rstrip()
         elif r2.strip(): items.append(r2.rstrip())
@@ -58,7 +61,10 @@ def truncated(got, exp):
     return len(got) >= 1 and all(g == e or e.startswith(g) for g, e in zip(got, exp))
 
 def test_level(idx, shot=None):
+    flt = RP.LEVELS[idx]['title'] == "Fermat's Last Theorem"
+    if flt: os.environ['SHOP'] = '0x80'       # FLT: only the claude tactic proves it
     gb = gb_with_progress(idx)
+    if flt: os.environ['SHOP'] = '0'
     drive2.CUR_WORLD[0] = RP.LEVELS[idx]['world']
     goto_level(gb, idx)
     avail = gb_avail(idx)
@@ -66,6 +72,12 @@ def test_level(idx, shot=None):
     P = Player(gb); P.level_start()
     Rf, _ = RP.run_level(idx)
     for n, act0 in enumerate(Rf.actions):
+        if flt and act0[0] == 'xyzzy':
+            P.do(act0[:-1], avail, act0[-1], None); gb.tick(60)          # the secret spell no longer works here
+            if gb.has('LEVEL CLEAR'): return False, 'xyzzy proved FLT'
+            gb.press('b', 30); P.tac_cur = 0            # the final A of the spell opened the tactic menu
+            P.choose_tactic(avail + ['claude'], 'claude'); gb.tick(60)
+            continue
         P.do(act0[:-1], avail, act0[-1], None)
         for _ in range(80):
             if gb.has('LEVEL CLEAR') or gb.has('A:tactic'): break

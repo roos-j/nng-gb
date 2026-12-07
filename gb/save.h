@@ -17,5 +17,5 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED;
 void slot_write(void) BANKED;
 void slot_erase(uint8_t s) BANKED;
 void slot_write_to(uint8_t s, const Save *in) BANKED;
-uint8_t shop_screen(void) BANKED;    /* 0: leave the house, 1/2: go to the tactics/theorems tab */
+uint8_t shop_screen(void) BANKED;    /* the shop building on the world map */
 #endif

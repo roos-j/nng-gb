@@ -489,11 +489,11 @@ const World worlds[NWORLDS] = {
   {"Divisibility World", "Div", "Divisibility", 79, 10, 503, 11},
   {"Temple of Primes", "Prime", "Primes", 89, 8, 1015, 12},
 };
-const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","xyzzy","by_cases","strong_induction","constructor","exfalso","norm_num","push_neg","ring","exact?","apply?"};
-const uint16_t tactic_docs[NTACTICS] = {590,591,592,593,594,595,596,597,598,599,600,601,602,603,604,605,606,607,608,609,610,611,612,613,614,615,616,617,618,619};
-const uint8_t tactic_hidden[NTACTICS] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0};
-const Def defs[NDEFS] = {{"\x13"" (definition)",2,620},{"+ (definition)",4,621},{"* (definition)",13,622},{"^ (definition)",22,623},{"\x0c"" (definition)",39,624},{"\x0d"" (definition)",49,625},{"| (definition)",79,626},{"! (definition)",89,627},{"prime (def.)",91,628}};
-static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,49,55,55,62,65,72,73,75,76,77,5,31,93,95,255,255,255,255,255,255,255};
+const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","xyzzy","by_cases","strong_induction","constructor","exfalso","norm_num","push_neg","ring","exact?","apply?","claude"};
+const uint16_t tactic_docs[NTACTICS] = {590,591,592,593,594,595,596,597,598,599,600,601,602,603,604,605,606,607,608,609,610,611,612,613,614,615,616,617,618,619,620};
+const uint8_t tactic_hidden[NTACTICS] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0};
+const Def defs[NDEFS] = {{"\x13"" (definition)",2,621},{"+ (definition)",4,622},{"* (definition)",13,623},{"^ (definition)",22,624},{"\x0c"" (definition)",39,625},{"\x0d"" (definition)",49,626},{"| (definition)",79,627},{"! (definition)",89,628},{"prime (def.)",91,629}};
+static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,49,55,55,62,65,72,73,75,76,77,5,31,93,95,255,255,255,255,255,255,255,255};
 static const uint8_t disabled[][2] = {{74,55}};
 
 static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {

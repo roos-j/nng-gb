@@ -62,7 +62,11 @@ hyps = [r for r in gb.text() if r.startswith('h4')]
 run(gb, P, avail, 'push_neg', loc=None, wait=10)
 # where? menu: goal, then the hypotheses in order; h4 is the last one
 names = [r.split(':')[0].strip() for r in gb.text()[2:13] if ':' in r]
-gb.press('up', 8); gb.press('a', 8); gb.tick(100)
+for _ in range(30):
+    if gb.text()[13].startswith('where'): break
+    gb.tick(4)
+gb.press('up', 12); gb.press('a', 12); gb.tick(100)
+for _ in range(10): gb.press('up', 8)
 check('push_neg at h4: ¬ n ≤ p becomes S p ≤ n', ':Sp≤n' in screen(gb), gb)
 gb.shot('/home/claude/nng2/shots/shop_pushneg.png')
 

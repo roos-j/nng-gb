@@ -24,6 +24,7 @@
 #define C_HOLE 25
 #define C_COIN 27
 #define C_STAR 28
+#define C_CHECK2 29     /* double check: a perfect level */
 #define C_PARA 30
 #define INV 0x80
 
@@ -77,4 +78,5 @@ uint8_t pool_slot(uint8_t logical);
 void split_init(void);
 void split_set(uint8_t on);
 void gfx_hero(uint8_t n);
+void show_text_id(uint16_t id, const char *title, const char *footer) BANKED;   /* main.c */
 #endif

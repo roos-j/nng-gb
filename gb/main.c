@@ -20,36 +20,8 @@ ModeMem MM;
 uint8_t cur_level;
 
 /* ------------------------------------------------------------ save data in SRAM */
-#define SRAM ((uint8_t *)0xA000)
-#define UNDO_N 16
-#define PER_BANK 6
-uint8_t undo_top, undo_cnt;
-
-static uint8_t *undo_slot(uint8_t i) {
-    SWITCH_RAM(1 + i / PER_BANK);
-    return SRAM + (uint16_t)(i % PER_BANK) * sizeof(State);
-}
-void push_undo(void) {
-    ENABLE_RAM; memcpy(undo_slot(undo_top), &st, sizeof(State)); DISABLE_RAM;
-    undo_top = (undo_top + 1) % UNDO_N;
-    if (undo_cnt < UNDO_N) undo_cnt++;
-}
-uint8_t pop_undo(void) {
-    if (!undo_cnt) return 0;
-    undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
-    ENABLE_RAM; memcpy(&st, undo_slot(undo_top), sizeof(State)); DISABLE_RAM;
-    return 1;
-}
-static void peek_undo(void) {   /* back to the last pushed snapshot, keeping it */
-    ENABLE_RAM; memcpy(&st, undo_slot((undo_top + UNDO_N - 1) % UNDO_N), sizeof(State)); DISABLE_RAM;
-}
-void drop_undo(void) {   /* discard the last pushed snapshot (tactic failed) */
-    if (!undo_cnt) return;
-    undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
-}
-
 /* ------------------------------------------------------------ text pages */
-static char tbuf[420];
+#define tbuf ((char *)MM.p.vlines)   /* 420 chars; the proof lines and map buffer are rebuilt after a text page */
 /* show a text id with paging. returns 1 if SELECT pressed (when allowed), 0 otherwise */
 uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
     /* DOWN (or A) shows the next page, UP the previous one */
@@ -57,7 +29,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
     uint8_t np = 0;
     if (!total) return 0;
     while (1) {
-        uint16_t n = text_copy(id, off, tbuf, sizeof(tbuf) - 1);
+        uint16_t n = text_copy(id, off, tbuf, 419);
         cls(); header(title);
         uint16_t used = wrap_buf(tbuf, n, 2, 16);
         uint8_t more = off + used < total;
@@ -86,6 +58,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
     }
 }
 void show_text_id(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }
+
 
 /* ------------------------------------------------------------ expression printer */
 #define pb (MM.p.pb)
@@ -166,7 +139,8 @@ void render_expr(const uint8_t *e, const uint8_t *mask) {
 #define VL 40
 #define vlines (MM.p.vlines)
 static uint8_t nvl;
-static uint8_t scroll;
+static uint8_t scroll, goal_row;
+#define AUTO_SCROLL 255
 static uint8_t hl_row;   /* first row with highlight, to auto-scroll */
 
 static void vl_new(void) { if (nvl < VL) { memset(vlines[nvl], ' ', 20); nvl++; } }
@@ -205,11 +179,17 @@ void build_state_view(void) {
         vl_expr(pre, g->h[i].e, hl_loc == i + 1 ? hl_mask : 0);
     }
     pre[0] = C_TURN; pre[1] = ' '; pre[2] = 0;
+    goal_row = nvl;
     vl_expr(pre, g->t, hl_loc == 0 ? hl_mask : 0);
+    nvl = steps_view(nvl, VL);      /* the steps so far, below the context (shop.c) */
 }
 
 #define VIEW_ROWS 12
 void draw_state_area(void) {
+    if (scroll == AUTO_SCROLL) {      /* after a step: the newest step at the bottom, but keep the goal in view */
+        scroll = nvl > VIEW_ROWS ? nvl - VIEW_ROWS : 0;
+        if (scroll > goal_row) scroll = goal_row;
+    }
     if (hl_row != 255) {
         if (hl_row < scroll) scroll = hl_row;
         if (hl_row >= scroll + VIEW_ROWS) scroll = hl_row - VIEW_ROWS + 1;
@@ -318,12 +298,14 @@ void show_hints(void) {
 /* items via callback; returns index or 255 */
 typedef void (*item_fn)(uint8_t i, char *out);
 uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
-    uint8_t cur = start < n ? start : 0, top = 0, dirty = 1;
+    uint8_t cur = start < n ? start : 0, top = 0, dirty = 2;
     char buf[21];
     wait_release();
     while (1) {
         if (dirty) {
-            draw_proof();
+            if (dirty == 2) draw_proof();           /* the proof once; cursor moves redraw only the list */
+            memset(scr[13], ' ', 5 * 20);
+            hline(13);
             put(0, 13, title, INV);
             if (cur < top) top = cur;
             if (cur >= top + 4) top = cur - 3;
@@ -801,7 +783,7 @@ static const char *const have_opts[2] = {"a new fact (:)", "a lemma (:=)"};
 static void have_item(uint8_t i, char *out) { strcpy(out, have_opts[i]); }
 
 /* a tactic is configured once (UI), then executed; repeat re-executes the same configuration */
-static struct { uint8_t t, rev, loc, nth, k; char v, gen; uint8_t term[ML]; } cf;
+TacCfg cf;
 static uint8_t rw_rev;
 static void nth_item(uint8_t i, char *out) { out[0] = '1' + i; out[1] = 0; }
 static void rep_item(uint8_t i, char *out) { strcpy(out, tactic_names[tac_avail[i]]); }
@@ -878,31 +860,15 @@ static uint8_t configure(uint8_t t) {
     }
 }
 
-/* exact? / apply?: try every hypothesis and available theorem with apply (number inputs are found by
-   unification); exact? then has to close the new goals from the hypotheses. The state before each try
-   is the undo snapshot pushed for this step. */
-static char found_msg[32];
-static const char *info_msg;
-static uint8_t x_search(uint8_t exact) {
-    uint8_t ri, n, i, ng0 = st.ng, tl = tlen(st.g[0].t), old[ML];
-    memcpy(old, st.g[0].t, tl);
-    put(0, 15, "searching...", 0); flush();
-    build_rules();
-    for (ri = 0; ri < nrules; ri++) {
-        strcpy(found_msg, exact ? "Found: exact " : "Found: apply ");
-        strncat(found_msg, rule_name(ri), 18);
-        TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
-        if (x_apply(0) == E_OK) {
-            n = st.ng + 1 - ng0;
-            if (exact) {
-                for (i = 0; i < n; i++) if (x_trivial() != E_OK) break;
-                if (i == n) { info_msg = found_msg; return E_OK; }
-            } else if (!(n == 1 && tlen(st.g[0].t) == tl && !memcmp(st.g[0].t, old, tl))) { info_msg = found_msg; return E_OK; }
-        }
-        peek_undo();
-    }
-    err_msg = exact ? "exact? found nothing" : "apply? found nothing";
-    return E_FAIL;
+extern const char *info_msg;
+uint8_t x_search(uint8_t exact) BANKED;   /* shop.c */
+
+/* the current term as text (for the step log in shop.c) */
+uint8_t term_text(uint8_t *out, uint8_t max) BANKED {
+    rbl = 0; ed_node = 255; rnode(0);
+    if (rbl < max) max = rbl;
+    memcpy(out, rb, max);
+    return max;
 }
 
 static uint8_t execute(void) {
@@ -935,6 +901,7 @@ static uint8_t execute(void) {
     case TAC_RING: return t_ring();
     case TAC_EXACTQ: return x_search(1);
     case TAC_APPLYQ: return x_search(0);
+    case TAC_CLAUDE: return t_claude();
     }
     return E_FAIL;
 }
@@ -954,6 +921,7 @@ uint8_t run_tactic(uint8_t t) {
         if (k == 255 || tac_avail[k] == TAC_REPEAT) return E_CANCEL;
         c = configure(tac_avail[k]);
         if (c != 1) return c == 0 ? E_CANCEL : E_FAIL;
+        step_text(1);
         /* repeat t: run t until it fails (on the goals it creates); never fails itself */
         while (n < 30 && st.ng > others) {
             push_undo();
@@ -966,6 +934,7 @@ uint8_t run_tactic(uint8_t t) {
     }
     c = configure(t);
     if (c != 1) return c == 0 ? E_CANCEL : E_FAIL;
+    step_text(0);
     return execute();
 }
 
@@ -991,7 +960,7 @@ void start_level_state(void) {
         if (*hn == ' ') hn++;
         memcpy(g->h[i].e, hp, tlen(hp)); hp += tlen(hp);
     }
-    undo_top = 0; undo_cnt = 0; msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; scroll = 0;
+    undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; scroll = 0;
 }
 
 static uint8_t def_avail[NDEFS], ndef;
@@ -1055,6 +1024,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
     wait_release();
     while (1) {
         if (st.ng == 0) { last_feat = st.feat; return 1; }
+        if (dirty == 2) { draw_state_area(); flush(); dirty = 0; }     /* scrolling: the lines are already built */
         if (dirty) {
             draw_proof();
             /* a message may take two lines (it then covers the SELECT:help line) */
@@ -1077,8 +1047,8 @@ uint8_t play_level(uint8_t lvl) BANKED {
         if (k == konami[kpos]) kpos++; else kpos = (k == J_UP) ? 1 : 0;
         if (kpos == 10) {
             kpos = 0;
-            if (tactic_available(TAC_XYZZY, cur_level)) {
-                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); proof_steps++; msg = "xyzzy!";
+            if (tactic_available(TAC_XYZZY, cur_level) && cur_level != FLT_LEVEL) {   /* only claude proves FLT */
+                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); log_step(1); proof_steps++; msg = "xyzzy!";
                 continue;
             }
         }
@@ -1093,20 +1063,21 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 if (r != E_OK) { drop_undo(); report(r); }
                 else {
                     st.feat |= step_features(tac_avail[c]);
-                    msg = info_msg; info_msg = 0; proof_steps++;
+                    msg = info_msg; info_msg = 0;
+                    log_step(0); proof_steps++;
                     sfx(st.ng < ng0 ? SFX_GOAL : SFX_OK);
                 }
                 compute_hints();
-                if (r == E_OK) scroll = 0;
+                if (r == E_OK) scroll = AUTO_SCROLL;
             } else sfx(SFX_BACK);
             wait_release();
         } else if (k & J_B) {
-            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) proof_steps--; compute_hints(); }
+            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) proof_steps--; compute_hints(); scroll = AUTO_SCROLL; }
             else { msg = "Nothing to undo"; sfx(SFX_ERR); }
         } else if (k & J_SELECT) {
             sfx(SFX_MOVE); help_screen(); wait_release();
-        } else if (k & J_UP) { if (scroll) scroll--; }
-        else if (k & J_DOWN) { scroll++; }
+        } else if (k & J_UP) { if (scroll) scroll--; dirty = 2; }
+        else if (k & J_DOWN) { scroll++; dirty = 2; }
         else if (k & J_START) {
             sfx(SFX_MOVE);
             uint8_t c = choose_bottom("menu", 5, pause_item, 0);

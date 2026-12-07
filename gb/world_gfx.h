@@ -1,11 +1,11 @@
-#define N_BASE 43
+#define N_BASE 44
 #define N_HERO_TILES 24
 #define LMW 7
 #define LMH 5
 #define POOL 35
 #define NPOOL 5
-#define FREE0 171
-#define LM_SLOTS 189
+#define FREE0 172
+#define LM_SLOTS 188
 #define MT_GRASS 128
 #define MT_GRASS2 129
 #define MT_FLOWER 130
@@ -49,9 +49,11 @@
 #define MT_LOCKOPEN8 168
 #define MT_LOCKOPEN10 169
 #define MT_DOOR 170
+#define MT_PERFECT 171
 #define LM_HOME 11
 #define LM_CASTLE 12
 #define LM_SANDBOX 13
+#define LM_SHOP 14
 #define WM_THEME 11
 extern const uint8_t * const lm_px[];
 extern const uint8_t lm_nt[];

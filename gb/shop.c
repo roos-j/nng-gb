@@ -7,14 +7,30 @@
 #include "data.h"
 #include "engine.h"
 #include "save.h"
+#include "elab.h"
+#include "modemem.h"
 
-void show_text_id(uint16_t id, const char *title, const char *footer) BANKED;
 
 /* ------------------------------------------------------------ save files */
 #define SRAM ((uint8_t *)0xA000)
 Save sv;
 uint8_t cur_slot;
 static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
+
+/* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
+   6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
+   it would make trivial are complete. */
+static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400, 999};   /* automation (norm_num, ring, exact?, apply?) costs double */
+static const uint16_t shop_needs[NSHOP] = {
+    0x010,      /* constructor: Implication */
+    0x010,      /* exfalso: Implication */
+    0x11F,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Tutorial, Addition, Multiplication, Power, Implication, Algorithm */
+    0x140,      /* push_neg: Inequality, Algorithm */
+    0x1AF,      /* ring: Tutorial, Addition, Multiplication, Power, Adv. Addition, Adv. Mult., Algorithm */
+    0x1FF,      /* exact?: all of the original game */
+    0x1FF,      /* apply?: all of the original game */
+    0x7FF,      /* claude: every level except Fermat's Last Theorem (see shop_lock) */
+};
 
 /* older layouts are converted on load:
    NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where it now has one
@@ -24,7 +40,15 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B') ok = 0;
-    else if (r[3] == '4') memcpy(out, r, sizeof(Save));
+    else if (r[3] == '5') memcpy(out, r, sizeof(Save));
+    else if (r[3] == '4') {
+        /* worlds are no longer bought: only the shop tactics stay paid for */
+        uint8_t k;
+        memcpy(out, r, sizeof(Save));
+        out->spent = 0;
+        for (k = 0; k < NSHOP; k++) if ((out->shop >> k) & 1) out->spent += shop_price[k];
+        out->magic[3] = '5';
+    }
     else if (r[3] == '3' || r[3] == '2') {
         n_old = r[3] == '3' ? 98 : 79;
         memcpy(out, r, 13);
@@ -35,8 +59,8 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
             if (j < NLEVELS) { out->done[j] = r[13 + i]; out->coins[j] = r[13 + n_old + i]; }
         }
         memcpy(&out->revealed, r + 13 + 2 * (uint16_t)n_old, 8);
-        out->shop = 0;
-        out->magic[3] = '4';
+        out->shop = 0; out->spent = 0;       /* coins spent on worlds come back: worlds open by themselves now */
+        out->magic[3] = '5';
     } else ok = 0;
     DISABLE_RAM;
     if (ok && out == &sv) shop_owned = sv.shop;
@@ -55,19 +79,6 @@ void slot_erase(uint8_t s) BANKED {
 }
 
 /* ------------------------------------------------------------ the shop */
-/* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
-   6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
-   it would make trivial are complete. */
-static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400};   /* automation (norm_num, ring, exact?, apply?) costs double */
-static const uint16_t shop_needs[NSHOP] = {
-    0x010,      /* constructor: Implication */
-    0x010,      /* exfalso: Implication */
-    0x11F,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Tutorial, Addition, Multiplication, Power, Implication, Algorithm */
-    0x140,      /* push_neg: Inequality, Algorithm */
-    0x1AF,      /* ring: Tutorial, Addition, Multiplication, Power, Adv. Addition, Adv. Mult., Algorithm */
-    0x1FF,      /* exact?: all of the original game */
-    0x1FF,      /* apply?: all of the original game */
-};
 static const char *const shop_blurb[NSHOP] = {
     "Splits a goal P \x10 Q into two goals.",
     "Turns any goal into False.",
@@ -76,14 +87,20 @@ static const char *const shop_blurb[NSHOP] = {
     "Proves equations of + and * by multiplying out.",
     "Finds a hypothesis or theorem that closes the goal.",
     "Finds a theorem you can apply to the goal.",
+    "Asks Claude to finish the proof. Any proof.",
 };
 static uint8_t world_complete(uint8_t w) {
-    for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i]) return 0;
+    for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) return 0;
     return 1;
 }
-/* the first world still to finish before tactic k is for sale, 255 if none */
+/* the last world still to finish before tactic k is for sale, 255 if none (254: claude, levels left) */
 static uint8_t shop_lock(uint8_t k) {
-    for (uint8_t w = 0; w < 9; w++) if (((shop_needs[k] >> w) & 1) && !world_complete(w)) return w;
+    uint8_t w;
+    if (k == TAC_CLAUDE - NCORE_TAC) {
+        for (w = 0; w < NLEVELS; w++) if (!sv.done[w] && w != FLT_LEVEL) return 254;
+        return 255;
+    }
+    for (w = 9; w-- > 0;) if (((shop_needs[k] >> w) & 1) && !world_complete(w)) return w;
     return 255;
 }
 static uint16_t shop_wallet(void) {
@@ -103,10 +120,8 @@ uint8_t shop_screen(void) BANKED {
         if (dirty) {
             uint8_t t = NCORE_TAC + cur, lk = shop_lock(cur), own = (sv.shop >> cur) & 1;
             cls(); bar(0);
-            putc_at(0, 0, C_LTRI | INV);
-            put(2, 0, "Tactic shop", INV);
+            put(1, 0, "Tactic shop", INV);
             putc_at(14, 0, C_COIN | INV); put_num(15, 0, shop_wallet(), INV);
-            putc_at(19, 0, C_RTRI | INV);
             for (i = 0; i < NSHOP; i++) {
                 uint8_t sel = i == cur, inv = sel ? INV : 0, y = 2 + i;
                 if (sel) { bar(y); putc_at(0, y, C_RTRI | INV); }
@@ -125,6 +140,7 @@ uint8_t shop_screen(void) BANKED {
                 if (note == 1) put(0, 15, "Not enough coins.", 0);
                 else if (note == 2) put(0, 15, "Bought! Enjoy.", 0);
                 else if (own) put(0, 15, "Yours: use it anywhere.", 0);
+                else if (lk == 254) wrap_here("Locked: finish every other level first.", 14, 15);
                 else if (lk != 255) {
                     strcpy(sbuf2, "Locked: finish "); strcat(sbuf2, worlds[lk].mname); strcat(sbuf2, " first.");
                     wrap_buf(sbuf2, strlen(sbuf2), 14, 15);
@@ -151,8 +167,6 @@ uint8_t shop_screen(void) BANKED {
         note = 0;
         if (k & J_UP) { cur = cur ? cur - 1 : NSHOP - 1; sfx(SFX_MOVE); }
         if (k & J_DOWN) { cur = cur + 1 < NSHOP ? cur + 1 : 0; sfx(SFX_MOVE); }
-        if (k & J_LEFT) { sfx(SFX_MOVE); return 2; }
-        if (k & J_RIGHT) { sfx(SFX_MOVE); return 1; }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
         if (k & J_SELECT) {
             static char back[8];
@@ -172,6 +186,63 @@ uint8_t shop_screen(void) BANKED {
 /* ------------------------------------------------------------ shop tactics */
 static char ebuf[40];
 static uint8_t fail(const char *m) { strcpy(ebuf, m); err_msg = ebuf; return E_FAIL; }
+
+/* undo snapshots in cartridge RAM banks 1-3 */
+#define UNDO_N 16
+#define PER_BANK 6
+static uint8_t undo_top, undo_cnt;
+
+static uint8_t *undo_slot(uint8_t i) {
+    SWITCH_RAM(1 + i / PER_BANK);
+    return SRAM + (uint16_t)(i % PER_BANK) * sizeof(State);
+}
+void undo_reset(void) BANKED { undo_top = 0; undo_cnt = 0; }
+void push_undo(void) BANKED {
+    ENABLE_RAM; memcpy(undo_slot(undo_top), &st, sizeof(State)); DISABLE_RAM;
+    undo_top = (undo_top + 1) % UNDO_N;
+    if (undo_cnt < UNDO_N) undo_cnt++;
+}
+uint8_t pop_undo(void) BANKED {
+    if (!undo_cnt) return 0;
+    undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
+    ENABLE_RAM; memcpy(&st, undo_slot(undo_top), sizeof(State)); DISABLE_RAM;
+    return 1;
+}
+static void peek_undo(void) {   /* back to the last pushed snapshot, keeping it */
+    ENABLE_RAM; memcpy(&st, undo_slot((undo_top + UNDO_N - 1) % UNDO_N), sizeof(State)); DISABLE_RAM;
+}
+void drop_undo(void) BANKED {   /* discard the last pushed snapshot (tactic failed) */
+    if (!undo_cnt) return;
+    undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
+}
+
+/* exact? / apply?: try every hypothesis and available theorem with apply (number inputs are found by
+   unification); exact? then has to close the new goals from the hypotheses. The state before each try
+   is the undo snapshot pushed for this step. */
+static char found_msg[32];
+const char *info_msg;
+uint8_t x_search(uint8_t exact) BANKED {
+    uint8_t ri, n, i, ng0 = st.ng, tl = tlen(st.g[0].t), old[ML];
+    memcpy(old, st.g[0].t, tl);
+    put(0, 15, "searching...", 0); flush();
+    build_rules();
+    for (ri = 0; ri < nrules; ri++) {
+        strcpy(found_msg, exact ? "Found: exact " : "Found: apply ");
+        strncat(found_msg, rule_name(ri), 18);
+        TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
+        if (x_apply(0) == E_OK) {
+            n = st.ng + 1 - ng0;
+            if (exact) {
+                for (i = 0; i < n; i++) if (x_trivial() != E_OK) break;
+                if (i == n) { info_msg = found_msg; return E_OK; }
+            } else if (!(n == 1 && tlen(st.g[0].t) == tl && !memcmp(st.g[0].t, old, tl))) { info_msg = found_msg; return E_OK; }
+        }
+        peek_undo();
+    }
+    return fail(exact ? "exact? found nothing" : "apply? found nothing");
+}
+
+
 #define G0 (&st.g[0])
 static uint8_t *loc_expr(uint8_t loc) { return loc ? G0->h[loc - 1].e : G0->t; }
 static void put_e(uint8_t *dst, const uint8_t *src, uint8_t n) { memcpy(dst, src, n); if (n < ML) dst[n] = 0; }
@@ -189,6 +260,9 @@ uint8_t t_constructor(void) BANKED {
     memmove(st.g[0].t, st.g[0].t + 1, a); if (a < ML) st.g[0].t[a] = 0;
     return E_OK;
 }
+
+/* claude: the whole level, in one step */
+uint8_t t_claude(void) BANKED { st.ng = 0; return E_OK; }
 
 uint8_t t_exfalso(void) BANKED {
     G0->t[0] = T_FALSE; G0->t[1] = 0;
@@ -593,4 +667,90 @@ uint8_t t_ring(void) BANKED {
     }
     close_goal();
     return E_OK;
+}
+
+/* ------------------------------------------------------------ step log */
+/* the steps of the current proof as Lean-like text, in cartridge RAM bank 0 (SL_N entries of SL_W chars) */
+#define SLOG ((char *)0xA400)
+#define SL_N 25
+#define SL_W 40
+extern uint8_t proof_steps;
+static char stepbuf[SL_W];
+static uint8_t sbl;
+static void sadd(const char *p) { while (*p && sbl < SL_W - 1) stepbuf[sbl++] = *p++; stepbuf[sbl] = 0; }
+static void saddb(const uint8_t *p, uint8_t n) { while (n-- && sbl < SL_W - 1) stepbuf[sbl++] = *p++ & ~INV; stepbuf[sbl] = 0; }
+static void sterm(void) { uint8_t b[SL_W]; saddb(b, term_text(b, SL_W)); }
+static void sexpr(const uint8_t *e) { uint8_t b[SL_W]; saddb(b, render_to(e, b, SL_W)); }
+void step_text(uint8_t repeat) BANKED {
+    char b[4];
+    uint8_t t = cf.t;
+    sbl = 0;
+    if (repeat) sadd("repeat ");
+    sadd(tactic_names[t]);
+    b[0] = ' '; b[2] = 0;
+    switch (t) {
+    case TAC_NTH: b[1] = '0' + cf.nth; sadd(b);   /* fall through */
+    case TAC_RW: sadd(" ["); if (cf.rev) { b[0] = C_LARR; b[1] = ' '; sadd(b); } sterm(); sadd("]"); break;
+    case TAC_EXACT: case TAC_APPLY: sadd(" "); sterm(); break;
+    case TAC_INDUCTION: case TAC_STRONG:
+        b[1] = cf.v; sadd(b);
+        if (t == TAC_INDUCTION && cf.gen) { sadd(" generalizing"); b[1] = cf.gen; sadd(b); }
+        break;
+    case TAC_CASES:
+        sadd(" ");
+        if (cf.k < G0->nh) sadd(G0->h[cf.k].name);
+        else { char vs[MAXV]; goal_sorted_vars(vs); b[1] = vs[cf.k - G0->nh]; sadd(b + 1); }
+        break;
+    case TAC_CONTRAPOSE: sadd(" at "); sadd(G0->h[cf.k].name); break;
+    case TAC_USE: sadd(" "); sexpr(cf.term); break;
+    case TAC_HAVE: case TAC_BY_CASES:
+        if (t == TAC_HAVE && cf.k) { sadd(" := "); sterm(); }
+        else { sadd(" h : "); sexpr(cf.term); }
+        break;
+    }
+    if (cf.loc && (t == TAC_RW || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM || t == TAC_PUSH_NEG)) {
+        sadd(" at "); sadd(G0->h[cf.loc - 1].name);
+    }
+}
+void log_step(uint8_t xyzzy) BANKED {
+    char *p;
+    if (xyzzy) { sbl = 0; sadd("xyzzy"); }
+    ENABLE_RAM; SWITCH_RAM(0);
+    p = SLOG + (uint16_t)(proof_steps % SL_N) * SL_W;
+    memcpy(p, stepbuf, SL_W);
+    DISABLE_RAM;
+}
+/* adds the step lines to the proof view; returns the new line count */
+uint8_t steps_view(uint8_t nvl, uint8_t maxl) BANKED {
+    uint8_t (*vl)[20] = MM.p.vlines;
+    uint8_t i, x, j, n;
+    const char *p;
+    if (!proof_steps || nvl >= maxl) return nvl;
+    memset(vl[nvl++], C_HLINE, 20);
+    i = proof_steps > SL_N ? proof_steps - SL_N : 0;
+    ENABLE_RAM; SWITCH_RAM(0);
+    for (; i < proof_steps && nvl < maxl; i++) {
+        p = SLOG + (uint16_t)(i % SL_N) * SL_W;
+        memset(vl[nvl], ' ', 20);
+        n = i + 1;
+        if (n >= 10) vl[nvl][0] = '0' + n / 10 % 10;
+        vl[nvl][1] = '0' + n % 10;
+        x = 3;
+        for (j = 0; j < SL_W && p[j]; j++) {
+            if (x >= 20) {      /* wrap at the last space */
+                uint8_t s = 19, k;
+                while (s > 6 && vl[nvl][s] != ' ') s--;
+                if (++nvl >= maxl) break;
+                memset(vl[nvl], ' ', 20); x = 5;
+                if (s > 6 && p[j] != ' ') {
+                    for (k = s + 1; k < 20; k++) { vl[nvl][x++] = vl[nvl - 1][k]; vl[nvl - 1][k] = ' '; }
+                }
+                if (p[j] == ' ') continue;
+            }
+            vl[nvl][x++] = p[j];
+        }
+        if (nvl < maxl) nvl++;
+    }
+    DISABLE_RAM;
+    return nvl;
 }

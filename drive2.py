@@ -10,7 +10,7 @@ class GB:
         self.tick(90)
     def tick(self, n=1):
         for _ in range(n): self.p.tick()
-    def press(self, b, wait=6):
+    def press(self, b, wait=10):
         self.p.button(b, delay=3); self.tick(wait)
     def text(self):
         rows = []
@@ -25,6 +25,10 @@ class GB:
         print('+' + '-' * 20 + '+')
         for r in self.text(): print('|' + r + '|')
         print('+' + '-' * 20 + '+')
+    def hud(self):
+        from drive2 import GLY
+        return [''.join(GLY.get(c & 0x7F, chr(c & 0x7F) if 32 <= (c & 0x7F) < 127 else '?')
+                        for c in (self.p.memory[0x9C00 + y * 32 + x] for x in range(20))) for y in range(1, 3)]
     def has(self, s): return any(s in r for r in self.text())
     def shot(self, path): self.p.screen.image.convert('RGB').resize((320, 288), 0).save(path)
 
@@ -79,7 +83,7 @@ class Player:
 
     def choose_tactic(self, avail, name):
         gb = self.gb
-        gb.press('a', 8)
+        gb.press('a', 24)
         idx = avail.index(name)
         self.tac_cur = move(gb, self.tac_cur, idx)
         gb.press('a', 8)
@@ -109,6 +113,9 @@ class Player:
         def fill(args):
             for a in args:
                 gb.press('a', 10)
+                for _ in range(10):                                # the chooser draws the proof first
+                    if gb.has('a number...') or gb.has('number input') or gb.has('choose'): break
+                    gb.tick(5)
                 if gb.has('a number...'): gb.press('a', 10)      # number input: hypotheses are offered first
                 if a[0] == 'n': enter_term(gb, a[1], 2, vars_sorted)
                 elif a[0] == '_':
@@ -123,7 +130,12 @@ class Player:
         gb.press('start', 20)
 
     def choose_index(self, i):
-        move(self.gb, 0, i); self.gb.press('a', 8)
+        gb = self.gb
+        for _ in range(30):                       # wait for the bottom chooser (it draws the proof first)
+            t = gb.text()
+            if t[14].startswith('►') and not t[13].startswith('tactic:'): break
+            gb.tick(4)
+        move(gb, 0, i); gb.press('a', 8)
 
     def do(self, act, avail, vars_sorted, goal):
         gb = self.gb; k = act[0]

@@ -6,12 +6,10 @@
 #include "data.h"
 
 uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED;
-void show_text_id(uint16_t id, const char *title, const char *footer) BANKED;
 void text_mode_b(void) BANKED;
 #define text_mode text_mode_b
 uint16_t text_len(uint16_t id);
 extern uint32_t last_feat;
-uint8_t shop_screen(void) BANKED;
 
 static uint8_t items[NLEMMAS > NTACTICS ? NLEMMAS : NTACTICS];
 static uint8_t rbuf[100];
@@ -93,14 +91,7 @@ void house_screen(void) BANKED {
         k = getkey();
         if (k & J_UP) { if (cur) cur--; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { if (cur + 1 < n) cur++; sfx(SFX_MOVE); dirty = 1; }
-        if (k & (J_LEFT | J_RIGHT)) {
-            sfx(SFX_MOVE); cur = 0; top = 0; dirty = 1;
-            if ((k & J_RIGHT) ? tab == 1 : tab == 0) {      /* the shop sits between Theorems and Tactics */
-                tab = shop_screen();
-                if (!tab) return;
-                tab--;
-            } else tab ^= 1;
-        }
+        if (k & (J_LEFT | J_RIGHT)) { tab ^= 1; cur = 0; top = 0; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_B) { sfx(SFX_BACK); return; }
         if ((k & J_A) && n) {
             sfx(SFX_MOVE);
@@ -229,6 +220,7 @@ static void style_lines(const Level *lv, uint8_t nreq, uint8_t nok, uint32_t mis
         else if (t == 23) strcpy(b, "rw with \x02");
         else if (t == 24) strcpy(b, "work at a hyp");
         else if (t == 25) strcpy(b, "generalizing");
+        else if (t == 26) strcpy(b, "no shop tactics");
         else { LevelStyle ls; level_style((uint8_t)(lv - levels), &ls); strncpy(b, lemmas[ls.keylem[t - 28]].name, 18); b[18] = 0; }
         put(2, 12, b, 0);
         return;
