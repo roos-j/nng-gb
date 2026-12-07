@@ -58,11 +58,11 @@ void slot_erase(uint8_t s) BANKED {
 /* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
    it would make trivial are complete. */
-static const uint16_t shop_price[NSHOP] = {40, 40, 80, 100, 200, 250, 200};
+static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400};   /* automation (norm_num, ring, exact?, apply?) costs double */
 static const uint16_t shop_needs[NSHOP] = {
     0x010,      /* constructor: Implication */
     0x010,      /* exfalso: Implication */
-    0x111,      /* norm_num: Tutorial, Implication, Algorithm */
+    0x11F,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Tutorial, Addition, Multiplication, Power, Implication, Algorithm */
     0x140,      /* push_neg: Inequality, Algorithm */
     0x1AF,      /* ring: Tutorial, Addition, Multiplication, Power, Adv. Addition, Adv. Mult., Algorithm */
     0x1FF,      /* exact?: all of the original game */
@@ -71,7 +71,7 @@ static const uint16_t shop_needs[NSHOP] = {
 static const char *const shop_blurb[NSHOP] = {
     "Splits a goal P \x10 Q into two goals.",
     "Turns any goal into False.",
-    "Computes with numbers and decides =, \x0c, \x0d between them.",
+    "Simplifies with simp lemmas and computes with numbers.",
     "Pushes \x14 inwards: \x14\x11 becomes \x12\x14, and so on.",
     "Proves equations of + and * by multiplying out.",
     "Finds a hypothesis or theorem that closes the goal.",
@@ -195,74 +195,268 @@ uint8_t t_exfalso(void) BANKED {
     return E_OK;
 }
 
-/* value of a closed term (0xFFFF if it has variables or is not arithmetic) */
+/* value of a closed term (0xFFFF if it has variables, is not arithmetic or is too big) */
 static uint16_t cv(const uint8_t *t) {
     uint8_t x = *t; uint16_t u, w; uint32_t r;
     if (x == T_ZERO) return 0;
     if (ISNUM(x)) return x - NUM0;
-    if (x == T_SUCC) { u = cv(t + 1); return u == 0xFFFF ? u : u + 1; }
+    if (x == T_SUCC || x == T_PRED || x == T_FACT) {
+        u = cv(t + 1);
+        if (u == 0xFFFF) return u;
+        if (x == T_SUCC) return u < 60000 ? u + 1 : 0xFFFF;
+        if (x == T_PRED) return u ? u - 1 : 0;
+        if (u > 8) return 0xFFFF;
+        for (w = 1; u; u--) w *= u;
+        return w;
+    }
     if (x == T_ADD || x == T_MUL || x == T_POW) {
         u = cv(t + 1); w = cv(t + 1 + tlen(t + 1));
         if (u == 0xFFFF || w == 0xFFFF) return 0xFFFF;
         if (x == T_ADD) r = (uint32_t)u + w; else if (x == T_MUL) r = (uint32_t)u * w;
         else { r = 1; while (w-- && r <= 60000) r *= u; }
-        return r > 60000 ? 60000 : (uint16_t)r;
+        return r > 60000 ? 0xFFFF : (uint16_t)r;
     }
     return 0xFFFF;
 }
 
-static uint8_t ob[ML + 8], on, changed;
-static uint8_t emit(uint8_t t) { if (on >= ML) return 0; ob[on++] = t; return 1; }
+static uint8_t ob[ML + 8], on, changed, nfail;
+static uint8_t X(uint8_t r) { (void)r; return 1; }   /* a rule fired (overflow is caught by nfail) */
+static uint8_t emit(uint8_t t) { if (on >= ML) { nfail = 1; return 0; } ob[on++] = t; return 1; }
 static uint8_t emit_e(const uint8_t *e) {
     uint8_t l = tlen(e);
-    if (on + l > ML) return 0;
+    if (on + l > ML) { nfail = 1; return 0; }
     memcpy(ob + on, e, l); on += l;
     return 1;
 }
 
-/* norm_num: every closed arithmetic subterm becomes its value */
-static uint8_t fold(const uint8_t *e) {
-    uint8_t t = e[0], a, k;
-    if (t != T_ZERO && !ISNUM(t) && !ISVAR(t) && is_term_head(t)) {
-        uint16_t v = cv(e);
-        if (v != 0xFFFF && v <= 127) { changed = 1; return emit(v ? NUM0 + v : T_ZERO); }
-    }
-    if (!emit(t)) return 0;
-    if (t == T_EX || t == T_ALL) return emit(e[1]) && fold(e + 2);
-    a = arity(t); e++;
-    for (k = 0; k < a; k++) { if (!fold(e)) return 0; e += tlen(e); }
+/* norm_num, as in Mathlib: simp with its default lemmas plus numeral evaluation.
+   Each pass rebuilds the expression bottom-up, rewriting a node once its parts are done;
+   passes repeat until nothing changes. */
+static uint8_t nt[ML + 8], wk[ML + 8];
+#define NUM(v) ((v) ? NUM0 + (v) : T_ZERO)
+static uint8_t same(const uint8_t *p, const uint8_t *q) { uint8_t l = tlen(p); return tlen(q) == l && !memcmp(p, q, l); }
+static uint8_t has_tok(const uint8_t *p, uint8_t c) { uint8_t l = tlen(p), i; for (i = 0; i < l; i++) if (p[i] == c) return 1; return 0; }
+static uint8_t is0(const uint8_t *p) { return p[0] == T_ZERO; }
+static uint8_t is1(const uint8_t *p) { return p[0] == NUM0 + 1; }
+static uint8_t is_prime(uint16_t n) {
+    uint16_t d;
+    if (n < 2) return 0;
+    for (d = 2; d * d <= n; d++) if (n % d == 0) return 0;
     return 1;
 }
-/* 1 true, 0 false, 2 unknown */
-static uint8_t truth(const uint8_t *p) {
-    uint16_t a, b;
-    if (p[0] == T_TRUE) return 1;
-    if (p[0] == T_FALSE) return 0;
-    if (p[0] != T_EQ && p[0] != T_NE && p[0] != T_LE) return 2;
-    a = cv(p + 1); b = cv(p + 1 + tlen(p + 1));
-    if (a == 0xFFFF || b == 0xFFFF) return 2;
-    if (p[0] == T_EQ) return a == b;
-    if (p[0] == T_NE) return a != b;
-    return a <= b;
+static uint8_t emit_not(const uint8_t *p) { return emit(T_IMP) && emit_e(p) && emit(T_FALSE); }
+/* P with x replaced by the term a (P inside binders that rebind x is left alone) */
+static uint8_t emit_sub(const uint8_t *p, uint8_t x, const uint8_t *a) {
+    uint8_t t = p[0], k, n;
+    if (t == x) return emit_e(a);
+    if (t == T_EX || t == T_ALL) {
+        if (p[1] == x) return emit_e(p);
+        return emit(t) && emit(p[1]) && emit_sub(p + 2, x, a);
+    }
+    if (!emit(t)) return 0;
+    n = arity(t); p++;
+    for (k = 0; k < n; k++) { if (!emit_sub(p, x, a)) return 0; p += tlen(p); }
+    return 1;
+}
+/* no binder in P captures a variable of a */
+static uint8_t sub_ok(const uint8_t *p, const uint8_t *a) {
+    uint8_t l = tlen(p), i;
+    for (i = 0; i + 1 < l; i++) if ((p[i] == T_EX || p[i] == T_ALL) && has_tok(a, p[i + 1])) return 0;
+    return 1;
+}
+/* side = core + k, with k a numeral (core 0 when the side is a numeral) */
+static const uint8_t *offs(const uint8_t *p, uint16_t *k) {
+    uint16_t v = cv(p);
+    if (v != 0xFFFF) { *k = v; return 0; }
+    if (p[0] == T_ADD) { const uint8_t *q = p + 1 + tlen(p + 1); v = cv(q); if (v != 0xFFFF) { *k = v; return p + 1; } }
+    *k = 0; return p;
+}
+static uint8_t emit_offs(const uint8_t *core, uint16_t k) {
+    if (k > 127) { nfail = 1; return 0; }
+    if (!core) return emit(NUM(k));
+    if (!k) return emit_e(core);
+    return emit(T_ADD) && emit_e(core) && emit(NUM(k));
+}
+/* rewrite the node just built at ob[start..on]: 1 if a lemma fired (the result replaces it) */
+static uint8_t rw_node(uint8_t start) {
+    uint8_t *n = nt, t, x;
+    const uint8_t *A, *B = 0;
+    uint16_t v, va, vb;
+    memcpy(nt, ob + start, on - start);
+    t = n[0]; A = n + 1;
+    if (arity(t) == 2) B = A + tlen(A);
+    on = start;
+    /* numerals: closed terms are computed */
+    if (t != T_ZERO && !ISNUM(t) && !ISVAR(t) && is_term_head(t)) {
+        v = cv(n);
+        if (v != 0xFFFF && v <= 127) return X(emit(NUM(v)));
+    }
+    switch (t) {
+    case T_SUCC: return X(emit(T_ADD) && emit_e(A) && emit(NUM0 + 1));               /* Nat.succ_eq_add_one */
+    case T_PRED:
+        if (A[0] == T_ADD && is1(A + 1 + tlen(A + 1))) return X(emit_e(A + 1));     /* Nat.pred_succ */
+        break;
+    case T_ADD:
+        if (is0(B)) return X(emit_e(A));                                             /* add_zero */
+        if (is0(A)) return X(emit_e(B));                                             /* zero_add */
+        break;
+    case T_MUL:
+        if (is1(B)) return X(emit_e(A));                                             /* mul_one */
+        if (is1(A)) return X(emit_e(B));                                             /* one_mul */
+        if (is0(A) || is0(B)) return X(emit(T_ZERO));                                /* mul_zero, zero_mul */
+        break;
+    case T_POW:
+        if (is0(B)) return X(emit(NUM0 + 1));                                        /* pow_zero */
+        if (is1(B)) return X(emit_e(A));                                             /* pow_one */
+        if (is1(A)) return X(emit(NUM0 + 1));                                        /* one_pow */
+        break;
+    case T_NE: return X(emit(T_IMP) && emit(T_EQ) && emit_e(A) && emit_e(B) && emit(T_FALSE));   /* ne_eq */
+    case T_PRIME:
+        v = cv(A);
+        if (v != 0xFFFF) return X(emit(is_prime(v) ? T_TRUE : T_FALSE));             /* Nat.Prime n */
+        break;
+    case T_ISZERO:
+        v = cv(A);
+        if (v != 0xFFFF) return X(emit(v ? T_FALSE : T_TRUE));
+        break;
+    case T_EQ: case T_LE: case T_DVD:
+        va = cv(A); vb = cv(B);
+        if (va != 0xFFFF && vb != 0xFFFF)                                         /* decide numerals */
+            return X(emit(t == T_EQ ? (va == vb ? T_TRUE : T_FALSE) : t == T_LE ? (va <= vb ? T_TRUE : T_FALSE)
+                        : ((va ? vb % va == 0 : vb == 0) ? T_TRUE : T_FALSE)));
+        if (same(A, B)) return X(emit(T_TRUE));                                      /* eq_self, le_refl, dvd_refl */
+        if (t == T_DVD) {
+            if (is1(A) || is0(B)) return X(emit(T_TRUE));                            /* one_dvd, dvd_zero */
+            if (is1(B)) return X(emit(T_EQ) && emit_e(A) && emit(NUM0 + 1));        /* Nat.dvd_one */
+            if (is0(A)) return X(emit(T_EQ) && emit_e(B) && emit(T_ZERO));          /* zero_dvd_iff */
+            if (B[0] == T_MUL && (same(A, B + 1) || same(A, B + 1 + tlen(B + 1)))) return X(emit(T_TRUE));   /* dvd_mul_right/left */
+            break;
+        }
+        if (t == T_LE) {
+            if (is0(A)) return X(emit(T_TRUE));                                      /* zero_le */
+            if (is0(B)) return X(emit(T_EQ) && emit_e(A) && emit(T_ZERO));          /* Nat.le_zero */
+            if (B[0] == T_ADD && (same(A, B + 1) || same(A, B + 1 + tlen(B + 1)))) return X(emit(T_TRUE));   /* le_add_right */
+        }
+        {   /* cancel numerals and equal summands (add_left_inj, add_le_add_iff_right, Nat.reduceEqDiff, ...) */
+            uint16_t ka, kb, m;
+            const uint8_t *ca = offs(A, &ka), *cb = offs(B, &kb);
+            if (ka && kb) {
+                m = ka < kb ? ka : kb;
+                return X(emit(t) && emit_offs(ca, ka - m) && emit_offs(cb, kb - m));
+            }
+            if (A[0] == T_ADD && B[0] == T_ADD) {
+                const uint8_t *a1 = A + 1, *a2 = a1 + tlen(a1), *b1 = B + 1, *b2 = b1 + tlen(b1);
+                if (same(a2, b2)) return X(emit(t) && emit_e(a1) && emit_e(b1));
+                if (same(a1, b1)) return X(emit(t) && emit_e(a2) && emit_e(b2));
+            }
+        }
+        if (t == T_LE) break;
+        /* t == T_EQ */
+        if (A[0] == T_ADD && same(A + 1 + tlen(A + 1), B)) return X(emit(T_EQ) && emit_e(A + 1) && emit(T_ZERO));   /* add_left_eq_self */
+        if (A[0] == T_ADD && same(A + 1, B)) return X(emit(T_EQ) && emit_e(A + 1 + tlen(A + 1)) && emit(T_ZERO));    /* add_right_eq_self */
+        if (B[0] == T_ADD && same(B + 1 + tlen(B + 1), A)) return X(emit(T_EQ) && emit_e(B + 1) && emit(T_ZERO));   /* self_eq_add_left */
+        if (B[0] == T_ADD && same(B + 1, A)) return X(emit(T_EQ) && emit_e(B + 1 + tlen(B + 1)) && emit(T_ZERO));    /* self_eq_add_right */
+        {
+            const uint8_t *s = is0(B) ? A : is0(A) ? B : 0;
+            if (s && (s[0] == T_ADD || s[0] == T_MUL)) {                          /* add_eq_zero, mul_eq_zero */
+                const uint8_t *s1 = s + 1, *s2 = s1 + tlen(s1);
+                return X(emit(s[0] == T_ADD ? T_AND : T_OR) && emit(T_EQ) && emit_e(s1) && emit(T_ZERO)
+                       && emit(T_EQ) && emit_e(s2) && emit(T_ZERO));
+            }
+        }
+        if (A[0] == T_MUL && B[0] == T_MUL) {                                     /* mul_eq_mul_right_iff / left */
+            const uint8_t *a1 = A + 1, *a2 = a1 + tlen(a1), *b1 = B + 1, *b2 = b1 + tlen(b1);
+            if (same(a2, b2)) return X(emit(T_OR) && emit(T_EQ) && emit_e(a1) && emit_e(b1) && emit(T_EQ) && emit_e(a2) && emit(T_ZERO));
+            if (same(a1, b1)) return X(emit(T_OR) && emit(T_EQ) && emit_e(a2) && emit_e(b2) && emit(T_EQ) && emit_e(a1) && emit(T_ZERO));
+        }
+        break;
+    case T_AND:
+        if (A[0] == T_TRUE) return X(emit_e(B));                                     /* true_and */
+        if (B[0] == T_TRUE || same(A, B)) return X(emit_e(A));                       /* and_true, and_self */
+        if (A[0] == T_FALSE || B[0] == T_FALSE) return X(emit(T_FALSE));             /* false_and, and_false */
+        break;
+    case T_OR:
+        if (A[0] == T_TRUE || B[0] == T_TRUE) return X(emit(T_TRUE));                /* true_or, or_true */
+        if (A[0] == T_FALSE) return X(emit_e(B));                                    /* false_or */
+        if (B[0] == T_FALSE || same(A, B)) return X(emit_e(A));                      /* or_false, or_self */
+        break;
+    case T_IMP:
+        if (A[0] == T_FALSE || B[0] == T_TRUE || same(A, B)) return X(emit(T_TRUE)); /* false_implies, implies_true, imp_self */
+        if (A[0] == T_TRUE) return X(emit_e(B));                                     /* true_implies */
+        if (B[0] != T_FALSE) break;
+        /* ¬ A */
+        {
+            const uint8_t *a1 = A + 1, *a2 = arity(A[0]) == 2 ? a1 + tlen(a1) : 0;
+            switch (A[0]) {
+            case T_IMP:
+                if (a2[0] == T_FALSE) return X(emit_e(a1));                          /* not_not */
+                return X(emit(T_AND) && emit_e(a1) && emit_not(a2));                 /* not_imp */
+            case T_LE: return X(emit(T_LE) && emit(T_ADD) && emit_e(a2) && emit(NUM0 + 1) && emit_e(a1));   /* not_le */
+            case T_AND: return X(emit(T_IMP) && emit_e(a1) && emit_not(a2));        /* not_and */
+            case T_OR: return X(emit(T_AND) && emit_not(a1) && emit_not(a2));       /* not_or */
+            case T_EX: return X(emit(T_ALL) && emit(A[1]) && emit_not(A + 2));     /* not_exists */
+            case T_ALL: return X(emit(T_EX) && emit(A[1]) && emit_not(A + 2));     /* not_forall */
+            }
+        }
+        break;
+    case T_EX: case T_ALL:
+        x = n[1]; A = n + 2;
+        if (A[0] == T_TRUE || A[0] == T_FALSE || !has_tok(A, x)) return X(emit_e(A));   /* exists_const, forall_const */
+        if (t == T_EX && A[0] == T_EQ) {                                          /* exists_eq, exists_eq' */
+            const uint8_t *a1 = A + 1, *a2 = a1 + tlen(a1);
+            if ((a1[0] == x && !has_tok(a2, x)) || (a2[0] == x && !has_tok(a1, x))) return X(emit(T_TRUE));
+        }
+        {   /* exists_eq_left/right: ∃ x, x = a ∧ P x;  forall_eq: ∀ x, x = a → P x */
+            const uint8_t *a1 = A + 1, *a2 = a1 + tlen(a1), *eq = 0, *p = 0;
+            if (t == T_EX && A[0] == T_AND) {
+                if (a1[0] == T_EQ) { eq = a1; p = a2; } else if (a2[0] == T_EQ) { eq = a2; p = a1; }
+            }
+            if (t == T_ALL && A[0] == T_IMP && a1[0] == T_EQ) { eq = a1; p = a2; }
+            if (eq) {
+                const uint8_t *e1 = eq + 1, *e2 = e1 + tlen(e1), *val = 0;
+                if (e1[0] == x && !has_tok(e2, x)) val = e2;
+                else if (e2[0] == x && !has_tok(e1, x)) val = e1;
+                if (val && sub_ok(p, val)) return X(emit_sub(p, x, val));
+            }
+        }
+        break;
+    }
+    emit_e(n);       /* no lemma: the node stays */
+    return 0;
+}
+static void norm(const uint8_t *e) {
+    uint8_t start = on, t = e[0], k, a;
+    if (nfail) return;
+    if (!emit(t)) return;
+    if (t == T_EX || t == T_ALL) { if (!emit(e[1])) return; norm(e + 2); }
+    else { a = arity(t); e++; for (k = 0; k < a; k++) { norm(e); e += tlen(e); } }
+    if (nfail) return;
+    if (rw_node(start)) changed = 1;
 }
 uint8_t t_norm_num(uint8_t loc) BANKED {
-    uint8_t *e = loc_expr(loc), tv;
-    on = 0; changed = 0;
-    if (!fold(e)) return fail("norm_num: too long");
-    tv = truth(ob);
-    if ((ob[0] == T_EQ || ob[0] == T_LE) && tv == 2) {
-        uint8_t la = tlen(ob + 1);
-        if (tlen(ob + 1 + la) == la && !memcmp(ob + 1, ob + 1 + la, la)) tv = 1;
+    uint8_t *e = loc_expr(loc), pass, any = 0;
+    memcpy(wk, e, tlen(e));
+    for (pass = 0; pass < 16; pass++) {
+        on = 0; changed = 0; nfail = 0;
+        norm(wk);
+        if (nfail) return fail("norm_num: too long");
+        if (!changed) break;
+        any = 1; memcpy(wk, ob, on);
     }
     if (loc) {
-        if (tv == 0) { close_goal(); return E_OK; }      /* a false hypothesis proves anything */
-        if (tv == 1) return fail("norm_num: that is just true");
+        if (wk[0] == T_FALSE) { close_goal(); return E_OK; }      /* a false hypothesis proves anything */
+        if (wk[0] == T_TRUE) {                                     /* a true hypothesis says nothing: removed */
+            Goal *g = G0; uint8_t i;
+            for (i = loc - 1; i + 1 < g->nh; i++) g->h[i] = g->h[i + 1];
+            g->nh--;
+            return E_OK;
+        }
     } else {
-        if (tv == 1) { close_goal(); return E_OK; }
-        if (tv == 0) return fail("norm_num: the goal is false");
+        if (wk[0] == T_TRUE) { close_goal(); return E_OK; }
+        if (wk[0] == T_FALSE) return fail("norm_num: the goal is false");
     }
-    if (!changed) return fail("norm_num made no progress");
-    put_e(e, ob, on);
+    if (!any) return fail("norm_num made no progress");
+    put_e(e, wk, tlen(wk));
     return E_OK;
 }
 

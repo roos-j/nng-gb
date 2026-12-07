@@ -152,7 +152,7 @@ for _a, _b in [
     ("Divisibility 280, Temple of Primes 320.",
      "Divisibility 280, Temple of Primes 320."
      "|TACTIC SHOP|The shop in your house sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, "
-     "norm_num 80, push_neg 100, ring 200, exact? 250 and apply? 200 coins. Each goes on sale once the worlds "
+     "push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins. Each goes on sale once the worlds "
      "whose lessons it would make trivial are complete (the shop says which). A bought tactic can be used in every "
      "level, and SELECT in the shop shows what it does. Shop tactics never count for style, and a proof that uses "
      "one earns no under-par bonus and no PERFECT."),

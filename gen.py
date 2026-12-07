@@ -86,11 +86,21 @@ Use it when your hypotheses contradict each other: then proving `False` is enoug
 Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
  'norm_num': '''## Summary
 
-`norm_num` computes with numerals. It replaces every part of the goal that has no
-variables, like `2 + 3 * 4`, by its value, here `14`. Then it proves the goal if it is
-a true `=`, `≠` or `≤` between numbers, and it fails if that is false.
+`norm_num` simplifies like Mathlib's `norm_num`: it computes with numerals and rewrites with the
+standard `simp` lemmas, then proves the goal if it became `True`.
 
-It also proves any goal when a hypothesis is a false statement about numbers, like `h : 2 ≤ 1`.
+* Parts without variables are computed: `2 + 3 * 4` becomes `14`, `3 !` becomes `6`.
+* `=`, `≠`, `≤`, `∣` and `prime` between numbers are decided.
+* `x + 0`, `0 + x`, `x * 1`, `1 * x`, `x * 0`, `x ^ 0`, `x ^ 1`, `1 ^ x` are simplified, and `succ x` becomes `x + 1`.
+* Equal summands and numbers cancel: `a + 3 = b + 5` becomes `a = b + 2`, `x + y = y` becomes `x = 0`.
+* `a + b = 0` becomes `a = 0 ∧ b = 0`, `a * b = 0` becomes `a = 0 ∨ b = 0`, `a ≤ 0` becomes `a = 0`.
+* `x = x`, `x ≤ x`, `0 ≤ x`, `x ≤ x + y`, `x ∣ x`, `1 ∣ x`, `x ∣ 0`, `x ∣ x * y` become `True`.
+* Logic is tidied: `P ∧ True` becomes `P`, `False → P` becomes `True`, `¬` is pushed inwards
+  (`¬ a ≤ b` becomes `b + 1 ≤ a`), and `∃ x, x = a ∧ P x` becomes `P a`.
+
+It fails if the goal becomes `False`, or if nothing changes.
+`norm_num at h` simplifies `h`: if it becomes `False` the goal is proved, if it becomes `True` it is removed.
+Like the real one, it does not use your hypotheses.
 
 Bought in the shop. Using a shop tactic in a level gives no under-par bonus and no PERFECT.''',
  'push_neg': '''## Summary

@@ -2,13 +2,23 @@
 #ifndef DATA_H
 #define DATA_H
 #include <stdint.h>
-#define NLEMMAS 70
-#define NLEVELS 79
-#define NWORLDS 9
-#define NTACTICS 21
-#define NHINTS 110
+#include <gb/gb.h>
+#define NLEMMAS 90
+#define NLEVELS 97
+#define NLEVELS_STR "97"
+#define NWORLDS 11
+#define NTACTICS 30
+#define NHINTS 154
 #define TEXT_GAME 0
 #define TEXT_HOWTO 1
+#define TEXT_IDX_BANK 15
+#define F_REV (1UL << 23)
+#define F_AT (1UL << 24)
+#define F_GEN (1UL << 25)
+#define F_SHOP (1UL << 26)
+#define F_KEY0 (1UL << 28)
+#define NCORE_TAC 23
+#define NSHOP 7
 #define TAC_RFL 0
 #define TAC_RW 1
 #define TAC_NTH 2
@@ -30,6 +40,15 @@
 #define TAC_DECIDE 18
 #define TAC_REPEAT 19
 #define TAC_XYZZY 20
+#define TAC_BY_CASES 21
+#define TAC_STRONG 22
+#define TAC_CONSTRUCTOR 23
+#define TAC_EXFALSO 24
+#define TAC_NORM_NUM 25
+#define TAC_PUSH_NEG 26
+#define TAC_RING 27
+#define TAC_EXACTQ 28
+#define TAC_APPLYQ 29
 
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;
@@ -45,11 +64,19 @@ extern const World worlds[NWORLDS];
 extern const char * const tactic_names[NTACTICS];
 extern const uint16_t tactic_docs[NTACTICS];
 extern const uint8_t tactic_hidden[NTACTICS];
-#define NDEFS 6
+#define NDEFS 9
 typedef struct { const char *name; uint8_t intro; uint16_t doc; } Def;
 extern const Def defs[NDEFS];
 uint8_t def_available(uint8_t d, uint8_t lvl);
 extern const uint8_t font1bpp[1024];
 uint8_t lemma_available(uint8_t i, uint8_t lvl);
+extern const uint8_t *done_flags;
+extern uint8_t shop_owned;     /* bit k: shop tactic NCORE_TAC + k was bought */
+uint8_t missing_needed(uint8_t lvl, uint8_t *out) BANKED;
+typedef struct { uint32_t style; uint8_t keylem[4]; } LevelStyle;
+void level_style(uint8_t lvl, LevelStyle *out) BANKED;
 uint8_t tactic_available(uint8_t t, uint8_t lvl);
+uint8_t tactic_unlocked(uint8_t t);
+uint8_t tactic_intro_level(uint8_t t);
+extern const uint32_t world_req_tacs[];
 #endif
