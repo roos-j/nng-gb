@@ -1,0 +1,38 @@
+# nng-gb
+
+nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
+(Divisibility, Temple of Primes), a tactic shop, and a small Lean 4 sandbox that runs on the Game Boy.
+
+## Standing rules from the user
+
+1. **One commit per prompt.** Every prompt that changes project files gets exactly one commit, made when the
+   work for that prompt is done. Prompts that change no files (brainstorms, questions, explanations) get no commit.
+2. **The commit carries the prompt record.** Each commit appends the prompt to `PROMPTS.md` (time in US Eastern,
+   the prompt text) together with the changes made for it.
+3. **Record instructions.** Every instruction the user gives, past and future, goes into `instructions.md`,
+   in your own words, with its date and time in US Eastern time. Add new ones in the same commit as the prompt.
+4. **Commit conventions** (every commit):
+   - Author: the user. Take the name and email from the previous commits' author
+     (`git log -1 --format='%an <%ae>'`); never write them into files.
+   - Co-author: Claude, as a trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+   - Message: a single line `[claude] TEXT`, at most 150 columns in total, followed only by trailers.
+   - Example: `git -c user.name="<name>" -c user.email="<email>" commit -m "[claude] Add X" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
+5. Refer to the user only as "user" in files: no name or other personal details anywhere in the repository
+   (the commit author field is the only exception).
+6. Keep this file and `CLAUDE.md` identical in content; when a general instruction is added, update both.
+
+## Layout
+
+- `gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `gb/build.sh` builds `gb/nng4.gb`. `gb/sb/` is the Lean sandbox.
+- `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
+  NNG4 Lean sources (an NNG4 checkout outside this repo; `levels_src/` holds the two new worlds);
+  `newworlds/mk.py` writes the Divisibility and Temple of Primes level files.
+- `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
+- `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
+- `web/`: browser player template; `web/build_web.py` embeds the ROM into `index.html`.
+
+## Tests
+
+- `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
+- `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`: targeted emulator checks.
+- `python3 sandbox/tests/run_tests.py`: sandbox reference tests.

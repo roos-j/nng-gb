@@ -1,0 +1,60 @@
+# Instructions from the user
+
+Every instruction given to Claude for this project, in Claude's words, with US Eastern date and time.
+Times marked ~ are estimates. Instructions before 2026-12-06 08:10 come from earlier parts of the conversation whose
+exact wording was not kept; they are summarized.
+
+## Standing rules
+
+- **2026-12-06 19:44** — Keep one commit per prompt that changes project files (none for brainstorms or questions);
+  each commit includes the prompt record and the changes for it.
+- **2026-12-06 19:44** — Keep this file: record every instruction, past and future, in Claude's words with an
+  Eastern timestamp.
+- **2026-12-06 19:44** — Every commit is authored by the user, co-authored by Claude, and has a one-line message
+  `[claude] TEXT` of at most 150 columns. Record these general rules in AGENTS.md and CLAUDE.md.
+
+## History
+
+- **2026-12-05 ~08:20** — Make Lean's Natural Number Game playable on a Game Boy.
+- **2026-12-05 ~08:55** — Port the whole NNG4: all worlds, levels, texts, hints and docs, tactics behaving as in Lean.
+- **2026-12-05 ~10:30** — Make it playable in a browser.
+- **2026-12-05 ~11:15** — World map to walk around, coins that unlock worlds, a house showing what is unlocked, saves.
+- **2026-12-05 ~12:59** — exact/apply/rw/have take real Lean terms.
+- **2026-12-05 ~15:35** — Add a sandbox for writing real Lean 4 on the Game Boy (kernel, elaborator, tactics).
+- **2026-12-05 ~16:55** — Run the sandbox on the Game Boy with an editor and saved files.
+- **2026-12-06 ~08:10** — Name the new world Divisibility World; build it and the prime world, ending with the
+  infinitude of primes. Write the LittleFermat sandbox file and make it check as fast as possible.
+- **2026-12-06 ~10:00** — Add a "style" coin category: full coins only if the level used the features it teaches
+  (e.g. a backward rw in the backward-rw level), never a required order. Show par after the step count to free a line.
+  After the tutorial only Addition, Multiplication and Power are reachable; buildings are always visible, the paths
+  are what gets revealed. Put the sandbox lower, after the tutorial, visible once Addition is complete.
+  Fix every text line that is too long (abbreviate or wrap).
+- **2026-12-06 ~10:50** — A tactic, once unlocked, is usable in every level.
+- **2026-12-06 ~11:00** — The term builder offers every hypothesis in context (e.g. h after picking succ_inj).
+  The map's bottom line always shows coins and levels done/total, without button help. The level-complete screen shows
+  earned coins as previous + new with the new part animated. Award 5 bonus coins per step under par.
+- **2026-12-06 ~11:15** — Every imported sandbox file must be readable (LittleFermat imports Arith); put the basic
+  library files in a Basic folder.
+- **2026-12-06 ~11:30** — Brainstorm a better map layout (snake-like main path, side paths); suggestions only.
+- **2026-12-06 ~12:00** — Power World no longer depends on Implication. The snake must grow downwards; the sandbox
+  sits below the tutorial. Show the layout again.
+- **2026-12-06 ~12:25** — Remove the castle and build the snake layout. Put a locked door on the road after Inequality
+  while Multiplication is unfinished; walking to it shows a hint. When it opens, the paths to the last three worlds
+  appear (they still cost coins).
+- **2026-12-06 ~12:50** — Propose a wider layout so walking isn't cramped at the screen edge; plan only.
+- **2026-12-06 ~13:00** — Use layout B; load buildings early enough that they are ready when they scroll in.
+- **2026-12-06 ~13:20** — The prime world's landmark shows "p", and the world is called Temple of Primes in the game.
+- **2026-12-06 ~13:40** — Level-complete screen: center the tip between its neighbours and call it "Style tip"; hide
+  "SEL: read" when there is nothing to read. Style only checks what the help or hints explicitly ask for. Map: roads
+  are visible at once (not the circles); after a level the next circle appears and the hero walks to it. Call the ≠
+  level "not equal" and the ≤ world Inequality World. No trailing periods in level names. UP/DOWN page through help.
+  The home theorem list shows only theorems proved by the player.
+- **2026-12-06 ~14:30** — Brainstorm features (theorem slots, tactics and bonus theorems bought with coins); no building.
+- **2026-12-06 ~15:00** — Explore how feasible automation tactics are, and Bertrand's postulate as a sandbox challenge.
+- **2026-12-06 ~16:00** — Build the tactic shop with all suggested tactics except omega and linarith, each locked until
+  the levels it would trivialize are done. strong_induction becomes part of the core prime-world development.
+- **2026-12-06 19:17** — Make norm_num as close to Mathlib's as possible; trivializing is fine since it comes after Algorithm.
+- **2026-12-06 19:18** — Double the shop price of the automation tactics.
+- **2026-12-06 19:39** — Make a git repository.
+- **2026-12-06 19:44** — Rebuild the git history as one commit per file-changing prompt with fitting timestamps (rough
+  reconstruction is fine); add this file, AGENTS.md and CLAUDE.md with the standing rules above.
