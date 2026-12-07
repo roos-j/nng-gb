@@ -174,7 +174,7 @@ for _a, _b in [
     (" Prices: Addition 30, Implication 60, Multiplication 80, Algorithm 120, Power 150, Advanced Addition 150, Inequality 200, Advanced Multiplication 250, Divisibility 280, Temple of Primes 320.",
      " Coins are spent in the tactic shop. A finished level shows a check mark; a perfect one (within par and with full style marks) shows a double check mark, also above its circle on the map, and a world whose levels are all perfect gets one on the world map."),
     ("The shop in your house sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins.",
-     "The shop, the building above your home, sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins. And one more: claude, 999 coins, for those who have finished every other level."),
+     "The shop, the building above your home, sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins. And one more, made up for this game: claude, 999 coins, for those who have finished every other level. It proves any goal that can be proved."),
     ("Shop tactics never count for style, and a proof that uses one earns no under-par bonus and no PERFECT.",
      "A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT."),
 ]:

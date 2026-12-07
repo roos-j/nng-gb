@@ -141,11 +141,12 @@ replaced by the premises of that theorem.
 Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
  'claude': '''## Summary
 
-`claude` asks Claude to finish the proof. Whatever the goal, Claude writes the Lean proof and the level is done,
-in one step.
+`claude` asks Claude to prove the goal. If the goal can be proved, Claude writes the Lean proof and the level is
+done, in one step.
 
-This is the only known way to prove Fermat's Last Theorem in this game, much like in real life: in September 2026,
-Fermat's Last Theorem was proved in Lean by Claude.
+This tactic is made up for this game: there is no `claude` tactic in Lean or Mathlib. But it is the only known way to
+prove Fermat's Last Theorem in this game, much like in real life: in September 2026, Fermat's Last Theorem was proved
+in Lean by Claude.
 
 It costs 999 coins and goes on sale once you have finished every other level. It works in the game's levels only,
 not in the sandbox. A proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',

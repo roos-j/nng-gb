@@ -78,3 +78,5 @@ exact wording was not kept; they are summarized.
 - **2026-12-07 07:34** — Number the builds: the number goes into the ROM's file name and onto the title screen.
 - **2026-12-07 07:35** — Don't start at 1: work out which number the build should have by now (32: the 29 web player
   releases plus the builds handed over before it existed, counted as 2, plus this one).
+- **2026-12-07 07:41** — Say in the texts that the claude tactic is made up for this game, and describe it as proving any
+  goal that can be proved. It still just closes the goal; the texts don't say so.
