@@ -21,7 +21,7 @@ def gb_with_progress(upto):
 
 def goto_level(gb, idx):
     for _ in range(10):
-        if gb.has('Select a file'): break
+        if gb.has('PICK A FILE'): break
         gb.press('start', 40)
     gb.tick(60)
     gb.press('a', 40)          # file 1 -> world map

@@ -26,7 +26,7 @@ def boot(done, last_world=255):
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     for _ in range(10):
-        if gb.has('Select a file'): break
+        if gb.has('PICK A FILE'): break
         gb.press('start', 40)
     gb.tick(60); gb.press('a', 40); gb.tick(700)
     return gb

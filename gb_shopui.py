@@ -13,7 +13,7 @@ data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):
-    if gb.has('Select a file'): break
+    if gb.has('PICK A FILE'): break
     gb.press('start', 40)
 gb.tick(60); gb.press('a', 40); gb.tick(420)
 gb.tick(300); gb.press('up', 400); gb.press('a', 160)     # walk up to the shop and go in

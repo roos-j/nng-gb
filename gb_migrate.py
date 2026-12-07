@@ -12,7 +12,7 @@ data = [ord(c) for c in 'NGB3'] + [ord(c) for c in 'OLD'] + [0] * 6 + done + coi
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):
-    if gb.has('Select a file'): break
+    if gb.has('PICK A FILE'): break
     gb.press('start', 40)
 gb.tick(30)
 print('\n'.join(gb.text()[:8]))

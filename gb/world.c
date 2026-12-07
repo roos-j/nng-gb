@@ -462,15 +462,11 @@ static void lm_build(uint8_t w) {
 void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
 #define lm_hud(k) lm_hud_b(lm_world, k)
 
-/* entering a level: the hero throws up both arms and hops while the "let's go!" jingle plays */
+/* entering a level: the hero throws up both arms while the "let's go!" jingle plays */
 static void lets_go(void) {
-    uint8_t j;
     jingle(JG_GO);
-    hero_pose(1); hdir = 0; hanim = 0; hflip = 0;
-    for (j = 0; j < 44; j++) {
-        if (j < 6) hy--; else if (j >= 10 && j < 16) hy++;
-        hero_show(); wait_vbl_done();
-    }
+    hero_pose(1); hdir = 0; hanim = 0; hflip = 0; hero_show();
+    for (uint8_t j = 0; j < 44; j++) wait_vbl_done();
 }
 static void level_map(uint8_t w) {
     uint8_t cur, f = worlds[w].first, n = worlds[w].count;
@@ -876,66 +872,7 @@ static void make_dev_save(void) {
 }
 
 #undef tmp
-static uint8_t file_select(void) {
-    Save *tmpp = (Save *)MM.p.scratch;
-#define tmp (*tmpp)
-    uint8_t cur = 0, dirty = 1, valid[3];
-    text_mode();
-    wait_release();
-    while (1) {
-        if (dirty) {
-            cls(); header("Select a file");
-            for (uint8_t s = 0; s < 3; s++) {
-                uint8_t y = 2 + s * 5, inv = s == cur ? INV : 0;
-                valid[s] = slot_read(s, &tmp);
-                bar(y); if (!inv) for (uint8_t x = 0; x < 20; x++) scr[y][x] = C_HLINE;
-                put(1, y, "FILE ", inv); putc_at(6, y, ('1' + s) | inv);
-                if (valid[s]) {
-                    put(8, y, tmp.name, inv);
-                    uint8_t td = total_done(&tmp), wc = 0;
-                    uint16_t tcn = wallet(&tmp);
-                    for (uint8_t w = 0; w < NWORLDS; w++) if (world_count_s(&tmp, w) == worlds[w].count) wc++;
-                    putc_at(2, y + 1, C_CHECK); put_num(4, y + 1, td, 0);
-                    put(td >= 10 ? 6 : 5, y + 1, "/" NLEVELS_STR " levels", 0);
-                    putc_at(2, y + 2, C_COIN); put_num(4, y + 2, tcn, 0);
-                    put(tcn >= 1000 ? 9 : tcn >= 100 ? 8 : tcn >= 10 ? 7 : 6, y + 2, "coins", 0);
-                    putc_at(2, y + 3, C_STAR); put_num(4, y + 3, wc, 0); put(wc >= 10 ? 6 : 5, y + 3, "/11 worlds", 0);
-                } else put(8, y, "NEW GAME", inv);
-            }
-            put(0, 17, "A:play  SEL:erase", 0);
-            flush(); dirty = 0;
-        }
-        uint8_t k = getkey();
-        if (k & J_UP) { cur = cur ? cur - 1 : 2; sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_DOWN) { cur = cur < 2 ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_SELECT) {
-            if (!valid[cur]) { sfx(SFX_ERR); continue; }
-            cls(); header("Erase file?");
-            put(1, 4, "FILE ", 0); putc_at(6, 4, '1' + cur);
-            put(1, 6, "All progress in", 0); put(1, 7, "this file is lost.", 0);
-            put(1, 10, "SELECT: erase", 0); put(1, 11, "B: cancel", 0);
-            flush(); wait_release();
-            while (1) {
-                uint8_t k2 = getkey();
-                if (k2 & J_SELECT) { slot_erase(cur); sfx(SFX_UNDO); break; }
-                if (k2 & (J_A | J_B)) { sfx(SFX_BACK); break; }
-            }
-            dirty = 1; wait_release();
-        }
-        if (k & (J_A | J_START)) {
-            sfx(SFX_OK);
-            cur_slot = cur;
-            if (valid[cur]) { slot_read(cur, &sv); return cur; }
-            memset(&sv, 0, sizeof(sv));
-            name_entry(sv.name);
-            sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '5';
-            sv.revealed = 1; sv.last_world = 255;
-            slot_write();
-            return cur;
-        }
-    }
-}
-
+uint8_t file_select_b(void) BANKED;   /* files.c */
 #undef tmp
 void ui_main(void) BANKED {
     DISPLAY_OFF;
@@ -958,7 +895,7 @@ void ui_main(void) BANKED {
         }
     }
     title_screen_b();
-    file_select();
+    file_select_b();
     fade_out();
     world_map();
 }

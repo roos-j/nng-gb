@@ -86,3 +86,7 @@ exact wording was not kept; they are summarized.
   (9 + 3, 10 + 2, 11 + 1, 12; no "+ 0"). Boss music in the last level of every world. On the world map the hero walks on
   through bends and junctions with only one way on, and through the door once it is open. More varied music: every world's
   level map gets its own theme; the title (and file select) music stays as it is.
+- **2026-12-07 08:44** — The "let's go" pose no longer hops. The file select screen is reworked after the attached
+  screenshot, in our style: a "PICK A FILE" title board between checkered bands, files 1-3 on the left (number badge,
+  name, cursor), a checkered card on the right with the hero marking time and the chosen file's name, levels, coins and
+  worlds, and COPY and ERASE buttons below (copy is new; SELECT still erases).
