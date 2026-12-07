@@ -123,3 +123,7 @@ Rules learned the hard way:
   from the owned shop tactics, older saves get 0. `done[i] == 2` marks a perfect level (double check, map badge MT_PERFECT).
 - Fermat's Last Theorem only falls to the `claude` shop tactic (999 coins, after every other level); world completion
   ignores FLT. The shop is a building above home (LM_SHOP).
+- World map speed: landmarks get fixed tile slots only if every group of landmarks within 22 rows fits in LM_SLOTS
+  (188 tiles); otherwise slots are shared and tiles reload while walking (stutter). The shop is drawn on the 8-pixel
+  grid (18 tiles) to fit. compute_map builds road masks in one pass over the roads (no per-cell edge scan) and hash()
+  uses shifts instead of multiplies: a map rebuild takes ~180 frames instead of ~260.

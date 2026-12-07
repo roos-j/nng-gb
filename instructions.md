@@ -72,3 +72,4 @@ exact wording was not kept; they are summarized.
   about the size of a single check, not side by side.
 - **2026-12-06 22:46** — The two checks of the double check must not overlap (keep them compact, the second above-left).
 - **2026-12-06 22:51** — The two checks should nest like spoons: as close as possible without touching.
+- **2026-12-06 22:52** — Fix the stutter when walking up the world map and the slower world map loading.

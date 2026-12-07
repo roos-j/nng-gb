@@ -97,8 +97,11 @@ static uint8_t add_edge4(uint8_t a, uint8_t b, uint8_t x1, uint8_t y1, uint8_t x
 static void add_lm(uint8_t x, uint8_t y, uint8_t id) { lmx[nlm] = x; lmy[nlm] = y; lmid[nlm] = id; lmloaded[nlm] = 0; nlm++; }
 
 static uint8_t hash(uint8_t x, uint8_t y) {
-    uint16_t h = (uint16_t)x * 73 + (uint16_t)y * 151 + map_theme * 29;
-    h ^= h << 5; h ^= h >> 3; h *= 0x09E3u;
+    /* x*73 + y*151 + theme*29, then h *= 0x09E3, all as shifts and adds (no multiply calls: it runs for every cell) */
+    uint16_t a = x, b = y, t = map_theme, h;
+    h = (a << 6) + (a << 3) + a + (b << 7) + (b << 4) + (b << 2) + (b << 1) + b + (t << 4) + (t << 3) + (t << 2) + t;
+    h ^= h << 5; h ^= h >> 3;
+    h = (h << 11) + (h << 8) + (h << 7) + (h << 6) + (h << 5) + (h << 1) + h;
     return (uint8_t)(h ^ (h >> 8));
 }
 
@@ -144,9 +147,7 @@ static uint8_t base_tile(uint8_t x, uint8_t y) {
     if (h < d[0] + d[1]) return MT_ROCK;
     return (h < d[0] + d[1] + d[2]) ? MT_GRASS2 : MT_GRASS;
 }
-static uint8_t cell_tile(uint8_t x, uint8_t y) {
-    uint8_t m = cell_mask(x, y);
-    int8_t n = node_at(x, y);
+static uint8_t tile_with(int8_t n, uint8_t m, uint8_t x, uint8_t y) {
     if (n >= 0) {
         if (nk[n] == 1) return nopen_t[m];
         if (nk[n] == 2) return ndone_t[m];
@@ -156,6 +157,7 @@ static uint8_t cell_tile(uint8_t x, uint8_t y) {
     }
     return m ? path_t[m] : base_tile(x, y);
 }
+static uint8_t cell_tile(uint8_t x, uint8_t y) { return tile_with(node_at(x, y), cell_mask(x, y), x, y); }
 /* landmark cells are stored as 0 and resolved through the tile pools */
 static uint8_t lm_tile(uint8_t x, uint8_t y) {
     for (uint8_t i = 0; i < nlm; i++) {
@@ -168,23 +170,30 @@ static uint8_t lm_tile(uint8_t x, uint8_t y) {
 
 static void compute_map(void) {
     uint8_t x, y, i;
-    for (y = 0; y < mh; y++) for (x = 0; x < mw; x++) MB(y,x) = base_tile(x, y);
+    for (y = 0; y < mh; y++) { uint8_t *row = &MB(y, 0); for (x = 0; x < mw; x++) row[x] = base_tile(x, y); }
     for (i = 0; i < nlm; i++)
         for (y = 0; y < LMH; y++) for (x = 0; x < LMW; x++) MB(lmy[i] + y, lmx[i] + x) = 0;
-    for (i = 0; i < ne; i++) {
-        const Edge *e = &ed[i];
-        for (uint8_t s = 0; s + 1 < e->n; s++) {
-            uint8_t x0 = e->px[s], y0 = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1];
-            x = x0; y = y0;
-            while (1) {
-                MB(y,x) = cell_tile(x, y);
-                if (x == x1 && y == y1) break;
-                if (x < x1) x++; else if (x > x1) x--;
-                if (y < y1) y++; else if (y > y1) y--;
+    /* roads in two passes over their cells: first the directions (values 1..15 in the buffer), then the tiles */
+    for (uint8_t pass = 0; pass < 2; pass++)
+        for (i = 0; i < ne; i++) {
+            const Edge *e = &ed[i];
+            for (uint8_t s = 0; s + 1 < e->n; s++) {
+                uint8_t x0 = e->px[s], y0 = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1];
+                x = x0; y = y0;
+                while (1) {
+                    uint8_t v = MB(y,x);
+                    if (!pass) {
+                        uint8_t m = v < 16 ? v : 0;
+                        if (y0 == y1) { if (x != (x0 < x1 ? x0 : x1)) m |= 8; if (x != (x0 < x1 ? x1 : x0)) m |= 2; }
+                        else { if (y != (y0 < y1 ? y0 : y1)) m |= 1; if (y != (y0 < y1 ? y1 : y0)) m |= 4; }
+                        MB(y,x) = m;
+                    } else if (v && v < 16) MB(y,x) = tile_with(node_at(x, y), v, x, y);
+                    if (x == x1 && y == y1) break;
+                    if (x < x1) x++; else if (x > x1) x--;
+                    if (y < y1) y++; else if (y > y1) y--;
+                }
             }
         }
-    }
-    for (i = 0; i < nn; i++) if (nk[i] == 1 || nk[i] == 2 || nk[i] == 4 || nk[i] == 6) MB(ny[i], nx[i]) = cell_tile(nx[i], ny[i]);
     for (i = 0; i < nn; i++) if ((nperf >> i) & 1) {        /* above the circle, else below, else beside it */
         x = nx[i]; y = ny[i];
         static const int8_t off[8][2] = {{0, -1}, {0, 1}, {1, -1}, {-1, -1}, {1, 1}, {-1, 1}, {-1, 0}, {1, 0}};

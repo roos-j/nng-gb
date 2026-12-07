@@ -363,19 +363,19 @@ def lm_prime():
 
 def lm_shop():
     c = Cv()
-    # a little shop: striped awning, a big window with goods, a door and a coin sign
-    c.rect(6, 16, 49, 37, 0, 3)                       # walls
-    for x in range(4, 52, 6):                         # striped awning
-        c.rect(x, 10, x + 2, 15, 2, 2); c.rect(x + 3, 10, x + 5, 15, 0, 0)
-    c.hline(4, 51, 9, 3); c.hline(4, 51, 15, 3)
-    for x in range(4, 52, 3): c.px(x + 1, 16, 3)      # scalloped edge
-    c.rect(10, 20, 30, 31, 2, 3)                      # shop window
-    for x in (13, 19, 25):                            # goods: little bottles
-        c.rect(x, 25, x + 3, 30, 1, 3); c.vline(x + 1, 23, 24, 3)
-    c.rect(35, 21, 44, 37, 1, 3); c.px(42, 29, 3)    # door
-    c.rect(15, 0, 40, 8, 0, 3)                        # sign
-    c.text(18, 1, 'SHOP')
-    c.hline(4, 51, 37, 3)
+    # a little shop, drawn on the 8-pixel grid so that its tiles repeat (it shares tile slots with its neighbours):
+    # a SHOP sign, a striped awning, plain walls with a window and a door
+    c.rect(16, 0, 39, 7, 0, 3); c.text(18, 1, 'SHOP')     # sign: tiles 2..4 of row 0
+    for x in range(0, 56, 4):                              # awning, row 1: stripes repeat every 4 px
+        c.rect(x, 8, x + 1, 14, 2, 2); c.rect(x + 2, 8, x + 3, 14, 0, 0)
+    c.hline(0, 55, 8, 3); c.hline(0, 55, 15, 3)
+    for y in range(16, 40):                                # walls, rows 2..4
+        for x in range(0, 56): c.px(x, y, 0)
+    c.vline(0, 16, 39, 3); c.vline(55, 16, 39, 3)
+    c.rect(8, 20, 31, 31, 2, 3)                            # window over three tiles
+    for x in (8, 16, 24): c.vline(x, 20, 31, 3)
+    c.rect(40, 20, 47, 39, 1, 3); c.px(45, 30, 3)         # door: one tile wide
+    c.hline(0, 55, 39, 3)
     return c
 
 LANDMARKS = [lm_school, lm_addition, lm_multiplication, lm_power, lm_implication, lm_advaddition, lm_lessorequal,
