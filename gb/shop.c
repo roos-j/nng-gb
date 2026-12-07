@@ -87,7 +87,7 @@ static const char *const shop_blurb[NSHOP] = {
     "Proves equations of + and * by multiplying out.",
     "Finds a hypothesis or theorem that closes the goal.",
     "Finds a theorem you can apply to the goal.",
-    "Claude proves any provable goal. (Made up for this game.)",
+    "Claude proves any provable goal.",
 };
 static uint8_t world_complete(uint8_t w) {
     for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) return 0;

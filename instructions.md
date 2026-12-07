@@ -80,3 +80,4 @@ exact wording was not kept; they are summarized.
   releases plus the builds handed over before it existed, counted as 2, plus this one).
 - **2026-12-07 07:41** — Say in the texts that the claude tactic is made up for this game, and describe it as proving any
   goal that can be proved. It still just closes the goal; the texts don't say so.
+- **2026-12-07 07:46** — The shop's short line for claude drops "(Made up for this game.)"; only its documentation says it.
