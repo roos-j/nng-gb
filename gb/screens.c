@@ -12,10 +12,11 @@ void title_screen_b(void) BANKED {
     text_mode_b();
     cls();
     for (uint8_t y = 0; y < 7; y++) for (uint8_t x = 0; x < 9; x++) if (logo[y][x] == '#') scr[1 + y][5 + x] = ' ' | INV;
+    frame(1, 8, 18, 14);
     put(3, 9, "NATURAL NUMBER", 0);
     put(8, 11, "GAME", 0);
     put(2, 13, "Game Boy Edition", 0);
-    put(4, 15, "PRESS START", 0);
+    put(4, 16, "PRESS START", 0);
     put(0, 17, "after Lean's NNG4", 0);
     {   /* the build number, top right */
         char b[10] = "build ";
@@ -33,19 +34,20 @@ void title_screen_b(void) BANKED {
         uint8_t k = getkey();
         if (k & (J_START | J_A)) { music_stop(); jingle(JG_START); break; }
         t++;
-        if (t == 30) { put(4, 15, "           ", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); }
-        if (t == 60) { put(4, 15, "PRESS START", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); t = 0; }
+        if (t == 30) { put(4, 16, "           ", 0); set_bkg_tiles(0, 16, 20, 1, &scr[16][0]); }
+        if (t == 60) { put(4, 16, "PRESS START", 0); set_bkg_tiles(0, 16, 20, 1, &scr[16][0]); t = 0; }
     }
     for (uint8_t j = 0; j < 40; j++) wait_vbl_done();
 }
 
 void door_message(void) BANKED {
     static const char *const lines[] = {
-        "The door is locked.", "", "Beyond it lie", "Advanced Mult.,", "Divisibility and", "the Temple of", "Primes.", "",
-        "It opens when", "Inequality World", "and Multiplication", "World are complete."};
+        "This door is shut.", "", "Beyond it lie", "Advanced Mult.,", "Divisibility and", "the Temple of", "Primes.", "",
+        "It opens when", "Inequality World", "and Multiplication", "World are done."};
     music_stop(); text_mode_b();
     cls(); header("A locked door");
-    for (uint8_t i = 0; i < 12; i++) put(0, 2 + i, lines[i], 0);
+    frame(0, 1, 19, 16);
+    for (uint8_t i = 0; i < 12; i++) put(1, 3 + i, lines[i], 0);
     bar(17); put(1, 17, "A: back", INV);
     flush(); wait_release();
     while (!(getkey() & (J_A | J_B | J_START))) {}
@@ -58,13 +60,14 @@ uint8_t warn_missing_b(uint8_t li) BANKED {
     if (!n) return 1;
     text_mode_b();
     cls(); header("Warning");
-    put(0, 2, "This level needs", 0);
-    put(0, 3, "theorems you have", 0);
-    put(0, 4, "not proved yet:", 0);
-    for (i = 0; i < n && i < 7; i++) put(1, 6 + i, lemmas[ms[i]].name, 0);
-    put(0, 15, "Prove them first in", 0);
-    put(0, 16, "earlier worlds.", 0);
-    put(0, 17, "A:enter  B:back", 0);
+    frame(0, 1, 19, 16);
+    put(1, 2, "This level needs", 0);
+    put(1, 3, "theorems you have", 0);
+    put(1, 4, "not proved yet:", 0);
+    for (i = 0; i < n && i < 7; i++) put(2, 6 + i, lemmas[ms[i]].name, 0);
+    put(1, 14, "Prove them first", 0);
+    put(1, 15, "in earlier worlds.", 0);
+    bar(17); put(1, 17, "A:enter  B:back", INV);
     flush(); sfx(SFX_ERR);
     wait_release();
     while (1) {

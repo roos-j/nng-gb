@@ -90,3 +90,9 @@ exact wording was not kept; they are summarized.
   screenshot, in our style: a "PICK A FILE" title board between checkered bands, files 1-3 on the left (number badge,
   name, cursor), a checkered card on the right with the hero marking time and the chosen file's name, levels, coins and
   worlds, and COPY and ERASE buttons below (copy is new; SELECT still erases).
+- **2026-12-07 09:13** — Remove the COPY and ERASE buttons (and copying); erase goes back to the bottom bar (SELECT).
+  Replace the checkered border: propose three sleek, thin, elegant window borders, without building.
+- **2026-12-07 09:15** — More subtle and sophisticated, using the Game Boy's grey shades: five proposals.
+- **2026-12-07 10:01** — Use proposal 4, the fine double rule (a dark-grey outer line and a light-grey inner line, 1 px
+  apart), as the one window border throughout the game: the file select title and card, the erase dialog, the title
+  screen, name entry, the menus, the level-clear card, the shop list, the locked door and the warning screen.

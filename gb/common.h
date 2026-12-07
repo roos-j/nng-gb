@@ -25,6 +25,17 @@
 #define C_COIN 27
 #define C_STAR 28
 #define C_CHECK2 29     /* double check: a perfect level */
+/* the window border (a fine double rule), in font slots no text uses: NUL, newline, 31, DEL and their inverses */
+#define B_TL 0
+#define B_T 10
+#define B_TR 31
+#define B_L 127
+#define B_R 128
+#define B_BL 138
+#define B_B 159
+#define B_BR 255
+void frame(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED;      /* files.c: a window border */
+void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED;     /* a cleared window with a border */
 #define C_PARA 30
 #define INV 0x80
 
@@ -78,13 +89,13 @@ uint8_t jingle_busy(void);
 #define MUSIC_BANK 12
 #define SONG_BOSS 11   /* songs[]: worlds 0-10, then the boss */
 typedef struct { const uint8_t *m, *b; uint8_t env, duty; } Song;   /* music.c */
-void hero_pose(uint8_t on);
-void gfx_font(uint8_t inv);
+void hero_pose(uint8_t on) BANKED;
+void gfx_font(uint8_t inv) BANKED;
 void gfx_base(uint8_t theme);
 void gfx_pool(const uint8_t *px, uint8_t n, uint8_t pool);
 uint8_t pool_slot(uint8_t logical);
 void split_init(void);
 void split_set(uint8_t on);
-void gfx_hero(uint8_t n);
+void gfx_hero(uint8_t n) BANKED;
 void show_text_id(uint16_t id, const char *title, const char *footer);   /* bank 0: callers may pass their own literals */
 #endif

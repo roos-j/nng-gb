@@ -525,7 +525,6 @@ custom = {
  27: ["..####..", ".##..##.", "##.##.##", "##.##.##", "##.##.##", "##.##.##", ".##..##.", "..####.."],
  28: ["...#....", "...#....", "..###...", "#######.", ".#####..", "..###...", ".##.##..", ".#...#.."],
  42: ["........", "........", "........", "...##...", "...##...", "........", "........", "........"],   # * shown as a centered dot
- 31: ["#.#.#.#.", ".#.#.#.#", "#.#.#.#.", ".#.#.#.#", "#.#.#.#.", ".#.#.#.#", "#.#.#.#.", ".#.#.#.#"],   # checkered border (file select)
  29: ["......#.", ".....#..", "#...#...", ".#.#...#", "..#...#.", ".#...#..", "..#.#...", "...#...."],   # double check: the second check nested above-left of the first, barely apart: a perfect level
 }
 for k, v in custom.items(): font[k] = pic(v)
@@ -533,6 +532,25 @@ with open(OUT + 'font.c', 'w') as f:
     f.write('#pragma bank 8\n#include <stdint.h>\nconst uint8_t font1bpp[1024] = {\n')
     for r in font: f.write(','.join(str(x) for x in r) + ',\n')
     f.write('};\n')
+    # the window border: a fine double rule, dark grey outside, light grey inside, 1 px apart (2 bits per pixel:
+    # '.' white, '1' light grey, '2' dark grey). Order: TL T TR L | R BL B BR (common.c gfx_font puts the first
+    # four in unused normal-font slots, the rest in unused inverse slots; common.h B_*)
+    TL = ["........", "........", "..222222", "..2.....", "..2.1111", "..2.1...", "..2.1...", "..2.1..."]
+    T = ["........", "........", "22222222", "........", "11111111", "........", "........", "........"]
+    L = ["..2.1..."] * 8
+    hf = lambda g: [r[::-1] for r in g]
+    vf = lambda g: g[::-1]
+    border = [TL, T, hf(TL), L, hf(L), vf(TL), vf(T), vf(hf(TL))]
+    def enc2(rows):
+        out = []
+        for r in rows:
+            lo = hi = 0
+            for ch in r:
+                v = {'.': 0, '1': 1, '2': 2, '#': 3}[ch]
+                lo = lo << 1 | (v & 1); hi = hi << 1 | (v >> 1)
+            out += [lo, hi]
+        return out
+    f.write('const uint8_t border_tiles[128] = {\n' + ''.join(','.join(map(str, enc2(g))) + ',\n' for g in border) + '};\n')
 
 json.dump({str(i): [STYLE[i], KEYLEM[i]] for i in STYLE}, open('/home/claude/nng2/style.json', 'w'))
 json.dump({str(k): v for k, v in SOLUTIONS.items()}, open('/home/claude/nng2/solutions.json', 'w'))

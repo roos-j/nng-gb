@@ -119,8 +119,9 @@ void name_entry(char *name) BANKED {
                 putc_at(x, y, (uint8_t)chars[i] | (i == cur ? INV : 0));
             }
             put(1, 13, "END", cur == nch ? INV : 0);
-            put(0, 15, "A:add  B:delete", 0);
-            put(0, 16, "START: done", 0);
+            frame(0, 3, 18, 14);
+            put(1, 16, "A:add  B:delete", 0);
+            bar(17); put(1, 17, "START: done", INV);
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
@@ -189,8 +190,8 @@ static void coin_line(uint8_t old, uint8_t gain) {
     hnum(b, old);
     if (gain) { strcat(b, " + "); l = strlen(b); hnum(b + l, gain); }      /* "+ 0" is not shown */
     l = strlen(b);
-    put(7, 8, "           ", 0);
-    put(18 - l, 8, b, 0);
+    put(7, 8, "          ", 0);
+    put(17 - l, 8, b, 0);
 }
 /* the level title, abbreviated to the screen width */
 static void title_line(const Level *lv) {
@@ -236,11 +237,12 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
     jingle(JG_CLEAR);
     cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV);
     title_line(lv);
+    frame(0, 3, 19, 10);
     steps_line(lv, steps);
     style_lines(lv, nreq, nok, miss);
     put(1, 6, "Difficulty", 0);
     for (uint8_t i = 0; i < lv->diff; i++) putc_at(14 + i, 6, C_STAR);
-    put(1, 8, "Coins", 0); putc_at(19, 8, C_COIN);
+    put(1, 8, "Coins", 0); putc_at(18, 8, C_COIN);
     if (shop) put(1, 7, "No bonus (shop)", 0);
     else if (steps < lv->par) { char bb[21]; strcpy(bb, "Under par! +"); hnum(bb + 12, 5 * (lv->par - steps)); put(1, 7, bb, 0); }
     if (first) {
@@ -272,7 +274,7 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
         }
     }
     if (perfect) { put(6, 11, "PERFECT!", INV); flush(); jingle(JG_PERFECT); }
-    put(1, 9, "Total", 0); put_num(14, 9, total, 0); putc_at(19, 9, C_COIN);
+    put(1, 9, "Total", 0); put_num(13, 9, total, 0); putc_at(18, 9, C_COIN);
     if (world_clear) { bar(16); put(4, 16, "WORLD CLEAR!", INV); }
     bar(17); put(1, 17, text_len(lv->concl) ? "A:map  SEL:read" : "A:map", INV);
     flush();
@@ -286,9 +288,12 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
             text_mode(); flush(); wait_release();
             /* redraw */
             cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV); title_line(lv);
+            frame(0, 3, 19, 10);
             steps_line(lv, steps); style_lines(lv, nreq, nok, miss);
-            put(1, 8, "Coins", 0); coin_line(coins > old ? coins : old, 0); putc_at(19, 8, C_COIN);
-            put(1, 9, "Total", 0); put_num(14, 9, total, 0); putc_at(19, 9, C_COIN);
+            put(1, 6, "Difficulty", 0);
+            for (uint8_t i = 0; i < lv->diff; i++) putc_at(14 + i, 6, C_STAR);
+            put(1, 8, "Coins", 0); coin_line(coins > old ? coins : old, 0); putc_at(18, 8, C_COIN);
+            put(1, 9, "Total", 0); put_num(13, 9, total, 0); putc_at(18, 9, C_COIN);
             bar(17); put(1, 17, "A:map  SEL:read", INV); flush();
         }
     }

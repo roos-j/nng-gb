@@ -122,15 +122,15 @@ uint8_t shop_screen(void) BANKED {
             cls(); bar(0);
             put(1, 0, "Tactic shop", INV);
             putc_at(14, 0, C_COIN | INV); put_num(15, 0, shop_wallet(), INV);
+            frame(0, 1, 19, 10);
             for (i = 0; i < NSHOP; i++) {
                 uint8_t sel = i == cur, inv = sel ? INV : 0, y = 2 + i;
-                if (sel) { bar(y); putc_at(0, y, C_RTRI | INV); }
-                put(1, y, tactic_names[NCORE_TAC + i], inv);
+                if (sel) { for (k = 1; k < 19; k++) scr[y][k] = ' ' | INV; putc_at(1, y, C_RTRI | INV); }
+                put(2, y, tactic_names[NCORE_TAC + i], inv);
                 if ((sv.shop >> i) & 1) putc_at(18, y, C_CHECK | inv);
                 else if (shop_lock(i) != 255) putc_at(18, y, C_LOCK | inv);
                 else { putc_at(14, y, C_COIN | inv); put_num(15, y, shop_price[i], inv); }
             }
-            hline(10);
             if (ask) {
                 strcpy(sbuf2, "Buy "); strcat(sbuf2, tactic_names[t]); strcat(sbuf2, "?");
                 wrap_buf(sbuf2, strlen(sbuf2), 11, 12);
@@ -145,7 +145,7 @@ uint8_t shop_screen(void) BANKED {
                     strcpy(sbuf2, "Locked: finish "); strcat(sbuf2, worlds[lk].mname); strcat(sbuf2, " first.");
                     wrap_buf(sbuf2, strlen(sbuf2), 14, 15);
                 }
-                put(0, 17, own || lk != 255 ? "SEL:doc B:out" : "A:buy SEL:doc B:out", 0);
+                bar(17); put(1, 17, own || lk != 255 ? "SEL:doc  B:out" : "A:buy SEL:doc B:out", INV);
             }
             flush(); dirty = 0;
         }

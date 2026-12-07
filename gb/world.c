@@ -390,12 +390,13 @@ static uint8_t menu(const char *title, const char *const *items, uint8_t n) {
     while (1) {
         if (dirty) {
             cls(); header(title);
+            frame(1, 2, 18, 4 + 2 * n);
             for (uint8_t i = 0; i < n; i++) {
-                uint8_t y = 3 + i * 2;
-                if (i == cur) { bar(y); putc_at(0, y, C_RTRI | INV); }
-                put(2, y, items[i], i == cur ? INV : 0);
+                uint8_t y = 4 + i * 2;
+                if (i == cur) { for (uint8_t x = 2; x < 18; x++) scr[y][x] = ' ' | INV; putc_at(2, y, C_RTRI | INV); }
+                put(4, y, items[i], i == cur ? INV : 0);
             }
-            put(0, 17, "A:ok  B:back", 0);
+            bar(17); put(1, 17, "A:ok  B:back", INV);
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
