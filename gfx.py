@@ -533,7 +533,7 @@ def theme_set(t):
     # a locked wooden door across a road (world map: between <= and Advanced Multiplication)
     addb('door', [".######.", "#-+--+-#", "#-+--+-#", "#-+##+-#", "#-+-#+-#", "#-+--+-#", "#-+--+-#", "########"])
     # a double check mark on a light badge, next to the circle of a perfect level or world
-    g = [list(r) for r in ['........', '......#.', '.....#..', '#...#..#', '.#.#..#.', '.##..#..', '..#.#...', '...#....']]
+    g = [list(r) for r in ['.....#..', '....#...', '...#....', '#.#....#', '.#....#.', '.....#..', '..#.#...', '...#....']]
     addb('perfect', [''.join(r) for r in g])
     return out
 base_sets = [theme_set(t) for t in THEMES]
