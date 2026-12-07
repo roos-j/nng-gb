@@ -21,6 +21,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
    (the commit author field is the only exception).
 6. Keep this file and `CLAUDE.md` identical in content; when a general instruction is added, update both.
 
+## Builds
+
+- Every ROM handed to the user is a numbered build: run `gb/release.sh`. It raises the number in `gb/BUILD`, builds,
+  and writes `nng-gb-build-N.gb` at the top of the repo; the title screen shows "build N". Plain `gb/build.sh` (for
+  testing) keeps the current number. Commit `gb/BUILD` with the prompt's commit.
+
 ## Layout
 
 - `gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `gb/build.sh` builds `gb/nng4.gb`. `gb/sb/` is the Lean sandbox.

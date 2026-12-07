@@ -17,6 +17,14 @@ void title_screen_b(void) BANKED {
     put(2, 13, "Game Boy Edition", 0);
     put(4, 15, "PRESS START", 0);
     put(0, 17, "after Lean's NNG4", 0);
+    {   /* the build number, top right */
+        char b[10] = "build ";
+        uint8_t n = BUILD_NO, i = 6;
+        if (n >= 100) b[i++] = '0' + n / 100;
+        if (n >= 10) b[i++] = '0' + n / 10 % 10;
+        b[i++] = '0' + n % 10; b[i] = 0;
+        put(20 - i, 0, b, 0);
+    }
     flush();
     music(M_WORLD);
     wait_release();
