@@ -71,3 +71,4 @@ exact wording was not kept; they are summarized.
 - **2026-12-06 21:51** — Draw the double check as two overlapping checks, the second shifted a few pixels up and left,
   about the size of a single check, not side by side.
 - **2026-12-06 22:46** — The two checks of the double check must not overlap (keep them compact, the second above-left).
+- **2026-12-06 22:51** — The two checks should nest like spoons: as close as possible without touching.
