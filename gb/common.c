@@ -297,3 +297,13 @@ void hud(const char *a0, const char *b) NONBANKED {
     for (uint8_t c = 0; b[c] && c < 20; c++) buf[40 + c] = (uint8_t)b[c];
     set_win_tiles(0, 0, 20, 3, buf);
 }
+
+/* a text page with a title and a footer. This wrapper is in bank 0, so the caller's bank is still mapped and its
+   string literals can be copied to RAM before the pager (main.c) is called in its own bank */
+void show_text_b(uint16_t id, const char *title, const char *footer) BANKED;
+void show_text_id(uint16_t id, const char *title, const char *footer) {
+    static char t[48], f[21];
+    strncpy(t, title, 47); t[47] = 0;
+    strncpy(f, footer, 20); f[20] = 0;
+    show_text_b(id, t, f);
+}

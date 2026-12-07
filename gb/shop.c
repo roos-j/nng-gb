@@ -221,12 +221,24 @@ void drop_undo(void) BANKED {   /* discard the last pushed snapshot (tactic fail
    is the undo snapshot pushed for this step. */
 static char found_msg[32];
 const char *info_msg;
+/* the head of a statement after its binders and premises */
+static uint8_t final_head(const uint8_t *e) {
+    while (1) {
+        if (e[0] == T_ALL) e += 2;
+        else if (e[0] == T_IMP) e += 1 + tlen(e + 1);
+        else return e[0];
+    }
+}
 uint8_t x_search(uint8_t exact) BANKED {
-    uint8_t ri, n, i, ng0 = st.ng, tl = tlen(st.g[0].t), old[ML];
+    uint8_t ri, n, i, ng0 = st.ng, tl = tlen(st.g[0].t), old[ML], gh = st.g[0].t[0], rh;
     memcpy(old, st.g[0].t, tl);
     put(0, 15, "searching...", 0); flush();
     build_rules();
     for (ri = 0; ri < nrules; ri++) {
+        /* quick filter: an equation only comes from an equation, and an equation proves nothing else
+           (an implication or ∀ goal can match a partly applied statement, so it is never filtered) */
+        rh = final_head(rule_is_lemma[ri] ? lemmas[rule_idx[ri]].stmt : st.g[0].h[rule_idx[ri]].e);
+        if (gh != T_IMP && gh != T_ALL && ((gh == T_EQ) != (rh == T_EQ))) continue;
         strcpy(found_msg, exact ? "Found: exact " : "Found: apply ");
         strncat(found_msg, rule_name(ri), 18);
         TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
@@ -236,8 +248,8 @@ uint8_t x_search(uint8_t exact) BANKED {
                 for (i = 0; i < n; i++) if (x_trivial() != E_OK) break;
                 if (i == n) { info_msg = found_msg; return E_OK; }
             } else if (!(n == 1 && tlen(st.g[0].t) == tl && !memcmp(st.g[0].t, old, tl))) { info_msg = found_msg; return E_OK; }
-        }
-        peek_undo();
+            peek_undo();
+        } else if (st.ng != ng0 || tlen(st.g[0].t) != tl || memcmp(st.g[0].t, old, tl)) peek_undo();   /* a failed apply leaves the state alone, normally */
     }
     return fail(exact ? "exact? found nothing" : "apply? found nothing");
 }

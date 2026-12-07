@@ -62,6 +62,13 @@ If your goal is `a ∣ b` you can make progress with `use`, and if you have a hy
 -/
 DefinitionDoc Dvd as "∣"
 
+/-- `a ∣ b` means `∃ c, b = a * c` (like `≤`, a definition behind notation). -/
+def dvd (a b : ℕ) : Prop := ∃ c, b = a * c
+
+instance : Dvd MyNat := ⟨MyNat.dvd⟩
+
+theorem dvd_iff_exists_mul (a b : ℕ) : a ∣ b ↔ ∃ c, b = a * c := Iff.rfl
+
 NewDefinition Dvd
 ''',
     docs=thmdoc('dvd_refl', '`dvd_refl a` is a proof that `a ∣ a`.', '∣'),
@@ -266,6 +273,16 @@ It is defined by recursion: `0 ! = 1` and `(succ n)! = succ n * n !`.
 -/
 DefinitionDoc factorial as "!"
 
+/-- the factorial, by recursion like addition -/
+def factorial : ℕ → ℕ
+  | zero => 1
+  | succ n => succ n * factorial n
+
+notation:10000 n "!" => factorial n
+
+theorem fact_zero : (0 : ℕ) ! = 1 := rfl
+theorem fact_succ (n : ℕ) : (succ n) ! = succ n * n ! := rfl
+
 NewDefinition factorial
 
 /-- `fact_zero` is a proof that `0 ! = 1`. -/
@@ -351,6 +368,10 @@ Take a hypothesis `hp : prime p` apart with `cases hp with h1 h2`.
 `tauto` knows this definition.
 -/
 DefinitionDoc prime as "prime"
+
+/-- `prime p`: `p ≥ 2` and nothing between `2` and `p - 1` divides `p`. Reducible, so that `tauto` sees through it,
+as the game's `tauto` does. -/
+abbrev prime (p : ℕ) : Prop := 2 ≤ p ∧ ¬ ∃ a, a ∣ p ∧ 2 ≤ a ∧ succ a ≤ p
 
 NewDefinition prime
 ''',
@@ -468,6 +489,28 @@ Hypotheses that mention `n` become premises of `ih`, so for a goal with
 There is no base case: for small `n` the hypothesis `ih` is simply useless.
 -/
 TacticDoc strong_induction
+
+/-- Strong induction: to prove `P n` you may assume `P m` for every `m < n`. -/
+theorem strong_rec {P : ℕ → Prop} (h : ∀ n, (∀ m, succ m ≤ n → P m) → P n) (n : ℕ) : P n := by
+  have key : ∀ b m, succ m ≤ b → P m := by
+    intro b
+    induction b with
+    | zero =>
+      intro m hm
+      exact absurd (le_zero _ hm) (succ_ne_zero m)
+    | succ b ih =>
+      intro m hm
+      apply h
+      intro k hk
+      exact ih k (le_trans _ _ _ hk (le_of_succ_le_succ _ _ hm))
+  exact h n (key n)
+
+/-- `strong_induction n with m ih`: like `induction n using strong_rec`; hypotheses that mention `n` are
+generalized by `induction` and become premises of `ih`. -/
+syntax "strong_induction " ident " with " ident ident : tactic
+macro_rules
+  | `(tactic| strong_induction $n with $m $ih) =>
+    `(tactic| (induction $n:ident using MyNat.strong_rec; rename_i $m:ident $ih:ident))
 
 NewTactic strong_induction
 ''',

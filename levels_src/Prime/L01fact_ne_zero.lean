@@ -15,6 +15,16 @@ It is defined by recursion: `0 ! = 1` and `(succ n)! = succ n * n !`.
 -/
 DefinitionDoc factorial as "!"
 
+/-- the factorial, by recursion like addition -/
+def factorial : ℕ → ℕ
+  | zero => 1
+  | succ n => succ n * factorial n
+
+notation:10000 n "!" => factorial n
+
+theorem fact_zero : (0 : ℕ) ! = 1 := rfl
+theorem fact_succ (n : ℕ) : (succ n) ! = succ n * n ! := rfl
+
 NewDefinition factorial
 
 /-- `fact_zero` is a proof that `0 ! = 1`. -/

@@ -34,5 +34,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 ## Tests
 
 - `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
-- `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`: targeted emulator checks.
+- `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
+  targeted emulator checks.
+- `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num, ring and
+  push_neg (compiled from gb/shop.c for the host) against brute-force evaluation: they must never prove a false goal.
 - `python3 sandbox/tests/run_tests.py`: sandbox reference tests.

@@ -127,3 +127,9 @@ Rules learned the hard way:
   (188 tiles); otherwise slots are shared and tiles reload while walking (stutter). The shop is drawn on the 8-pixel
   grid (18 tiles) to fit. compute_map builds road masks in one pass over the roads (no per-cell edge scan) and hash()
   uses shifts instead of multiplies: a map rebuild takes ~180 frames instead of ~260.
+- Audit (Dec 6): text-page titles/footers passed as string literals from other banks showed garbage; show_text_id is
+  now a bank-0 wrapper that copies them to RAM. The proof view lines are cached (vl_ok) so menus open faster. exact?/apply?
+  skip statements whose conclusion cannot match (equation vs not) and only restore the snapshot when needed (~2x faster).
+  norm_num, ring and push_neg are fuzzed against brute-force evaluation (fuzz/). The Lean level files of the new
+  worlds now define dvd, factorial (fact_zero/fact_succ), prime (reducible, as the game's tauto unfolds it) and the
+  strong_induction tactic (MyNat.strong_rec + macro); they have not been compiled with a real Lean toolchain here.

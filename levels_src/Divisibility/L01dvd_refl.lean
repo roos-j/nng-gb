@@ -18,6 +18,13 @@ If your goal is `a ∣ b` you can make progress with `use`, and if you have a hy
 -/
 DefinitionDoc Dvd as "∣"
 
+/-- `a ∣ b` means `∃ c, b = a * c` (like `≤`, a definition behind notation). -/
+def dvd (a b : ℕ) : Prop := ∃ c, b = a * c
+
+instance : Dvd MyNat := ⟨MyNat.dvd⟩
+
+theorem dvd_iff_exists_mul (a b : ℕ) : a ∣ b ↔ ∃ c, b = a * c := Iff.rfl
+
 NewDefinition Dvd
 
 /-- `dvd_refl a` is a proof that `a ∣ a`. -/

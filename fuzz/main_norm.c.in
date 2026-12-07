@@ -1,0 +1,16 @@
+
+int main(int argc, char **argv) {
+    uint8_t buf[64]; int n, c, loc;
+    while (scanf("%d", &loc) == 1) {
+        n = 0; while (scanf("%d", &c) == 1 && c >= 0) buf[n++] = c;
+        memset(&st, 0, sizeof st); st.ng = 1; closed = 0; err_msg = 0;
+        if (loc) { st.g[0].nh = 1; memcpy(st.g[0].h[0].e, buf, n); st.g[0].t[0] = T_FALSE; }
+        else memcpy(st.g[0].t, buf, n);
+        int r = t_norm_num(loc);
+        uint8_t *e = loc ? st.g[0].h[0].e : st.g[0].t;
+        printf("%d %d %s |", r, closed, err_msg ? err_msg : "");
+        if (loc && st.g[0].nh == 0) printf(" removed");
+        else { int l = tlen(e); for (int i = 0; i < l; i++) printf(" %d", e[i]); }
+        printf("\n");
+    }
+}

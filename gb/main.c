@@ -20,6 +20,7 @@ ModeMem MM;
 uint8_t cur_level;
 
 /* ------------------------------------------------------------ save data in SRAM */
+static uint8_t vl_ok;     /* the proof view lines match the state */
 /* ------------------------------------------------------------ text pages */
 #define tbuf ((char *)MM.p.vlines)   /* 420 chars; the proof lines and map buffer are rebuilt after a text page */
 /* show a text id with paging. returns 1 if SELECT pressed (when allowed), 0 otherwise */
@@ -28,6 +29,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
     uint16_t off = 0, total = text_len(id), prev[16];
     uint8_t np = 0;
     if (!total) return 0;
+    vl_ok = 0;
     while (1) {
         uint16_t n = text_copy(id, off, tbuf, 419);
         cls(); header(title);
@@ -57,7 +59,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
     again:;
     }
 }
-void show_text_id(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }
+void show_text_b(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }   /* via show_text_id (common.c) */
 
 
 /* ------------------------------------------------------------ expression printer */
@@ -225,10 +227,11 @@ void level_header(void) {
     }
 }
 
+/* vl_ok: vlines match the state (cleared by every step, undo, restart and text page) */
 void draw_proof(void) {
     cls();
     level_header();
-    build_state_view();
+    if (!vl_ok) { build_state_view(); vl_ok = 1; }
     draw_state_area();
     hline(13);
 }
@@ -1020,7 +1023,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
     start_level_state();
     build_tactics();
     compute_hints();
-    proof_steps = 0; kpos = 0;
+    proof_steps = 0; kpos = 0; vl_ok = 0;
     wait_release();
     while (1) {
         if (st.ng == 0) { last_feat = st.feat; return 1; }
@@ -1046,7 +1049,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
         /* secret spell */
         if (k == konami[kpos]) kpos++; else kpos = (k == J_UP) ? 1 : 0;
         if (kpos == 10) {
-            kpos = 0;
+            kpos = 0; vl_ok = 0;
             if (tactic_available(TAC_XYZZY, cur_level) && cur_level != FLT_LEVEL) {   /* only claude proves FLT */
                 push_undo(); t_xyzzy(); sfx(SFX_MAGIC); log_step(1); proof_steps++; msg = "xyzzy!";
                 continue;
@@ -1055,6 +1058,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
         if (k & J_A) {
             msg = 0;
             uint8_t c = choose_bottom("tactic:", ntac, tac_item, tac_cur);
+            vl_ok = 0;
             if (c != 255) {
                 uint8_t ng0 = st.ng;
                 tac_cur = c;
@@ -1068,10 +1072,12 @@ uint8_t play_level(uint8_t lvl) BANKED {
                     sfx(st.ng < ng0 ? SFX_GOAL : SFX_OK);
                 }
                 compute_hints();
+                vl_ok = 0;                 /* the choosers may have built the lines from the state before the step */
                 if (r == E_OK) scroll = AUTO_SCROLL;
             } else sfx(SFX_BACK);
             wait_release();
         } else if (k & J_B) {
+            vl_ok = 0;
             if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) proof_steps--; compute_hints(); scroll = AUTO_SCROLL; }
             else { msg = "Nothing to undo"; sfx(SFX_ERR); }
         } else if (k & J_SELECT) {
@@ -1083,7 +1089,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             uint8_t c = choose_bottom("menu", 5, pause_item, 0);
             if (c == 1) help_screen();
             else if (c == 2) tactic_help();
-            else if (c == 3) { start_level_state(); compute_hints(); proof_steps = 0; msg = "Restarted."; }
+            else if (c == 3) { start_level_state(); compute_hints(); proof_steps = 0; vl_ok = 0; msg = "Restarted."; }
             else if (c == 4) return 0;
             wait_release();
         }

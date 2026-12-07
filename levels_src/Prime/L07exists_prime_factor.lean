@@ -25,6 +25,28 @@ There is no base case: for small `n` the hypothesis `ih` is simply useless.
 -/
 TacticDoc strong_induction
 
+/-- Strong induction: to prove `P n` you may assume `P m` for every `m < n`. -/
+theorem strong_rec {P : ℕ → Prop} (h : ∀ n, (∀ m, succ m ≤ n → P m) → P n) (n : ℕ) : P n := by
+  have key : ∀ b m, succ m ≤ b → P m := by
+    intro b
+    induction b with
+    | zero =>
+      intro m hm
+      exact absurd (le_zero _ hm) (succ_ne_zero m)
+    | succ b ih =>
+      intro m hm
+      apply h
+      intro k hk
+      exact ih k (le_trans _ _ _ hk (le_of_succ_le_succ _ _ hm))
+  exact h n (key n)
+
+/-- `strong_induction n with m ih`: like `induction n using strong_rec`; hypotheses that mention `n` are
+generalized by `induction` and become premises of `ih`. -/
+syntax "strong_induction " ident " with " ident ident : tactic
+macro_rules
+  | `(tactic| strong_induction $n with $m $ih) =>
+    `(tactic| (induction $n:ident using MyNat.strong_rec; rename_i $m:ident $ih:ident))
+
 NewTactic strong_induction
 
 /-- `exists_prime_factor n` is a proof that if `2 ≤ n` then `n` has a prime factor. -/

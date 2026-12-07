@@ -78,5 +78,5 @@ uint8_t pool_slot(uint8_t logical);
 void split_init(void);
 void split_set(uint8_t on);
 void gfx_hero(uint8_t n);
-void show_text_id(uint16_t id, const char *title, const char *footer) BANKED;   /* main.c */
+void show_text_id(uint16_t id, const char *title, const char *footer);   /* bank 0: callers may pass their own literals */
 #endif
