@@ -325,10 +325,12 @@ static void walk_edge(const Edge *e, uint8_t forward) {
     }
     hdir = 0; hanim = 0; hero_show();
 }
+static uint8_t last_e;     /* the road try_move took */
 static uint8_t try_move(uint8_t cur, uint8_t d) {
     for (uint8_t i = 0; i < ne; i++) {
         const Edge *e = &ed[i];
         if (!evis[i]) continue;
+        last_e = i;
         if (e->a == cur && e->da == d) { walk_edge(e, 1); return e->b; }
         if (e->b == cur && e->db == d) { walk_edge(e, 0); return e->a; }
     }
@@ -457,26 +459,19 @@ static void lm_build(uint8_t w) {
         add_lm(nx[n] + 2, yc, LM_CASTLE);
     }
 }
-static void lm_hud(uint8_t k) {
-    char a[48], b[21];
-    if (k == 0) { hud(worlds[lm_world].name, "B:world map SEL:info"); return; }
-    uint8_t li = worlds[lm_world].first + k - 1, n = 0;
-    const char *t = levels[li].title;
-    if (k >= 10) a[n++] = '0' + k / 10;
-    a[n++] = '0' + k % 10; a[n++] = ' ';
-    while (*t && n < 47) a[n++] = *t++;
-    a[n] = 0;
-    n = 0;
-    if (sv.done[li]) {
-        b[n++] = sv.done[li] == 2 ? C_CHECK2 : C_CHECK; b[n++] = ' ';
-        uint8_t c = sv.coins[li];
-        if (c >= 10) b[n++] = '0' + c / 10;
-        b[n++] = '0' + c % 10; b[n++] = C_COIN; b[n++] = ' ';
-    }
-    strcpy(b + n, "A:play B:map");
-    hud(a, b);
-}
+void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
+#define lm_hud(k) lm_hud_b(lm_world, k)
 
+/* entering a level: the hero throws up both arms and hops while the "let's go!" jingle plays */
+static void lets_go(void) {
+    uint8_t j;
+    jingle(JG_GO);
+    hero_pose(1); hdir = 0; hanim = 0; hflip = 0;
+    for (j = 0; j < 44; j++) {
+        if (j < 6) hy--; else if (j >= 10 && j < 16) hy++;
+        hero_show(); wait_vbl_done();
+    }
+}
 static void level_map(uint8_t w) {
     uint8_t cur, f = worlds[w].first, n = worlds[w].count;
     lm_build(w);
@@ -484,7 +479,7 @@ static void level_map(uint8_t w) {
     else { cur = 1; for (uint8_t k = 0; k < n; k++) if (!sv.done[f + k]) { cur = k + 1; break; } }
     hero_at(cur);
     map_enter(hx, hy); lm_hud(cur);
-    music(M_WORLD);
+    music(M_LVL + w);
     fade_in();
     wait_release();
     while (1) {
@@ -499,7 +494,7 @@ static void level_map(uint8_t w) {
         if (k & J_SELECT) {
             sfx(SFX_MOVE); music_stop(); text_mode();
             show_text_id(worlds[w].intro, worlds[w].name, "A: back");
-            map_enter(hx, hy); lm_hud(cur); music(M_WORLD); wait_release();
+            map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
         if (k & J_START) {
             static const char *const it[] = {"Continue", "How to play", "World intro", "Save & quit"};
@@ -508,23 +503,26 @@ static void level_map(uint8_t w) {
             if (c == 1) show_text_id(TEXT_HOWTO, "How to play", "A: back");
             if (c == 2) show_text_id(worlds[w].intro, worlds[w].name, "A: back");
             if (c == 3) { slot_write(); HIDE_SPRITES; reset(); }
-            map_enter(hx, hy); lm_hud(cur); music(M_WORLD); wait_release();
+            map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
         if ((k & J_A) && cur == 0) { sfx(SFX_BACK); fade_out(); return; }
         if ((k & J_A) && cur > 0) {
             uint8_t li = f + cur - 1;
             uint8_t was_done = sv.done[li], wdone_before = world_done(w);
-            sfx(SFX_ENTER);
+            lets_go();
             fade_out();
+            hero_pose(0);
             if (!warn_missing(li)) {
-                map_enter(hx, hy); lm_hud(cur); fade_in(); music(M_WORLD); wait_release();
+                map_enter(hx, hy); lm_hud(cur); fade_in(); music(M_LVL + w); wait_release();
                 continue;
             }
             music_stop();
             sv.last_world = w; sv.last_level = cur - 1; slot_write();
             text_mode();
+            if (cur == n) music(M_BOSS);      /* the castle: the last level of the world */
             done_flags = sv.done;
             uint8_t ok = play_level(li);
+            music_stop();
             if (ok) {
                 if (!sv.done[li]) sv.done[li] = 1;
                 uint8_t wclear = !wdone_before && world_done(w);
@@ -545,9 +543,9 @@ static void level_map(uint8_t w) {
                     lm_hud(cur);
                 }
                 if (wclear) { for (uint8_t j = 0; j < 30; j++) wait_vbl_done(); fade_out(); return; }
-                music(M_WORLD);
+                music(M_LVL + w);
             } else {
-                fade_out(); map_enter(hx, hy); lm_hud(cur); music(M_WORLD); fade_in();
+                fade_out(); map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); fade_in();
             }
             wait_release();
         }
@@ -719,6 +717,20 @@ static void wm_reveal_new(uint8_t cur) {
     } else music(M_MAP);
 }
 void door_message(void) BANKED;   /* house.c */
+/* the hero walks on through a bend or junction with only one way on, and through the open door:
+   he stops only where there is a choice of roads or a place to enter */
+static uint8_t walk_on(uint8_t node) {
+    while (node_world(node) == 255 && node && node != shopnode && node != sbnode && nk[node] != 6) {
+        uint8_t i, cnt = 0, nxt = 0;
+        for (i = 0; i < ne; i++)
+            if (evis[i] && (ed[i].a == node || ed[i].b == node)) { cnt++; if (i != last_e) nxt = i; }
+        if (cnt != 2) break;
+        uint8_t fw = ed[nxt].a == node;
+        walk_edge(&ed[nxt], fw);
+        node = fw ? ed[nxt].b : ed[nxt].a; last_e = nxt;
+    }
+    return node;
+}
 /* bottom line: always the wallet and a level count (the world's, or the whole game's) */
 static void wm_hud(uint8_t node) {
     char a[48], b[21];
@@ -786,7 +798,7 @@ static void world_map(void) {
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t n2 = try_move(cur, k & (J_UP | J_DOWN | J_LEFT | J_RIGHT));
                 if (n2 != cur) {
-                    cur = n2; wm_hud(cur);
+                    cur = walk_on(n2); wm_hud(cur);
                     if (node_world(cur) != 255) sv.last_world = node_world(cur);
                 } else sfx(SFX_ERR);
                 wait_release();
@@ -929,7 +941,7 @@ void ui_main(void) BANKED {
     DISPLAY_OFF;
     BGP_REG = 0xE4; OBP0_REG = 0xE0;
     SPRITES_8x8;
-    gfx_hero(N_HERO_TILES);
+    gfx_hero(24);                 /* the walking frames; the pose (tiles 24-27 of the data) is loaded by hero_pose */
     split_init();
     load_font_normal(); load_font_inv();
     cls(); flush();

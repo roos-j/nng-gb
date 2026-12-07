@@ -81,3 +81,8 @@ exact wording was not kept; they are summarized.
 - **2026-12-07 07:41** — Say in the texts that the claude tactic is made up for this game, and describe it as proving any
   goal that can be proved. It still just closes the goal; the texts don't say so.
 - **2026-12-07 07:46** — The shop's short line for claude drops "(Made up for this game.)"; only its documentation says it.
+- **2026-12-07 07:52** — Entering a level: the hero strikes a "let's go" pose (arms up, a little hop) with a "let's go"
+  jingle. Coin gain on the level-clear screen: one quick bling per coin, each moving one coin from the gain to the total
+  (9 + 3, 10 + 2, 11 + 1, 12; no "+ 0"). Boss music in the last level of every world. On the world map the hero walks on
+  through bends and junctions with only one way on, and through the door once it is open. More varied music: every world's
+  level map gets its own theme; the title (and file select) music stays as it is.

@@ -186,7 +186,8 @@ static void hnum(char *b, uint16_t v) { char t[6]; uint8_t k = 5; t[5] = 0; do {
 /* "17 + 3" right-aligned before the coin glyph */
 static void coin_line(uint8_t old, uint8_t gain) {
     char b[12]; uint8_t l;
-    hnum(b, old); strcat(b, " + "); l = strlen(b); hnum(b + l, gain);
+    hnum(b, old);
+    if (gain) { strcat(b, " + "); l = strlen(b); hnum(b + l, gain); }      /* "+ 0" is not shown */
     l = strlen(b);
     put(7, 8, "           ", 0);
     put(18 - l, 8, b, 0);
@@ -257,13 +258,16 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
     }
     flush();
     while (jingle_busy()) wait_vbl_done();
-    /* earlier best + what this run adds on top (animated) */
+    /* earlier best + what this run adds on top; then one bling per coin, each moving a coin across
+       (9 + 3, 10 + 2, 11 + 1, 12) */
     {
-        uint8_t gain = coins > old ? coins - old : 0;
-        for (uint8_t c = 0; c <= gain; c++) {
-            coin_line(old, c);
-            set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
-            if (c) sfx(SFX_COIN);
+        uint8_t gain = coins > old ? coins - old : 0, c = old;
+        coin_line(c, gain); set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
+        for (uint8_t j = 0; j < 12; j++) wait_vbl_done();
+        while (gain) {
+            c++; gain--;
+            coin_line(c, gain); set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
+            sfx(SFX_BLING);
             for (uint8_t j = 0; j < 4; j++) wait_vbl_done();
         }
     }
@@ -283,7 +287,7 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
             /* redraw */
             cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV); title_line(lv);
             steps_line(lv, steps); style_lines(lv, nreq, nok, miss);
-            put(1, 8, "Coins", 0); coin_line(old, coins > old ? coins - old : 0); putc_at(19, 8, C_COIN);
+            put(1, 8, "Coins", 0); coin_line(coins > old ? coins : old, 0); putc_at(19, 8, C_COIN);
             put(1, 9, "Total", 0); put_num(14, 9, total, 0); putc_at(19, 9, C_COIN);
             bar(17); put(1, 17, "A:map  SEL:read", INV); flush();
         }

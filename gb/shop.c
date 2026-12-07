@@ -766,3 +766,24 @@ uint8_t steps_view(uint8_t nvl, uint8_t maxl) BANKED {
     DISABLE_RAM;
     return nvl;
 }
+
+/* the level map's bottom line (world.c) */
+void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
+    char a[48], b[21];
+    if (k == 0) { hud(worlds[lm_world].name, "B:world map SEL:info"); return; }
+    uint8_t li = worlds[lm_world].first + k - 1, n = 0;
+    const char *t = levels[li].title;
+    if (k >= 10) a[n++] = '0' + k / 10;
+    a[n++] = '0' + k % 10; a[n++] = ' ';
+    while (*t && n < 47) a[n++] = *t++;
+    a[n] = 0;
+    n = 0;
+    if (sv.done[li]) {
+        b[n++] = sv.done[li] == 2 ? C_CHECK2 : C_CHECK; b[n++] = ' ';
+        uint8_t c = sv.coins[li];
+        if (c >= 10) b[n++] = '0' + c / 10;
+        b[n++] = '0' + c % 10; b[n++] = C_COIN; b[n++] = ' ';
+    }
+    strcpy(b + n, "A:play B:map");
+    hud(a, b);
+}

@@ -64,13 +64,21 @@ uint8_t jingle_busy(void);
 #define SFX_PAGE 10
 #define SFX_TYPE 11
 #define SFX_MAGIC 12
+#define SFX_BLING 13
 #define JG_CLEAR 0
 #define JG_WORLD 1
 #define JG_START 2
 #define JG_PERFECT 3
 #define JG_UNLOCK 4
+#define JG_GO 5
 #define M_MAP 0
-#define M_WORLD 1
+#define M_WORLD 1      /* the title theme (title screen) */
+#define M_BOSS 2       /* the last level of every world */
+#define M_LVL 3        /* + world: that world's level map theme */
+#define MUSIC_BANK 12
+#define SONG_BOSS 11   /* songs[]: worlds 0-10, then the boss */
+typedef struct { const uint8_t *m, *b; uint8_t env, duty; } Song;   /* music.c */
+void hero_pose(uint8_t on);
 void gfx_font(uint8_t inv);
 void gfx_base(uint8_t theme);
 void gfx_pool(const uint8_t *px, uint8_t n, uint8_t pool);

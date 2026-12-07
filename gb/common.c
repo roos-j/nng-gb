@@ -78,6 +78,7 @@ static const uint8_t *vloop[3];
 static uint8_t vcnt[3];
 static uint8_t venv[3];
 static uint8_t jbusy;
+uint8_t duty0 = 0x80;     /* NR21 duty of the playing theme (not static: the tests read it) */
 
 static const uint8_t j_clear_m[] = {G4,7, C5,7, E5,7, G5,7, C6,14, R,4, G5,6, C6,30, END};
 static const uint8_t j_clear_b[] = {C3,14, G3,14, C4,14, R,4, G3,6, C3,30, END};
@@ -90,6 +91,9 @@ static const uint8_t j_perf_b[] = {R,36, END};
 /* unlock: a quick click, then a bright rising chime */
 static const uint8_t j_unlock_m[] = {G5,3, R,3, D5,4, G5,4, B5,4, D6,4, G6,18, END};
 static const uint8_t j_unlock_b[] = {R,6, G4,8, D5,8, G5,22, END};
+/* "let's go!": two quick pick-ups and a bright shout */
+static const uint8_t j_go_m[] = {G5,4, C6,4, R,3, E6,5, G6,20, END};
+static const uint8_t j_go_b[] = {C4,8, R,3, G3,5, C4,20, END};
 
 static const uint8_t m_map_m[] = {
     E5,8, G5,8, A5,8, G5,8, E5,8, C5,8, D5,16,
@@ -107,6 +111,7 @@ static const uint8_t m_world_b[] = {
     F3,12, C4,12, D3,12, G3,12, C3,12, R,12, END};
 
 static const uint8_t s_coin[] = {B5,4, E6,12, END};
+static const uint8_t s_bling[] = {E6,2, 48,4, END};   /* B6 */
 static const uint8_t s_reveal[] = {C6,3, E6,3, G6,3, END};
 static const uint8_t s_magic[] = {C6,3, G5,3, E6,3, C6,3, G6,3, E6,3, G6,12, END};
 static const uint8_t s_goal[] = {G5,4, C6,8, END};
@@ -114,7 +119,7 @@ static const uint8_t s_goal[] = {G5,4, C6,8, END};
 static void trigger(uint8_t v, uint8_t n) {
     if (v == 0) {
         if (!n) { NR22_REG = 0; NR24_REG = 0x80; return; }
-        NR21_REG = 0x80; NR22_REG = venv[0];
+        NR21_REG = duty0; NR22_REG = venv[0];
         NR23_REG = (uint8_t)sq[n - 1]; NR24_REG = 0x80 | (uint8_t)(sq[n - 1] >> 8);
     } else if (v == 1) {
         if (!n) { NR30_REG = 0; return; }
@@ -130,6 +135,10 @@ static void start_voice(uint8_t v, const uint8_t *p, uint8_t loop, uint8_t env) 
     vp[v] = p; vloop[v] = loop ? p : 0; venv[v] = env; vcnt[v] = 1;
 }
 static void snd_isr(void) {
+    /* the themes are in MUSIC_BANK; jingles and effects are in bank 0, readable either way.
+       SWITCH_ROM writes _current_bank before the MBC, so restoring it here is always right */
+    uint8_t save = _current_bank;
+    SWITCH_ROM(MUSIC_BANK);
     for (uint8_t v = 0; v < 3; v++) {
         if (!vp[v]) continue;
         if (--vcnt[v]) continue;
@@ -141,6 +150,7 @@ static void snd_isr(void) {
         vcnt[v] = vp[v][1];
         vp[v] += 2;
     }
+    SWITCH_ROM(save);
 }
 
 void snd_init(void) {
@@ -153,10 +163,19 @@ void snd_init(void) {
 
 uint8_t jingle_busy(void) { return jbusy; }
 
+extern const Song songs[];
 void music(uint8_t id) {
+    uint8_t save = _current_bank;
     CRITICAL {
+        duty0 = 0x80;
         if (id == M_MAP) { start_voice(0, m_map_m, 1, 0x63); start_voice(1, m_map_b, 1, 0); }
-        else { start_voice(0, m_world_m, 1, 0x63); start_voice(1, m_world_b, 1, 0); }
+        else if (id == M_WORLD) { start_voice(0, m_world_m, 1, 0x63); start_voice(1, m_world_b, 1, 0); }
+        else {
+            SWITCH_ROM(MUSIC_BANK);
+            const Song *g = &songs[id == M_BOSS ? SONG_BOSS : id - M_LVL];
+            start_voice(0, g->m, 1, g->env); start_voice(1, g->b, 1, 0); duty0 = g->duty;
+            SWITCH_ROM(save);
+        }
         jbusy = 0;
     }
 }
@@ -171,10 +190,11 @@ void jingle(uint8_t id) {
             case JG_WORLD: m = j_world_m; b = j_world_b; break;
             case JG_START: m = j_start_m; b = j_start_b; break;
             case JG_UNLOCK: m = j_unlock_m; b = j_unlock_b; break;
+            case JG_GO: m = j_go_m; b = j_go_b; break;
             default: m = j_perf_m; b = j_perf_b; break;
         }
         start_voice(0, m, 0, 0xF2); start_voice(1, b, 0, 0);
-        jbusy = 3;
+        duty0 = 0x80; jbusy = 3;
     }
 }
 
@@ -201,6 +221,7 @@ void sfx(uint8_t id) {
         case SFX_PAGE: noise(0x31, 0x21, 0x38); break;
         case SFX_TYPE: ch1(0x00, 0x41, 1980); break;
         case SFX_MAGIC: CRITICAL { start_voice(2, s_magic, 0, 0xC2); } break;
+        case SFX_BLING: CRITICAL { start_voice(2, s_bling, 0, 0xA1); } break;
     }
 }
 
@@ -222,6 +243,13 @@ void gfx_hero(uint8_t n) NONBANKED {
     uint8_t save = _current_bank;
     SWITCH_ROM(GFXB);
     set_sprite_data(0, n, hero_tiles);
+    SWITCH_ROM(save);
+}
+/* the "let's go" pose replaces the front-facing frame (tiles 0-3); its tiles follow the 24 walking ones */
+void hero_pose(uint8_t on) NONBANKED {
+    uint8_t save = _current_bank;
+    SWITCH_ROM(GFXB);
+    set_sprite_data(0, 4, hero_tiles + (on ? 24 * 16 : 0));
     SWITCH_ROM(save);
 }
 

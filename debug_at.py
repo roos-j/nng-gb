@@ -28,8 +28,8 @@ def goto_level(gb, idx):
     gb.tick(420)
     gb.press('a', 60)          # enter world -> level map, hero on target level
     gb.tick(300)
-    gb.press('a', 40)          # play
-    gb.tick(60)
+    gb.press('a', 40)          # play ("let's go!" pose, then the level)
+    gb.tick(120)
 
 def play_partial(gb, idx, nact):
     R = RP.Replay(idx); avail = [t for t in GB_TACTICS if t in R.tacs]

@@ -1,5 +1,5 @@
 #define N_BASE 44
-#define N_HERO_TILES 24
+#define N_HERO_TILES 28
 #define LMW 7
 #define LMH 5
 #define POOL 35
