@@ -296,18 +296,16 @@ def lm_advaddition():
     return c
 
 def lm_lessorequal():
+    """an observatory on the hill, its telescope out under the night sky"""
     c = Cv()
-    # staircase
-    for i in range(6):
-        x0 = 2 + i * 7; y0 = 33 - i * 5
-        c.rect(x0, y0, 54, 38, 1, 3)
-        c.hline(x0 + 1, 53, y0 + 1, 0)
-    # balance scale at the top
-    c.vline(46, 2, 9, 3); c.vline(47, 2, 9, 3)
-    c.line(38, 4, 55, 1)
-    c.line(38, 4, 36, 8); c.line(38, 4, 40, 8); c.hline(35, 41, 8)
-    c.line(55, 1, 53, 5); c.hline(51, 55, 5)
-    c.text(4, 2, '1<2')
+    c.rect(8, 20, 47, 38, 1, 3)                       # building
+    c.circle(27, 20, 14, 0)                           # dome
+    for y in range(21, 39): c.px(8, y, 3); c.px(47, y, 3)
+    c.hline(8, 47, 20, 3)
+    c.rect(26, 7, 29, 20, 2, 3)                       # the dome's slit
+    c.line(29, 12, 44, 2); c.line(29, 14, 46, 4); c.line(44, 2, 46, 4)   # telescope
+    c.rect(23, 28, 32, 38, 2, 3)                      # door
+    c.text(37, 31, '1<2')
     return c
 
 def lm_advmult():
@@ -378,8 +376,14 @@ def lm_shop():
     c.hline(0, 55, 39, 3)
     return c
 
+NIGHT = ["++++++++"] * 8          # the night sky of Inequality World's level map
+def lm_lessorequal_night():
+    c = lm_lessorequal(); c.bg = NIGHT; return c
+def lm_castle_night():
+    c = lm_castle(); c.bg = NIGHT; return c
 LANDMARKS = [lm_school, lm_addition, lm_multiplication, lm_power, lm_implication, lm_advaddition, lm_lessorequal,
-             lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox, lm_shop]
+             lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox, lm_shop,
+             lm_lessorequal_night, lm_castle_night]
 # worlds 0..10, then home, castle, sandbox, shop
 NW_LM = 11
 
@@ -392,7 +396,7 @@ def lm_tiles(cv):
                 row = []
                 for x in range(8):
                     v = cv.p[ty * 8 + y][tx * 8 + x]
-                    row.append(CH[GRASS[y][x]] if v < 0 else v)
+                    row.append(CH[getattr(cv, 'bg', GRASS)[y][x]] if v < 0 else v)
                 rows.append(row)
             tiles.append(enc_rows(rows))
     return tiles
@@ -441,12 +445,12 @@ T[5] = dict(  # Advanced Addition: brick courtyard of a fortress
     prop1=[".######.", ".#-##-#.", ".#####.#", ".#-##-#.", "..#--#..", "...##...", "........", "........"],     # shield +
     prop2=["#.......", "####....", "#-+-#...", "#+++#...", "#-+-#...", "####....", "#.......", "#......."],     # banner
     band=["........"] * 8, fill='.', edge='#', speck=None)
-T[6] = dict(  # <= : terraced hillside, each terrace a step higher
-    ground=["........", "........", "........", "########", "--------", "--------", "--------", "--------"],
-    ground2=["--------", "--------", "--------", "--------", "........", "........", "........", "########"],
-    prop1=["...#....", "#######.", "#..#..#.", "##.#.##.", "...#....", "..###...", "........", "........"],     # balance
-    prop2=["........", ".....#..", "....#...", "...#....", "..#.....", "...#....", "....#...", ".....#.."],     # <
-    band=["........"] * 8, fill='-', edge='#', speck='ladder')
+T[6] = dict(  # <= : a starlit night over the observatory hill; dark sky, small stars, lanterns, a pale lit road
+    ground=["++++++++"] * 8,
+    ground2=["++++++++", "++++++-+", "++++++++", "++++++++", "++++++++", "+-++++++", "++++++++", "++++++++"],      # faint stars
+    prop1=["++++++++", "++++++++", "+++.++++", "++...+++", "+++.++++", "++++++++", "++++++++", "++++++++"],       # bright star
+    prop2=["+++#++++", "++###+++", "++#.#+++", "++#.#+++", "++###+++", "+++#++++", "+++#++++", "++###+++"],       # lantern
+    band=["++++++++"] * 8, fill='.', edge='#', speck=None)
 T[7] = dict(  # Advanced Multiplication: dark cobblestones of the castle realm
     ground=["++#+++#+", "+++#++++", "#+++#+++", "++++++#+", "+#+++#++", "++#+++++", "+++#++#+", "#++++#++"],
     ground2=["+++#++++", "++++#+++", "+#++++#+", "++#+++++", "+++++#++", "#+++++++", "++#++#++", "++++++#+"],
@@ -620,6 +624,7 @@ with open(OUT + 'world_gfx.h', 'w') as f:
     f.write(f'#define POOL {POOL}\n#define NPOOL {NPOOL}\n#define FREE0 {BASE_SLOT + len(base)}\n#define LM_SLOTS {len(FREE)}\n')
     for k, v in named.items(): f.write(f'#define MT_{k.upper()} {BASE_SLOT + v}\n')
     f.write(f'#define LM_HOME {NW_LM}\n#define LM_CASTLE {NW_LM + 1}\n#define LM_SANDBOX {NW_LM + 2}\n#define LM_SHOP {NW_LM + 3}\n#define WM_THEME 11\n')
+    f.write(f'#define LM_NIGHT_OBS {NW_LM + 4}\n#define LM_NIGHT_CASTLE {NW_LM + 5}   /* Inequality World level map */\n')
     f.write('extern const uint8_t * const lm_px[];\nextern const uint8_t lm_nt[];\nextern const uint8_t lm_cells[][%d];\n' % (LW * LH))
     f.write('#define LM_BANK 8\nuint8_t lm_cell(uint8_t id, uint8_t k);\nuint8_t lm_ntiles(uint8_t id);\nvoid lm_load_at(uint8_t id, uint8_t base);\n')
     f.write('extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16], nlockopen_t[16];\n')
@@ -627,18 +632,19 @@ with open(OUT + 'world_gfx.h', 'w') as f:
 # preview
 from PIL import Image
 pal = [(224, 248, 208), (136, 192, 112), (52, 104, 86), (8, 24, 32)]
-img = Image.new('RGB', (4 * 60, 4 * 44 + 20), (255, 255, 255))
+NR = (len(LANDMARKS) + 3) // 4
+img = Image.new('RGB', (4 * 60, NR * 44 + 20), (255, 255, 255))
 for i, fn in enumerate(LANDMARKS):
     cv = fn()
     for y in range(40):
         for x in range(56):
             v = cv.p[y][x]
-            img.putpixel(((i % 4) * 60 + x, (i // 4) * 44 + y), pal[CH[GRASS[y % 8][x % 8]]] if v < 0 else pal[v])
+            img.putpixel(((i % 4) * 60 + x, (i // 4) * 44 + y), pal[CH[getattr(cv, 'bg', GRASS)[y % 8][x % 8]]] if v < 0 else pal[v])
 for i, nm in enumerate(['down0', 'down1', 'up0', 'up1', 'side0', 'side1']):
     art = opaque(HERO[nm])
     for y, r in enumerate(art):
         for x, ch in enumerate(r):
-            if ch != '.': img.putpixel((i * 18 + x, 4 * 44 + 2 + y), pal[[0, 0, 2, 3][CH[ch]]])
+            if ch != '.': img.putpixel((i * 18 + x, NR * 44 + 2 + y), pal[[0, 0, 2, 3][CH[ch]]])
 img.resize((img.width * 4, img.height * 4), 0).save('/home/claude/nng2/shots/art.png')
 timg = Image.new('RGB', (10 * 8 * 7, 12 * 9), (255, 255, 255))
 for ti, bs in enumerate(base_sets):

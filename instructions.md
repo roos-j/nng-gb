@@ -101,3 +101,8 @@ exact wording was not kept; they are summarized.
   shades. Five proposals were rendered from the real font.
 - **2026-12-07 12:38** — Use proposal 5: the \mathbb{N} in chalk on a small blackboard. Remove "Game Boy Edition" from
   the cover.
+- **2026-12-07 15:38** — Redesign Inequality World's look to be more appealing; three proposals first.
+- **2026-12-07 18:02** — No staircases; three new proposals, keeping the order of the levels the same.
+- **2026-12-07 18:24** — Build proposal B: a starlit night. The level map's ground is a dark night sky with stars and
+  lanterns and a pale lit road; the landmark is an observatory with its telescope out (on the world map too); the
+  level map gets night-sky versions of the observatory and the boss castle. The road and level order are unchanged.

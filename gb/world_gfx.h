@@ -55,6 +55,8 @@
 #define LM_SANDBOX 13
 #define LM_SHOP 14
 #define WM_THEME 11
+#define LM_NIGHT_OBS 15
+#define LM_NIGHT_CASTLE 16   /* Inequality World level map */
 extern const uint8_t * const lm_px[];
 extern const uint8_t lm_nt[];
 extern const uint8_t lm_cells[][35];

@@ -136,11 +136,10 @@ static int8_t node_at(uint8_t x, uint8_t y) {
 /* per theme: chance of prop1, prop2, ground2 (out of 255) */
 static const uint8_t deco[12][3] = {
     {10, 8, 16}, {14, 6, 70}, {10, 14, 110}, {8, 14, 70}, {10, 0, 70},
-    {10, 8, 50}, {10, 10, 128}, {6, 10, 120}, {12, 12, 50}, {10, 10, 40}, {8, 8, 60}, {14, 6, 64}};
+    {10, 8, 50}, {16, 5, 28}, {6, 10, 120}, {12, 12, 50}, {10, 10, 40}, {8, 8, 60}, {14, 6, 64}};
 static uint8_t base_tile(uint8_t x, uint8_t y) {
     const uint8_t *d = deco[map_theme];
     if (map_theme == 4 && (y == 7 || y == 8 || ((y == 6 || y == 9) && (hash(x, 50) & 1)))) return MT_BAND;   /* river */
-    if (map_theme == 6) return (((x >> 2) + y) & 1) ? MT_GRASS2 : MT_GRASS;                 /* terraces */
     uint8_t h = hash(x + 100, y + 7);
     if (map_theme == 4 && (y == 6 || y == 9 || y == 10 || y == 5) && h < 40) return MT_ROCK;  /* lily pads by the river */
     if (h < d[0]) return MT_FLOWER;
@@ -443,7 +442,7 @@ static void lm_build(uint8_t w) {
     nn = 0; ne = 0; nlm = 0;
     mw = 14 + 6 * n;
     add_node(3, 7, 0);
-    add_lm(0, 0, w);
+    add_lm(0, 0, w == 6 ? LM_NIGHT_OBS : w);     /* Inequality's level map is a night sky */
     nperf = 0;
     for (i = 0; i < n; i++) {
         uint8_t li = f + i;
@@ -457,7 +456,7 @@ static void lm_build(uint8_t w) {
     {   /* boss castle to the right of the last level */
         uint8_t yl = ny[n], yc = yl >= 2 ? yl - 2 : 0;
         if (yc > 10) yc = 10;
-        add_lm(nx[n] + 2, yc, LM_CASTLE);
+        add_lm(nx[n] + 2, yc, w == 6 ? LM_NIGHT_CASTLE : LM_CASTLE);
     }
 }
 void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
