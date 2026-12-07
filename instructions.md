@@ -68,3 +68,5 @@ exact wording was not kept; they are summarized.
   (within par, full style) gets a double check mark (as in Lean's VS Code extension) in its HUD and above its circle on the
   map; a world whose levels are all perfect gets one beside its circle on the world map.
 - **2026-12-06 20:01** — Send the most recent ROM before continuing.
+- **2026-12-06 21:51** — Draw the double check as two overlapping checks, the second shifted a few pixels up and left,
+  about the size of a single check, not side by side.
