@@ -1,5 +1,5 @@
 /* Elaborator, tactics, commands (port of sandbox/elab.py, tactic.py, cases.py, rewrite.py, match.py,
-   aux.py, commands.py, pretty.py). */
+   auxdefs.py, commands.py, pretty.py). */
 #ifndef SB_ELAB_H
 #define SB_ELAB_H
 #include "sb.h"

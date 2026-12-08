@@ -106,3 +106,6 @@ exact wording was not kept; they are summarized.
 - **2026-12-07 18:24** — Build proposal B: a starlit night. The level map's ground is a dark night sky with stars and
   lanterns and a pale lit road; the landmark is an observatory with its telescope out (on the world map too); the
   level map gets night-sky versions of the observatory and the boss castle. The road and level order are unchanged.
+- **2026-12-07 20:58** — Cloning the bundle fails on Windows ("invalid path sandbox/aux.py": AUX is a reserved name
+  there). sandbox/aux.py is renamed to sandbox/auxdefs.py throughout the history (every commit rewritten, with its
+  imports and mentions), so every commit checks out on Windows; no other path in the history is reserved or clashes.
