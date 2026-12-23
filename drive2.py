@@ -104,6 +104,7 @@ from eng import *
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
               'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy', 'by_cases', 'strong_induction']
 HOLE = 95
+NOT = 21
 
 def nbind(t):
     n = 0
@@ -119,24 +120,29 @@ def move(gb, cur, target, up='up', down='down'):
     return target
 
 CUR_WORLD = [0]
-def palette(gb, mode, nvars_sorted):
-    pal = []
-    if mode == 1:
-        pal += [EQ, NE, LE]
-        if CUR_WORLD[0] >= 9: pal += [DVD, PRIME]
-    pal += [ord(v) for v in nvars_sorted]
-    pal += [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC]
-    if CUR_WORLD[0] > 9: pal.append(FACT)
-    if mode == 2: pal.append(HOLE)
-    return pal
-
+GAPS = {EQ: 'nn', NE: 'nn', LE: 'nn', DVD: 'nn', PRIME: 'n', FALSE: '', IMP: 'ss', AND: 'ss', OR: 'ss', NOT: 's', ALL: 's', EX: 's'}
+def palette(kind, nvars_sorted, bound, hole):
+    """what the builder offers for a gap: 's' a statement, 'n' a number"""
+    w = CUR_WORLD[0]
+    if kind == 's': return [EQ, NE, LE, IMP, AND, OR, NOT, ALL, EX, FALSE] + ([DVD, PRIME] if w >= 9 else [])
+    return bound[::-1] + [ord(v) for v in nvars_sorted] + [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC] + ([FACT] if w > 9 else []) + ([HOLE] if hole else [])
 def enter_term(gb, term, mode, vars_sorted):
-    pal = palette(gb, mode, vars_sorted)
-    cur = 0
-    for t in term:
-        idx = pal.index(t)
-        cur = move(gb, cur, idx, 'left', 'right')
-        gb.press('a')
+    """term: a token list; NOT p may be used for p -> False. The builder picks the letters of quantifiers itself."""
+    for _ in range(12):
+        if gb.has('Next: a'): break
+        gb.tick(4)
+    gaps = [('s' if mode == 1 else 'n', [])]; cur = {'s': 0, 'n': 0}; used = []; i = 0
+    while gaps:
+        kind, bound = gaps.pop(); pal = palette(kind, vars_sorted, [b for _, b in bound], mode == 2)
+        if cur[kind] >= len(pal): cur[kind] = 0
+        t = term[i]; i += 1
+        t = next((b for a, b in reversed(bound) if a == t), t)
+        cur[kind] = move(gb, cur[kind], pal.index(t), 'left', 'right'); gb.press('a', 10 if len(used) < 12 else 24)
+        used.append(t)
+        if t in (ALL, EX):
+            v = next(ord(c) for c in 'xyzwnmkabcdpqrst' if c not in vars_sorted and ord(c) not in used)
+            used.append(v); gaps.append(('s', bound + [(term[i], v)])); i += 1
+        else: gaps += [(k, bound) for k in (GAPS[t] if kind == 's' else 'n' * arity(t))]
     gb.press('start', 40)
 
 class Player:

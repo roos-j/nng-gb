@@ -9,7 +9,6 @@
 #include "save.h"
 #include "mapgfx.h"
 #include "modemem.h"
-#include "smalltext.h"
 
 extern const uint8_t *const room_px[3], room_nt[3], *const room_cells[3];       /* roomdata.c */
 extern const char *const room_code[3];
@@ -178,18 +177,18 @@ static void dog_step(void) {
 static void dog_pet(void) {
     /* he barks what he knows of Fermat's little theorem */
     static const char *const says[][2] = {
-        {"Woof^p = woof (mod p)", ""},
+        {"Woof^p = woof", "(mod p)"},
         {"Woof = woof.", ""},
-        {"Arf^(p-1) = 1 (mod p)", "...if p does not divide arf."},
+        {"Arf^(p-1) = 1", "if p does not | arf."},
         {"Bark + 0 = bark.", ""},
-        {"2^5 - 2 = 30 = 5 * 6. Woof!", ""},
+        {"2^5 - 2 = 30 = 5 * 6", "Woof!"},
         {"p | bark^p - bark", ""},
         {"Arf -> arf!", ""},
-        {"3^10 = 1 (mod 11). Yip!", ""},
-        {"Grrr... p prime... grrr...", ""},
+        {"3^10 = 1 (mod 11)", "Yip!"},
+        {"Grrr... p prime...", "Grrr..."},
         {"Woof <-> woof.", ""},
-        {"Ruff^13 = ruff (mod 13)", ""},
-        {"2^7 - 2 = 126 = 7 * 18. Arf!", ""}};
+        {"Ruff^13 = ruff", "(mod 13)"},
+        {"2^7 - 2 = 7 * 18", "Arf!"}};
     static uint8_t n;
     if (msg > 130) return;                         /* one bark at a time */
     gdir = 3; gflip = 0; gleft = 150; gheart = 45; gfollow = 6;
@@ -197,7 +196,7 @@ static void dog_pet(void) {
     msg = 180;
     if (++pets == 5 && !(sv.met & MET_DOG)) {      /* five times during one visit: he digs up his coins, once */
         sv.met |= MET_DOG; slot_write();
-        hud("Little Fermat brings you 5 coins.", "Woof!"); sfx(SFX_COIN);
+        hud("Little Fermat brings", "you 5 coins. Woof!"); sfx(SFX_COIN);
         return;
     }
     hud(says[n][0], says[n][1]);
@@ -214,10 +213,10 @@ static void room_hud(uint8_t c) {
     if (room == 2) {
         if (c) {
             medal_name(a, c - 'a');
-            strcpy(b, has_medal(c - 'a') ? "\tA:levels B:hall" : "Not won yet\tA:levels B:hall");
+            strcpy(b, has_medal(c - 'a') ? "\tA:levels B:hall" : "Not yet\tA:levels B:hall");
         } else {
             for (i = 0; i < NWORLDS; i++) n += has_medal(i);
-            i = num2((uint8_t *)b, n); strcpy(b + i, " of 11 medals\tB:hall");
+            i = num2((uint8_t *)b, n); strcpy(b + i, "/11 medals\tB:hall");
         }
     }
     hud(a, b);
@@ -250,7 +249,6 @@ static void enter(void) {
     for (i = 4; i < 9; i++) { move_sprite(i, 0, 0); set_sprite_prop(i, 0); }
     if (!room) { set_sprite_data(DOG_SLOT, 33, dog_tiles); dog_show(); }
     msg = 0;
-    sm_init();
     move_win(7, 120);
     room_hud(0);
     show();

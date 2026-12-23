@@ -6,11 +6,11 @@ from debug_at import *
 import numpy as np
 import art.scenes as S, art.island as I, random
 N = len(RP.LEVELS); ok = True
-def boot(done, last_world=255, revealed=0xFFF, wait=300):
+def boot(done, last_world=255, revealed=0xFFF, wait=300, met=7):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [revealed & 255, revealed >> 8, last_world, 0, 0xFF, 7, 0, 0, 0]
+    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [revealed & 255, revealed >> 8, last_world, 0, 0xFF, met, 0, 0, 0]
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     for _ in range(10):
@@ -86,7 +86,7 @@ def step_tests():
         if b == 2: b = 3                                          # Multiplication and Implication open together
         if a == 2: continue
         A, Z = I.STAGES[a], I.STAGES[b]
-        gb = boot([1 if l['world'] in needed(Z) else 0 for l in RP.LEVELS], 0, bits(A), 100); pic, skip = island(Z)
+        gb = boot([1 if l['world'] in needed(Z) else 0 for l in RP.LEVELS], 0, bits(A), 100, 0x27); pic, skip = island(Z)
         for f in range(90):
             gb.tick(20)
             if '/' in gb.hud()[1]: break

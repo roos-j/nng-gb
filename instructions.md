@@ -148,3 +148,11 @@ exact wording was not kept; they are summarized.
     called Little Fermat and only barks, formulas and fragments of Fermat's little theorem; petting him five times in one
     visit earns 5 coins, once.
   - Ideas for the shop (tactics and others, no decoration) are proposed in the chat only, not built.
+- **2026-12-23 11:04** — Build 45:
+  - The maps' bottom lines and panels use the normal font again.
+  - `have :` and `by_cases` accept every statement the engine knows: →, ∧, ∨, ¬, False, ∀ and ∃ besides = ≠ ≤ | prime. No `fun`.
+    Tactics must stay sound for such statements.
+  - A man stands before the clouds that hide the sandbox. Before the game is complete he says that it has to be completed first to
+    push Game Boy Lean to its full potential; afterwards he opens the sandbox for a price that needs a reasonable number of
+    bonus coins even after buying the tactics and a few hints. Once paid he walks away. A sandbox that is already open stays open.
+  - Missing introduction and elimination tactics for the shop are proposed in the chat only, not built.

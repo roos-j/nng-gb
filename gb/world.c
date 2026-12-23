@@ -7,7 +7,6 @@
 #include "data.h"
 #include "mapgfx.h"
 #include "npc.h"
-#include "smalltext.h"
 
 uint8_t play_level(uint8_t lvl) BANKED;
 void house_rooms(void) BANKED;          /* rooms.c */
@@ -196,12 +195,17 @@ static void cam_reset(uint16_t px, uint16_t py) {
 static uint16_t hx, hy; static uint8_t hdir, hanim, hflip;
 /* the person of the world, sprites 4-7: they come and go with the start of the map. On the world map, the man who
    blocks the avenue before the Tutorial is complete */
-static uint8_t road_block;
+static uint8_t guard;            /* on the world map: NPC_ROAD, NPC_SB (the man before the sandbox) or 0 */
+static uint8_t guard_x, guard_in; static uint16_t guard_y;      /* where he is; his tiles are loaded */
 static void npc_show(void) {
     static uint8_t clock;
     uint8_t k, f = ++clock & 32 ? 4 : 0, x = 0, y = 0;
     if (!vmode) { if (cam < NPC_X + 16) { x = NPC_X + 8 - (uint8_t)cam; y = NPC_Y + 16; } }
-    else if (camy + 104 >= ROAD_Y && camy < ROAD_Y) { x = ROAD_X + 8 - (uint8_t)cam; y = (uint8_t)(ROAD_Y - camy) + 16; }
+    else if (camy + 104 >= guard_y && camy < guard_y) {
+        x = guard_x + 8 - (uint8_t)cam; y = (uint8_t)(guard_y - camy) + 16;
+        /* further up the island other tiles use his slots (GUARD_FROM in gfx_maps.py) */
+        if (!guard_in) { npc_load(guard); guard_in = 1; }
+    } else guard_in = 0;
     for (k = 0; k < 4; k++) {
         set_sprite_tile(4 + k, NPC_SLOT + f + k);
         if (!y) move_sprite(4 + k, 0, 0); else move_sprite(4 + k, x + (k & 1) * 8, y + (k >> 1) * 8);
@@ -209,7 +213,7 @@ static void npc_show(void) {
 }
 static uint8_t hero_in;          /* the hero is inside a building: not shown */
 static void hero_show(void) {
-    if (!vmode || road_block) npc_show();
+    if (!vmode || guard) npc_show();
     uint8_t base_t = (hdir * 2 + hanim) * 4;
     uint8_t sx = (uint8_t)(hx - cam), sy = (uint8_t)(hy - camy) + 4;
     if (hero_in || hx < cam || hx - cam > 168 || hy < camy || hy - camy > 116) { for (uint8_t k = 0; k < 4; k++) move_sprite(k, 0, 0); return; }
@@ -297,6 +301,11 @@ static void num_str(char *b, uint16_t v) {
 }
 
 static uint8_t can_open(uint8_t o);
+static void set_guard(void) {
+    guard = !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.met & MET_SB ? 0 : NPC_SB;
+    guard_in = 0;
+    if (guard == NPC_ROAD) { guard_x = ROAD_X; guard_y = ROAD_Y; } else { guard_x = SB_X; guard_y = SB_Y; }
+}
 static void map_enter(uint16_t px, uint16_t py) {
     split_set(0);
     DISPLAY_OFF;
@@ -305,9 +314,8 @@ static void map_enter(uint16_t px, uint16_t py) {
     compute_map();
     cam_reset(px, py);
     for (uint8_t k = 4; k < 12; k++) { move_sprite(k, 0, 0); set_sprite_prop(k, 0); }
-    road_block = vmode && !stage && !can_open(1);
-    if (!vmode) npc_load(map_theme); else if (road_block) npc_load(NPC_ROAD);
-    sm_init();
+    guard = 0;
+    if (!vmode) npc_load(map_theme); else set_guard();
     move_win(7, 120);
     SHOW_WIN; SHOW_SPRITES;
     hero_show();
@@ -535,17 +543,19 @@ static uint8_t add_path(uint8_t a, uint8_t b, uint8_t n, uint8_t x1, uint8_t y1,
     evis[ne] = vis; return ne++;
 }
 /* The island lies under a sea of clouds. A world is uncovered once all the worlds it builds on are complete, the shop
-   together with Addition after the Tutorial, and the sandbox once every world is complete. sv.revealed bit w: world w
+   together with Addition after the Tutorial, and the sandbox once every world is complete and the man before it is paid. sv.revealed bit w: world w
    (bit 11: the sandbox) has been uncovered. The sets that can occur are the stages of art/island.py: each has a map. */
 #define OWN_SB 11
+#define ALL_DONE (!(~wdone & ((1U << NWORLDS) - 1)))
 static uint8_t can_open(uint8_t o) {
-    if (o == OWN_SB) return !(~wdone & ((1U << NWORLDS) - 1));
+    if (o == OWN_SB) return ALL_DONE && (sv.met & MET_SB);
     return !(worlds[o].prereq & ~wdone);
 }
 /* the stage for sv.revealed; files of earlier builds may have more or other places open than this one allows */
 static void find_stage(void) {
     uint16_t m = 1;
     uint8_t o;
+    if (((sv.revealed >> OWN_SB) & 1) && ALL_DONE) sv.met |= MET_SB;     /* open in an earlier build: it stays open */
     for (o = 1; o <= OWN_SB; o++) if (((sv.revealed >> o) & 1) && can_open(o)) m |= 1U << o;
     for (stage = NSTAGE - 1; stage && (stage_mask[stage] & ~m); stage--) ;
     sv.revealed = stage_mask[stage];
@@ -634,7 +644,7 @@ static void wm_reveal_new(uint8_t cur) {
         fade_out(); wm_build(); map_enter(hx, hy); fade_in();
         place_panel(12, 0, 0);
     } else {
-        road_block = 0; for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
+        guard = 0; for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
         hud("", "");
         for (i = 0; i < 30; i++) wait_vbl_done();
         for (i = 0; i < sizeof(order); i++) {
@@ -655,7 +665,7 @@ static void wm_reveal_new(uint8_t cur) {
         }
     }
     slot_write();
-    pan_to(hx, hy); hero_show();
+    pan_to(hx, hy); set_guard(); hero_show();
     wm_hud(cur);
     music(M_MAP);
 }
@@ -676,6 +686,7 @@ static void wm_hud(uint8_t node) {
         for (i = 0; i < 47 && worlds[w].name[i]; i++) a[i] = worlds[w].name[i];
         a[i] = 0;
         if (!world_unlocked(w)) {
+            fit_title(a, 18);
             i = strlen(a); a[i] = ' '; a[i + 1] = C_LOCK; a[i + 2] = 0;
         }
     }
@@ -693,7 +704,7 @@ static void locked_reason(uint8_t w) {
     char a[48], b[40];
     uint8_t t = missing_tactic(w);
     if (t == 255) return;
-    strcpy(a, "Needs the tactic "); strcat(a, tactic_names[t]);
+    strcpy(a, "Needs "); strcat(a, tactic_names[t]);
     strcpy(b, "from "); strcat(b, worlds[levels[tactic_intro_level(t)].world].mname);
     hud(a, b); sfx(SFX_ERR);
 }
@@ -704,8 +715,35 @@ static void hud_wait(uint8_t cur) {
     for (uint16_t j = 0; j < 600 && !key_down(); j++) wait_vbl_done();
     wait_release(); wm_hud(cur);
 }
-static uint8_t start_sandbox;
 #define DOORSTEP 14          /* from a place's disc to the door of its building */
+/* the man before the sandbox: not yet, or his offer. Once he is paid he goes to the shop (the hero steps down to let him
+   pass) and the clouds part. Returns 1 then. */
+static uint8_t sandbox_man(uint8_t cur) {
+    uint8_t i, ok = 0;
+    if (!ALL_DONE) npc_talk(NPC_SB, TALK_LOCKED);
+    else if (npc_talk(NPC_SB, TALK_OFFER)) {
+        if (wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); npc_talk(NPC_SB, TALK_POOR); }
+        else {
+            ok = 1;
+            sv.spent += SB_PRICE; sv.met |= MET_SB; slot_write();
+            wm_hud(cur); sfx(SFX_COIN);
+            for (i = 0; i < 30; i++) wait_vbl_done();
+            npc_talk(NPC_SB, TALK_THANKS);
+        }
+    }
+    wm_hud(cur);
+    stroll(J_LEFT, 4); stand();
+    if (ok) {
+        stroll(J_DOWN, 24); hdir = 1; hero_show();
+        while (guard_x > 52) { guard_x--; if (!(guard_x & 15)) sfx(SFX_STEP); npc_show(); wait_vbl_done(); }
+        for (i = DOORSTEP; i; i--) { guard_y--; npc_show(); wait_vbl_done(); }
+        sfx(SFX_ENTER); guard = 0;
+        for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
+        stroll(J_UP, 24); stand();
+    }
+    return ok;
+}
+static uint8_t start_sandbox;
 /* into a building; coming out again is in world_map */
 static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_ENTER); music_stop(); fade_out(); }
 static void world_map(void) {
@@ -724,7 +762,7 @@ static void world_map(void) {
         uint8_t leave = 0;
         while (!leave) {
             uint8_t k = getkey();
-            if (road_block) npc_show();
+            if (guard) npc_show();
             if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
@@ -733,10 +771,13 @@ static void world_map(void) {
                 if (n2 != cur) {
                     cur = n2; wm_hud(cur);
                     if (node_world(cur) != 255) sv.last_world = node_world(cur);
-                } else if (blocked && road_block && d == J_UP) {
+                } else if (blocked && guard == NPC_ROAD && d == J_UP) {
                     stroll(J_UP, 8);
                     npc_talk(NPC_ROAD, TALK_HINT); wm_hud(cur);
                     stroll(J_DOWN, 8); stand();
+                } else if (blocked && guard == NPC_SB && d == J_RIGHT && nx[cur] == 13 && ny[cur] == 62) {
+                    stroll(J_RIGHT, 4);
+                    if (sandbox_man(cur)) wm_reveal_new(cur);
                 } else if (blocked) bump(d, 20);
                 else sfx(SFX_ERR);
                 wait_release();

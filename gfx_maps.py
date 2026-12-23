@@ -19,7 +19,8 @@ OUT = 'gb/'
 AHEAD = 1
 SLOTS = list(range(128 + 8, 256)) + list(range(24, 128))
 WORLD_SLOTS = list(range(24, 128)) + list(range(136, 232))       # 232-255 are for the person who lives there (npc.h)
-def assign(lines, W, SLOTS=SLOTS):
+GUARD_FROM = 46        # from this line of the island on the road-block man or the man before the sandbox may be in sight (world.c)
+def assign(lines, W, SLOTS=SLOTS, people_from=None):
     use = {}
     for i, l in enumerate(lines):
         for t in l: use.setdefault(t, []).append(i)
@@ -34,6 +35,7 @@ def assign(lines, W, SLOTS=SLOTS):
     for s in spans:
         best = None
         for k in SLOTS:
+            if people_from is not None and k >= 232 and s[1] >= people_from: continue
             if k not in last: best = best if best is not None else k; break
             if s[0] - last[k] >= W and (best is None or last[k] > last.get(best, -1)): best = k
         if best is None: raise SystemExit(f'too many tiles near line {s[0]}')
@@ -48,9 +50,9 @@ def place(size, text):
         if room[b] >= size: room[b] -= size; src[b].append(text); return b
     raise SystemExit('no bank has room')
 maps = []
-def add_map(cv, W, vert, people=False):
+def add_map(cv, W, vert, people_from=None):
     t = tiles_of(cv); lines = t if vert else [list(c) for c in zip(*t)]
-    spans, used = assign(lines, W, WORLD_SLOTS if people or not vert else SLOTS); slot = {}
+    spans, used = assign(lines, W, SLOTS if vert else WORLD_SLOTS, people_from); slot = {}
     for a, b, tl, k in spans:
         for l in range(a, b + 1): slot[(l, tl)] = k
     tw, th = cv.w // 8, cv.h // 8
@@ -79,7 +81,7 @@ NW = len(S.SCENES)
 def canvas(a):
     c = Cv(a.shape[1], a.shape[0]); c.p = a.tolist(); return c
 base = np.array(I.land().p)
-for st in I.STAGES: add_map(canvas(I.clouds(base, I.full(st))), 16 + AHEAD, True, len(st) == 2)
+for st in I.STAGES: add_map(canvas(I.clouds(base, I.full(st))), 16 + AHEAD, True, None if 'sand' in st else 0 if len(st) == 2 else GUARD_FROM)
 u = sorted({s[2] for m in maps[NW:] for s in m['spans']}); num = {t: k for k, t in enumerate(u)}; tb = pool('island_tiles', u)
 for k, st in enumerate(I.STAGES): write_map(NW + k, 'island_tiles', tb, num)
 print('island tiles', len(u), 'slots', [m['used'] for m in maps[NW:]])

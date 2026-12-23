@@ -23,6 +23,7 @@
 #define T_DVD 18
 #define T_PRIME 19
 #define T_FACT 20
+#define T_NOT 21     /* only while a statement is being entered (main.c) */
 #define NUM0 0x80
 #define ISVAR(t) ((t) >= 'a' && (t) <= 'z')
 #define ISMETA(t) ((t) >= 'A' && (t) <= 'Z')
@@ -58,28 +59,16 @@ uint8_t tlen(const uint8_t *b);
 uint8_t is_term_head(uint8_t t);
 uint8_t eq_bytes(const uint8_t *a, const uint8_t *b) BANKED;
 
-/* rules */
-extern const uint8_t *r_prop;   /* rule proposition (metas uppercase) */
-uint8_t rule_load(uint8_t ri) BANKED;  /* hyps then lemmas; returns 1 ok */
+/* rules: the hypotheses, then the lemmas */
 extern uint8_t nrules;
-extern const char *rule_name_ptr;
 void build_rules(void) BANKED;
 const char *rule_name(uint8_t ri) BANKED;
 const uint8_t *rule_stmt(uint8_t ri) BANKED;
 extern uint8_t rule_is_lemma[];
 extern uint8_t rule_idx[];
-
-/* positions for rw */
-#define MAXOCC 24
-extern uint8_t occ_pos[MAXOCC];
-extern uint8_t nocc;
-uint8_t rw_prepare(uint8_t ri, uint8_t rev, uint8_t loc) BANKED;
-uint8_t rw_apply(uint8_t k, uint8_t one) BANKED;
-void rw_highlight(uint8_t k, uint8_t one, uint8_t *mask) BANKED;
+void avoid_capture(uint8_t *e, const uint8_t *in, uint8_t inl, const uint8_t *r, uint8_t rl) BANKED;
 
 uint8_t t_rfl(void) BANKED;
-uint8_t t_exact(uint8_t ri) BANKED;
-uint8_t t_apply(uint8_t ri, uint8_t loc) BANKED;
 uint8_t t_intro(void) BANKED;
 uint8_t t_symm(uint8_t loc) BANKED;
 uint8_t t_induction(char v, char gen) BANKED;
@@ -88,10 +77,7 @@ uint8_t t_use(const uint8_t *term) BANKED;
 uint8_t t_left(uint8_t right) BANKED;
 uint8_t t_contrapose(uint8_t hi) BANKED;
 uint8_t t_have_prop(const uint8_t *p) BANKED;
-uint8_t t_have_lemma(uint8_t ri) BANKED;
 uint8_t t_tauto(void) BANKED;
-uint8_t t_trivial(void) BANKED;
-uint8_t t_decide(void) BANKED;
 uint8_t t_simp(void) BANKED;
 uint8_t t_xyzzy(void) BANKED;
 uint8_t t_by_cases(const uint8_t *p) BANKED;
@@ -118,9 +104,6 @@ uint8_t pop_undo(void) BANKED;
 void drop_undo(void) BANKED;
 
 uint8_t goal_sorted_vars(char *out) BANKED;
-
-/* UI callback: ask for a term for meta m; returns 0 on cancel. term written to buf */
-uint8_t ui_ask_term(uint8_t meta, uint8_t *buf) BANKED;
 
 void close_goal(void) BANKED;
 uint8_t cur_level_g(void);

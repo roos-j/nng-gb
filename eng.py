@@ -184,7 +184,7 @@ def show(e, i=0, hl=None):
             r = pr(j + 1, 100, 1)
             if par: out.append(')')
         elif t in (EX, ALL):
-            par = ctx > 0 and not right
+            par = ctx > 0 and right != 1          # right: bit 0 the right operand, bit 1 more follows without a bracket
             if par: out.append('(')
             out.append(('∃' if t == EX else '∀') + chr(e[j + 1]) + ', ')
             r = pr(j + 2, 0, 1)
@@ -193,13 +193,13 @@ def show(e, i=0, hl=None):
             prec, sym, assoc = {ADD: (65, '+', 'l'), MUL: (70, '*', 'l'), POW: (75, '^', 'r'),
                                 EQ: (50, '=', 'n'), NE: (50, '≠', 'n'), LE: (50, '≤', 'n'), DVD: (50, '∣', 'n'),
                                 AND: (35, '∧', 'r'), OR: (30, '∨', 'r'), IMP: (25, '→', 'r')}[t]
-            if assoc == 'l': par = ctx > prec or (ctx == prec and right)
-            elif assoc == 'r': par = ctx > prec or (ctx == prec and not right)
+            if assoc == 'l': par = ctx > prec or (ctx == prec and right & 1)
+            elif assoc == 'r': par = ctx > prec or (ctx == prec and not right & 1)
             else: par = ctx >= prec
             if par: out.append('(')
-            r = pr(j + 1, prec, 0)
+            r = pr(j + 1, prec, 2)
             out.append(sym if t in (MUL, POW) else ' ' + sym + ' ')
-            r = pr(r, prec, 1)
+            r = pr(r, prec, 1 if par else 1 | (right & 2))
             if par: out.append(')')
         if hl and j in hl:
             out.insert(start, '['); out.append(']')
@@ -229,8 +229,19 @@ def bound_at(e):
     walk(0, ())
     return scope, slots
 
+def avoid_capture(e, v, rep):
+    """quantifiers around v whose variable occurs in rep get another letter"""
+    e = list(e)
+    for i in range(len(e)):
+        if e[i] in (EX, ALL) and e[i + 1] != v and e[i + 1] in rep:
+            w, end = e[i + 1], i + tlen(e, i)
+            if v in e[i + 2:end]:
+                c = next(c for c in range(97, 123) if c not in e and c not in rep)
+                e[i + 1:end] = [c if x == w else x for x in e[i + 1:end]]
+    return e
 def subst(e, v, rep):
     """replace free occurrences of var v"""
+    e = avoid_capture(e, v, rep)
     out = []
     def walk(i, shadow):
         t = e[i]
@@ -511,7 +522,10 @@ def tail_after_first(prop):
 def tac_intro(g):
     t = g.target
     name = g.fresh_hyp('h')
-    if t[0] == IMP:
+    if t[0] == ALL:
+        v = t[1]; g.target = [FALSE]; c = ord(g.fresh_var(chr(v))) if v in g.taken() else v
+        g.vars.append(chr(c)); g.target = subst(t[2:], v, [c])
+    elif t[0] == IMP:
         a = sub(t, 1); g.hyps.append([name, a]); g.target = t[1 + len(a):]
     elif t[0] == NE:
         g.hyps.append([name, [EQ] + t[1:]]); g.target = [FALSE]

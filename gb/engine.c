@@ -16,104 +16,10 @@ static uint8_t same(const uint8_t *a, const uint8_t *b) {
 }
 uint8_t eq_bytes(const uint8_t *a, const uint8_t *b) BANKED { return same(a, b); }
 
-/* ------------------------------------------------------------ matching */
-static const uint8_t *bp[26];
-static uint8_t bl[26];
-static uint32_t bmask;
-static uint8_t pb_p[8], pb_t[8], npb;
-static uint8_t tb[8], ntb;
-
-#define BIT(m) (1UL << (m))
-
-static uint8_t contains_any(const uint8_t *t, uint8_t l, const uint8_t *set, uint8_t n) {
-    for (uint8_t i = 0; i < l; i++)
-        if (ISVAR(t[i])) for (uint8_t j = 0; j < n; j++) if (t[i] == set[j]) return 1;
-    return 0;
-}
-
-static uint8_t match(const uint8_t *p, const uint8_t *t) {
-    uint8_t tok = *p, i, l, m, r, a;
-    if (ISVAR(tok) || ISMETA(tok)) {
-        for (i = npb; i--;) if (pb_p[i] == tok) return *t == pb_t[i];
-        if (ISMETA(tok)) {
-            if (!is_term_head(*t)) return 0;
-            l = tlen(t);
-            if (ntb && contains_any(t, l, tb, ntb)) return 0;
-            m = tok - 'A';
-            if (bmask & BIT(m)) return bl[m] == l && memcmp(bp[m], t, l) == 0;
-            bmask |= BIT(m); bp[m] = t; bl[m] = l;
-            return 1;
-        }
-        return *t == tok;
-    }
-    if (tok != *t) return 0;
-    if (tok == T_EX || tok == T_ALL) {
-        if (npb >= 8 || ntb >= 8) return 0;
-        pb_p[npb] = p[1]; pb_t[npb] = t[1]; npb++; tb[ntb++] = t[1];
-        r = match(p + 2, t + 2);
-        npb--; ntb--;
-        return r;
-    }
-    a = arity(tok); p++; t++;
-    if (a >= 1) {
-        if (!match(p, t)) return 0;
-        if (a == 2) return match(p + tlen(p), t + tlen(t));
-    }
-    return 1;
-}
-static void bind_reset(void) { bmask = 0; npb = 0; ntb = 0; }
-
-/* bind backup for exact */
-static const uint8_t *sbp[26]; static uint8_t sbl[26]; static uint32_t sbmask;
-static void bind_save(void) { memcpy(sbp, bp, sizeof(bp)); memcpy(sbl, bl, sizeof(bl)); sbmask = bmask; }
-static void bind_restore(void) { memcpy(bp, sbp, sizeof(bp)); memcpy(bl, sbl, sizeof(bl)); bmask = sbmask; }
-
-/* instantiate pattern p into out at n. returns new n or 255 */
-static uint8_t inst(const uint8_t *p, uint8_t *out, uint8_t n) {
-    uint8_t l = tlen(p), i, t, m;
-    for (i = 0; i < l; i++) {
-        t = p[i];
-        if (ISMETA(t)) {
-            m = t - 'A';
-            if (!(bmask & BIT(m))) { err_msg = M0; return 255; }
-            if (n + bl[m] > ML) { err_msg = M1; return 255; }
-            memcpy(out + n, bp[m], bl[m]); n += bl[m];
-        } else {
-            if (n >= ML) { err_msg = M1; return 255; }
-            out[n++] = t;
-        }
-    }
-    return n;
-}
-
-/* prompt for unbound metas appearing in p */
-#define pbuf (MM.p.pbuf)
-static uint8_t npbuf;
-static uint8_t ask_unbound(const uint8_t *p) {
-    uint8_t l = tlen(p), i, t, m;
-    for (i = 0; i < l; i++) {
-        t = p[i];
-        if (ISMETA(t)) {
-            m = t - 'A';
-            if (!(bmask & BIT(m))) {
-                if (npbuf >= 3) { err_msg = M2; return 0; }
-                if (!ui_ask_term(t, pbuf[npbuf])) { err_msg = 0; return 0; }
-                bp[m] = pbuf[npbuf]; bl[m] = tlen(pbuf[npbuf]); bmask |= BIT(m);
-                npbuf++;
-            }
-        }
-    }
-    return 1;
-}
-
 /* ------------------------------------------------------------ helpers */
 #define tmp (MM.p.etmp[0])
 #define ibuf (MM.p.etmp[1])
-#define sbuf (MM.p.etmp[2])
 #define mbuf (MM.p.etmp[3])
-#define rbuf (MM.p.etmp[4])
-#define nebuf (MM.p.etmp[5])
-static const uint8_t falsebuf[1] = {T_FALSE};
 
 static uint8_t set_expr(uint8_t *dst, const uint8_t *src, uint8_t n) {
     if (n > ML) { err_msg = M1; return 0; }
@@ -122,8 +28,36 @@ static uint8_t set_expr(uint8_t *dst, const uint8_t *src, uint8_t n) {
     return 1;
 }
 
+static uint8_t free_letter(const uint8_t *a, uint8_t la, const uint8_t *b, uint8_t lb) {   /* one that is in neither */
+    uint8_t c, i;
+    for (c = 'a'; c < 'z'; c++) {
+        for (i = 0; i < la && a[i] != c; i++) ;
+        if (i < la) continue;
+        for (i = 0; i < lb && b[i] != c; i++) ;
+        if (i == lb) break;
+    }
+    return c;
+}
+/* Before the term in[0..inl) is replaced by r[0..rl) in e: a quantifier around it whose variable occurs in r gets
+   another letter, otherwise it would capture that variable. */
+void avoid_capture(uint8_t *e, const uint8_t *in, uint8_t inl, const uint8_t *r, uint8_t rl) BANKED {
+    uint8_t l = tlen(e), i, j, w, c, end;
+    for (i = 0; i < l; i++) {
+        if (e[i] != T_EX && e[i] != T_ALL) continue;
+        w = e[i + 1];
+        for (j = 0; j < rl && r[j] != w; j++) ;
+        if (j == rl || (inl == 1 && in[0] == w)) continue;
+        end = i + tlen(e + i);
+        for (j = i + 2; j + inl <= end && memcmp(e + j, in, inl); j++) ;
+        if (j + inl > end) continue;
+        c = free_letter(e, l, r, rl);
+        for (j = i + 1; j < end; j++) if (e[j] == w) e[j] = c;
+    }
+}
+
 /* substitute free var v by rep (rl bytes) in e (in place). returns 0 if too long */
 static uint8_t subst(uint8_t *e, uint8_t v, const uint8_t *rep, uint8_t rl) {
+    avoid_capture(e, &v, 1, rep, rl);
     uint8_t l = tlen(e), n = 0, i, t;
     uint8_t shadow_end = 0;   /* position until which v is shadowed */
     uint8_t sh = 0;
@@ -243,9 +177,6 @@ uint8_t goal_sorted_vars(char *out) BANKED {
 uint8_t nrules;
 uint8_t rule_is_lemma[MAXH + NLEMMAS];
 uint8_t rule_idx[MAXH + NLEMMAS];
-const uint8_t *r_prop;
-static uint8_t r_nall;   /* number of ∀ stripped (hyp rules) */
-
 void build_rules(void) BANKED {
     Goal *g = G();
     nrules = 0;
@@ -262,144 +193,7 @@ const uint8_t *rule_stmt(uint8_t ri) BANKED {
     if (rule_is_lemma[ri]) return lemmas[rule_idx[ri]].stmt;
     return G()->h[rule_idx[ri]].e;
 }
-uint8_t rule_load(uint8_t ri) BANKED {
-    const uint8_t *p = rule_stmt(ri);
-    r_nall = 0;
-    if (!rule_is_lemma[ri] && p[0] == T_ALL) {
-        uint8_t l = tlen(p);
-        memcpy(rbuf, p, l);
-        while (rbuf[0] == T_ALL) {
-            uint8_t v = rbuf[1], meta = 'Z' - r_nall, m2[1];
-            uint8_t l2 = tlen(rbuf) - 2;
-            memmove(rbuf, rbuf + 2, l2);
-            m2[0] = meta;
-            if (!subst(rbuf, v, m2, 1)) return 0;
-            r_nall++;
-        }
-        r_prop = rbuf;
-    } else r_prop = p;
-    return 1;
-}
-
-/* premise views: view k has k premises; returns 0 if no such view */
-static const uint8_t *prem[8];
-static const uint8_t *concl;
-static uint8_t view(uint8_t k) {
-    const uint8_t *cur = r_prop;
-    for (uint8_t i = 0; i < k; i++) {
-        if (cur[0] == T_IMP) { prem[i] = cur + 1; cur = cur + 1 + tlen(cur + 1); }
-        else if (cur[0] == T_NE) {
-            uint8_t l = tlen(cur); memcpy(nebuf, cur, l); nebuf[0] = T_EQ;
-            prem[i] = nebuf; cur = falsebuf;
-        } else return 0;
-    }
-    concl = cur;
-    return 1;
-}
-
-/* ------------------------------------------------------------ rw */
-uint8_t occ_pos[MAXOCC];
-uint8_t nocc;
-static const uint8_t *r_lhs, *r_rhs;
-static uint8_t r_loc;
-static uint8_t scope_v[8], scope_end[8], nscope;
-
 static uint8_t *loc_expr(uint8_t loc) { return loc == 0 ? G()->t : G()->h[loc - 1].e; }
-
-/* walk positions with binder scope tracking; calls back via flags */
-static uint8_t at_slot;
-static void scope_step(const uint8_t *e, uint8_t i) {
-    while (nscope && i >= scope_end[nscope - 1]) nscope--;
-    at_slot = (i > 0 && (e[i - 1] == T_EX || e[i - 1] == T_ALL));
-}
-static void scope_push(const uint8_t *e, uint8_t i) {
-    if ((e[i] == T_EX || e[i] == T_ALL) && nscope < 8) {
-        scope_v[nscope] = e[i + 1]; scope_end[nscope] = i + tlen(e + i); nscope++;
-    }
-}
-static uint8_t match_at(const uint8_t *pat, const uint8_t *e, uint8_t i) {
-    bind_reset();
-    memcpy(tb, scope_v, nscope); ntb = nscope;
-    return match(pat, e + i);
-}
-
-uint8_t rw_prepare(uint8_t ri, uint8_t rev, uint8_t loc) BANKED {
-    if (!rule_load(ri)) return E_LONG;
-    if (r_prop[0] != T_EQ) { err_msg = M4; return E_FAIL; }
-    r_lhs = r_prop + 1; r_rhs = r_lhs + tlen(r_lhs);
-    if (rev) { const uint8_t *x = r_lhs; r_lhs = r_rhs; r_rhs = x; }
-    r_loc = loc;
-    uint8_t *e = loc_expr(loc);
-    uint8_t l = tlen(e), i;
-    nocc = 0; nscope = 0;
-    for (i = 0; i < l && nocc < MAXOCC; i++) {
-        scope_step(e, i);
-        if (!at_slot && match_at(r_lhs, e, i)) occ_pos[nocc++] = i;
-        scope_push(e, i);
-    }
-    if (!nocc) { err_msg = M5; return E_NOMATCH; }
-    return E_OK;
-}
-
-/* positions replaced by rw (all equal copies, non-overlapping) */
-static uint8_t list_copies(const uint8_t *e, const uint8_t *s, uint8_t *out) {
-    uint8_t l = tlen(e), sl = tlen(s), i = 0, n = 0;
-    nscope = 0;
-    while (i < l) {
-        scope_step(e, i);
-        if (!at_slot && i + sl <= l && memcmp(e + i, s, sl) == 0 && tlen(e + i) == sl &&
-            !(nscope && contains_any(s, sl, scope_v, nscope))) {
-            if (n < MAXOCC) out[n++] = i;
-            /* skip over subterm, but keep scope bookkeeping coarse */
-            i += sl; continue;
-        }
-        scope_push(e, i);
-        i++;
-    }
-    return n;
-}
-
-void rw_highlight(uint8_t k, uint8_t one, uint8_t *mask) BANKED {
-    uint8_t *e = loc_expr(r_loc), cp[MAXOCC], n, i;
-    memset(mask, 0, 8);
-    if (one) { mask[occ_pos[k] >> 3] |= 1 << (occ_pos[k] & 7); return; }
-    n = list_copies(e, e + occ_pos[k], cp);
-    for (i = 0; i < n; i++) mask[cp[i] >> 3] |= 1 << (cp[i] & 7);
-}
-
-uint8_t rw_apply(uint8_t k, uint8_t one) BANKED {
-    uint8_t *e = loc_expr(r_loc);
-    uint8_t pos = occ_pos[k], l = tlen(e), sl = tlen(e + pos), n, i, rl;
-    /* fresh bindings at pos */
-    nscope = 0;
-    for (i = 0; i <= pos; i++) { scope_step(e, i); if (i < pos) scope_push(e, i); }
-    match_at(r_lhs, e, pos);
-    npbuf = 0;
-    if (!ask_unbound(r_rhs)) return E_CANCEL;
-    rl = inst(r_rhs, ibuf, 0);
-    if (rl == 255) return E_FAIL;
-    if (one) {
-        if (pos + rl + (l - pos - sl) > ML) { err_msg = M1; return E_LONG; }
-        memcpy(tmp, e, pos); memcpy(tmp + pos, ibuf, rl);
-        memcpy(tmp + pos + rl, e + pos + sl, l - pos - sl);
-        n = pos + rl + (l - pos - sl);
-    } else {
-        uint8_t cp[MAXOCC], nc, c, src = 0;
-        memcpy(sbuf, e + pos, sl);
-        nc = list_copies(e, sbuf, cp);
-        n = 0;
-        for (c = 0; c < nc; c++) {
-            uint8_t gap = cp[c] - src;
-            if (n + gap + rl > ML) { err_msg = M1; return E_LONG; }
-            memcpy(tmp + n, e + src, gap); n += gap;
-            memcpy(tmp + n, ibuf, rl); n += rl;
-            src = cp[c] + sl;
-        }
-        if (n + (l - src) > ML) { err_msg = M1; return E_LONG; }
-        memcpy(tmp + n, e + src, l - src); n += l - src;
-    }
-    return set_expr(e, tmp, n) ? E_OK : E_LONG;
-}
 
 /* ------------------------------------------------------------ simple tactics */
 uint8_t t_rfl(void) BANKED {
@@ -407,84 +201,23 @@ uint8_t t_rfl(void) BANKED {
     if (t[0] == T_EQ && same(t + 1, t + 1 + tlen(t + 1))) { close_goal(); return E_OK; }
     err_msg = M6; return E_FAIL;
 }
-uint8_t t_trivial(void) BANKED {
-    uint8_t *t = G()->t;
-    if (t[0] == T_TRUE || (t[0] == T_EQ && same(t + 1, t + 1 + tlen(t + 1)))) { close_goal(); return E_OK; }
-    err_msg = M7; return E_FAIL;
-}
 uint8_t t_xyzzy(void) BANKED { close_goal(); return E_OK; }
 
-uint8_t t_exact(uint8_t ri) BANKED {
-    Goal *g = G();
-    if (!rule_load(ri)) return E_LONG;
-    for (uint8_t k = 0; view(k); k++) {
-        bind_reset();
-        if (!match(concl, g->t)) continue;
-        uint8_t ok = 1;
-        for (uint8_t p = 0; p < k && ok; p++) {
-            uint8_t found = 0;
-            for (uint8_t h = 0; h < g->nh; h++) {
-                bind_save();
-                npb = 0; ntb = 0;
-                if (match(prem[p], g->h[h].e)) { found = 1; break; }
-                bind_restore();
-            }
-            if (!found) ok = 0;
-        }
-        if (ok) { close_goal(); return E_OK; }
-    }
-    err_msg = M8; return E_FAIL;
-}
-
-uint8_t t_apply(uint8_t ri, uint8_t loc) BANKED {
-    Goal *g = G();
-    uint8_t k, i, n;
-    if (!rule_load(ri)) return E_LONG;
-    npbuf = 0;
-    if (loc == 0) {
-        for (k = 0; view(k); k++) {
-            bind_reset();
-            if (!match(concl, g->t)) continue;
-            for (i = 0; i < k; i++) if (!ask_unbound(prem[i])) return E_CANCEL;
-            if (st.ng - 1 + k > MAXG) { err_msg = M3; return E_FULL; }
-            /* build premises into goals */
-            Goal *basep = GSCR; memcpy(basep, g, sizeof(Goal));
-#define base (*basep)
-            uint8_t built[4][ML]; uint8_t bln[4];
-            for (i = 0; i < k; i++) {
-                n = inst(prem[i], built[i], 0);
-                if (n == 255) return E_FAIL;
-                bln[i] = n;
-            }
-            close_goal();
-            for (i = k; i > 0; i--) {
-                /* insert at front */
-                for (uint8_t j = st.ng; j > 0; j--) memcpy(&st.g[j], &st.g[j - 1], sizeof(Goal));
-                st.ng++;
-                memcpy(&st.g[0], &base, sizeof(Goal));
-                set_expr(st.g[0].t, built[i - 1], bln[i - 1]);
-            }
-            return E_OK;
-        }
-        err_msg = M9; return E_FAIL;
-    }
-    /* apply at hypothesis */
-    Hyp *h = &g->h[loc - 1];
-    if (!view(1)) { err_msg = M10; return E_FAIL; }
-    bind_reset();
-    if (!match(prem[0], h->e)) { err_msg = M11; return E_FAIL; }
-    const uint8_t *rest = (r_prop[0] == T_IMP) ? r_prop + 1 + tlen(r_prop + 1) : falsebuf;
-    if (!ask_unbound(rest)) return E_CANCEL;
-    n = inst(rest, tmp, 0);
-    if (n == 255) return E_FAIL;
-    set_expr(h->e, tmp, n);
-    return E_OK;
-}
-
-#undef base
 uint8_t t_intro(void) BANKED {
     Goal *g = G();
     uint8_t *t = g->t;
+    if (t[0] == T_ALL) {                 /* a new variable, with the quantifier's own letter if that is free */
+        uint8_t v = t[1], l = tlen(t) - 2, c;
+        if (g->nv >= MAXV) { err_msg = M18; return E_FULL; }
+        memcpy(mbuf, t + 2, l);
+        set_expr(t, mbuf, l);
+        t[0] = T_FALSE;                  /* (for a moment: the goal itself does not count) */
+        c = taken(v) ? fresh_var(v) : v;
+        t[0] = mbuf[0];
+        if (!subst(t, v, &c, 1)) return E_LONG;
+        g->v[g->nv++] = c;
+        return E_OK;
+    }
     if (g->nh >= MAXH) { err_msg = M12; return E_FULL; }
     Hyp *h = &g->h[g->nh];
     if (t[0] == T_IMP) {
@@ -584,27 +317,6 @@ uint8_t t_by_cases(const uint8_t *p) BANKED {
     tmp[0] = T_IMP; memcpy(tmp + 1, p, l); tmp[l + 1] = T_FALSE;
     set_expr(h1->e, tmp, l + 2);
     st.g[0].nh++; st.g[1].nh++;
-    return E_OK;
-}
-
-uint8_t t_have_lemma(uint8_t ri) BANKED {
-    Goal *g = G();
-    uint8_t nv, k, n;
-    if (g->nh >= MAXH) { err_msg = M12; return E_FULL; }
-    if (!rule_load(ri)) return E_LONG;
-    bind_reset(); npbuf = 0;
-    nv = rule_is_lemma[ri] ? lemmas[rule_idx[ri]].nvars : r_nall;
-    for (k = 0; k < nv; k++) {
-        uint8_t meta = rule_is_lemma[ri] ? 'A' + k : 'Z' - k;
-        uint8_t m1[1]; m1[0] = meta;
-        if (!ask_unbound(m1)) return E_CANCEL;
-    }
-    n = inst(r_prop, tmp, 0);
-    if (n == 255) return E_FAIL;
-    Hyp *h = &g->h[g->nh];
-    fresh_hyp(g, "h", h->name, 0);
-    set_expr(h->e, tmp, n);
-    g->nh++;
     return E_OK;
 }
 
@@ -816,19 +528,6 @@ static uint16_t cval(const uint8_t *t) {
         return r > 60000 ? 60000 : (uint16_t)r;
     }
     return 0xFFFF;
-}
-
-uint8_t t_decide(void) BANKED {
-    uint8_t *t = G()->t;
-    if (t[0] == T_EQ || t[0] == T_NE || t[0] == T_LE) {
-        uint16_t a = cval(t + 1), b = cval(t + 1 + tlen(t + 1));
-        if (a != 0xFFFF && b != 0xFFFF) {
-            uint8_t ok = t[0] == T_EQ ? a == b : t[0] == T_NE ? a != b : a <= b;
-            if (ok) { close_goal(); return E_OK; }
-            err_msg = M20; return E_FAIL;
-        }
-    }
-    err_msg = M21; return E_FAIL;
 }
 
 static const uint8_t *sm[2][12];

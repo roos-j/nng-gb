@@ -57,7 +57,7 @@ P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(boss) + ['claude'], 'c
 check('best steps saved, marked as with a shop tactic', best(gb, boss) == 0x81, gb)
 gb.press('a', 100)
 check('the medal is awarded', gb.has('You receive') and gb.has('Addition medal') and gb.has('of 11'), gb)
-gb.press('a', 200); check('the clouds part: a panel', gb.p.memory[0xFF4A] == 96, gb); gb.press('a', 200); check('then the world map', 'Addition' in gb.hud()[0] and '5/5' in gb.hud()[1], gb)
+gb.press('a', 200); check('the clouds part: a panel', gb.p.memory[0xFF4A] == 80, gb); gb.press('a', 200); check('then the world map', 'Addition' in gb.hud()[0] and '5/5' in gb.hud()[1], gb)
 gb.press('a', 200); gb.press('left', 300); gb.press('right', 100); gb.press('a', 200)
 gb = None
 
@@ -82,7 +82,7 @@ walk('right', 56); walk('up', 12); check('at the theorems shelf', 'Theorems' in 
 gb.press('a', 40); check('the list of theorems', gb.has('Theorems') and gb.has('zero_add'), gb); gb.press('b', 60)
 gb.press('b', 60); check('B: back to the hall', 'Your house' in gb.hud()[0], gb)
 walk('down', 6); walk('right', 54); walk('up', 34); gb.tick(30); walk('left', 45)
-check('the trophy room counts the medals', '2 of 11 medals' in gb.hud()[1], gb)
+check('the trophy room counts the medals', '2/11 medals' in gb.hud()[1], gb)
 walk('up', 60); walk('right', 14); walk('up', 20)
 check('in front of a medal', 'medal' in gb.hud()[0] and 'A:levels' in gb.hud()[1], gb)
 gb.press('a', 60); check('level statistics', gb.has('world') and gb.has('Medal won'), gb)

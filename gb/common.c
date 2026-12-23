@@ -297,8 +297,9 @@ void mg_full(uint8_t lo, uint8_t hi) NONBANKED {
 }
 
 /* moved to bank 0 (callers' banks are full) */
-/* the bottom line of the maps (two lines of small text under a fine double rule); a and b may be the caller's literals */
-#include "smalltext.h"
+/* the bottom of the maps: two lines under a fine double rule; a and b may be the caller's literals. A title that is too
+   long is abbreviated; '\t': the rest is flush right */
+void hud_draw(void) BANKED;          /* npc.c */
 void hud(const char *a, const char *b) NONBANKED {
     strncpy(HUD_TXT(0), a, 47); strncpy(HUD_TXT(1), b, 47);
     hud_draw();

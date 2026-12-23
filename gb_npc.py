@@ -17,20 +17,10 @@ def start(ws, last=255, met=0):
         gb.press('start', 40)
     gb.tick(60); gb.press('a', 240); return gb
 def at(gb, k): m = gb.p.memory; return m[0xFE01 + 4 * k], m[0xFE00 + 4 * k]
-import smallfont as F
 def lines_on_screen(gb):
-    """the three lines of the panel, read off the screen: columns of ink"""
-    scr = gb.p.screen.ndarray[96:144, 40:158, 0] < 60
-    return [scr[y:y + 8] for y in (7, 17, 27)]
-def drawn(codes):
-    a = np.zeros((8, 118 + 10), bool); x = 0
-    for c in codes:
-        w, r = F.T[c]
-        for y in range(8):
-            for i in range(8):
-                if r[y] >> (7 - i) & 1: a[y, x + i] = True
-        x += w
-    return a[:, :118]
+    """the five lines of the panel, from the window's tiles"""
+    return [[gb.p.memory[0x9C00 + 32 * y + x] for x in range(5, 20)] for y in range(2, 7)]
+drawn = lambda codes: list(codes) + [32] * (15 - len(codes))
 def pages(codes):
     out = [[[]]]
     for c in codes:
@@ -38,22 +28,22 @@ def pages(codes):
         if c == T.FF: out.append([[]])
         elif c == T.NL: out[-1].append([])
         else: out[-1][-1].append(c)
-    return [p + [[]] * (3 - len(p)) for p in out]
-def talk(gb, w, codes, what):
+    return [p + [[]] * (5 - len(p)) for p in out]
+def talk(gb, w, codes, what, more=False):
     """reads all pages; the button is pressed only when a page is complete"""
     good = True
     for i, p in enumerate(pages(codes)):
         gb.tick(420); got = lines_on_screen(gb)
-        good = good and all((g == drawn(q)).all() for g, q in zip(got, p))
+        good = good and all(g == drawn(q) for g, q in zip(got, p))
         if not good: gb.shot('/tmp/bad_talk.png')
         gb.press('a', 4)
-    gb.tick(60); check(f'{w} {T.NPC[w][0]}: {what}', good and gb.p.memory[0xFF4A] == 120, gb.hud())
+    gb.tick(60); check(f'{w} {T.NPC[w][0]}: {what}', good and (more or gb.p.memory[0xFF4A] == 120), gb.hud())
 closed = lambda gb: gb.p.memory[0xFF4A] == 120
 for w, (nm, _, chat, greet) in enumerate(T.NPC[:11]):
     gb = start(needed({w}), w); gb.press('a', 100)
     if greet: talk(gb, w, T.pages(greet), 'introduction')
     gb.tick(60); check('  the hero waits before him or her', closed(gb) and 'A:talk' in gb.hud()[1] and at(gb, 0)[0] == at(gb, 4)[0] and at(gb, 0)[1] - at(gb, 4)[1] in (16, 17), (gb.hud(), at(gb, 0), at(gb, 4)))
-    for k in range(3): gb.press('a', 20); talk(gb, w, T.pages([chat[k]]), f'hint {k + 1}')
+    for k in range(3): gb.press('a', 20); talk(gb, w, T.pages(chat[k] if type(chat[k]) is list else [chat[k]]), f'hint {k + 1}')
     gb.press('a', 20); gb.press('b', 80); check('  B leaves the talk', closed(gb), gb.hud())
     gb.press('right', 160); check('  the first level', gb.hud()[0].startswith('1 '), gb.hud())
     gb.press('right', 160); check('  the second is not open: a few steps and back', gb.hud()[0].startswith('1 '), gb.hud())
@@ -64,6 +54,45 @@ for w, (nm, _, chat, greet) in enumerate(T.NPC[:11]):
 gb = start(()); gb.press('right', 200); check('the crossing: a stop without a name', gb.hud()[0] == '', gb.hud())
 gb.press('up', 40); talk(gb, 11, T.pages(T.NPC[11][2]), 'the road is closed'); check('  back on the crossing', gb.hud()[0] == '', gb.hud())
 gb.press('right', 200); check('  the Tutorial', 'Tutorial' in gb.hud()[0], gb.hud())
+# ---- the man before the sandbox
+def wallet(gb): return int(gb.hud()[1].split('\t')[0].split()[1])
+PRICE = int(T.PRICE); LK, OF, PO = T.NPC[12][2]; TH = T.NPC[12][3]
+def at_crossing(ws, coins=5, revealed=0x7FF, spent=0):
+    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'NPC'] + [0] * 6 + [1 if l['world'] in ws and l['title'] != "Fermat's Last Theorem" else 0 for l in RP.LEVELS] + [coins] * N + [revealed & 255, revealed >> 8, 255, 0, 0, 0, spent & 255, spent >> 8, 0]
+    for i, b in enumerate(data): gb.p.memory[0, 0xA010 + i] = b
+    gb.tick(90)
+    for _ in range(10):
+        if gb.has('PICK A FILE'): break
+        gb.press('start', 40)
+    gb.tick(60); gb.press('a', 300); gb.press('right', 160); gb.press('up', 200); return gb
+gb = at_crossing({0}, revealed=0xFFF); gb.tick(400); gb.press('a', 200)
+check('after the Tutorial: at the upper crossing', gb.hud()[0] == '', gb.hud()); gb.shot('/tmp/sb1.png')
+hx, gx = at(gb, 1)[0] + 8, at(gb, 4)[0]; check('  a man stands on the road stub, clear of the hero', gx and gx >= hx and at(gb, 4)[1] == at(gb, 0)[1], (hx, gx))
+gb.press('right', 30); gb.tick(60); gb.shot('/tmp/sb2.png'); talk(gb, 12, T.pages(LK), 'not yet'); check('  the hero is back on the crossing', at(gb, 1)[0] + 8 == hx, at(gb, 1))
+gb.press('up', 300); check('  the road north is free', 'Addition' in gb.hud()[0], gb.hud()); gb.press('down', 300); check('  he is still there', at(gb, 4)[0] == gx)
+gb = at_crossing(set(range(11)), coins=2); w0 = wallet(gb); assert w0 < PRICE
+gb.press('right', 30); talk(gb, 12, T.pages(OF), 'the offer', True); talk(gb, 12, T.pages(PO), 'not enough coins'); check('  nothing is paid', wallet(gb) == w0 and at(gb, 4)[0], gb.hud())
+for k in (13, 20):
+    gb = at_crossing(set(range(11)), coins=k); w0 = wallet(gb)
+    gb.press('right', 30)
+    for p in pages(T.pages(OF))[:-1]: gb.tick(420); gb.press('a', 4)
+    gb.tick(420); gb.shot('/tmp/sb3.png'); gb.press('b', 100); check('  B: no', wallet(gb) == w0 and closed(gb) and at(gb, 4)[0], gb.hud())
+    gb.press('right', 30)
+    for p in pages(T.pages(OF)): gb.tick(420); gb.press('a', 4)
+    gb.tick(100); check('  paid', wallet(gb) == w0 - PRICE, gb.hud())
+    gb.tick(420); gb.press('a', 60); gb.shot('/tmp/sb4.png'); xs = []
+    diag = 0; q = at(gb, 4); h = at(gb, 0)
+    for f in range(260):
+        gb.tick(1); q2, h2 = at(gb, 4), at(gb, 0)
+        if f == 40: gb.shot('/tmp/sb5.png')
+        if q2[0]: diag += q2[0] != q[0] and q2[1] != q[1]; xs.append(q2[0]); q = q2
+        if not q2[0] and len(xs) > 40: break
+    check('  he walks to the shop, never diagonally, and is gone', xs[-1] < xs[0] - 40 and not diag, (xs[:3], xs[-3:], diag))
+    gb.tick(700); gb.shot('/tmp/sb6.png'); gb.press('a', 300); gb.shot('/tmp/sb7.png'); m = gb.p.memory
+    check('  the sandbox is uncovered and saved', m[0, 0xA010 + 13 + 2 * N + 1] & 8 and m[0, 0xA010 + 13 + 2 * N + 5] & 0x20, gb.hud())
+    gb.press('right', 200); check('  and the way is free', gb.hud()[0] == 'Sandbox', gb.hud())
+gb = at_crossing(set(range(11)), revealed=0xFFF); gb.press('right', 200); check('open in an earlier build: it stays open, free of charge', gb.hud()[0] == 'Sandbox' and wallet(gb) == 5 * N + 10, gb.hud())
 # ---- the house
 gb = start({0}); gb.press('a', 90); rnd = random.Random(5); held = set(); diag = ddiag = jump = 0; pets = set(); seen = set()
 hero = lambda: (min(at(gb, 0)[0], at(gb, 1)[0]), at(gb, 0)[1]); dog = lambda: (min(at(gb, 4)[0], at(gb, 5)[0]), at(gb, 4)[1])

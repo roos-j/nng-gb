@@ -21,6 +21,8 @@ typedef struct {
 #define HINT_PRICE 5
 #define MET_DOG 0x1000          /* the dog has given his coins */
 #define DOG_COINS 5
+#define MET_SB 0x2000           /* the way to the sandbox is paid for */
+#define SB_PRICE 500
 #define START_COINS 10          /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 extern Save sv;

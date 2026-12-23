@@ -249,10 +249,10 @@ def t_apply_at(ctx, term, hname):
     concl = E.inst(t2)
     goals_t = [E.inst(p) for p in E.proof_holes] + [E.inst(p) for p in earlier]
     check_nat_metas(E, concl, *goals_t)
-    h[1] = concl
+    old = g.copy(); h[1] = concl          # the side goals keep h as it was: the new one rests on them
     out = [g]
     for p in goals_t:
-        ng = g.copy(); ng.target = p; out.append(ng)
+        ng = old.copy(); ng.target = p; out.append(ng)
     return out
 
 def _rewrite(ctx, term, rev, hname, nth):
@@ -292,11 +292,12 @@ def _rewrite(ctx, term, rev, hname, nth):
     else:
         new = expr[:pos] + ri + expr[pos + tlen(expr, pos):]
     if len(new) > ML: raise LeanError('too long')
+    old = g.copy()                        # the side goals keep the hypothesis as it was
     if hname is None: g.target = new
     else: g.hyp(hname)[1] = new
     out = [g]
     for p in E.proof_holes + side:
-        ng = g.copy(); ng.target = E.inst(p); out.append(ng)
+        ng = old.copy(); ng.target = E.inst(p); out.append(ng)
     return out
 
 def t_rw(ctx, term, rev, hname): return _rewrite(ctx, term, rev, hname, None)

@@ -47,8 +47,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
   dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Their lines are plain hints, no jokes. Nobody ever moves diagonally.
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
-- The maps' bottom line and panels use a small font (`smallfont.py`, drawn by `gb/smalltext.c` into tiles 0-119 at 0x9000;
-  `text_mode` loads the normal font again). The tests read the line's text from RAM (`GB.hud()`).
+- The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `gb/common.c`, `hud_draw` and
+  `win_slide` in `gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
+- The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
+  `gb/save.h`), once every world is complete. The price is above what a perfect run without bonus coins leaves after the other tactics.
+- `term_builder` (`gb/main.c`) builds numbers and statements from the outside in and offers only what fits the next gap. Players
+  can write any quantified statement, so every tactic must keep bound variables apart (`avoid_capture`, `apart`): run `fuzz/engine`.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
 - `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`).
@@ -61,7 +65,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: music and map walks.
-- `gb_npc.py`: every page the people say, the dog, and no diagonal steps in the house.
+- `gb_have.py`: the statement builder and proofs with quantified statements.
+- `fuzz/engine/run.sh [N] [SEED]`: random quantified statements through every tactic of `engine.c` and `elab.c` on the host; a step must
+  be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.
+- `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
 - `gb_stack.py`: how much stack is left (keep 60 bytes or more). `gb_timing.py`: the waits a player sees, in frames;
   `gb_prof.py` shows where one of them goes.

@@ -2,6 +2,7 @@
 #define COMMON_H
 #include <gb/gb.h>
 #include <stdint.h>
+#include "modemem.h"
 
 #define C_TURN 1
 #define C_LARR 2
@@ -51,7 +52,11 @@ void flush(void);
 uint8_t *put_keys(uint8_t *d, uint8_t *end, const char *s, uint8_t inv);
 void put(uint8_t x, uint8_t y, const char *s, uint8_t inv);
 uint16_t wrap_buf(const char *s, uint16_t n, uint8_t y0, uint8_t y1) BANKED;   /* house.c; s in RAM or bank 0 */
-void hud(const char *a0, const char *b) NONBANKED;
+void hud(const char *a, const char *b) NONBANKED;      /* the maps' two bottom lines */
+#define HUD_TXT(i) ((char *)MM.raw + 3560 + 48 * (i))   /* what they say, behind the map's cells (the tests read it) */
+#define PANEL_ROWS 8                                    /* the panel that comes up over a map */
+#define WIN_TOP (144 - PANEL_ROWS * 8)
+void win_slide(uint8_t up) BANKED;
 void putc_at(uint8_t x, uint8_t y, uint8_t c);
 void bar(uint8_t y);
 void keys(uint8_t y, const char *s);

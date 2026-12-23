@@ -42,8 +42,38 @@ static uint8_t inst(const uint8_t *e, uint8_t *out, uint8_t n) {
     }
     return n;
 }
+/* does w occur in e once its metavariables are filled in? */
+static uint8_t deep_has(const uint8_t *e, uint8_t w) {
+    uint8_t l = tlen(e), i;
+    const uint8_t *v;
+    for (i = 0; i < l; i++) if (e[i] == w || (ISMETA(e[i]) && (v = mval(e[i])) && deep_has(v, w))) return 1;
+    return 0;
+}
+static uint8_t in_pool(uint8_t w) { const uint8_t *p = ES->mpool; for (uint8_t k = ES->mptr; k; k--) if (*p++ == w) return 1; return 0; }
+/* a quantifier must not capture a variable of a value that is filled in below it: it gets another letter */
+static void apart(uint8_t *e) {
+    uint8_t l = tlen(e), i, j, w, c, end;
+    const uint8_t *v;
+    if (!ES->mptr) return;
+    for (i = 0; i < l; i++) {
+        if (!ISBIND(e[i])) continue;
+        w = e[++i];
+        if (!ISVAR(w) || !in_pool(w)) continue;           /* (a theorem's own quantifiers never do) */
+        i--; end = i + tlen(e + i);
+        for (j = i + 2; j < end; j++) if (ISMETA(e[j]) && (v = mval(e[j])) && deep_has(v, w)) break;
+        if (j == end) continue;
+        for (c = 'a'; c < 'z'; c++) {
+            for (j = 0; j < l && e[j] != c; j++) ;
+            if (j == l && !in_pool(c)) break;
+        }
+        for (j = i + 1; j < end; j++) if (e[j] == w) e[j] = c;
+    }
+}
+/* (e may get other letters for its quantifiers) */
 static uint8_t inst_to(const uint8_t *e, uint8_t *out) {
-    uint8_t n = inst(e, out, 0);
+    uint8_t n;
+    apart((uint8_t *)e);
+    n = inst(e, out, 0);
     if (n == 255 || n > ML) { err_msg = M_LONG; return 0; }
     return 1;
 }
@@ -136,8 +166,12 @@ static const uint8_t *unfold(const uint8_t *e) {
 }
 
 /* ------------------------------------------------------------ unification */
+/* A value filled in for a metavariable comes from outside of all quantifiers: while U looks at one, the letters of that
+   side are free ones, whatever the quantifiers around it are called. */
+static uint8_t outA, outB;
 static uint8_t bound_in(uint8_t v, const uint8_t *env) {
-    for (uint8_t k = 0; k < ES->nenv; k++) if (env[k] == v) return k + 1;
+    if (env == ES->envA ? outA : outB) return 0;
+    for (uint8_t k = ES->nenv; k; k--) if (env[k - 1] == v) return k;       /* the innermost one counts */
     return 0;
 }
 static uint8_t assign(uint8_t m, const uint8_t *val, const uint8_t *env) {
@@ -157,8 +191,8 @@ static uint8_t assign(uint8_t m, const uint8_t *val, const uint8_t *env) {
 static uint8_t U(const uint8_t *a, const uint8_t *b, uint8_t unf) {
     const uint8_t *v;
     uint8_t ta, tb, k, r;
-    while (ISMETA(*a) && (v = mval(*a))) a = v;
-    while (ISMETA(*b) && (v = mval(*b))) b = v;
+    if (ISMETA(*a) && (v = mval(*a))) { k = outA; outA = 1; r = U(v, b, unf); outA = k; return r; }
+    if (ISMETA(*b) && (v = mval(*b))) { k = outB; outB = 1; r = U(a, v, unf); outB = k; return r; }
     ta = *a; tb = *b;
     if (ISMETA(ta) || ISMETA(tb)) {
         if (ta == tb) return 1;
@@ -200,7 +234,7 @@ static uint8_t U(const uint8_t *a, const uint8_t *b, uint8_t unf) {
 static uint8_t unify(const uint8_t *a, const uint8_t *b, uint8_t unf) {
     uint8_t s_p = ES->mptr, s_n = ES->mnext, s_t = ES->tsp;
     memcpy(ES->sm, ES->msub, 26);
-    ES->nenv = 0;
+    ES->nenv = 0; outA = outB = 0;
     if (U(a, b, unf)) { ES->tsp = s_t; return 1; }
     memcpy(ES->msub, ES->sm, 26); ES->mptr = s_p; ES->mnext = s_n; ES->tsp = s_t;
     return 0;
@@ -209,7 +243,10 @@ static uint8_t unify(const uint8_t *a, const uint8_t *b, uint8_t unf) {
 /* ------------------------------------------------------------ types */
 static void bsub(uint8_t *e, uint8_t v, uint8_t m) {
     uint8_t l = tlen(e);
-    for (uint8_t i = 0; i < l; i++) if (e[i] == v && !(i > 0 && ISBIND(e[i - 1]))) e[i] = m;
+    for (uint8_t i = 0; i < l; i++) {
+        if (ISBIND(e[i]) && e[i + 1] == v) { i += tlen(e + i) - 1; continue; }      /* the same letter again, further in */
+        if (e[i] == v) e[i] = m;
+    }
 }
 static void lemma_type(uint8_t li, uint8_t *out) {
     const Lemma *L = &lemmas[li];
@@ -266,7 +303,7 @@ static uint8_t elab_node(uint8_t node, uint8_t d, uint8_t upto) {
                     if (src[j] == HOLE_TOK) { uint8_t h = fresh_nat(); if (!h) return 0; prem[j] = h; }
                     else prem[j] = src[j];
                 }
-                ES->nenv = 0;
+                ES->nenv = 0; outA = outB = 0;
                 if (!assign(m, prem, ES->envA)) { err_msg = M_LONG; return 0; }
             } else if (a->kind != TK_HOLE) { err_msg = M_APPMIS; return 0; }
         } else {
@@ -304,11 +341,21 @@ static uint8_t add_goal_at(uint8_t pos, const uint8_t *target) {
     st.ng++;
     return 1;
 }
+/* a theorem's own quantifiers (BTOK) that are left over get ordinary letters: the ones they are shown with, if free */
+static void unbtok(uint8_t *e, uint8_t l) {
+    uint8_t t, c, i;
+    for (t = BTOK; t < BTOK + 5; t++) {
+        if (!occurs_tok(e, t)) continue;
+        for (c = 'a' + (t - BTOK); occurs_tok(e, c); c = c == 'z' ? 'a' : c + 1) ;
+        for (i = 0; i < l; i++) if (e[i] == t) e[i] = c;
+    }
+}
 /* write instantiated, closed src into dst */
 static uint8_t set_e(uint8_t *dst, const uint8_t *src) {
     uint8_t n;
     if (!closed_ok(src)) return 0;
     n = tlen(ES->w[1]);
+    unbtok(ES->w[1], n);
     memcpy(dst, ES->w[1], n); if (n < ML) dst[n] = 0;
     return 1;
 }
@@ -372,7 +419,9 @@ static uint8_t do_apply_at(uint8_t loc) {
     memcpy(&ES->base, G, sizeof(Goal));
     if (!set_e(ES->base.h[loc - 1].e, ty)) return E_FAIL;
     if (st.ng + ES->nholes + ne > MAXG) { err_msg = M_TOOMANYG; return E_FULL; }
+    memcpy(ES->tmp, G->h[loc - 1].e, ML);
     memcpy(G, &ES->base, sizeof(Goal));
+    memcpy(ES->base.h[loc - 1].e, ES->tmp, ML);       /* the side goals keep h as it was: the new one rests on them */
     if (!push_goals(1, ne)) return E_FAIL;
     return E_OK;
 }
@@ -471,6 +520,7 @@ static uint8_t do_rw(uint8_t rev, uint8_t loc, uint8_t nth) {
     if (!holes_closed()) return E_FAIL;
     for (q = 0; q < ns; q++) if (!closed_ok(ES->lst[q])) return E_FAIL;
     ll = tlen(li); rl = tlen(ri);
+    avoid_capture(e, li, ll, ri, rl);
     if (nth) {
         uint8_t sl = tlen(e + pos);
         if ((uint16_t)pos + rl + (l - pos - sl) > ML) { err_msg = M_LONG; return E_LONG; }
@@ -494,8 +544,8 @@ static uint8_t do_rw(uint8_t rev, uint8_t loc, uint8_t nth) {
         }
     }
     if (st.ng + ES->nholes + ns > MAXG) { err_msg = M_TOOMANYG; return E_FULL; }
+    memcpy(&ES->base, g, sizeof(Goal));               /* (before the change, for the side goals) */
     memcpy(e, out, n); if (n < ML) e[n] = 0;
-    memcpy(&ES->base, g, sizeof(Goal));
     if (!push_goals(1, ns)) return E_FAIL;
     return E_OK;
 }

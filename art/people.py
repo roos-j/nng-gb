@@ -229,6 +229,25 @@ FIG = [
 ################
   ##+######+##  
    ####  ####   
+''',
+# 12 the man before the sandbox: dark hair combed back, round glasses, a suit
+'''
+     ######     
+    ########    
+   ##########   
+   ##------##   
+   #--------#   
+   ####--####   
+   ##-####-##   
+   ####--####   
+   #--------#   
+    #--##--#    
+   ####--####   
+  #+++#--#+++#  
+  #++++##++++#  
+  #-+++##+++-#  
+   #++++++++#   
+   ####  ####   
 ''']
 DOG = {
 'side0': '''
@@ -482,4 +501,11 @@ def worker():
     eyes(c, 17); c.hl(10, 13, 15, 3); c.hl(19, 22, 15, 3); c.hl(15, 17, 21, 1); c.hl(12, 20, 24, 3)
     for x in range(9, 24, 2): c.px(x, 23 + (x // 2) % 2, 1) if c.get(x, 23 + (x // 2) % 2) == 0 else None
     return close(c)
-FACES = [zorn, florence, green, seki, boole, peano, harriot, newton, ada, bezout, hypatia, worker]
+def goedel():
+    c = frame(1); shoulders(c, 2, 26, 4, 27); c.poly([(12, 26), (20, 26), (16, 31)], 0, 3); c.poly([(15, 27), (17, 27), (18, 31), (14, 31)], 3, 3)
+    oval(c, 16, 15.5, 8.5, 11.5, 0); c.poly([(7, 13), (8, 6), (12, 2), (20, 2), (24, 6), (25, 13), (23, 9), (18, 7), (11, 8)], 3, 3)
+    c.line(12, 4, 20, 4, 2); c.line(10, 6, 15, 5, 2)
+    for x in (12, 20): c.disc(x, 15, 3.6, 0, 3); c.rect(x, 14, x, 16, 3, None)
+    c.hl(15, 17, 14, 3); c.hl(7, 8, 14, 3); c.hl(24, 25, 14, 3); c.hl(10, 13, 10, 3); c.hl(19, 22, 10, 3)
+    c.vl(16, 17, 20, 2); c.px(17, 20, 2); c.hl(14, 18, 23, 3); return close(c)
+FACES = [zorn, florence, green, seki, boole, peano, harriot, newton, ada, bezout, hypatia, worker, goedel]

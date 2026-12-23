@@ -96,7 +96,7 @@ def cover(stage):
         n = 0
         for x, y in seg(r):
             if min(math.hypot(x - a, y - b) - c for a, b, c in base) > -2: n += 1
-            if n > 2: break
+            if n > (20 if k == 'sand' else 2): break               # (there is a man standing on the one to the sandbox)
             pts.append((x, y, 12))
     puffs = {}; hidden = [p for k, p in NODES.items() if k not in stage]
     for j in range(-1, H + 2):
