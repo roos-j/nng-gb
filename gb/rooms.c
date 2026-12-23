@@ -10,8 +10,8 @@
 #include "mapgfx.h"
 #include "modemem.h"
 
-extern const uint8_t *const room_px[3], room_nt[3], *const room_cells[3];       /* roomdata.c */
-extern const char *const room_code[3];
+extern const uint8_t *const room_px[4], room_nt[4], *const room_cells[4];       /* roomdata.c */
+extern const char *const room_code[4];
 extern const uint8_t medal_x[11], medal_y[11];
 extern const uint8_t medal_small[12][144], medal_big[11][576];                  /* medals.c */
 #define MEDAL_BANK 56
@@ -64,7 +64,7 @@ static void stats_draw(uint8_t w) {
     b[k++] = ' '; b[k++] = C_CHECK2; k += num2(b + k, np); b[k] = 0;
     put(1, 14, (char *)b, 0);
     put(11, 14, has_medal(w) ? "Medal won" : "No medal", 0);
-    if (shop) put(1, 15, "': with a shop tac.", 0);
+    if (shop) put(1, 15, "': with automation", 0);
     keys(17, "\x07\x03:world  B:back");
     flush();
 }
@@ -114,7 +114,9 @@ void medal_award(uint8_t w) BANKED {
 
 /* ------------------------------------------------------------ walking through the rooms */
 static uint8_t room, rx, ry, dir, step, flipx;        /* rx, ry: top left of the hero; dir as on the maps: 0 down 1 up 2 side */
-static uint8_t at(uint8_t x, uint8_t y) { return room_code[room][(uint16_t)(y >> 3) * 20 + (x >> 3)]; }
+static uint8_t dog_in;        /* he moves in, basket and all, once Addition World is complete */
+#define PIC (room || dog_in ? room : 3)
+static uint8_t at(uint8_t x, uint8_t y) { return room_code[PIC][(uint16_t)(y >> 3) * 20 + (x >> 3)]; }
 static uint8_t blocked(uint8_t x, uint8_t y) {        /* the hero's feet: 10 x 6 pixels */
     return at(x + 3, y + 10) == '#' || at(x + 12, y + 10) == '#' || at(x + 3, y + 15) == '#' || at(x + 12, y + 15) == '#' ||
            at(x + 3, y + 10) >= 'a' || at(x + 12, y + 10) >= 'a' || at(x + 3, y + 15) >= 'a' || at(x + 12, y + 15) >= 'a';
@@ -136,7 +138,6 @@ static uint8_t facing(void) {
 extern const uint8_t dog_tiles[];
 #define DOG 'D'
 #define DOG_SLOT 222          /* 8 frames (down, up, side, sitting), then a heart */
-#define dog_in sv.done[FLT_LEVEL]      /* he moves in once Fermat's Last Theorem is proved */
 static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, msg, pets;     /* gleft: steps, or how long he sits */
 static void dog_home(void) { gx = 96; gy = 60; gdir = 3; gflip = 0; gleft = 90; gfollow = 0; gheart = 0; }
 static uint8_t far(uint8_t a, uint8_t b) { return a > b ? a - b : b - a; }
@@ -196,7 +197,7 @@ static void dog_pet(void) {
     msg = 180;
     if (++pets == 5 && !(sv.met & MET_DOG)) {      /* five times during one visit: he digs up his coins, once */
         sv.met |= MET_DOG; slot_write();
-        hud("Little Fermat brings", "you 5 coins. Woof!"); sfx(SFX_COIN);
+        hud("Little Fermat brings", "you 20 coins. Woof!"); sfx(SFX_COIN);
         return;
     }
     hud(says[n][0], says[n][1]);
@@ -223,15 +224,15 @@ static void room_hud(uint8_t c) {
 }
 static void enter(void) {
     uint8_t i, y, *p = &scr[0][0];                    /* the text screen buffer holds the room's cells for a moment */
-    BGP_REG = 0; OBP0_REG = 0;
+    wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0;
     split_set(0);
     DISPLAY_OFF;
     map_scx = 0; map_scy = 0; SCX_REG = 0; SCY_REG = 0;
     gfx_hero(24); gfx_states();                 /* the line above the text is one of the map tiles */
     {
-        const uint8_t *px = room_px[room]; uint8_t s = 24;
-        for (i = 0; i < room_nt[room]; i++, px += 16) { if (s == MT_BORDER) s++; set_sprite_data(s++, 1, px); }
-        memcpy(p, room_cells[room], 300);
+        const uint8_t *px = room_px[PIC]; uint8_t s = 24;
+        for (i = 0; i < room_nt[PIC]; i++, px += 16) { if (s == MT_BORDER) s++; set_sprite_data(s++, 1, px); }
+        memcpy(p, room_cells[PIC], 300);
         if (room == 2) for (i = 0; i < 12; i++) {     /* the medals, then the empty place */
             uint8_t w;
             if (i < 11) { if (!has_medal(i)) continue; }
@@ -263,6 +264,7 @@ static void go(uint8_t r, uint8_t x, uint8_t y, uint8_t d) { pets = 0; room = r;
 
 void house_rooms(void) BANKED {
     uint8_t k, d, c, i, alt = 0, was = 0, way = 0;
+    dog_in = has_medal(1);
     dog_home();
     go(0, 72, 92, 1);
     while (1) {
@@ -294,7 +296,7 @@ void house_rooms(void) BANKED {
         if (msg) { if (!--msg || (c != DOG && msg < 100)) { msg = 0; room_hud(c); } }
         else if (c != shown) room_hud(c);
         if (k & J_B) {
-            if (!room) { sfx(SFX_BACK); split_set(0); for (i = 4; i < 9; i++) move_sprite(i, 0, 0); return; }
+            if (!room) { sfx(SFX_BACK); wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; split_set(0); for (i = 4; i < 9; i++) move_sprite(i, 0, 0); return; }
             sfx(SFX_BACK); go(0, room == 1 ? 32 : 112, 26, 0); continue;
         }
         if ((k & J_A) && c == DOG) dog_pet();

@@ -15,7 +15,7 @@ def play(i, k=None, last=None):
     return gb, P, av
 def end(gb, name): gb.tick(600); gb.shot(f'/tmp/end_{name}.png'); return ' '.join(gb.text())
 gb, P, av = play(8); t = end(gb, 'perfect')
-check('perfect: 20 coins more, no tip', 'PERFECT!' in t and 'For full' not in t and '40' in t and 'zero_add' in t, gb)
+check('perfect: 22 coins more, no tip', 'PERFECT!' in t and 'For full' not in t and '42' in t and 'zero_add' in t, gb)
 gb, P, av = play(8, 0, 'claude'); t = end(gb, 'shop')
 check('shop tactic: said once', t.count('shop') == 1 and 'Style' not in t and 'onus' not in t and 'PERFECT' not in t, gb)
 gb, P, av = play(42, 0, 'decide'); t = end(gb, 'style')

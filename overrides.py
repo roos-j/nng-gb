@@ -199,9 +199,12 @@ HOWTO = HOWTO[:_i] + ("The island lies under a sea of clouds. At first you see o
     "to the places you have not reached yet. The tactic shop opens after the Tutorial, and somebody stands before the clouds that hide the sandbox: "
     "once you have proved everything else he opens it for coins. In each world the last level waits on a platform, before the trophy. Somebody stands at the entrance of every world: press A there for a hint about the world. Walk out of the door, or press B, to leave. ") + HOWTO[_j:]
 for _a, _b in [
-    ("The tactic shop is the building above your home.", "Whoever proves Fermat's Last Theorem finds somebody new in the hall. The tactic shop is up the avenue from your home."),
+    ("The tactic shop is the building above your home.", "Once Addition World is complete, your dog Little Fermat lives in the hall; stand next to him and press A to pet him. The tactic shop is up the avenue from your home."),
     ("The shop, the building above your home, sells", "In the shop, up the avenue from your home, Alfons sells"),
-    ("A finished level shows a check mark; a perfect one", "A perfect level earns 20 coins more. A finished level shows a check mark; a perfect one"),
+    ("constructor 40, exfalso 40, push_neg 100, norm_num 160,", "assumption 20, constructor 40, exfalso 40, contradiction 40, obtain 80, push_neg 100, norm_num 160,"),
+    (" (the shop says which)", ""),
+    ("A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.", "Five of them are automation: norm_num, ring, exact?, apply? and claude. A proof that uses one of these gets no style marks, no under-par bonus and no PERFECT. The others count like any tactic you have learned."),
+    ("A finished level shows a check mark; a perfect one", "A perfect level earns 22 coins more. A finished level shows a check mark; a perfect one"),
     ("open the number builder. In the last two worlds it also offers ∣ (divides), prim (prime) and ! (factorial).",
      "open the builder. You build from the outside in: first the symbol, then its parts. After have : and by_cases it offers what a statement is made of, = ≠ ≤ → ∧ ∨ ¬ ∀ ∃ and False, and then numbers and variables. ∀ and ∃ bring a new variable with them. ¬ P is written P → False. In the last two worlds there are also | (divides), prime and ! (factorial). intro works on a goal ∀ x, too."),
 ]:

@@ -168,3 +168,12 @@ exact wording was not kept; they are summarized.
   - The dog moves into the house once Fermat's Last Theorem is proved. The Power medal shows a speech bubble with the box that ends
     a proof.
   - The proposed shop tactics are evaluated in the chat, not built.
+- **2026-12-23 18:20** — Build 47:
+  - No flashes of wrong tiles when the screen changes, neither on leaving the house nor anywhere else.
+  - The dog's basket is labelled Little Fermat. The dog and his basket appear once Addition World is complete; petting him five
+    times in one visit earns 20 coins, once.
+  - Every talk begins with the speaker's name. Prof. Zorn becomes Prof. van Zorn: respectable, proper and knowledgeable, in looks
+    and words.
+  - New in the shop: `assumption`, `contradiction`, `obtain`. Only the automation (`norm_num`, `ring`, `exact?`, `apply?`, `claude`)
+    costs style marks and bonus; the other shop tactics count like learned ones.
+  - A locked tactic in the shop shows its name and nothing else; asked about it, Alfons says something vague in his own manner.

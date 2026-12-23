@@ -590,6 +590,36 @@ uint8_t x_have(void) BANKED { ENTER; LEAVE(do_have()); }
 uint8_t x_apply(uint8_t loc) BANKED { ENTER; LEAVE(loc ? do_apply_at(loc) : do_apply()); }
 uint8_t x_rw(uint8_t rev, uint8_t loc, uint8_t nth) BANKED { ENTER; LEAVE(do_rw(rev, loc, nth)); }
 uint8_t x_trivial(void) BANKED { ENTER; LEAVE(do_trivial()); }
+/* some hypothesis is the goal */
+uint8_t x_assumption(void) BANKED {
+    for (uint8_t i = 0; i < G->nh; i++) if (unify(G->h[i].e, G->t, 1)) { close_goal(); return E_OK; }
+    err_msg = M34; return E_FAIL;
+}
+/* the hypotheses clash: False; P and P -> False; a = b and a <> b; a <> a; 0 = succ n; a false equation of numbers */
+static uint8_t clash(void) {
+    uint8_t i, j, a;
+    for (i = 0; i < G->nh; i++) {
+        uint8_t *p = G->h[i].e, *q;
+        if (p[0] == T_FALSE) return 1;
+        if (p[0] == T_EQ || p[0] == T_NE) {
+            uint16_t u, v;
+            a = tlen(p + 1); q = p + 1 + a;
+            u = cv(p + 1); v = cv(q);
+            if (u != 0xFFFF && v != 0xFFFF && (u == v) != (p[0] == T_EQ)) return 1;
+            if (p[0] == T_EQ) { if ((p[1] == T_ZERO && q[0] == T_SUCC) || (p[1] == T_SUCC && q[0] == T_ZERO)) return 1; continue; }
+            if (tlen(q) == a && !memcmp(p + 1, q, a)) return 1;
+            for (j = 0; j < G->nh; j++) if (G->h[j].e[0] == T_EQ && !memcmp(G->h[j].e + 1, p + 1, tlen(p) - 1)) return 1;
+        }
+        if (p[0] == T_IMP && p[1 + tlen(p + 1)] == T_FALSE)
+            for (j = 0; j < G->nh; j++) if (j != i && unify(p + 1, G->h[j].e, 1)) return 1;
+    }
+    return 0;
+}
+uint8_t x_contradiction(void) BANKED {
+    if (clash()) { close_goal(); return E_OK; }
+    err_msg = M35; return E_FAIL;
+}
+
 /* the original's own decide never fails (it does nothing then); here, as in plain Lean, it does */
 uint8_t x_decide(void) BANKED {
     if (decide_close()) return E_OK;

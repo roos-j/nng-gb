@@ -32,6 +32,8 @@ extern const char M30[];
 extern const char M31[];
 extern const char M32[];
 extern const char M33[];
+extern const char M34[];
+extern const char M35[];
 #define M_TOOMANY M2
 #define M_LONG M1
 #define M_TOOMANYG M3

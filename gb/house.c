@@ -202,7 +202,7 @@ static void title_line(const Level *lv) {
 static void remark(const Level *lv, uint8_t perfect, uint32_t miss) {
     char b[21];
     if (perfect) return;                       /* PERFECT! follows after the coins */
-    if (last_feat & F_SHOP) { put(1, 9, "Won with a shop", 0); put(1, 10, "tactic: half coins", 0); return; }
+    if (last_feat & F_SHOP) { put(0, 9, "Automation from", 0); put(0, 10, "the shop: half coins", 0); return; }
     for (uint8_t t = 0; t < 32; t++) {
         if (!((miss >> t) & 1)) continue;
         put(1, 9, "For full style, use", 0);
@@ -288,7 +288,7 @@ static void smark(uint8_t n, uint16_t *m) {
     if (t->kind == TK_HYP || t->kind == TK_LEM) for (uint8_t i = 0; i < t->nargs; i++) smark(t->arg[i], m);
 }
 uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t gen, uint8_t k, uint8_t lvl) BANKED {
-    uint32_t f = ct < NCORE_TAC ? 1UL << ct : F_SHOP;     /* shop tactics never count for style */
+    uint32_t f = ct < NCORE_TAC ? 1UL << ct : (SHOP_AUTO >> (ct - NCORE_TAC)) & 1 ? F_SHOP : 0;     /* F_SHOP: automation, no style marks */
     uint8_t i, j;
     if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;

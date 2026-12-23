@@ -511,6 +511,31 @@ uint8_t t_cases(uint8_t target) BANKED {
     err_msg = M19; return E_FAIL;
 }
 
+/* obtain: hypothesis k - 1 (0: every one) is taken apart down to where nothing is an "exists" or an "and" any more. Only the
+   hypothesis itself is unfolded (<= and |), not what comes out of it. */
+uint8_t t_obtain(uint8_t k) BANKED {
+    Goal *g = G();
+    uint8_t whole = k ? 1 << (k - 1) : 0xFF, parts = 0, i, b, h, some = 0;
+    for (i = 0; i < g->nh; ) {
+        h = g->h[i].e[0]; b = 1 << i;
+        if (((whole | parts) & b) && (h == T_EX || h == T_AND || ((whole & b) && (h == T_LE || h == T_DVD || (k && h == T_PRIME))))) {
+            uint8_t n = g->nh;
+            if (t_cases(i) != E_OK) { if (some) break; return E_FAIL; }
+            some = 1; whole &= ~b; parts |= b;
+            if (g->nh > n) {                 /* an "and": its second half is the next hypothesis, the others have moved up */
+                uint8_t low = (b << 1) - 1;
+                whole = (whole & low) | (whole & ~low) << 1;
+                parts = (parts & low) | (parts & ~low) << 1 | b << 1;
+            }
+            i = 0; continue;
+        }
+        i++;
+    }
+    if (!some) { err_msg = M19; return E_FAIL; }
+    err_msg = 0;
+    return E_OK;
+}
+
 /* ------------------------------------------------------------ decide / simp / tauto */
 static uint16_t cval(const uint8_t *t) {
     uint8_t x = *t;

@@ -2,6 +2,7 @@
 #ifndef NPC_H
 #define NPC_H
 #include <stdint.h>
+#include "data.h"
 #include <gb/gb.h>
 typedef struct { const char *name; uint16_t pitch; const uint8_t *say[4]; } Npc;   /* small talk 1-3, then an introduction or 0 */
 extern const Npc npcs[13];                /* 11: the man at the road block on the world map, 12: the one before the sandbox */
@@ -28,6 +29,7 @@ void npc_name(char *b, uint8_t w) BANKED;
 #define TALK_THANKS 3
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED;
 /* Alfons at the bottom of the shop's screen: line KS_*, or the text ram. ask: "A:buy B:no" at the end; returns 1 for A */
-enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_POOR, KS_SOLD };       /* KS_SOLD + tactic */
+enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_POOR, KS_SOLD };       /* KS_SOLD, KS_TEASE + tactic */
+#define KS_TEASE (KS_SOLD + NSHOP)
 uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED;
 #endif

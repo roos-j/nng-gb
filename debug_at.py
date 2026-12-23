@@ -14,7 +14,7 @@ def gb_with_progress(upto):
     name = [ord(c) for c in 'TEST'] + [0] * 5
     N = len(RP.LEVELS)
     done = [0 if i == upto else 1 for i in range(N)]
-    data = [ord(c) for c in 'NGB4'] + name + done + [5] * N + [0xFF, 0x0F] + [w, upto - first] + [0xFF, 0x07, 0, 0] + [int(os.environ.get('SHOP', '0'), 0)]
+    data = [ord(c) for c in ('NGB4' if int(os.environ.get('SHOP', '0'), 0) < 256 else 'NGB7')] + name + done + [5] * N + [0xFF, 0x0F] + [w, upto - first] + [0xFF, 0x07, 0, 0] + [int(os.environ.get('SHOP', '0'), 0) & 255, int(os.environ.get('SHOP', '0'), 0) >> 8]
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     return gb

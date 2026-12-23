@@ -1,5 +1,5 @@
 /* Save files in cartridge RAM bank 0. The I/O lives in shop.c (bank 14). A file is stored in two parts: everything up
-   to and including shop at 0xA010 + 256 * slot, and the rest (since NGB6) at 0xA310 + SAVE_EXT * slot. */
+   to and including shop2 at 0xA010 + 256 * slot, and the rest (since NGB6) at 0xA310 + SAVE_EXT * slot. */
 #ifndef SAVE_H
 #define SAVE_H
 #include <stdint.h>
@@ -9,9 +9,10 @@ typedef struct {
     char magic[4]; char name[9];
     uint8_t done[NLEVELS]; uint8_t coins[NLEVELS];
     uint16_t revealed; uint8_t last_world, last_level;
-    uint16_t met;            /* bit 0: Prof. Zorn has introduced himself; MET_DOG (earlier builds: something else, bits 0-10) */
+    uint16_t met;            /* bit 0: Prof. van Zorn has introduced himself; MET_DOG (earlier builds: something else, bits 0-10) */
     uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
+    uint8_t shop2;           /* the same for NCORE_TAC + 8 + k (since NGB7) */
     uint8_t hints[(NHINTS + 7) / 8];      /* bought hints, one bit each */
     uint8_t best[NLEVELS];   /* fewest steps so far, 0: not recorded; + BEST_SHOP: only with a shop tactic */
 } Save;
@@ -20,16 +21,17 @@ typedef struct {
 #define SAVE_MAIN (sizeof(Save) - SAVE_EXT)
 #define HINT_PRICE 5
 #define MET_DOG 0x1000          /* the dog has given his coins */
-#define DOG_COINS 5
+#define DOG_COINS 20
 #define MET_SB 0x2000           /* the way to the sandbox is paid for */
 #define SB_PRICE 600
-#define PERFECT_COINS 20        /* a perfect level earns these on top. Everything there is to buy (the shop, the sandbox, every hint) must
+#define PERFECT_COINS 22        /* a perfect level earns these on top. Everything there is to buy (the shop, the sandbox, every hint) must
                                    cost no more than perfect proofs of all levels but Fermat's earn: check_coins.py */
 #define MET_ALFONS 0x4000       /* the shopkeeper has introduced himself */
 #define START_COINS 10          /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 extern Save sv;
 extern uint8_t cur_slot;
+#define SHOP_BITS(s) ((s)->shop | (uint16_t)(s)->shop2 << 8)
 uint8_t slot_read(uint8_t s, Save *out) BANKED;
 void slot_write(void) BANKED;
 void slot_erase(uint8_t s) BANKED;

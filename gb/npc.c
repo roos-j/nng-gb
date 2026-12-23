@@ -94,22 +94,37 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
 
 /* ---- Alfons, the shopkeeper. '|': the next page (15 letters, 5 lines) */
 static const char *const kline[] = {
-    "I am Alfons. You have surely heard of me.|I sell tactics. The best there are, of course.|What do you want to buy?",
-    "Back again? A wise decision. What do you want to buy?",
+    "Welcome. You have surely heard of me.|I sell tactics. The best there are, of course.|What do you want to buy?",
+    "Back again? A wise decision.|What do you want to buy?",
     "You own all my tactics now. My talent is not for sale.",
-    "You do not have enough coins. Quality has its price.",
-    "constructor. Two easy goals instead of a hard one. I approve.",
-    "exfalso. From False follows everything. Used well, it is elegant.",
-    "norm_num. It calculates almost as fast as I do.",
-    "push_neg. It puts every \x14 in its place. A fine choice.",
-    "ring. I would not multiply out by hand either.",
-    "exact? It finds the theorem you need. I know them all by heart.",
-    "apply? When you have no idea what to do. I cannot imagine it.",
-    "claude. Now we are talking.|****************************************************|I had the idea. Claude did the rest.|Next to that, any goal of yours is easy."
+    "That is not enough coins. Quality has its price.",
+    "constructor.|Two easy goals instead of a hard one. I approve.",
+    "exfalso.|From False follows everything. Used well, it is elegant.",
+    "norm_num.|It calculates almost as fast as I do.",
+    "push_neg.|It puts every \x14 in its place. A fine choice.",
+    "ring.|I would not multiply out by hand either.",
+    "exact?|It finds the theorem you need. I know them all by heart.",
+    "apply?|When you have no idea what to do. I cannot imagine it.",
+    "claude. Now we are talking.|****************************************************|I had the idea. Claude did the rest.|Next to that, any goal of yours is easy.",
+    "assumption.|The answer was there all along. I saw it at once, of course.",
+    "contradiction.|If two facts clash, you win. I like to win.",
+    "obtain.|It opens everything. Nothing stays hidden now.|From me it never did.",
+    /* what he says about each one while it is not for sale */
+    "Two at once? You are not ready for that.",
+    "That one leads into the absurd. Only a few come back. I did.",
+    "Numbers are afraid of it. More I will not say.",
+    "Nobody says no as well as this one. Except me.",
+    "No, it is not jewellery. Ask again when you know why.",
+    "It finds what you are looking for.|But what are you looking for?",
+    "It is for people without a plan. I never needed it.",
+    "Ah. My old partner. We did something big together. Later, perhaps.",
+    "Sometimes the answer is in front of you. I always see it.",
+    "Not everything can be true at once.|I rarely have that problem.",
+    "There is more inside than you think. That is true of me as well."
 };
 uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED {
-    const char *p = ram ? ram : kline[line];
-    uint8_t i, x, y, k, t = 0;
+    const char *p = ram ? ram : kline[line], *q = 0;
+    uint8_t i, x, y, k, t = 0, name = 1;
     HIDE_SPRITES;
     for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
     set_sprite_data(0, 16, npc_face[NPC_ALFONS]);
@@ -123,6 +138,7 @@ uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED {
         for (y = 12; y < 18; y++) for (x = 5; x < 20; x++) scr[y][x] = ' ';
         flush();
         for (x = 5, y = 12; *p && *p != '|';) {
+            if (name) { q = p; p = "Alfons: "; name = 0; }                      /* first his name */
             for (i = 0; p[i] && p[i] != ' ' && p[i] != '|'; i++) ;             /* a word */
             if (x > 5 && x + i > 20) { x = 5; y++; }
             for (; i; i--) {
@@ -133,6 +149,7 @@ uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED {
                 if (pressed() & (J_A | J_B)) fast = 1;
             }
             if (*p == ' ') { p++; x++; }
+            if (q && !*p) { p = q; q = 0; }
         }
         keys(17, *p ? "A:next" : ask ? "A:buy  B:no" : "A:ok"); flush();
         do { wait_vbl_done(); k = pressed(); } while (!(k & (J_A | J_B)));

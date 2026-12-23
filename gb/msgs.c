@@ -33,3 +33,5 @@ const char M30[] = "apply: could not unify conclusion with goal";
 const char M31[] = "motive: pattern is a metavariable";
 const char M32[] = "did not find instance of the pattern";
 const char M33[] = "equality or iff proof expected";
+const char M34[] = "no such hypothesis";
+const char M35[] = "no contradiction found";

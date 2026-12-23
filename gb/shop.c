@@ -27,7 +27,9 @@ uint16_t wallet_of(const Save *s) BANKED {
 /* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
    it would make trivial are complete. */
-static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400, 999};   /* automation (norm_num, ring, exact?, apply?) costs double */
+static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400, 999, 20, 40, 80};   /* automation (norm_num, ring, exact?, apply?) costs double */
+/* the order of the list */
+static const uint8_t shop_order[NSHOP] = {8, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7};
 static const uint16_t shop_needs[NSHOP] = {
     0x010,      /* constructor: Implication */
     0x010,      /* exfalso: Implication */
@@ -37,26 +39,29 @@ static const uint16_t shop_needs[NSHOP] = {
     0x1FF,      /* exact?: all of the original game */
     0x1FF,      /* apply?: all of the original game */
     0x7FF,      /* claude: every level except Fermat's Last Theorem (see shop_lock) */
+    0x010,      /* assumption: Implication */
+    0x010,      /* contradiction: Implication */
+    0x040,      /* obtain: Inequality */
 };
 
 /* older layouts are converted on load:
    NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where it now has one
    strong-induction level: old 96 (exists_prime_factor) becomes 95, old 97 becomes 96)
-   NGB4, NGB5: the same without the second part (bought hints, best steps) */
+   NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps) */
 uint8_t slot_read(uint8_t s, Save *out) BANKED {
     uint8_t *r, n_old, i, j, ok = 1;
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out->hints, 0, SAVE_EXT);
     if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B') ok = 0;
-    else if (r[3] == '6') { memcpy(out, r, SAVE_MAIN); memcpy(out->hints, slot_ext(s), SAVE_EXT); }
+    else if (r[3] == '7' || r[3] == '6') { memcpy(out, r, SAVE_MAIN); memcpy(out->hints, slot_ext(s), SAVE_EXT); }
     else if (r[3] == '5') memcpy(out, r, SAVE_MAIN);
     else if (r[3] == '4') {
         /* worlds are no longer bought: only the shop tactics stay paid for */
         uint8_t k;
         memcpy(out, r, SAVE_MAIN);
         out->spent = 0;
-        for (k = 0; k < NSHOP; k++) if ((out->shop >> k) & 1) out->spent += shop_price[k];
+        for (k = 0; k < 8; k++) if ((out->shop >> k) & 1) out->spent += shop_price[k];
     }
     else if (r[3] == '3' || r[3] == '2') {
         n_old = r[3] == '3' ? 98 : 79;
@@ -71,8 +76,9 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
         out->shop = 0; out->spent = 0;       /* coins spent on worlds come back: worlds open by themselves now */
     } else ok = 0;
     DISABLE_RAM;
-    out->magic[3] = '6';
-    if (ok && out == &sv) shop_owned = sv.shop;
+    if (out->magic[3] != '7') out->shop2 = 0;
+    out->magic[3] = '7';
+    if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
 void slot_write_to(uint8_t s, const Save *in) BANKED {
@@ -81,7 +87,7 @@ void slot_write_to(uint8_t s, const Save *in) BANKED {
     memcpy(slot_addr(s), in, SAVE_MAIN);
     DISABLE_RAM;
 }
-void slot_write(void) BANKED { slot_write_to(cur_slot, &sv); shop_owned = sv.shop; }
+void slot_write(void) BANKED { slot_write_to(cur_slot, &sv); shop_owned = SHOP_BITS(&sv); }
 void slot_erase(uint8_t s) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     memset(slot_addr(s), 0, SAVE_MAIN);
@@ -98,12 +104,15 @@ static const char *const shop_blurb[NSHOP] = {
     "Finds a hypothesis or theorem that closes the goal.",
     "Finds a theorem you can apply to the goal.",
     "Claude proves any provable goal.",
+    "Finds the hypothesis that is the goal.",
+    "Proves anything if two hypotheses clash.",
+    "Takes hypotheses apart in one step.",
 };
 static uint8_t world_complete(uint8_t w) {
     for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) return 0;
     return 1;
 }
-/* the last world still to finish before tactic k is for sale, 255 if none (254: claude, levels left) */
+/* a world still to finish before tactic k is for sale, 255 if none (254: claude, levels left) */
 static uint8_t shop_lock(uint8_t k) {
     uint8_t w;
     if (k == TAC_CLAUDE - NCORE_TAC) {
@@ -120,39 +129,43 @@ static void wrap_here(const char *s, uint8_t y0, uint8_t y1) {
     wrap_buf(sbuf2, strlen(sbuf2), y0, y1);
 }
 #include "npc.h"
+#define ROWS 8                                  /* the list shows so many at a time */
+#define OWNED(k) ((uint8_t)(shop_owned >> (k)) & 1)
 uint8_t shop_screen(void) BANKED {
-    uint8_t cur = 0, dirty = 1, i, k, greet = 1;
+    uint8_t cur = 0, top = 0, dirty = 1, i, k, greet = 1;
     wait_release();
     while (1) {
         if (dirty) {
-            uint8_t t = NCORE_TAC + cur, lk = shop_lock(cur), own = (sv.shop >> cur) & 1;
+            if (cur < top) top = cur;
+            if (cur >= top + ROWS) top = cur - ROWS + 1;
             cls(); bar(0);
             put(1, 0, "Tactic shop", INV);
             putc_at(14, 0, C_COIN | INV); put_num(15, 0, shop_wallet(), INV);
             frame(0, 1, 19, 10);
-            for (i = 0; i < NSHOP; i++) {
-                uint8_t sel = i == cur, inv = sel ? INV : 0, y = 2 + i;
+            for (i = 0; i < ROWS; i++) {
+                uint8_t t = shop_order[top + i], sel = top + i == cur, inv = sel ? INV : 0, y = 2 + i;
                 if (sel) { for (k = 1; k < 19; k++) scr[y][k] = ' ' | INV; putc_at(1, y, C_RTRI | INV); }
-                put(2, y, tactic_names[NCORE_TAC + i], inv);
-                if ((sv.shop >> i) & 1) putc_at(18, y, C_CHECK | inv);
-                else if (shop_lock(i) != 255) putc_at(18, y, C_LOCK | inv);
-                else { putc_at(14, y, C_COIN | inv); put_num(15, y, shop_price[i], inv); }
+                put(2, y, tactic_names[NCORE_TAC + t], inv);
+                if (OWNED(t)) putc_at(18, y, C_CHECK | inv);
+                else if (shop_lock(t) != 255) putc_at(18, y, C_LOCK | inv);
+                else { putc_at(15, y, C_COIN | inv); put_num(16, y, shop_price[t], inv); }
             }
+            if (top) putc_at(18, 1, C_UP);
+            if (top + ROWS < NSHOP) putc_at(18, 10, C_DOWN);
+            k = shop_order[cur];
             if (greet) {
                 greet = 0; flush();
-                keeper_say(sv.shop == 0xFF ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
+                keeper_say(shop_owned == (1U << NSHOP) - 1 ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
                 if (!(sv.met & MET_ALFONS)) { sv.met |= MET_ALFONS; slot_write(); }
                 continue;
             }
-            {
-                wrap_here(shop_blurb[cur], 11, 13);
-                if (own) put(0, 15, "Yours: use anywhere.", 0);
-                else if (lk == 254) wrap_here("Locked: finish every other level first.", 14, 15);
-                else if (lk != 255) {
-                    strcpy(sbuf2, "Locked: finish "); strcat(sbuf2, worlds[lk].mname); strcat(sbuf2, " first.");
-                    wrap_buf(sbuf2, strlen(sbuf2), 14, 15);
-                }
-                keys(17, own || lk != 255 ? "SEL:doc  B:out" : "A:buy SEL:doc B:out");
+            if (shop_lock(k) != 255 && !OWNED(k)) {               /* not for sale yet: only its name is known */
+                put(9, 13, "?", 0);
+                keys(17, "A:ask  B:out");
+            } else {
+                wrap_here(shop_blurb[k], 11, 13);
+                if (OWNED(k)) put(0, 15, "Yours: use anywhere.", 0);
+                keys(17, OWNED(k) ? "SEL:doc  B:out" : "A:buy SEL:doc B:out");
             }
             flush(); dirty = 0;
         }
@@ -162,28 +175,33 @@ uint8_t shop_screen(void) BANKED {
         if (k & J_UP) { cur = cur ? cur - 1 : NSHOP - 1; sfx(SFX_MOVE); }
         if (k & J_DOWN) { cur = cur + 1 < NSHOP ? cur + 1 : 0; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
-        if (k & J_SELECT) {
-            static char back[8];
-            strcpy(back, "A:back");
-            sfx(SFX_MOVE);
-            show_text_id(tactic_docs[NCORE_TAC + cur], tactic_names[NCORE_TAC + cur], back);
-            wait_release();
-        }
-        if ((k & J_A) && !((sv.shop >> cur) & 1)) {
-            if (shop_lock(cur) != 255) sfx(SFX_ERR);
-            else {
+        if (k & (J_SELECT | J_A)) {
+            uint8_t t = shop_order[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;
+            if (k & J_SELECT) {
+                static char back[8];
+                if (lk) sfx(SFX_ERR);
+                else {
+                    strcpy(back, "A:back");
+                    sfx(SFX_MOVE);
+                    show_text_id(tactic_docs[NCORE_TAC + t], tactic_names[NCORE_TAC + t], back);
+                }
+            } else if (lk) { sfx(SFX_MOVE); keeper_say(KS_TEASE + t, 0, 0); }
+            else if (!own) {
                 sfx(SFX_MOVE);
-                strcpy(sbuf2, tactic_names[NCORE_TAC + cur]); strcat(sbuf2, "? That is ");
-                i = strlen(sbuf2); if (shop_price[cur] >= 100) sbuf2[i++] = '0' + shop_price[cur] / 100;
-                sbuf2[i++] = '0' + shop_price[cur] / 10 % 10; sbuf2[i++] = '0' + shop_price[cur] % 10;
+                strcpy(sbuf2, tactic_names[NCORE_TAC + t]); strcat(sbuf2, "? That is ");
+                i = strlen(sbuf2); if (shop_price[t] >= 100) sbuf2[i++] = '0' + shop_price[t] / 100;
+                sbuf2[i++] = '0' + shop_price[t] / 10 % 10; sbuf2[i++] = '0' + shop_price[t] % 10;
                 strcpy(sbuf2 + i, " coins. Do you want it?");
                 if (keeper_say(0, sbuf2, 1)) {
-                    if (shop_wallet() < shop_price[cur]) { sfx(SFX_ERR); keeper_say(KS_POOR, 0, 0); }
+                    if (shop_wallet() < shop_price[t]) { sfx(SFX_ERR); keeper_say(KS_POOR, 0, 0); }
                     else {
-                        sv.spent += shop_price[cur]; sv.shop |= 1 << cur; slot_write();
+                        sv.spent += shop_price[t];
+                        if (t < 8) sv.shop |= 1 << t; else sv.shop2 |= 1 << (t - 8);
+                        slot_write();
                         put(15, 0, "     ", INV); put_num(15, 0, shop_wallet(), INV);
+                        put(15, 2 + cur - top, "   \x04", INV);
                         jingle(JG_UNLOCK);
-                        keeper_say(KS_SOLD + cur, 0, 0);
+                        keeper_say(KS_SOLD + t, 0, 0);
                     }
                 }
             }
@@ -719,6 +737,7 @@ void step_text(uint8_t repeat) BANKED {
         if (cf.k < G0->nh) sadd(G0->h[cf.k].name);
         else { char vs[MAXV]; goal_sorted_vars(vs); b[1] = vs[cf.k - G0->nh]; sadd(b + 1); }
         break;
+    case TAC_OBTAIN: sadd(" "); sadd(cf.k ? G0->h[cf.k - 1].name : "all"); break;
     case TAC_CONTRAPOSE: sadd(" at "); sadd(G0->h[cf.k].name); break;
     case TAC_USE: sadd(" "); sexpr(cf.term); break;
     case TAC_HAVE: case TAC_BY_CASES:

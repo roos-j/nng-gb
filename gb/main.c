@@ -703,6 +703,7 @@ static uint8_t rw_rev;
 static void nth_item(uint8_t i, char *out) { out[0] = '1' + i; out[1] = 0; }
 static void rep_item(uint8_t i, char *out) { strcpy(out, tactic_names[tac_avail[i]]); }
 
+static void obtain_item(uint8_t i, char *out) { strcpy(out, i < st.g[0].nh ? st.g[0].h[i].name : "all"); }
 static uint8_t configure(uint8_t t) {
     const char *name = tactic_names[t];
     uint8_t k;
@@ -769,6 +770,11 @@ static uint8_t configure(uint8_t t) {
         k = choose_bottom("strong_induction on?", nilist, char_item, 0);
         if (k == 255) return 0;
         cf.v = ilist[k]; return 1;
+    case TAC_OBTAIN:
+        if (!st.g[0].nh) { err_msg = "no hypothesis"; return 2; }
+        k = choose_bottom("obtain from?", st.g[0].nh + 1, obtain_item, 0);
+        if (k == 255) return 0;
+        cf.k = k == st.g[0].nh ? 0 : k + 1; return 1;
     case TAC_NORM_NUM: case TAC_PUSH_NEG:
         return (cf.loc = choose_loc()) != 255;
     default: return 1;
@@ -818,6 +824,9 @@ static uint8_t execute(void) {
         memset(scr[14], ' ', 80); put(0, 14, "Searching...", 0); flush();
         return x_search(cf.t == TAC_EXACTQ);
     case TAC_CLAUDE: return t_claude();
+    case TAC_ASSUMPTION: return x_assumption();
+    case TAC_CONTRADICTION: return x_contradiction();
+    case TAC_OBTAIN: return t_obtain(cf.k);
     }
     return E_FAIL;
 }

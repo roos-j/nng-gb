@@ -62,7 +62,10 @@ static void fade_in(void) {
     static const uint8_t p[] = {0x40, 0x90, 0xE4};
     for (uint8_t i = 0; i < 3; i++) { for (uint8_t j = 0; j < 3; j++) wait_vbl_done(); BGP_REG = p[i]; OBP0_REG = i == 2 ? 0xE0 : p[i]; }
 }
+/* white from the next frame on. The picture must be gone before split_set or new tiles change what its cells mean */
+static void blank(void) { wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; }
 static void text_mode(void) {
+    if (BGP_REG) blank();
     split_set(0);
     HIDE_SPRITES; HIDE_WIN; SCX_REG = 0; SCY_REG = 0;
     DISPLAY_OFF;
@@ -308,7 +311,10 @@ static void set_guard(void) {
     guard_in = 0;
     if (guard == NPC_ROAD) { guard_x = ROAD_X; guard_y = ROAD_Y; } else { guard_x = SB_X; guard_y = SB_Y; }
 }
+/* leaves the picture blank if it was; the text at the bottom comes afterwards */
 static void map_enter(uint16_t px, uint16_t py) {
+    uint8_t pal = BGP_REG;
+    if (pal) blank();
     split_set(0);
     DISPLAY_OFF;
     gfx_hero(24);               /* proportional text overwrites the hero */
@@ -323,6 +329,7 @@ static void map_enter(uint16_t px, uint16_t py) {
     hero_show();
     split_set(1);
     DISPLAY_ON;
+    if (pal) { BGP_REG = pal; OBP0_REG = 0xE0; }
 }
 
 /* ------------------------------------------------------------ menus (text mode) */
@@ -365,7 +372,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first) {
     level_style(lvl, &ls);
     uint32_t miss = ls.style & ~last_feat;
     uint8_t nreq = popc(ls.style), nok = nreq - popc(miss);
-    if (last_feat & F_SHOP) { miss = F_SHOP; if (!nreq) nreq = 1; nok = 0; }   /* a shop tactic: no style marks */
+    if (last_feat & F_SHOP) { miss = F_SHOP; if (!nreq) nreq = 1; nok = 0; }   /* automation from the shop: no style marks */
     uint8_t maxc = 10 * lv->diff, coins;
     coins = steps <= lv->par ? maxc : (uint8_t)(((uint16_t)maxc * lv->par + steps / 2) / steps);
     /* style: half of the reward depends on using what the level teaches */
@@ -759,6 +766,7 @@ static void world_map(void) {
     while (1) {
         hero_at(cur); hero_in = 0;
         if (out) hy -= DOORSTEP;
+        if (BGP_REG) blank();               /* back from the house or the shop: it fades in */
         map_enter(hx, hy); wm_hud(cur);
         fade_in();
         if (out) { stroll(J_DOWN, DOORSTEP); stand(); out = 0; }
@@ -847,11 +855,11 @@ static void make_dev_save(void) {
 #define tmp (*tmpp)
     if (slot_read(2, &tmp)) return;      /* never touch a file that is there, whatever its name */
     memset(&tmp, 0, sizeof(tmp));
-    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '6';
+    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '7';
     strcpy(tmp.name, "Dev");
     /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
     for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 1; tmp.coins[i] = 10 * levels[i].diff; tmp.best[i] = levels[i].par; }
-    tmp.revealed = 0xFFF;  tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF;
+    tmp.revealed = 0xFFF;  tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF; tmp.shop2 = (1 << (NSHOP - 8)) - 1;
     slot_write_to(2, &tmp);
 }
 

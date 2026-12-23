@@ -73,6 +73,7 @@ uint8_t t_intro(void) BANKED;
 uint8_t t_symm(uint8_t loc) BANKED;
 uint8_t t_induction(char v, char gen) BANKED;
 uint8_t t_cases(uint8_t target) BANKED;
+uint8_t t_obtain(uint8_t k) BANKED;
 uint8_t t_use(const uint8_t *term) BANKED;
 uint8_t t_left(uint8_t right) BANKED;
 uint8_t t_contrapose(uint8_t hi) BANKED;

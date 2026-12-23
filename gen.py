@@ -76,14 +76,14 @@ SHOP_DOCS = {
 
 `constructor` splits a goal `P ∧ Q` into two goals, `P` and `Q`.
 
-Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+Bought in the shop. It costs no style marks and no bonus.''',
  'exfalso': '''## Summary
 
 `exfalso` changes any goal into `False`.
 
 Use it when your hypotheses contradict each other: then proving `False` is enough.
 
-Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+Bought in the shop. It costs no style marks and no bonus.''',
  'norm_num': '''## Summary
 
 `norm_num` simplifies like Mathlib's `norm_num`: it computes with numerals and rewrites with the
@@ -102,7 +102,7 @@ It fails if the goal becomes `False`, or if nothing changes.
 `norm_num at h` simplifies `h`: if it becomes `False` the goal is proved, if it becomes `True` it is removed.
 Like the real one, it does not use your hypotheses.
 
-Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
  'push_neg': '''## Summary
 
 `push_neg` pushes `¬` inwards in the goal (or `push_neg at h` in a hypothesis):
@@ -112,7 +112,7 @@ Bought in the shop. A proof that uses a shop tactic gets no style marks, no unde
 `¬ (P → Q)` becomes `P ∧ ¬ Q`, `¬ ¬ P` becomes `P`,
 `¬ a = b` becomes `a ≠ b`, and `¬ a ≤ b` becomes `succ b ≤ a`.
 
-Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+Bought in the shop. It costs no style marks and no bonus.''',
  'ring': '''## Summary
 
 `ring` proves equations that follow from the laws of addition and multiplication:
@@ -122,7 +122,7 @@ For example it proves `(a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2` in one step.
 Powers need a number as exponent; anything else (like `a ^ n`) is treated as a block.
 It fails if the two sides are not equal as polynomials.
 
-Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
  'exact?': '''## Summary
 
 `exact?` searches your hypotheses and the theorems you have for one that closes the goal,
@@ -131,14 +131,14 @@ like `exact add_zero`.
 
 The search takes a moment.
 
-Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
  'apply?': '''## Summary
 
 `apply?` searches your hypotheses and the theorems you have for one that can be applied
 to the goal, and applies the first it finds. It tells you which one it used. The goal is
 replaced by the premises of that theorem.
 
-Bought in the shop. A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT.''',
+Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
  'claude': '''## Summary
 
 `claude` asks Claude to prove the goal. If the goal can be proved, Claude writes the Lean proof and the level is
@@ -150,6 +150,33 @@ in Lean by Claude.
 
 It costs 999 coins and goes on sale once you have finished every other level. It works in the game's levels only,
 not in the sandbox. A proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
+ 'assumption': '''## Summary
+
+`assumption` closes the goal if one of your hypotheses is exactly what is asked. You need not say which one.
+
+Bought in the shop. It costs no style marks and no bonus.''',
+ 'contradiction': '''## Summary
+
+`contradiction` proves any goal when your hypotheses contradict each other. It looks for
+
+* a hypothesis `False`,
+* a hypothesis `P` together with `P → False`, or `a = b` together with `a ≠ b`,
+* `a ≠ a`, or `0 = succ n`, or a false equation of numbers like `2 = 3`.
+
+It does not calculate or rewrite: the contradiction must be there already.
+
+Bought in the shop. It costs no style marks and no bonus.''',
+ 'obtain': '''## Summary
+
+`obtain` takes a hypothesis apart completely in one step, where `cases` takes one layer at a time.
+
+`∃ c, P c` becomes a number `c` and the hypothesis `P c`; `P ∧ Q` becomes two hypotheses, and so on inside them.
+`a ≤ b` and `a ∣ b` are read as `∃ c, b = a + c` and `∃ c, b = a * c`.
+With `all` it does this for every hypothesis. It leaves `P ∨ Q` alone: use `cases` for that.
+
+In Lean you write down the new names yourself. Here they are chosen for you.
+
+Bought in the shop. It costs no style marks and no bonus.''',
 }
 for _k, _v in SHOP_DOCS.items(): DOCS['TacticDoc:' + _k] = {'text': _v}
 def doc_id(kind, name):
@@ -164,8 +191,8 @@ LEM_INDEX = {n: i for i, (n, _) in enumerate(lem_sorted)}
 # ---------------------------------------------------------------- tactics
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
               'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy', 'by_cases', 'strong_induction']
-# tactics bought in the shop (in the house): no level introduces them, they never count for style
-SHOP_TACTICS = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude']
+# tactics bought in the shop: no level introduces them. The automation among them (SHOP_AUTO) costs style marks and bonus
+SHOP_TACTICS = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain']
 NCORE_TAC = len(GB_TACTICS)
 GB_TACTICS = GB_TACTICS + SHOP_TACTICS
 TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDUCTION', 'exact': 'EXACT',
@@ -173,7 +200,8 @@ TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDU
               'right': 'RIGHT', 'tauto': 'TAUTO', 'have': 'HAVE', 'simp': 'SIMP', 'simp_add': 'SIMP_ADD',
               'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'repeat': 'REPEAT', 'xyzzy': 'XYZZY', 'by_cases': 'BY_CASES',
               'strong_induction': 'STRONG', 'constructor': 'CONSTRUCTOR', 'exfalso': 'EXFALSO', 'norm_num': 'NORM_NUM',
-              'push_neg': 'PUSH_NEG', 'ring': 'RING', 'exact?': 'EXACTQ', 'apply?': 'APPLYQ', 'claude': 'CLAUDE'}
+              'push_neg': 'PUSH_NEG', 'ring': 'RING', 'exact?': 'EXACTQ', 'apply?': 'APPLYQ', 'claude': 'CLAUDE',
+              'assumption': 'ASSUMPTION', 'contradiction': 'CONTRADICTION', 'obtain': 'OBTAIN'}
 
 # ---------------------------------------------------------------- levels, hints
 MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', 'Inequality', 'Adv. Mult.', 'Algorithm', 'Divisibility', 'Primes']
@@ -305,6 +333,7 @@ H = f'''// generated by gen.py
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC {NCORE_TAC}
 #define NSHOP {len(SHOP_TACTICS)}
+#define SHOP_AUTO {hex(sum(1 << i for i, t in enumerate(SHOP_TACTICS) if t in ('norm_num', 'ring', 'exact?', 'apply?', 'claude')))}      /* the automation: no style marks, no bonus */
 ''' + ''.join(f'#define TAC_{TAC_DEFINE[t]} {k}\n' for k, t in enumerate(GB_TACTICS)) + '''
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;
@@ -327,7 +356,7 @@ uint8_t def_available(uint8_t d, uint8_t lvl);
 extern const uint8_t font1bpp[1024];
 uint8_t lemma_available(uint8_t i, uint8_t lvl);
 extern const uint8_t *done_flags;
-extern uint8_t shop_owned;     /* bit k: shop tactic NCORE_TAC + k was bought */
+extern uint16_t shop_owned;     /* bit k: shop tactic NCORE_TAC + k was bought */
 uint8_t missing_needed(uint8_t lvl, uint8_t *out) BANKED;
 typedef struct { uint32_t style; uint8_t keylem[4]; } LevelStyle;
 void level_style(uint8_t lvl, LevelStyle *out) BANKED;
@@ -431,7 +460,7 @@ static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {{
 const uint8_t *done_flags;   /* points at the current save's per-level completion flags */
 /* a tactic is usable once the level introducing it is completed (rfl from the start);
    in its own introducing level it may of course be used */
-uint8_t shop_owned;
+uint16_t shop_owned;
 uint8_t tactic_unlocked(uint8_t t) {{
     uint8_t i = tac_intro[t];
     if (t == TAC_RFL) return 1;
