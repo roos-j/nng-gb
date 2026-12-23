@@ -37,7 +37,9 @@ static void refresh_done(void) {
         for (n = worlds[w].count; n; n--, i++, d++) if (!*d && i != FLT_LEVEL) wdone &= ~bit;
     }
 }
-#define world_done(w) ((uint8_t)((wdone >> (w)) & 1))
+/* wdone, by which places open, leaves Fermat's Last Theorem out; for its medal and check mark Power World needs it too */
+#define W_POWER 3
+#define world_done(w) ((uint8_t)((wdone >> (w)) & 1) && ((w) != W_POWER || sv.done[FLT_LEVEL]))
 static uint8_t missing_tactic(uint8_t w);
 /* a world opens by itself once the worlds it builds on are complete (and its tactics are known) */
 static uint8_t world_unlocked(uint8_t w) {
@@ -356,9 +358,8 @@ static uint8_t menu(const char *title, const char *const *items, uint8_t n) {
 /* ------------------------------------------------------------ coin screen */
 extern uint32_t last_feat;     /* main.c: style features of the winning proof */
 static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 1); m >>= 1; } return n; }
-void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clear, uint8_t coins, uint8_t old,
-                   uint16_t total, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED;   /* house.c */
-static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clear) {
+void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uint8_t old, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED;   /* house.c */
+static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first) {
     const Level *lv = &levels[lvl];
     LevelStyle ls;
     level_style(lvl, &ls);
@@ -371,8 +372,8 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world
     if (nreq) coins = (uint8_t)(((uint16_t)coins * (nreq + nok) + nreq) / (2 * nreq));
     if (!coins) coins = 1;
     /* bonus: 5 coins for every step under par */
-    if (steps < lv->par && !(last_feat & F_SHOP)) { uint16_t c2 = coins + 5u * (lv->par - steps); coins = c2 > 250 ? 250 : (uint8_t)c2; }
-    uint8_t old = sv.coins[lvl];
+    if (steps < lv->par && !(last_feat & F_SHOP)) { uint16_t c2 = coins + 5u * (lv->par - steps); coins = c2 > 230 ? 230 : (uint8_t)c2; }
+    uint8_t old = sv.coins[lvl], old_done = first ? 0 : sv.done[lvl];
     if (coins > old) sv.coins[lvl] = coins;
     {   /* the best number of steps; one with a shop tactic only counts while there is none without */
         uint8_t b = steps > 127 ? 127 : steps, o = sv.best[lvl];
@@ -381,7 +382,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world
     }
     if (steps <= lv->par && !miss) sv.done[lvl] = 2;      /* perfect: within par, full style marks */
     slot_write();          /* before the show: switching off during it must not lose the level */
-    coin_screen_b(lvl, steps, first, world_clear, coins, old, wallet_of(&sv), nreq, nok, miss);
+    coin_screen_b(lvl, steps, first, coins + (sv.done[lvl] == 2 ? PERFECT_COINS : 0), old + (old_done == 2 ? PERFECT_COINS : 0), nreq, nok, miss);
 }
 
 /* ------------------------------------------------------------ level map */
@@ -468,7 +469,11 @@ static void level_map(uint8_t w) {
         }
         if ((k & J_A) && cur == 0) {
             hdir = 1; hero_show();
-            npc_talk(w, TALK_HINT);
+            {   /* only Fermat's Last Theorem is left: another hint */
+                uint8_t j = f;
+                while (j < FLT_LEVEL && sv.done[j]) j++;
+                npc_talk(w, w == W_POWER && j == FLT_LEVEL && !sv.done[j] ? TALK_GREET : TALK_HINT);
+            }
             lm_hud(0);
         }
         if (!cur || cam < 60) npc_show();
@@ -493,7 +498,7 @@ static void level_map(uint8_t w) {
                 if (!sv.done[li]) sv.done[li] = 1;
                 refresh_done();
                 uint8_t wclear = !wdone_before && world_done(w);
-                coin_screen(li, proof_steps, !was_done, wclear);     /* sets done = 2 for a perfect proof, and saves */
+                coin_screen(li, proof_steps, !was_done);     /* sets done = 2 for a perfect proof, and saves */
                 if (wclear) { medal_award(w); fade_out(); return; }       /* on to the world map */
                 fade_out();
                 nk[cur] = 2;
@@ -619,7 +624,7 @@ static void wm_build(void) {
     nperf = 0;
     for (w = 0; w < NWORLDS; w++) {
         nk[wnode[w]] = world_kind(w);
-        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && sv.done[i] == 2; i++) ;
+        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && (sv.done[i] == 2 || (i == FLT_LEVEL && sv.done[i])); i++) ;      /* (that one cannot be perfect) */
         if (i == worlds[w].first + worlds[w].count) nperf |= 1UL << wnode[w];
     }
 }

@@ -22,7 +22,10 @@ typedef struct {
 #define MET_DOG 0x1000          /* the dog has given his coins */
 #define DOG_COINS 5
 #define MET_SB 0x2000           /* the way to the sandbox is paid for */
-#define SB_PRICE 500
+#define SB_PRICE 600
+#define PERFECT_COINS 20        /* a perfect level earns these on top. Everything there is to buy (the shop, the sandbox, every hint) must
+                                   cost no more than perfect proofs of all levels but Fermat's earn: check_coins.py */
+#define MET_ALFONS 0x4000       /* the shopkeeper has introduced himself */
 #define START_COINS 10          /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 extern Save sv;

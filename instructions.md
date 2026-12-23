@@ -156,3 +156,15 @@ exact wording was not kept; they are summarized.
     push Game Boy Lean to its full potential; afterwards he opens the sandbox for a price that needs a reasonable number of
     bonus coins even after buying the tactics and a few hints. Once paid he walks away. A sandbox that is already open stays open.
   - Missing introduction and elimination tactics for the shop are proposed in the chat only, not built.
+- **2026-12-23 17:30** — Build 46:
+  - `decide` fails with a message when it cannot settle the goal, and does not count as a step.
+  - Power World is complete, and its medal won, only with Fermat's Last Theorem. No other place, tactic or purchase depends on that
+    level. When only it is left, the inhabitant of Power World hints at Claude, if asked.
+  - Everything there is to buy (shop, sandbox, all hints) must be payable, in any order. A perfect level earns 20 coins more; the
+    sandbox costs 600.
+  - The screens after a level say everything once: steps, style, coins, and at most one remark.
+  - Alfons the shopkeeper greets, names prices, sells; he is overconfident**********************************************, which he
+    mentions when `claude` is bought. His face is an original drawing.
+  - The dog moves into the house once Fermat's Last Theorem is proved. The Power medal shows a speech bubble with the box that ends
+    a proof.
+  - The proposed shop tactics are evaluated in the chat, not built.

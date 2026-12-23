@@ -30,7 +30,7 @@ static uint8_t worlds_done(const Save *s) {
     uint8_t wc = 0;
     for (uint8_t w = 0; w < NWORLDS; w++) {
         uint8_t c = 0;
-        for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) c += s->done[i] || i == FLT_LEVEL;      /* a medal does not need Fermat's Last Theorem */
+        for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) c += s->done[i] != 0;
         if (c == worlds[w].count) wc++;
     }
     return wc;

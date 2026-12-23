@@ -20,7 +20,7 @@ static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
 static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * SAVE_EXT; }
 uint16_t wallet_of(const Save *s) BANKED {
     uint16_t c = (s->met & MET_DOG ? DOG_COINS : 0) + START_COINS;
-    for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i];
+    for (uint8_t i = 0; i < NLEVELS; i++) { c += s->coins[i]; if (s->done[i] == 2) c += PERFECT_COINS; }
     return c > s->spent ? c - s->spent : 0;
 }
 
@@ -119,8 +119,9 @@ static void wrap_here(const char *s, uint8_t y0, uint8_t y1) {
     strcpy(sbuf2, s);
     wrap_buf(sbuf2, strlen(sbuf2), y0, y1);
 }
+#include "npc.h"
 uint8_t shop_screen(void) BANKED {
-    uint8_t cur = 0, dirty = 1, i, k, ask = 0, note = 0;
+    uint8_t cur = 0, dirty = 1, i, k, greet = 1;
     wait_release();
     while (1) {
         if (dirty) {
@@ -137,15 +138,15 @@ uint8_t shop_screen(void) BANKED {
                 else if (shop_lock(i) != 255) putc_at(18, y, C_LOCK | inv);
                 else { putc_at(14, y, C_COIN | inv); put_num(15, y, shop_price[i], inv); }
             }
-            if (ask) {
-                strcpy(sbuf2, "Buy "); strcat(sbuf2, tactic_names[t]); strcat(sbuf2, "?");
-                wrap_buf(sbuf2, strlen(sbuf2), 11, 12);
-                keys(17, "A:yes  B:no");
-            } else {
+            if (greet) {
+                greet = 0; flush();
+                keeper_say(sv.shop == 0xFF ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
+                if (!(sv.met & MET_ALFONS)) { sv.met |= MET_ALFONS; slot_write(); }
+                continue;
+            }
+            {
                 wrap_here(shop_blurb[cur], 11, 13);
-                if (note == 1) put(0, 15, "Not enough coins.", 0);
-                else if (note == 2) put(0, 15, "Bought! Enjoy.", 0);
-                else if (own) put(0, 15, "Yours: use anywhere.", 0);
+                if (own) put(0, 15, "Yours: use anywhere.", 0);
                 else if (lk == 254) wrap_here("Locked: finish every other level first.", 14, 15);
                 else if (lk != 255) {
                     strcpy(sbuf2, "Locked: finish "); strcat(sbuf2, worlds[lk].mname); strcat(sbuf2, " first.");
@@ -158,19 +159,6 @@ uint8_t shop_screen(void) BANKED {
         k = getkey();
         if (!k) continue;
         dirty = 1;
-        if (ask) {
-            if (k & J_A) {
-                ask = 0;
-                if (shop_wallet() < shop_price[cur]) { note = 1; sfx(SFX_ERR); }
-                else {
-                    sv.spent += shop_price[cur]; sv.shop |= 1 << cur; slot_write();
-                    note = 2; jingle(JG_UNLOCK);
-                }
-            } else if (k & J_B) { ask = 0; sfx(SFX_BACK); }
-            wait_release();
-            continue;
-        }
-        note = 0;
         if (k & J_UP) { cur = cur ? cur - 1 : NSHOP - 1; sfx(SFX_MOVE); }
         if (k & J_DOWN) { cur = cur + 1 < NSHOP ? cur + 1 : 0; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
@@ -183,7 +171,22 @@ uint8_t shop_screen(void) BANKED {
         }
         if ((k & J_A) && !((sv.shop >> cur) & 1)) {
             if (shop_lock(cur) != 255) sfx(SFX_ERR);
-            else { ask = 1; sfx(SFX_MOVE); }
+            else {
+                sfx(SFX_MOVE);
+                strcpy(sbuf2, tactic_names[NCORE_TAC + cur]); strcat(sbuf2, "? That is ");
+                i = strlen(sbuf2); if (shop_price[cur] >= 100) sbuf2[i++] = '0' + shop_price[cur] / 100;
+                sbuf2[i++] = '0' + shop_price[cur] / 10 % 10; sbuf2[i++] = '0' + shop_price[cur] % 10;
+                strcpy(sbuf2 + i, " coins. Do you want it?");
+                if (keeper_say(0, sbuf2, 1)) {
+                    if (shop_wallet() < shop_price[cur]) { sfx(SFX_ERR); keeper_say(KS_POOR, 0, 0); }
+                    else {
+                        sv.spent += shop_price[cur]; sv.shop |= 1 << cur; slot_write();
+                        put(15, 0, "     ", INV); put_num(15, 0, shop_wallet(), INV);
+                        jingle(JG_UNLOCK);
+                        keeper_say(KS_SOLD + cur, 0, 0);
+                    }
+                }
+            }
         }
         wait_release();
     }

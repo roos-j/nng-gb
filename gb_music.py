@@ -74,7 +74,7 @@ P.choose_tactic(gb_avail(boss) + ['claude'], 'claude')
 rows = []
 for _ in range(400):
     gb.tick(1)
-    r = gb.text()[8]
+    r = next((x for x in gb.text() if 'Coins' in x), '')
     if 'Coins' in r and (not rows or rows[-1] != r): rows.append(r)
 print([r.strip() for r in rows])
 nums = [r.split('Coins')[1].strip() for r in rows]

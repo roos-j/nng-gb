@@ -590,8 +590,11 @@ uint8_t x_have(void) BANKED { ENTER; LEAVE(do_have()); }
 uint8_t x_apply(uint8_t loc) BANKED { ENTER; LEAVE(loc ? do_apply_at(loc) : do_apply()); }
 uint8_t x_rw(uint8_t rev, uint8_t loc, uint8_t nth) BANKED { ENTER; LEAVE(do_rw(rev, loc, nth)); }
 uint8_t x_trivial(void) BANKED { ENTER; LEAVE(do_trivial()); }
-/* NNG: try simp only [MyNat_decide]; try decide -- never fails */
-uint8_t x_decide(void) BANKED { decide_close(); return E_OK; }
+/* the original's own decide never fails (it does nothing then); here, as in plain Lean, it does */
+uint8_t x_decide(void) BANKED {
+    if (decide_close()) return E_OK;
+    err_msg = M21; return E_FAIL;
+}
 
 /* Editor preview: the type of the whole term and of the slot `slot` of node `node`.
    kind: 1 number input, 2 proof input, 0 no more inputs. Returns 0 on error (err_msg). */

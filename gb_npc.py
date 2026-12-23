@@ -7,9 +7,10 @@ from gen import enc
 ok = True
 def check(name, c, info=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else info, flush=True)
-def start(ws, last=255, met=0):
+FLT = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
+def start(ws, last=255, met=0, flt=None):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
-    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'NPC'] + [0] * 6 + [1 if l['world'] in ws else 0 for l in RP.LEVELS] + [5] * N + [0xFF, 0x0F, last, 0, met & 255, met >> 8, 0, 0, 0]
+    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'NPC'] + [0] * 6 + [int(l['world'] in ws if flt is None or i != FLT else flt) for i, l in enumerate(RP.LEVELS)] + [5] * N + [0xFF, 0x0F, last, 0, met & 255, met >> 8, 0, 0, 0]
     for i, b in enumerate(data): gb.p.memory[0, 0xA010 + i] = b
     gb.tick(90)
     for _ in range(10):
@@ -41,7 +42,7 @@ def talk(gb, w, codes, what, more=False):
 closed = lambda gb: gb.p.memory[0xFF4A] == 120
 for w, (nm, _, chat, greet) in enumerate(T.NPC[:11]):
     gb = start(needed({w}), w); gb.press('a', 100)
-    if greet: talk(gb, w, T.pages(greet), 'introduction')
+    if greet and w == 0: talk(gb, w, T.pages(greet), 'introduction')
     gb.tick(60); check('  the hero waits before him or her', closed(gb) and 'A:talk' in gb.hud()[1] and at(gb, 0)[0] == at(gb, 4)[0] and at(gb, 0)[1] - at(gb, 4)[1] in (16, 17), (gb.hud(), at(gb, 0), at(gb, 4)))
     for k in range(3): gb.press('a', 20); talk(gb, w, T.pages(chat[k] if type(chat[k]) is list else [chat[k]]), f'hint {k + 1}')
     gb.press('a', 20); gb.press('b', 80); check('  B leaves the talk', closed(gb), gb.hud())
@@ -93,8 +94,22 @@ for k in (13, 20):
     check('  the sandbox is uncovered and saved', m[0, 0xA010 + 13 + 2 * N + 1] & 8 and m[0, 0xA010 + 13 + 2 * N + 5] & 0x20, gb.hud())
     gb.press('right', 200); check('  and the way is free', gb.hud()[0] == 'Sandbox', gb.hud())
 gb = at_crossing(set(range(11)), revealed=0xFFF); gb.press('right', 200); check('open in an earlier build: it stays open, free of charge', gb.hud()[0] == 'Sandbox' and wallet(gb) == 5 * N + 10, gb.hud())
+# ---- Power World: a hint once only Fermat's Last Theorem is left, and only when asked
+gb = start(set(range(4)), 3, 1, flt=0); gb.press('a', 300); check('Fermat is left: nobody speaks unasked', closed(gb), gb.hud())
+for _ in range(12):
+    if 'A:talk' in gb.hud()[1]: break
+    gb.press('left', 160)
+gb.press('a', 4); talk(gb, 3, T.pages(T.NPC[3][3]), 'a hint about somebody who can help')
+gb = start({0, 1, 2, 3}, 3, 1, flt=1); gb.press('a', 300)
+for _ in range(12):
+    if 'A:talk' in gb.hud()[1]: break
+    gb.press('left', 160)
+gb.press('a', 4); talk(gb, 3, T.pages([T.NPC[3][2][0]]), 'afterwards the usual hints again')
 # ---- the house
-gb = start({0}); gb.press('a', 90); rnd = random.Random(5); held = set(); diag = ddiag = jump = 0; pets = set(); seen = set()
+gb = start({0}, flt=0); gb.press('a', 90); check('no dog before Fermat is proved', at(gb, 4)[1] in (0, 160) or at(gb, 4)[0] == 0, at(gb, 4))
+for b in ('up', 'right', 'up', 'right'): gb.press(b, 40)
+check('  and nothing to pet', 'pet' not in gb.hud()[1], gb.hud())
+gb = start({0}, flt=1); gb.press('a', 90); rnd = random.Random(5); held = set(); diag = ddiag = jump = 0; pets = set(); seen = set()
 hero = lambda: (min(at(gb, 0)[0], at(gb, 1)[0]), at(gb, 0)[1]); dog = lambda: (min(at(gb, 4)[0], at(gb, 5)[0]), at(gb, 4)[1])
 h, d = hero(), dog()
 for f in range(24000):
@@ -113,7 +128,7 @@ for f in range(24000):
         held.clear(); gb.press('a' if 'Home' in gb.hud()[0] else 'b', 90); h, d = hero(), dog()
 for b in list(held): gb.p.button_release(b)
 check(f'24000 frames of random buttons: no diagonal step ({len(seen)} places visited)', not diag and not ddiag and len(seen) > 60, (diag, ddiag, len(seen)))
-gb = start({0}); gb.press('a', 90)
+gb = start({0}, flt=1); gb.press('a', 90)
 def near():
     for _ in range(200):
         if 'A:pet' in gb.hud()[1]: return True

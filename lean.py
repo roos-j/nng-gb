@@ -334,7 +334,6 @@ def _decide_close(g):
     raise TacticError('no')
 
 def t_decide(ctx):
-    """NNG: try simp only [MyNat_decide]; try decide  -- never fails"""
-    g = ctx.goal
-    try: return _decide_close(g)
-    except TacticError: return [g]
+    """the original's own decide never fails (it does nothing then); here, as in plain Lean, it does"""
+    try: return _decide_close(ctx.goal)
+    except TacticError: raise LeanError('decide failed')

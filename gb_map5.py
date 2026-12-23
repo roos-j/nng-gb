@@ -36,6 +36,7 @@ check('the shop, up the avenue', 'Tactic shop' in gb.hud()[0], gb)
 gb.shot('/home/claude/nng2/shots/map_shop.png')
 gb.press('a', 120)
 check('shop opens from the map', gb.has('Tactic shop') and gb.has('claude'), gb)
+gb.press('b', 60)                    # (Alfons)
 for _ in range(7): gb.press('down', 10)
 check('claude locked until every other level', gb.has('finish every') and gb.has('other level'), gb)
 gb.shot('/home/claude/nng2/shots/shop_claude.png')
@@ -51,7 +52,7 @@ check('level HUD shows the badge of a perfect level', gb.hud()[1][0] == chr(29),
 # all levels but FLT done -> claude for sale
 done2 = [1] * N; done2[FLT] = 0
 gb = boot(done2, last_world=255)
-gb.press('right', 200); gb.press('up', 200); gb.press('left', 200); gb.press('a', 120)
+gb.press('right', 200); gb.press('up', 200); gb.press('left', 200); gb.press('a', 120); gb.press('b', 60)
 for _ in range(7): gb.press('down', 10)
 check('claude for sale (999)', gb.has('999') and gb.has('A:buy'), gb)
 print('ALL OK' if ok else 'SOME FAILED')

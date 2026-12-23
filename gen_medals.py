@@ -48,9 +48,9 @@ def multiplication(d):                      # a flower of eight equal petals
     for r, c in ((5.6, W3), (3.8, W1)):
         for i in range(8): d.disc(CX + 11 * math.cos(i * math.pi / 4), CY + 11 * math.sin(i * math.pi / 4), r, c)
     d.disc(CX, CY, 10.6, W3); d.disc(CX, CY, 9.2, W0); times(d, 4.4, 3.4)
-def power(d):                               # peaks, each higher than the last
-    round_medal(d, face=W1)
-    d.poly([(14, 38), (18, 30), (22, 38)], W3); d.poly([(17, 39.5), (25.5, 22), (34, 39.5)], W3); d.poly([(25.5, 22), (22.8, 28), (25.5, 27), (28.2, 28)], W0)
+def power(d):                               # an answer in a speech bubble: the box that ends a proof
+    round_medal(d); d.rect(14, 22, 34, 36, W3); d.poly([(17, 35), (25, 35), (17, 42)], W3); d.rect(16, 24, 32, 34, W1); d.poly([(18.4, 33), (22, 33), (18.4, 37.6)], W1)
+    d.rect(20.5, 25.5, 27.5, 32.5, W3)
 def implication(d): shaped(d, lambda r: ngon(6, r, 0)); d.line([(17.5, CY), (29, CY)], 3.4, W3); d.poly([(26, CY - 6), (33, CY), (26, CY + 6)], W3)
 def advadd(d): shaped(d, shield, face=W1); plus(d, 7, 4.4); plus(d, 5.2, 1.3, W0)
 def ineq(d):                                # the night sky: a crescent, stars, and ≤

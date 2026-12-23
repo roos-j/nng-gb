@@ -508,4 +508,14 @@ def goedel():
     for x in (12, 20): c.disc(x, 15, 3.6, 0, 3); c.rect(x, 14, x, 16, 3, None)
     c.hl(15, 17, 14, 3); c.hl(7, 8, 14, 3); c.hl(24, 25, 14, 3); c.hl(10, 13, 10, 3); c.hl(19, 22, 10, 3)
     c.vl(16, 17, 20, 2); c.px(17, 20, 2); c.hl(14, 18, 23, 3); return close(c)
-FACES = [zorn, florence, green, seki, boole, peano, harriot, newton, ada, bezout, hypatia, worker, goedel]
+def alfons():
+    """the shopkeeper: a wave of light hair, one brow up, a smile on one side, a high collar"""
+    c = frame(1); shoulders(c, 3, 27, 5, 26); c.poly([(11, 24), (21, 24), (22, 30), (10, 30)], 2, 3); c.hl(12, 20, 27, 3)
+    oval(c, 16, 15.5, 8, 10.5, 0)
+    c.poly([(7, 14), (6, 7), (10, 2), (19, 1), (26, 4), (25, 9), (25, 14), (23, 10), (17, 9), (11, 8), (9, 11)], 1, 3)
+    c.line(11, 6, 18, 4, 3); c.line(15, 8, 23, 6, 3); c.line(12, 4, 17, 2, 0)
+    c.hl(10, 14, 13, 3); c.hl(18, 22, 11, 3); c.px(22, 12, 3)
+    c.hl(11, 14, 15, 3); c.px(13, 16, 3); c.hl(18, 21, 14, 3); c.rect(19, 15, 20, 16, 3, None)
+    c.vl(16, 16, 19, 2); c.px(17, 19, 2)
+    c.hl(13, 18, 22, 3); c.px(19, 21, 3); c.px(20, 20, 3); return close(c)
+FACES = [zorn, florence, green, seki, boole, peano, harriot, newton, ada, bezout, hypatia, worker, goedel, alfons]

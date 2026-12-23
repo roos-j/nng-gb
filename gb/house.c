@@ -183,13 +183,14 @@ void text_mode_b(void) BANKED;
 /* ------------------------------------------------------------ coin screen (moved here from world.c) */
 static void hnum(char *b, uint16_t v) { char t[6]; uint8_t k = 5; t[5] = 0; do { t[--k] = '0' + v % 10; v /= 10; } while (v); strcpy(b, t + k); }
 /* "17 + 3" right-aligned before the coin glyph */
+static uint8_t CL;      /* the row with the coins: 6, or 5 without a style line */
 static void coin_line(uint8_t old, uint8_t gain) {
     char b[12]; uint8_t l;
     hnum(b, old);
     if (gain) { strcat(b, " + "); l = strlen(b); hnum(b + l, gain); }      /* "+ 0" is not shown */
     l = strlen(b);
-    put(7, 8, "          ", 0);
-    put(17 - l, 8, b, 0);
+    put(7, CL, "          ", 0);
+    put(17 - l, CL, b, 0);
 }
 /* the level title, abbreviated to the screen width */
 static void title_line(const Level *lv) {
@@ -197,57 +198,45 @@ static void title_line(const Level *lv) {
     for (i = 0; i < 47 && lv->title[i]; i++) b[i] = lv->title[i];
     b[i] = 0; fit_title(b, 20); put(0, 2, b, 0);
 }
-/* "Steps 12 (par: 9)" on one line */
-static void steps_line(const Level *lv, uint8_t steps) {
-    char b[21]; uint8_t n;
-    strcpy(b, "Steps "); hnum(b + 6, steps); n = strlen(b);
-    strcpy(b + n, " (par: "); hnum(b + n + 7, lv->par); strcat(b, ")");
-    put(1, 4, b, 0);
-}
-/* "Style 2/3" plus, when something was missed, a tip naming the first missed feature */
-static void style_lines(const Level *lv, uint8_t nreq, uint8_t nok, uint32_t miss) {
+/* the one line below the box that says why this was not more, or that it could not be more */
+static void remark(const Level *lv, uint8_t perfect, uint32_t miss) {
     char b[21];
-    put(1, 5, "Style", 0);
-    if (!nreq) { put(14, 5, "-", 0); return; }
-    hnum(b, nok); strcat(b, "/"); hnum(b + strlen(b), nreq); put(14, 5, b, 0);
-    if (!miss) return;
-    /* "Style tip:" and the first missed feature on rows 11-12, a blank row above (after Total) and below */
+    if (perfect) return;                       /* PERFECT! follows after the coins */
+    if (last_feat & F_SHOP) { put(1, 9, "Won with a shop", 0); put(1, 10, "tactic: half coins", 0); return; }
     for (uint8_t t = 0; t < 32; t++) {
         if (!((miss >> t) & 1)) continue;
-        put(1, 11, "Style tip:", 0);
+        put(1, 9, "For full style, use", 0);
         b[0] = 0;
         if (t < NCORE_TAC) strcpy(b, tactic_names[t]);
         else if (t == 23) strcpy(b, "rw with \x02");
-        else if (t == 24) strcpy(b, "work at a hyp");
+        else if (t == 24) strcpy(b, "rw or apply at");
         else if (t == 25) strcpy(b, "generalizing");
-        else if (t == 26) strcpy(b, "no shop tactics");
         else { LevelStyle ls; level_style((uint8_t)(lv - levels), &ls); strncpy(b, lemmas[ls.keylem[t - 28]].name, 18); b[18] = 0; }
-        put(2, 12, b, 0);
+        put(2, 10, b, 0);
         return;
     }
 }
-void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clear, uint8_t coins, uint8_t old,
-                   uint16_t total, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED {
+void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uint8_t old, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED {
     const Level *lv = &levels[lvl];
     uint8_t shop = (last_feat & F_SHOP) != 0;
     uint8_t perfect = steps <= lv->par && !miss && !shop;
+    char b[21];
     text_mode();
     jingle(JG_CLEAR);
     cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV);
     title_line(lv);
-    frame(0, 3, 19, 10);
-    steps_line(lv, steps);
-    style_lines(lv, nreq, nok, miss);
-    put(1, 6, "Difficulty", 0);
-    for (uint8_t i = 0; i < lv->diff; i++) putc_at(14 + i, 6, C_STAR);
-    put(1, 8, "Coins", 0); putc_at(18, 8, C_COIN);
-    if (shop) put(1, 7, "No bonus (shop)", 0);
-    else if (steps < lv->par) { char bb[21]; strcpy(bb, "Under par! +"); hnum(bb + 12, 5 * (lv->par - steps)); put(1, 7, bb, 0); }
+    CL = nreq && !shop ? 6 : 5;
+    frame(0, 3, 19, CL + 1);
+    put(1, 4, "Steps", 0);
+    hnum(b, steps); strcat(b, " (par "); hnum(b + strlen(b), lv->par); strcat(b, ")"); put(19 - strlen(b), 4, b, 0);
+    if (CL == 6) { put(1, 5, "Style", 0); hnum(b, nok); strcat(b, "/"); hnum(b + strlen(b), nreq); put(19 - strlen(b), 5, b, 0); }
+    put(1, CL, "Coins", 0); putc_at(18, CL, C_COIN);
+    remark(lv, perfect, miss);
     if (first) {
         uint8_t r = lv->thm[0] ? 2 : 0, t;
         for (t = 0; t < NTACTICS; t++)
             if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) r += strlen(tactic_names[t]) > 14 ? 2 : 1;
-        r = r > 3 ? 13 : 14;      /* rows 14-15, or from row 13 when it takes three rows */
+        r = r > 3 ? 12 : 13;
         if (lv->thm[0]) { put(1, r++, "New theorem:", 0); put(strlen(lv->thm) > 18 ? 0 : 2, r++, lv->thm, 0); }
         for (t = 0; t < NTACTICS && r < 16; t++)
             if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) {
@@ -263,22 +252,19 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
        (9 + 3, 10 + 2, 11 + 1, 12) */
     {
         uint8_t gain = coins > old ? coins - old : 0, c = old;
-        coin_line(c, gain); set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
+        coin_line(c, gain); set_bkg_tiles(0, CL, 20, 1, &scr[CL][0]);
         for (uint8_t j = 0; j < 12; j++) wait_vbl_done();
         while (gain) {
             if (getkey()) { c += gain; gain = 0; }          /* ... to the end of the counting too */
             else { c++; gain--; }
-            coin_line(c, gain); set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
+            coin_line(c, gain); set_bkg_tiles(0, CL, 20, 1, &scr[CL][0]);
             sfx(SFX_BLING);
             for (uint8_t j = 0; j < 3; j++) wait_vbl_done();
         }
     }
-    if (perfect) { put(6, 11, "PERFECT!", INV); flush(); jingle(JG_PERFECT); }
-    put(1, 9, "Total", 0); put_num(13, 9, total, 0); putc_at(18, 9, C_COIN);
-    if (world_clear) put(3, 0, "WORLD", INV);
+    if (perfect) { put(6, 9, "PERFECT!", INV); flush(); jingle(JG_PERFECT); }
     keys(17, text_len(lv->concl) ? "A:map  SEL:read" : "A:map");
     flush();
-    if (world_clear) { while (jingle_busy() && !getkey()) ; jingle(JG_WORLD); }
     wait_release();
     while (1) {
         uint8_t k = getkey();

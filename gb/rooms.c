@@ -19,9 +19,9 @@ extern const uint8_t medal_small[12][144], medal_big[11][576];                  
 void house_list(uint8_t tab) BANKED;        /* house.c */
 void text_mode_b(void) BANKED;
 
-/* every level done; Fermat's Last Theorem is not needed */
+/* every level done */
 static uint8_t has_medal(uint8_t w) {
-    for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) return 0;
+    for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i]) return 0;
     return 1;
 }
 /* ------------------------------------------------------------ level statistics of a world */
@@ -102,9 +102,8 @@ void medal_award(uint8_t w) BANKED {
     medal_name(b, w);
     x = strlen(b); put((20 - x) / 2, 11, b, 0);
     for (i = 0; i < NWORLDS; i++) n += has_medal(i);
-    x = num2((uint8_t *)b, n); strcpy(b + x, " of 11");
-    put(6, 13, b, 0);
-    put(2, 15, "It hangs in your", 0); put(4, 16, "trophy room.", 0);
+    x = num2((uint8_t *)b, n); strcpy(b + x, " of 11 medals");
+    x = strlen(b); put((20 - x) / 2, 13, b, 0);
     keys(17, "A:ok");
     flush();
     jingle(JG_MEDAL);
@@ -137,10 +136,11 @@ static uint8_t facing(void) {
 extern const uint8_t dog_tiles[];
 #define DOG 'D'
 #define DOG_SLOT 222          /* 8 frames (down, up, side, sitting), then a heart */
+#define dog_in sv.done[FLT_LEVEL]      /* he moves in once Fermat's Last Theorem is proved */
 static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, msg, pets;     /* gleft: steps, or how long he sits */
 static void dog_home(void) { gx = 96; gy = 60; gdir = 3; gflip = 0; gleft = 90; gfollow = 0; gheart = 0; }
 static uint8_t far(uint8_t a, uint8_t b) { return a > b ? a - b : b - a; }
-static uint8_t on_dog(uint8_t x, uint8_t y) { return !room && far(x, gx) < 12 && far(y, gy) < 9; }
+static uint8_t on_dog(uint8_t x, uint8_t y) { return !room && dog_in && far(x, gx) < 12 && far(y, gy) < 9; }
 static uint8_t dog_near(void) { return far(rx, gx) < 22 && far(ry, gy) < 18; }
 static void dog_show(void) {
     uint8_t k, t = DOG_SLOT + gdir * 8 + ((gclock >> (gdir == 3 && !gheart ? 4 : 3)) & 1) * 4;
@@ -247,7 +247,7 @@ static void enter(void) {
     }
     set_bkg_tiles(0, 0, 20, 15, p);
     for (i = 4; i < 9; i++) { move_sprite(i, 0, 0); set_sprite_prop(i, 0); }
-    if (!room) { set_sprite_data(DOG_SLOT, 33, dog_tiles); dog_show(); }
+    if (!room && dog_in) { set_sprite_data(DOG_SLOT, 33, dog_tiles); dog_show(); }
     msg = 0;
     move_win(7, 120);
     room_hud(0);
@@ -290,7 +290,7 @@ void house_rooms(void) BANKED {
             if (c == 'X' || ry > 98) k = J_B;              /* out of the door in the front wall */
         } else if (step) { step = 0; show(); }
         c = facing();
-        if (!room) { dog_step(); if (dog_near()) c = DOG; }
+        if (!room && dog_in) { dog_step(); if (dog_near()) c = DOG; }
         if (msg) { if (!--msg || (c != DOG && msg < 100)) { msg = 0; room_hud(c); } }
         else if (c != shown) room_hud(c);
         if (k & J_B) {

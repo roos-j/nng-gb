@@ -187,7 +187,7 @@ for _a, _b in [
      "walk through the left door to the library, where the two bookshelves list the tactics and theorems you have unlocked, or through the right one to the trophy room."),
     (" Coins are spent in the tactic shop.", " You start with 10 coins. Coins are spent in the tactic shop and on hints."),
     ("|TACTIC SHOP|",
-     "|MEDALS|Complete a world and you receive its medal, which then hangs in the trophy room of your house (Fermat's Last Theorem is not needed for the Power medal). Press A in front of a medal, or of an empty place, to see that world's levels: which are done, your best number of steps, and par. The menu on a level map shows the same."
+     "|MEDALS|Complete a world and you receive its medal, which then hangs in the trophy room of your house. Press A in front of a medal, or of an empty place, to see that world's levels: which are done, your best number of steps, and par. The menu on a level map shows the same."
      "|TACTIC SHOP|"),
 ]:
     assert _a in HOWTO, _a
@@ -197,10 +197,11 @@ _i, _j = HOWTO.index("The buildings are always there, but a road only appears"),
 HOWTO = HOWTO[:_i] + ("The island lies under a sea of clouds. At first you see only your home and the Tutorial (the Villa Maria); "
     "the clouds draw back from a world once the worlds it builds on are complete. Roads run on into the clouds, "
     "to the places you have not reached yet. The tactic shop opens after the Tutorial, and somebody stands before the clouds that hide the sandbox: "
-    "once every world is complete (Fermat's Last Theorem is not needed) he opens it for coins. In each world the last level waits on a platform, before the trophy. Somebody stands at the entrance of every world: press A there for a hint about the world. Walk out of the door, or press B, to leave. ") + HOWTO[_j:]
+    "once you have proved everything else he opens it for coins. In each world the last level waits on a platform, before the trophy. Somebody stands at the entrance of every world: press A there for a hint about the world. Walk out of the door, or press B, to leave. ") + HOWTO[_j:]
 for _a, _b in [
-    ("The tactic shop is the building above your home.", "Your dog Little Fermat is in the hall; stand next to him and press A to pet him. The tactic shop is up the avenue from your home."),
-    ("The shop, the building above your home, sells", "The shop, up the avenue from your home, sells"),
+    ("The tactic shop is the building above your home.", "Whoever proves Fermat's Last Theorem finds somebody new in the hall. The tactic shop is up the avenue from your home."),
+    ("The shop, the building above your home, sells", "In the shop, up the avenue from your home, Alfons sells"),
+    ("A finished level shows a check mark; a perfect one", "A perfect level earns 20 coins more. A finished level shows a check mark; a perfect one"),
     ("open the number builder. In the last two worlds it also offers ∣ (divides), prim (prime) and ! (factorial).",
      "open the builder. You build from the outside in: first the symbol, then its parts. After have : and by_cases it offers what a statement is made of, = ≠ ≤ → ∧ ∨ ¬ ∀ ∃ and False, and then numbers and variables. ∀ and ∃ bring a new variable with them. ¬ P is written P → False. In the last two worlds there are also | (divides), prime and ! (factorial). intro works on a goal ∀ x, too."),
 ]:

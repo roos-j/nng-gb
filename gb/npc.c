@@ -91,3 +91,57 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     wait_release();
     return !(i & J_B) && !*p;
 }
+
+/* ---- Alfons, the shopkeeper. '|': the next page (15 letters, 5 lines) */
+static const char *const kline[] = {
+    "I am Alfons. You have surely heard of me.|I sell tactics. The best there are, of course.|What do you want to buy?",
+    "Back again? A wise decision. What do you want to buy?",
+    "You own all my tactics now. My talent is not for sale.",
+    "You do not have enough coins. Quality has its price.",
+    "constructor. Two easy goals instead of a hard one. I approve.",
+    "exfalso. From False follows everything. Used well, it is elegant.",
+    "norm_num. It calculates almost as fast as I do.",
+    "push_neg. It puts every \x14 in its place. A fine choice.",
+    "ring. I would not multiply out by hand either.",
+    "exact? It finds the theorem you need. I know them all by heart.",
+    "apply? When you have no idea what to do. I cannot imagine it.",
+    "claude. Now we are talking.|****************************************************|I had the idea. Claude did the rest.|Next to that, any goal of yours is easy."
+};
+uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED {
+    const char *p = ram ? ram : kline[line];
+    uint8_t i, x, y, k, t = 0;
+    HIDE_SPRITES;
+    for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
+    set_sprite_data(0, 16, npc_face[NPC_ALFONS]);
+    for (y = 11; y < 18; y++) for (x = 0; x < 20; x++) scr[y][x] = ' ';
+    flush();
+    for (i = 0; i < 16; i++) { set_sprite_tile(i, i); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 112 + (i >> 2) * 8); }
+    OBP0_REG = 0xE4; SHOW_SPRITES;
+    wait_release();
+    while (1) {
+        uint8_t fast = 0;
+        for (y = 12; y < 18; y++) for (x = 5; x < 20; x++) scr[y][x] = ' ';
+        flush();
+        for (x = 5, y = 12; *p && *p != '|';) {
+            for (i = 0; p[i] && p[i] != ' ' && p[i] != '|'; i++) ;             /* a word */
+            if (x > 5 && x + i > 20) { x = 5; y++; }
+            for (; i; i--) {
+                putc_at(x, y, *p); set_bkg_tile_xy(x++, y, *p++);
+                if (fast) continue;
+                if (!(t++ & 1)) { talk_pitch = 1080 + ((p[-1] & 7) << 3); sfx(SFX_TALK); }
+                wait_vbl_done();
+                if (pressed() & (J_A | J_B)) fast = 1;
+            }
+            if (*p == ' ') { p++; x++; }
+        }
+        keys(17, *p ? "A:next" : ask ? "A:buy  B:no" : "A:ok"); flush();
+        do { wait_vbl_done(); k = pressed(); } while (!(k & (J_A | J_B)));
+        sfx(SFX_MOVE);
+        if (!*p || (k & J_B)) break;
+        p++;
+    }
+    HIDE_SPRITES;
+    for (i = 0; i < 16; i++) move_sprite(i, 0, 0);
+    wait_release();
+    return !(k & J_B);
+}
