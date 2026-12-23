@@ -1,6 +1,5 @@
 #pragma bank 15
-/* The file select screen: a banner, the three files on the left, the chosen file's card with the hero on the right,
-   and COPY / ERASE buttons below. */
+/* The file select screen: a banner, the three files on the left, the chosen file's card with the hero on the right. */
 #include <gb/gb.h>
 #include <string.h>
 #include "common.h"
@@ -11,7 +10,7 @@
 void name_entry(char *name) BANKED;
 void text_mode_b(void) BANKED;
 
-#define PX 10                /* the card: columns 10-19, rows 4-13 */
+#define PX 11                /* the card: columns 11-19, rows 4-13; the names are left of it, in columns 3-10 */
 #define PY 4
 
 /* ------------------------------------------------------------ windows: the one border style of the game */
@@ -27,16 +26,11 @@ void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED {
 }
 
 static uint8_t total_done(const Save *s) { uint8_t c = 0; for (uint8_t i = 0; i < NLEVELS; i++) c += s->done[i] ? 1 : 0; return c; }
-static uint16_t wallet(const Save *s) {
-    uint16_t t = 0;
-    for (uint8_t i = 0; i < NLEVELS; i++) t += s->coins[i];
-    return t > s->spent ? t - s->spent : 0;
-}
 static uint8_t worlds_done(const Save *s) {
     uint8_t wc = 0;
     for (uint8_t w = 0; w < NWORLDS; w++) {
         uint8_t c = 0;
-        for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) c += s->done[i] ? 1 : 0;
+        for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) c += s->done[i] || i == FLT_LEVEL;      /* a medal does not need Fermat's Last Theorem */
         if (c == worlds[w].count) wc++;
     }
     return wc;
@@ -68,18 +62,17 @@ static void draw(uint8_t cur, uint8_t *valid) {
         uint8_t y = PY + 1 + s * 3;
         valid[s] = slot_read(s, t);
         if (s == cur) putc_at(0, y, C_RTRI);
-        putc_at(2, y, ('1' + s) | INV);
-        if (valid[s]) put(1, y + 1, t->name, 0);
+        putc_at(1, y, ('1' + s) | INV);
+        if (valid[s]) put(3, y, t->name, 0);
     }
     /* the card shows the file under the cursor */
     slot_read(cur, t);
     put(PX + 4, PY + 1, "FILE", 0); putc_at(PX + 6, PY + 2, ('1' + cur) | INV);
     if (valid[cur]) {
-        put(PX + 1, PY + 4, t->name, 0);
-        putc_at(PX + 1, PY + 6, C_CHECK); num_at(PX + 3, PY + 6, total_done(t), "/" NLEVELS_STR);
-        putc_at(PX + 1, PY + 7, C_COIN); num_at(PX + 3, PY + 7, wallet(t), "");
+        putc_at(PX + 1, PY + 4, C_CHECK); num_at(PX + 3, PY + 4, total_done(t), "/" NLEVELS_STR);
+        putc_at(PX + 1, PY + 6, C_COIN); num_at(PX + 3, PY + 6, wallet_of(t), "");
         putc_at(PX + 1, PY + 8, C_STAR); num_at(PX + 3, PY + 8, worlds_done(t), "/11");
-    } else { put(PX + 1, PY + 4, "NEW GAME", 0); put(PX + 1, PY + 6, "Press A", 0); put(PX + 1, PY + 7, "to begin", 0); }
+    } else { put(PX + 1, PY + 4, "New", 0); put(PX + 1, PY + 5, "game", 0); put(PX + 1, PY + 7, "Press A", 0); }
     bar(17);
     put(1, 17, valid[cur] ? "A:play  SEL:erase" : "A:new game", INV);
     flush();
@@ -126,7 +119,7 @@ uint8_t file_select_b(void) BANKED {
         if (valid[cur]) { slot_read(cur, &sv); return cur; }
         memset(&sv, 0, sizeof(sv));
         name_entry(sv.name);
-        sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '5';
+        sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '6';
         sv.revealed = 1; sv.last_world = 255;
         slot_write();
         return cur;

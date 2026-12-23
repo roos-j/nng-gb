@@ -9,6 +9,7 @@
 #include "save.h"
 #include "elab.h"
 #include "modemem.h"
+#include "view.h"
 
 
 /* ------------------------------------------------------------ save files */
@@ -16,6 +17,12 @@
 Save sv;
 uint8_t cur_slot;
 static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
+static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * SAVE_EXT; }
+uint16_t wallet_of(const Save *s) BANKED {
+    uint16_t c = 0;
+    for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i];
+    return c > s->spent ? c - s->spent : 0;
+}
 
 /* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
@@ -34,20 +41,22 @@ static const uint16_t shop_needs[NSHOP] = {
 
 /* older layouts are converted on load:
    NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where it now has one
-   strong-induction level: old 96 (exists_prime_factor) becomes 95, old 97 becomes 96) */
+   strong-induction level: old 96 (exists_prime_factor) becomes 95, old 97 becomes 96)
+   NGB4, NGB5: the same without the second part (bought hints, best steps) */
 uint8_t slot_read(uint8_t s, Save *out) BANKED {
     uint8_t *r, n_old, i, j, ok = 1;
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
+    memset(out->hints, 0, SAVE_EXT);
     if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B') ok = 0;
-    else if (r[3] == '5') memcpy(out, r, sizeof(Save));
+    else if (r[3] == '6') { memcpy(out, r, SAVE_MAIN); memcpy(out->hints, slot_ext(s), SAVE_EXT); }
+    else if (r[3] == '5') memcpy(out, r, SAVE_MAIN);
     else if (r[3] == '4') {
         /* worlds are no longer bought: only the shop tactics stay paid for */
         uint8_t k;
-        memcpy(out, r, sizeof(Save));
+        memcpy(out, r, SAVE_MAIN);
         out->spent = 0;
         for (k = 0; k < NSHOP; k++) if ((out->shop >> k) & 1) out->spent += shop_price[k];
-        out->magic[3] = '5';
     }
     else if (r[3] == '3' || r[3] == '2') {
         n_old = r[3] == '3' ? 98 : 79;
@@ -60,21 +69,22 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
         }
         memcpy(&out->revealed, r + 13 + 2 * (uint16_t)n_old, 8);
         out->shop = 0; out->spent = 0;       /* coins spent on worlds come back: worlds open by themselves now */
-        out->magic[3] = '5';
     } else ok = 0;
     DISABLE_RAM;
+    out->magic[3] = '6';
     if (ok && out == &sv) shop_owned = sv.shop;
     return ok;
 }
 void slot_write_to(uint8_t s, const Save *in) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
-    memcpy(slot_addr(s), in, sizeof(Save));
+    memcpy(slot_ext(s), in->hints, SAVE_EXT);          /* first: the main part's version byte makes it count */
+    memcpy(slot_addr(s), in, SAVE_MAIN);
     DISABLE_RAM;
 }
 void slot_write(void) BANKED { slot_write_to(cur_slot, &sv); shop_owned = sv.shop; }
 void slot_erase(uint8_t s) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
-    memset(slot_addr(s), 0, sizeof(Save));
+    memset(slot_addr(s), 0, SAVE_MAIN);
     DISABLE_RAM;
 }
 
@@ -103,11 +113,7 @@ static uint8_t shop_lock(uint8_t k) {
     for (w = 9; w-- > 0;) if (((shop_needs[k] >> w) & 1) && !world_complete(w)) return w;
     return 255;
 }
-static uint16_t shop_wallet(void) {
-    uint16_t c = 0;
-    for (uint8_t i = 0; i < NLEVELS; i++) c += sv.coins[i];
-    return c > sv.spent ? c - sv.spent : 0;
-}
+#define shop_wallet() wallet_of(&sv)
 static char sbuf2[64];
 static void wrap_here(const char *s, uint8_t y0, uint8_t y1) {
     strcpy(sbuf2, s);
@@ -139,7 +145,7 @@ uint8_t shop_screen(void) BANKED {
                 wrap_here(shop_blurb[cur], 11, 13);
                 if (note == 1) put(0, 15, "Not enough coins.", 0);
                 else if (note == 2) put(0, 15, "Bought! Enjoy.", 0);
-                else if (own) put(0, 15, "Yours: use it anywhere.", 0);
+                else if (own) put(0, 15, "Yours: use anywhere.", 0);
                 else if (lk == 254) wrap_here("Locked: finish every other level first.", 14, 15);
                 else if (lk != 255) {
                     strcpy(sbuf2, "Locked: finish "); strcat(sbuf2, worlds[lk].mname); strcat(sbuf2, " first.");
@@ -683,9 +689,6 @@ uint8_t t_ring(void) BANKED {
 
 /* ------------------------------------------------------------ step log */
 /* the steps of the current proof as Lean-like text, in cartridge RAM bank 0 (SL_N entries of SL_W chars) */
-#define SLOG ((char *)0xA400)
-#define SL_N 25
-#define SL_W 40
 extern uint8_t proof_steps;
 static char stepbuf[SL_W];
 static uint8_t sbl;
@@ -732,41 +735,6 @@ void log_step(uint8_t xyzzy) BANKED {
     memcpy(p, stepbuf, SL_W);
     DISABLE_RAM;
 }
-/* adds the step lines to the proof view; returns the new line count */
-uint8_t steps_view(uint8_t nvl, uint8_t maxl) BANKED {
-    uint8_t (*vl)[20] = MM.p.vlines;
-    uint8_t i, x, j, n;
-    const char *p;
-    if (!proof_steps || nvl >= maxl) return nvl;
-    memset(vl[nvl++], C_HLINE, 20);
-    i = proof_steps > SL_N ? proof_steps - SL_N : 0;
-    ENABLE_RAM; SWITCH_RAM(0);
-    for (; i < proof_steps && nvl < maxl; i++) {
-        p = SLOG + (uint16_t)(i % SL_N) * SL_W;
-        memset(vl[nvl], ' ', 20);
-        n = i + 1;
-        if (n >= 10) vl[nvl][0] = '0' + n / 10 % 10;
-        vl[nvl][1] = '0' + n % 10;
-        x = 3;
-        for (j = 0; j < SL_W && p[j]; j++) {
-            if (x >= 20) {      /* wrap at the last space */
-                uint8_t s = 19, k;
-                while (s > 6 && vl[nvl][s] != ' ') s--;
-                if (++nvl >= maxl) break;
-                memset(vl[nvl], ' ', 20); x = 5;
-                if (s > 6 && p[j] != ' ') {
-                    for (k = s + 1; k < 20; k++) { vl[nvl][x++] = vl[nvl - 1][k]; vl[nvl - 1][k] = ' '; }
-                }
-                if (p[j] == ' ') continue;
-            }
-            vl[nvl][x++] = p[j];
-        }
-        if (nvl < maxl) nvl++;
-    }
-    DISABLE_RAM;
-    return nvl;
-}
-
 /* the level map's bottom line (world.c) */
 void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     char a[48], b[21];

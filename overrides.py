@@ -13,7 +13,8 @@ O = {
           ' If you ever want information about the rfl tactic, look it up in Tactic help in the START menu.'),
          ('|Now click on "Next" to learn about the rw tactic.', '')],
  'L0H0': [('you can enter it in the text box under the goal and hit "Execute".', 'press A and choose it from the list of tactics.')],
- 'L1H1': [('Click on "Show more help!" if you need a hint.', 'Choose "Show more help" if you need a hint.')],
+ # remarks without any help in them: not offered as hints, since hints cost coins
+ 'L1H1': None, 'L2H1': None, 'L49H1': None, 'L75H2': None,
  'L2I': [(' Check out the "012" tab under "Theorems" on the right for this and other proofs.', '')],
  'L3I': [(' Type and then hit the space bar to get this arrow.', ' In the lemma list, press LEFT or RIGHT to get this arrow.')],
  'L6I': [(' Switch between the + (addition) and 012 (numerals) tabs under "Theorems" on the right to see which proofs you can rewrite.', '')],
@@ -35,7 +36,7 @@ O = {
  'L35H2': [(' Type ← with .', '')],
  'L36I': [(' (assuming you\'re in "Typewriter" mode)', '')],
  'L36C': [(', which you can view by clicking on the tactic in the list on the right.', ', under Tactic help.')],
- 'L38I': [('if you need help then click on "Show more help!".', 'if you need help then choose "Show more help".')],
+ 'L38I': [('if you need help then click on "Show more help!".', 'if you need help then press SELECT twice for a hint.')],
  'L40I': [(' To learn about this result, click on it in the list of lemmas on the right.', ' To learn about this result, press SELECT on it in the list of lemmas.')],
  'L42C': [(' Click "Home" and decide your route.', '')],
  'L45C': [(' If you want to inspect it, you can go into "Raw code" mode by clicking >_ in the top left and then just cut and paste the proof and move your cursor around it to see the hypotheses and goal at any given point (although you\'ll lose your own proof this way). Click >_ to get back to "Typewriter" mode.', '')],
@@ -46,18 +47,17 @@ O = {
  'L52H1': [('with cases {hyz} with b hb.', 'with cases {hyz}.')],
  'L55I': [(" You won't need to type it, but you can type it with or.", '')],
  'L55H0': [('cases {h} with hx hy.', 'cases {h}.')],
- 'L56I': [('retry from the beginning and click on "Show more help!"', 'retry from the beginning and choose "Show more help".')],
+ 'L56I': [('retry from the beginning and click on "Show more help!"', 'retry from the beginning and press SELECT twice for a hint.')],
  'L56H1': [('cases {hd} with h1 h2.', 'cases {hd}.')],
  'L56H2': [('cases {h2} with e he.', 'cases {h2}.')],
  'L56H3': [('cases {e} with a.', 'cases {e}.')],
  'L58C': [(' Type ⊢ with |-.', '')],
  'L59C': [(' Click on "Home" to access it.', '')],
- 'L61H0': [('Click on "Show more help!" if you need hints.', 'Choose "Show more help" if you need hints.')],
+ 'L61H0': [('Click on "Show more help!" if you need hints.', 'There is more help if you need it.')],
  'L61H1': [('Start with intro hb.', 'Start with intro.')],
  'L62I': [(" Click on the tactic's name on the right to see what it does.", ' Look it up in Tactic help to see what it does.')],
  'L65H0': [(' (you can type ≠ with ne)', '')],
  'L65H3': [('cases h2 with h0 h1', 'cases h2')],
- 'L75H2': [(' Look at the new lemmas and tactic available on the right.', ' Look at the new lemmas and tactic available.')],
  'L31I': [("The author of this game, Kevin Buzzard, is working on translating the proof by Wiles and Taylor into Lean, although this task will take many years.|CONGRATULATIONS!|You've finished the main quest of the natural number game! If you would like to learn more about how to use Lean to prove theorems in mathematics, then take a look at Mathematics In Lean, an interactive textbook which you can read in your browser, and which explains how to work with many more mathematical concepts in Lean.",
            "Kevin Buzzard, the author of this game, set out to translate the proof by Wiles and Taylor into Lean, a task expected to take many years. In September 2026, Fermat's Last Theorem was proved in Lean by Claude.|None of your tactics will get you there. But maybe there is a place in town that sells something stronger...")],
  'L31C': [("Either that, or you used magic...", "Or rather, Claude did. Either way, it is in Lean now.")],
@@ -177,6 +177,18 @@ for _a, _b in [
      "The shop, the building above your home, sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins. And one more, made up for this game: claude, 999 coins, for those who have finished every other level. It proves any goal that can be proved."),
     ("Shop tactics never count for style, and a proof that uses one earns no under-par bonus and no PERFECT.",
      "A proof that uses a shop tactic gets no style marks, no under-par bonus and no PERFECT."),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)
+# ---- hints cost coins, the rooms of the house, medals, level statistics
+for _a, _b in [
+    ("press SELECT again for a hint", "press SELECT again for hints (5 coins each; a hint you have bought stays yours)"),
+    ("it lists the tactics and theorems you have unlocked.",
+     "walk through the left door to the library, where the two bookshelves list the tactics and theorems you have unlocked, or through the right one to the trophy room."),
+    (" Coins are spent in the tactic shop.", " Coins are spent in the tactic shop and on hints."),
+    ("|TACTIC SHOP|",
+     "|MEDALS|Complete a world and you receive its medal, which then hangs in the trophy room of your house (Fermat's Last Theorem is not needed for the Power medal). Press A in front of a medal, or of an empty place, to see that world's levels: which are done, your best number of steps, and par. The menu on a level map shows the same."
+     "|TACTIC SHOP|"),
 ]:
     assert _a in HOWTO, _a
     HOWTO = HOWTO.replace(_a, _b)

@@ -1,4 +1,5 @@
-/* bank 0 (no pragma): read by world.c on every map cell */
+#pragma bank 3
+/* tables for world.c (same bank) */
 #include <stdint.h>
 const uint8_t path_t[16] = {134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149};
 const uint8_t nopen_t[16] = {134,150,151,137,152,139,140,141,153,143,154,145,146,147,148,149};

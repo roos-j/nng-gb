@@ -376,15 +376,10 @@ def lm_shop():
     c.hline(0, 55, 39, 3)
     return c
 
-NIGHT = ["++++++++"] * 8          # the night sky of Inequality World's level map
-def lm_lessorequal_night():
-    c = lm_lessorequal(); c.bg = NIGHT; return c
-def lm_castle_night():
-    c = lm_castle(); c.bg = NIGHT; return c
 LANDMARKS = [lm_school, lm_addition, lm_multiplication, lm_power, lm_implication, lm_advaddition, lm_lessorequal,
-             lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox, lm_shop,
-             lm_lessorequal_night, lm_castle_night]
-# worlds 0..10, then home, castle, sandbox, shop
+             lm_advmult, lm_algorithm, lm_divisibility, lm_prime, lm_home, lm_castle, lm_sandbox, lm_shop]
+# worlds 0..10, then home, castle, sandbox, shop: all on the meadow of the world map.
+# The level map of world w uses its own two (in LMV_BANK): the landmark and the castle on that world's ground.
 NW_LM = 11
 
 def lm_tiles(cv):
@@ -525,20 +520,42 @@ BORDER = ["########", "########", "........", "........", "........", "........"
 NODE_MASKS = [1, 2, 4, 8, 10]
 THEMES = list(range(12))     # worlds 0..10, world map 11
 named = {}
+def on_ground(ground, mark):
+    flat = ''.join(ground)
+    bg = max('.-+', key=flat.count)                 # the colour the ground mostly has ('#' only draws its lines)
+    ink = '#' if bg in '.-' else '.'
+    g = [list(r) for r in ground]
+    on = {(x, y) for y in range(8) for x in range(8) if mark[y][x] == '#'}
+    for y in range(8):
+        for x in range(8):
+            if (x, y) in on: g[y][x] = ink
+            elif any((x + dx, y + dy) in on for dx in (-1, 0, 1) for dy in (-1, 0, 1)): g[y][x] = bg
+    return [''.join(r) for r in g]
+def prop(th, rows):
+    """a decoration on this theme's ground: the white around it (not inside it) becomes ground"""
+    out = [list(r) for r in rows]; g = th['ground']
+    todo = [(x, y) for y in range(8) for x in range(8) if x in (0, 7) or y in (0, 7)]; seen = set()
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in seen or not (0 <= x < 8 and 0 <= y < 8) or rows[y][x] != '.': continue
+        seen.add((x, y)); todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    bg = max('.-+', key=''.join(g).count)
+    for x, y in seen: out[y][x] = bg
+    return [''.join(r) for r in out]
 def theme_set(t):
     th = T[t]; out = []
     def addb(name, rows):
         named[name] = len(out); out.append(enc_rows(rows))
-    addb('grass', th['ground']); addb('grass2', th['ground2']); addb('flower', th['prop1']); addb('rock', th['prop2'])
+    addb('grass', th['ground']); addb('grass2', th['ground2']); addb('flower', prop(th, th['prop1'])); addb('rock', prop(th, th['prop2']))
     addb('band', th['band']); addb('border', BORDER)
     for m in range(16): addb(f'path{m}', styled_path(t, m))
     for kind in ('open', 'done', 'lock', 'lockopen'):
         for m in NODE_MASKS: addb(f'{kind}{m}', styled_path(t, m, kind))
     # a locked wooden door across a road (world map: between <= and Advanced Multiplication)
     addb('door', [".######.", "#-+--+-#", "#-+--+-#", "#-+##+-#", "#-+-#+-#", "#-+--+-#", "#-+--+-#", "########"])
-    # a double check mark on a light badge, next to the circle of a perfect level or world
-    g = [list(r) for r in ['......#.', '.....#..', '#...#...', '.#.#...#', '..#...#.', '.#...#..', '..#.#...', '...#....']]
-    addb('perfect', [''.join(r) for r in g])
+    # a double check mark next to the circle of a perfect level or world: drawn on this theme's own ground, light on
+    # dark grounds and dark on light ones, with a rim of the plain ground colour so that patterns do not touch it
+    addb('perfect', on_ground(th['ground'], ['......#.', '.....#..', '#...#...', '.#.#...#', '..#...#.', '.#...#..', '..#.#...', '...#....']))
     return out
 base_sets = [theme_set(t) for t in THEMES]
 base = base_sets[0]
@@ -547,6 +564,12 @@ assert BASE_SLOT + len(base) <= 256
 
 # landmarks: unique tiles each
 lms = []
+def on(fn, w):
+    def f():
+        c = fn(); c.bg = T[w]['ground']; return c
+    return f
+N_MEADOW = len(LANDMARKS)
+LANDMARKS += [on(LANDMARKS[w], w) for w in range(11)] + [on(lm_castle, w) for w in range(11)]
 for fn in LANDMARKS:
     t = lm_tiles(fn())
     uniq = []; cells = []
@@ -558,6 +581,27 @@ POOL = max(len(u) for u, _ in lms)
 FREE = list(range(BASE_SLOT + len(base), 256)) + list(range(24, 128))
 NPOOL = len(FREE) // POOL
 print('base', len(base), 'landmark tiles', [len(u) for u, _ in lms], 'pool size', POOL, 'pools', NPOOL)
+
+# ---------------------------------------------------------------- map grounds, laid out here instead of on the Game Boy
+# per theme: chance of prop1, prop2, ground2 (out of 255)
+DECO = [(10, 8, 16), (14, 6, 70), (10, 14, 110), (8, 14, 70), (10, 0, 70), (10, 8, 50), (16, 5, 28), (6, 10, 120),
+        (12, 12, 50), (10, 10, 40), (8, 8, 60), (14, 6, 64)]
+def cell_hash(x, y, t):
+    h = (x * 73 + y * 151 + t * 29) & 0xFFFF
+    h ^= (h << 5) & 0xFFFF; h ^= h >> 3
+    h = (h * 0x09E3) & 0xFFFF
+    return (h ^ (h >> 8)) & 0xFF
+def base_tile(t, x, y):
+    mt = lambda n: BASE_SLOT + named[n]
+    if t == 4 and (y in (7, 8) or (y in (6, 9) and cell_hash(x, 50, t) & 1)): return mt('band')      # river
+    h = cell_hash(x + 100, y + 7, t); d = DECO[t]
+    if t == 4 and y in (5, 6, 9, 10) and h < 40: return mt('rock')                                    # lily pads
+    if h < d[0]: return mt('flower')
+    if h < d[0] + d[1]: return mt('rock')
+    return mt('grass2') if h < sum(d) else mt('grass')
+LEVEL_W, LEVEL_H, WORLD_W, WORLD_H = 80, 15, 32, 67
+grounds = [[base_tile(t, x, y) for y in range(LEVEL_H) for x in range(LEVEL_W)] for t in range(11)]
+grounds.append([base_tile(11, x, y) for y in range(WORLD_H) for x in range(WORLD_W)])
 
 # ---------------------------------------------------------------- hero
 HERO = {
@@ -605,17 +649,23 @@ with open(OUT + 'world_themes.c', 'w') as f:
     f.write(f'const uint8_t base_sets[{len(base_sets) * len(base) * 16}] = {{\n')
     for bs in base_sets: f.write(''.join(','.join(map(str, t)) + ',\n' for t in bs))
     f.write('};\n')
-with open(OUT + 'world_px.c', 'w') as f:
-    f.write('#pragma bank 8\n#include <stdint.h>\n')
-    for i, (u, _) in enumerate(lms):
-        f.write(f'const uint8_t lm_px{i}[{len(u) * 16}] = {{\n' + ''.join(','.join(map(str, t)) + ',\n' for t in u) + '};\n')
-    # landmark tables live here too (bank 3 is full); common.c reads them with lm_info / lm_cell
-    f.write('const uint8_t * const lm_px[%d] = {%s};\n' % (len(lms), ','.join(f'lm_px{i}' for i in range(len(lms)))))
-    f.write('const uint8_t lm_nt[%d] = {%s};\n' % (len(lms), ','.join(str(len(u)) for u, _ in lms)))
-    f.write('const uint8_t lm_cells[%d][%d] = {%s};\n' % (len(lms), LW * LH, ','.join('{' + ','.join(map(str, c)) + '}' for _, c in lms)))
-    f.write(f'const uint8_t hero_tiles[{len(spr) * 16}] = {{\n' + ''.join(','.join(map(str, t)) + ',\n' for t in spr) + '};\n')
+with open(OUT + 'world_ground.c', 'w') as f:
+    f.write('#pragma bank 53\n/* generated by gfx.py: the ground tiles of every map (levels 80 x 15, then the world map 32 x 67) */\n#include <stdint.h>\n')
+    f.write(f'const uint8_t map_ground[{sum(map(len, grounds))}] = {{\n' + ''.join(','.join(map(str, g)) + ',\n' for g in grounds) + '};\n')
+def write_lms(name, bank, part, pre, hero):
+    with open(OUT + name, 'w') as f:
+        f.write(f'#pragma bank {bank}\n#include <stdint.h>\n')
+        for i, (u, _) in enumerate(part):
+            f.write(f'static const uint8_t px{i}[{len(u) * 16}] = {{\n' + ''.join(','.join(map(str, t)) + ',\n' for t in u) + '};\n')
+        # the tables live with the pixels; common.c reads them with lm_ntiles / lm_cell / lm_load_at
+        f.write(f'const uint8_t * const {pre}_px[%d] = {{%s}};\n' % (len(part), ','.join(f'px{i}' for i in range(len(part)))))
+        f.write(f'const uint8_t {pre}_nt[%d] = {{%s}};\n' % (len(part), ','.join(str(len(u)) for u, _ in part)))
+        f.write(f'const uint8_t {pre}_cells[%d][%d] = {{%s}};\n' % (len(part), LW * LH, ','.join('{' + ','.join(map(str, c)) + '}' for _, c in part)))
+        if hero: f.write(f'const uint8_t hero_tiles[{len(spr) * 16}] = {{\n' + ''.join(','.join(map(str, t)) + ',\n' for t in spr) + '};\n')
+write_lms('world_px.c', 8, lms[:N_MEADOW], 'lm', True)
+write_lms('world_pxv.c', 57, lms[N_MEADOW:], 'lmv', False)
 with open(OUT + 'world_gfx.c', 'w') as f:
-    f.write('/* bank 0 (no pragma): read by world.c on every map cell */\n#include <stdint.h>\n')
+    f.write('#pragma bank 3\n/* tables for world.c (same bank) */\n#include <stdint.h>\n')
     f.write('const uint8_t path_t[16] = {' + ','.join(str(BASE_SLOT + named[f'path{m}']) for m in range(16)) + '};\n')
     for kind in ('open', 'done', 'lock', 'lockopen'):
         f.write(f'const uint8_t n{kind}_t[16] = {{' + ','.join(str(BASE_SLOT + named[f'{kind}{m}']) if m in NODE_MASKS else str(BASE_SLOT + named[f'path{m}']) for m in range(16)) + '};\n')
@@ -624,9 +674,9 @@ with open(OUT + 'world_gfx.h', 'w') as f:
     f.write(f'#define POOL {POOL}\n#define NPOOL {NPOOL}\n#define FREE0 {BASE_SLOT + len(base)}\n#define LM_SLOTS {len(FREE)}\n')
     for k, v in named.items(): f.write(f'#define MT_{k.upper()} {BASE_SLOT + v}\n')
     f.write(f'#define LM_HOME {NW_LM}\n#define LM_CASTLE {NW_LM + 1}\n#define LM_SANDBOX {NW_LM + 2}\n#define LM_SHOP {NW_LM + 3}\n#define WM_THEME 11\n')
-    f.write(f'#define LM_NIGHT_OBS {NW_LM + 4}\n#define LM_NIGHT_CASTLE {NW_LM + 5}   /* Inequality World level map */\n')
-    f.write('extern const uint8_t * const lm_px[];\nextern const uint8_t lm_nt[];\nextern const uint8_t lm_cells[][%d];\n' % (LW * LH))
-    f.write('#define LM_BANK 8\nuint8_t lm_cell(uint8_t id, uint8_t k);\nuint8_t lm_ntiles(uint8_t id);\nvoid lm_load_at(uint8_t id, uint8_t base);\n')
+    f.write(f'#define LM_VAR {N_MEADOW}      /* + w: world w\'s landmark on its own ground, + 11 + w: the castle there */\n')
+    for pre in ('lm', 'lmv'): f.write(f'extern const uint8_t * const {pre}_px[];\nextern const uint8_t {pre}_nt[];\nextern const uint8_t {pre}_cells[][{LW * LH}];\n')
+    f.write('#define GROUND_BANK 53\nextern const uint8_t map_ground[];\n#define LM_BANK 8\n#define LMV_BANK 57\nvoid lm_place(uint8_t id, uint8_t base, uint8_t *dst, uint8_t stride);\nuint8_t lm_ntiles(uint8_t id);\nvoid lm_load_at(uint8_t id, uint8_t base);\n')
     f.write('extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16], nlockopen_t[16];\n')
 
 # preview

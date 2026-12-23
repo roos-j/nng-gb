@@ -8,7 +8,9 @@
 #include "world_gfx.h"
 
 uint8_t play_level(uint8_t lvl) BANKED;
-void house_screen(void) BANKED;
+void house_rooms(void) BANKED;          /* rooms.c */
+void medal_award(uint8_t w) BANKED;
+void world_stats(uint8_t w) BANKED;
 void sb_enter(void) NONBANKED;
 extern uint8_t proof_steps;
 uint16_t text_len(uint16_t id);
@@ -23,16 +25,23 @@ static uint8_t world_count_s(const Save *s, uint8_t w) {
     return c;
 }
 /* complete: every level done; Fermat's Last Theorem does not count (only the claude tactic proves it) */
-static uint8_t world_done(uint8_t w) {
-    uint8_t n = worlds[w].count;
-    if (levels[FLT_LEVEL].world == w && !sv.done[FLT_LEVEL]) n--;
-    return world_count_s(&sv, w) == n;
+static uint16_t wdone;           /* bit w: world w is complete; refresh_done() brings it up to date */
+static void refresh_done(void) {
+    uint8_t w, i, n;
+    uint16_t bit = 1;
+    const uint8_t *d = sv.done;
+    wdone = 0;
+    for (w = 0, i = 0; w < NWORLDS; w++, bit <<= 1) {
+        wdone |= bit;
+        for (n = worlds[w].count; n; n--, i++, d++) if (!*d && i != FLT_LEVEL) wdone &= ~bit;
+    }
 }
+#define world_done(w) ((uint8_t)((wdone >> (w)) & 1))
 static uint8_t missing_tactic(uint8_t w);
 /* a world opens by itself once the worlds it builds on are complete (and its tactics are known) */
 static uint8_t world_unlocked(uint8_t w) {
     if (w == 0) return 1;
-    for (uint8_t v = 0; v < NWORLDS; v++) if (((worlds[w].prereq >> v) & 1) && !world_done(v)) return 0;
+    if (worlds[w].prereq & ~wdone) return 0;
     return missing_tactic(w) == 255;
 }
 static uint8_t level_unlocked(uint8_t i) {
@@ -41,23 +50,23 @@ static uint8_t level_unlocked(uint8_t i) {
 }
 static uint8_t total_done(const Save *s) { uint8_t c = 0; for (uint8_t i = 0; i < NLEVELS; i++) c += s->done[i] ? 1 : 0; return c; }
 static uint16_t total_coins(const Save *s) { uint16_t c = 0; for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i]; return c; }
-static uint16_t wallet(const Save *s) { uint16_t t = total_coins(s); return t > s->spent ? t - s->spent : 0; }
 
 /* ------------------------------------------------------------ graphics helpers */
-static void load_font_normal(void) { gfx_font(0); }
-static void load_font_inv(void) { gfx_font(1); }
 static void fade_out(void) {
     static const uint8_t p[] = {0x90, 0x40, 0x00};
-    for (uint8_t i = 0; i < 3; i++) { BGP_REG = p[i]; OBP0_REG = p[i]; for (uint8_t j = 0; j < 4; j++) wait_vbl_done(); }
+    for (uint8_t i = 0; i < 3; i++) { BGP_REG = p[i]; OBP0_REG = p[i]; for (uint8_t j = 0; j < 3; j++) wait_vbl_done(); }
 }
 static void fade_in(void) {
     static const uint8_t p[] = {0x40, 0x90, 0xE4};
-    for (uint8_t i = 0; i < 3; i++) { for (uint8_t j = 0; j < 4; j++) wait_vbl_done(); BGP_REG = p[i]; OBP0_REG = i == 2 ? 0xE0 : p[i]; }
+    for (uint8_t i = 0; i < 3; i++) { for (uint8_t j = 0; j < 3; j++) wait_vbl_done(); BGP_REG = p[i]; OBP0_REG = i == 2 ? 0xE0 : p[i]; }
 }
 static void text_mode(void) {
     split_set(0);
     HIDE_SPRITES; HIDE_WIN; SCX_REG = 0; SCY_REG = 0;
-    DISPLAY_OFF; load_font_inv(); cls(); flush(); DISPLAY_ON;
+    DISPLAY_OFF;
+    gfx_font(1);            /* maps, the title and medals overwrite the inverse half of the font; the other half stays */
+    vw_forget();
+    cls(); flush(); DISPLAY_ON;
     BGP_REG = 0xE4;
 }
 
@@ -96,15 +105,6 @@ static uint8_t add_edge4(uint8_t a, uint8_t b, uint8_t x1, uint8_t y1, uint8_t x
 }
 static void add_lm(uint8_t x, uint8_t y, uint8_t id) { lmx[nlm] = x; lmy[nlm] = y; lmid[nlm] = id; lmloaded[nlm] = 0; nlm++; }
 
-static uint8_t hash(uint8_t x, uint8_t y) {
-    /* x*73 + y*151 + theme*29, then h *= 0x09E3, all as shifts and adds (no multiply calls: it runs for every cell) */
-    uint16_t a = x, b = y, t = map_theme, h;
-    h = (a << 6) + (a << 3) + a + (b << 7) + (b << 4) + (b << 2) + (b << 1) + b + (t << 4) + (t << 3) + (t << 2) + t;
-    h ^= h << 5; h ^= h >> 3;
-    h = (h << 11) + (h << 8) + (h << 7) + (h << 6) + (h << 5) + (h << 1) + h;
-    return (uint8_t)(h ^ (h >> 8));
-}
-
 static uint8_t cell_mask(uint8_t x, uint8_t y) {
     uint8_t m = 0;
     /* every road is drawn from the start; evis only says which ones can be walked yet */
@@ -133,20 +133,7 @@ static int8_t node_at(uint8_t x, uint8_t y) {
     for (uint8_t i = 0; i < nn; i++) if (nx[i] == x && ny[i] == y) return i;
     return -1;
 }
-/* per theme: chance of prop1, prop2, ground2 (out of 255) */
-static const uint8_t deco[12][3] = {
-    {10, 8, 16}, {14, 6, 70}, {10, 14, 110}, {8, 14, 70}, {10, 0, 70},
-    {10, 8, 50}, {16, 5, 28}, {6, 10, 120}, {12, 12, 50}, {10, 10, 40}, {8, 8, 60}, {14, 6, 64}};
-static uint8_t base_tile(uint8_t x, uint8_t y) {
-    const uint8_t *d = deco[map_theme];
-    if (map_theme == 4 && (y == 7 || y == 8 || ((y == 6 || y == 9) && (hash(x, 50) & 1)))) return MT_BAND;   /* river */
-    uint8_t h = hash(x + 100, y + 7);
-    if (map_theme == 4 && (y == 6 || y == 9 || y == 10 || y == 5) && h < 40) return MT_ROCK;  /* lily pads by the river */
-    if (h < d[0]) return MT_FLOWER;
-    if (h < d[0] + d[1]) return MT_ROCK;
-    return (h < d[0] + d[1] + d[2]) ? MT_GRASS2 : MT_GRASS;
-}
-static uint8_t tile_with(int8_t n, uint8_t m, uint8_t x, uint8_t y) {
+static uint8_t tile_with(int8_t n, uint8_t m) {
     if (n >= 0) {
         if (nk[n] == 1) return nopen_t[m];
         if (nk[n] == 2) return ndone_t[m];
@@ -154,71 +141,9 @@ static uint8_t tile_with(int8_t n, uint8_t m, uint8_t x, uint8_t y) {
         if (nk[n] == 5) return nlockopen_t[m];
         if (nk[n] == 6) return MT_DOOR;
     }
-    return m ? path_t[m] : base_tile(x, y);
+    return path_t[m];
 }
-static uint8_t cell_tile(uint8_t x, uint8_t y) { return tile_with(node_at(x, y), cell_mask(x, y), x, y); }
-/* landmark cells are stored as 0 and resolved through the tile pools */
-static uint8_t lm_tile(uint8_t x, uint8_t y) {
-    for (uint8_t i = 0; i < nlm; i++) {
-        if (x < lmx[i] || x >= lmx[i] + LMW || y < lmy[i] || y >= lmy[i] + LMH) continue;
-        if (!lmloaded[i]) return MT_GRASS;
-        return pool_slot(lmbase[i] + lm_cell(lmid[i], (y - lmy[i]) * LMW + (x - lmx[i])));
-    }
-    return MT_GRASS;
-}
-
-static void compute_map(void) {
-    uint8_t x, y, i;
-    for (y = 0; y < mh; y++) { uint8_t *row = &MB(y, 0); for (x = 0; x < mw; x++) row[x] = base_tile(x, y); }
-    for (i = 0; i < nlm; i++)
-        for (y = 0; y < LMH; y++) for (x = 0; x < LMW; x++) MB(lmy[i] + y, lmx[i] + x) = 0;
-    /* roads in two passes over their cells: first the directions (values 1..15 in the buffer), then the tiles */
-    for (uint8_t pass = 0; pass < 2; pass++)
-        for (i = 0; i < ne; i++) {
-            const Edge *e = &ed[i];
-            for (uint8_t s = 0; s + 1 < e->n; s++) {
-                uint8_t x0 = e->px[s], y0 = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1];
-                x = x0; y = y0;
-                while (1) {
-                    uint8_t v = MB(y,x);
-                    if (!pass) {
-                        uint8_t m = v < 16 ? v : 0;
-                        if (y0 == y1) { if (x != (x0 < x1 ? x0 : x1)) m |= 8; if (x != (x0 < x1 ? x1 : x0)) m |= 2; }
-                        else { if (y != (y0 < y1 ? y0 : y1)) m |= 1; if (y != (y0 < y1 ? y1 : y0)) m |= 4; }
-                        MB(y,x) = m;
-                    } else if (v && v < 16) MB(y,x) = tile_with(node_at(x, y), v, x, y);
-                    if (x == x1 && y == y1) break;
-                    if (x < x1) x++; else if (x > x1) x--;
-                    if (y < y1) y++; else if (y > y1) y--;
-                }
-            }
-        }
-    for (i = 0; i < nn; i++) if ((nperf >> i) & 1) {        /* above the circle, else below, else beside it */
-        x = nx[i]; y = ny[i];
-        static const int8_t off[8][2] = {{0, -1}, {0, 1}, {1, -1}, {-1, -1}, {1, 1}, {-1, 1}, {-1, 0}, {1, 0}};
-        for (uint8_t k = 0; k < 8; k++) {
-            uint8_t xx = x + off[k][0], yy = y + off[k][1];
-            if (xx < mw && yy < mh && MB(yy, xx) >= MT_GRASS && MB(yy, xx) <= MT_ROCK) { MB(yy, xx) = MT_PERFECT; break; }
-        }
-    }
-}
-
-static void draw_col(uint8_t x) {
-    uint8_t col[MH];
-    for (uint8_t y = 0; y < MH; y++) { uint8_t t = MB(y,x); col[y] = t ? t : lm_tile(x, y); }
-    set_bkg_tiles(x & 31, 0, 1, MH, col);
-}
-static void draw_row(uint8_t y) {
-    uint8_t row[32];
-    for (uint8_t x = 0; x < mw; x++) { uint8_t t = MB(y,x); row[x] = t ? t : lm_tile(x, y); }
-    set_bkg_tiles(0, y & 31, mw, 1, row);
-}
-static void draw_line(uint8_t k) { if (vmode) draw_row(k); else draw_col(k); }
-static void set_cell(uint8_t x, uint8_t y, uint8_t t) {
-    uint8_t k = vmode ? y : x;
-    MB(y,x) = t;
-    if (k >= col_lo && k < col_hi) set_bkg_tile_xy(x & 31, y & 31, t);
-}
+static uint8_t cell_tile(uint8_t x, uint8_t y) { return tile_with(node_at(x, y), cell_mask(x, y)); }
 /* Landmark tiles: every landmark gets fixed tile slots when the map is built, chosen so that two landmarks
    that can be on screen (or about to be) at the same time never share slots. A landmark's tiles are then
    loaded as soon as it comes within a few lines of the screen, well before it is visible. */
@@ -245,6 +170,58 @@ static void lm_assign(void) {
         lmbase[i] = base;
     }
 }
+/* the map buffer: the ground comes from ROM (gfx.py lays it out), then the landmarks, the roads and the circles */
+static void compute_map(void) {
+    uint8_t x, y, i, pass, nm[MAXN];
+    far_copy(MM.raw, map_ground + (uint16_t)map_theme * (MAXW * MH), (uint16_t)mh * mstride, GROUND_BANK);
+    lm_assign();
+    for (i = 0; i < nlm; i++) lm_place(lmid[i], lmbase[i], &MB(lmy[i], lmx[i]), mstride);
+    /* roads in two passes over their cells: first the directions (values 1..15 in the buffer), then the tiles */
+    for (pass = 0; pass < 2; pass++) {
+        for (i = 0; i < ne; i++) {
+            const Edge *e = &ed[i];
+            for (uint8_t s = 0; s + 1 < e->n; s++) {
+                uint8_t x0 = e->px[s], y0 = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1], m, last;
+                uint8_t *p; int8_t step;
+                if (y0 == y1) { if (x0 > x1) { m = x0; x0 = x1; x1 = m; } last = x1 - x0; step = 1; m = 2; }
+                else { if (y0 > y1) { m = y0; y0 = y1; y1 = m; } last = y1 - y0; step = (int8_t)mstride; m = 4; }
+                p = &MB(y0, x0);
+                for (x = 0; x <= last; x++, p += step) {       /* m: onward (right or down); 8 / 1: back */
+                    if (pass) { if (*p && *p < 16) *p = path_t[*p]; continue; }
+                    y = *p < 16 ? *p : 0;
+                    if (x != last) y |= m;
+                    if (x) y |= m == 2 ? 8 : 1;
+                    *p = y;
+                }
+            }
+        }
+        if (!pass) for (i = 0; i < nn; i++) nm[i] = MB(ny[i], nx[i]);
+    }
+    for (i = 0; i < nn; i++) if (nk[i] && nk[i] != 3) MB(ny[i], nx[i]) = tile_with(i, nm[i]);
+    for (i = 0; i < nn; i++) if ((nperf >> i) & 1) {        /* above the circle, else below, else beside it */
+        x = nx[i]; y = ny[i];
+        static const int8_t off[8][2] = {{0, -1}, {0, 1}, {1, -1}, {-1, -1}, {1, 1}, {-1, 1}, {-1, 0}, {1, 0}};
+        for (uint8_t k = 0; k < 16; k++) {        /* on plain ground if possible, else on any ground */
+            uint8_t xx = x + off[k & 7][0], yy = y + off[k & 7][1], t;
+            if (xx >= mw || yy >= mh) continue;
+            t = MB(yy, xx);
+            if (t == MT_GRASS || (k > 7 && t > MT_GRASS && t <= MT_ROCK)) { MB(yy, xx) = MT_PERFECT; break; }
+        }
+    }
+}
+
+static void draw_col(uint8_t x) {
+    uint8_t col[MH], *p = &MB(0, x);
+    for (uint8_t y = 0; y < MH; y++, p += MAXW) col[y] = *p;
+    set_bkg_tiles(x & 31, 0, 1, MH, col);
+}
+static void draw_row(uint8_t y) { set_bkg_tiles(0, y & 31, mw, 1, &MB(y, 0)); }
+static void draw_line(uint8_t k) { if (vmode) draw_row(k); else draw_col(k); }
+static void set_cell(uint8_t x, uint8_t y, uint8_t t) {
+    uint8_t k = vmode ? y : x;
+    MB(y,x) = t;
+    if (k >= col_lo && k < col_hi) set_bkg_tile_xy(x & 31, y & 31, t);
+}
 static void ensure_lms(uint8_t lo, uint8_t hi) {
     uint8_t wlo = lo > LM_AHEAD ? lo - LM_AHEAD : 0, whi = hi + LM_AHEAD, sz = vmode ? LMH : LMW, i, j;
     for (i = 0; i < nlm; i++) {
@@ -253,7 +230,6 @@ static void ensure_lms(uint8_t lo, uint8_t hi) {
         for (j = 0; j < nlm; j++)
             if (j != i && lmbase[i] < lmbase[j] + lmnt[j] && lmbase[j] < lmbase[i] + lmnt[i]) lmloaded[j] = 0;
         lmloaded[i] = 1;
-        for (uint8_t k = lm_lo(i); k < lm_lo(i) + sz; k++) if (k >= col_lo && k < col_hi) draw_line(k);
     }
 }
 /* camera: horizontal maps follow px, the world map follows py */
@@ -287,7 +263,6 @@ static void cam_reset(uint16_t px, uint16_t py) {
     uint8_t lim = vmode ? mh : mw;
     cam_set(px, py);
     col_lo = vmode ? camy >> 3 : cam >> 3; col_hi = col_lo + (vmode ? 16 : 21); if (col_hi > lim) col_hi = lim;
-    lm_assign();
     ensure_lms(col_lo, col_hi);
     for (uint8_t k = col_lo; k < col_hi; k++) draw_line(k);
     cam_regs();
@@ -318,10 +293,12 @@ static void walk_edge(const Edge *e, uint8_t forward) {
             steps++;
             if ((steps & 7) == 0) hanim ^= 1;
             if ((steps & 15) == 0) sfx(SFX_STEP);
+            if ((steps & 1) && (key_down() & J_B)) continue;      /* hold B to run: two pixels a frame */
             cam_to(hx, hy); hero_show();
             wait_vbl_done();
         }
     }
+    cam_to(hx, hy);
     hdir = 0; hanim = 0; hero_show();
 }
 static uint8_t last_e;     /* the road try_move took */
@@ -364,8 +341,7 @@ static void num_str(char *b, uint16_t v) {
 static void map_enter(uint16_t px, uint16_t py) {
     split_set(0);
     DISPLAY_OFF;
-    LCDC_REG &= ~0x10;          /* signed tile numbering while loading the font */
-    load_font_normal();
+    gfx_hero(24);               /* proportional text overwrites the hero */
     gfx_base(map_theme);
     compute_map();
     cam_reset(px, py);
@@ -427,14 +403,20 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world
     if (steps < lv->par && !(last_feat & F_SHOP)) { uint16_t c2 = coins + 5u * (lv->par - steps); coins = c2 > 250 ? 250 : (uint8_t)c2; }
     uint8_t old = sv.coins[lvl];
     if (coins > old) sv.coins[lvl] = coins;
+    {   /* the best number of steps; one with a shop tactic only counts while there is none without */
+        uint8_t b = steps > 127 ? 127 : steps, o = sv.best[lvl];
+        if (last_feat & F_SHOP) b |= BEST_SHOP;
+        if (!o || b < o) sv.best[lvl] = b;
+    }
     if (steps <= lv->par && !miss) sv.done[lvl] = 2;      /* perfect: within par, full style marks */
+    slot_write();          /* before the show: switching off during it must not lose the level */
     coin_screen_b(lvl, steps, first, world_clear, coins, old, total_coins(&sv), nreq, nok, miss);
 }
 
 /* ------------------------------------------------------------ level map */
 static uint8_t lm_world;
 /* road shape inside each world (row of each level) */
-extern const uint8_t lvl_y[NWORLDS][11];   /* worldtab.c (bank 0) */          /* Prime: up to the temple */
+extern const uint8_t lvl_y[NWORLDS][11];   /* worldtab.c */
 static void lm_build(uint8_t w) {
     uint8_t n = worlds[w].count, f = worlds[w].first, i;
     lm_world = w; map_theme = w;
@@ -442,7 +424,7 @@ static void lm_build(uint8_t w) {
     nn = 0; ne = 0; nlm = 0;
     mw = 14 + 6 * n;
     add_node(3, 7, 0);
-    add_lm(0, 0, w == 6 ? LM_NIGHT_OBS : w);     /* Inequality's level map is a night sky */
+    add_lm(0, 0, LM_VAR + w);                    /* on this world's own ground */
     nperf = 0;
     for (i = 0; i < n; i++) {
         uint8_t li = f + i;
@@ -456,7 +438,7 @@ static void lm_build(uint8_t w) {
     {   /* boss castle to the right of the last level */
         uint8_t yl = ny[n], yc = yl >= 2 ? yl - 2 : 0;
         if (yc > 10) yc = 10;
-        add_lm(nx[n] + 2, yc, w == 6 ? LM_NIGHT_CASTLE : LM_CASTLE);
+        add_lm(nx[n] + 2, yc, LM_VAR + 11 + w);
     }
 }
 void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
@@ -466,7 +448,7 @@ void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
 static void lets_go(void) {
     jingle(JG_GO);
     hero_pose(1); hdir = 0; hanim = 0; hflip = 0; hero_show();
-    for (uint8_t j = 0; j < 44; j++) wait_vbl_done();
+    for (uint8_t j = 0; j < 44 && !getkey(); j++) ;       /* a button skips the wait */
 }
 static void level_map(uint8_t w) {
     uint8_t cur, f = worlds[w].first, n = worlds[w].count;
@@ -493,12 +475,13 @@ static void level_map(uint8_t w) {
             map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
         if (k & J_START) {
-            static const char *const it[] = {"Continue", "How to play", "World intro", "Save & quit"};
+            static const char *const it[] = {"Continue", "Level stats", "How to play", "World intro", "Save & quit"};
             music_stop();
-            uint8_t c = menu("Menu", it, 4);
-            if (c == 1) show_text_id(TEXT_HOWTO, "How to play", "A: back");
-            if (c == 2) show_text_id(worlds[w].intro, worlds[w].name, "A: back");
-            if (c == 3) { slot_write(); HIDE_SPRITES; reset(); }
+            uint8_t c = menu("Menu", it, 5);
+            if (c == 1) world_stats(w);
+            if (c == 2) show_text_id(TEXT_HOWTO, "How to play", "A: back");
+            if (c == 3) show_text_id(worlds[w].intro, worlds[w].name, "A: back");
+            if (c == 4) { slot_write(); HIDE_SPRITES; reset(); }
             map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
         if ((k & J_A) && cur == 0) { sfx(SFX_BACK); fade_out(); return; }
@@ -521,9 +504,10 @@ static void level_map(uint8_t w) {
             music_stop();
             if (ok) {
                 if (!sv.done[li]) sv.done[li] = 1;
+                refresh_done();
                 uint8_t wclear = !wdone_before && world_done(w);
-                coin_screen(li, proof_steps, !was_done, wclear);     /* sets done = 2 for a perfect proof */
-                slot_write();
+                coin_screen(li, proof_steps, !was_done, wclear);     /* sets done = 2 for a perfect proof, and saves */
+                if (wclear) { medal_award(w); fade_out(); return; }       /* on to the world map */
                 fade_out();
                 nk[cur] = 2;
                 if (sv.done[li] == 2) nperf |= 1UL << cur;     /* a double check mark beside it */
@@ -538,7 +522,6 @@ static void level_map(uint8_t w) {
                     sv.last_level = cur - 1; slot_write();
                     lm_hud(cur);
                 }
-                if (wclear) { for (uint8_t j = 0; j < 30; j++) wait_vbl_done(); fade_out(); return; }
                 music(M_LVL + w);
             } else {
                 fade_out(); map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); fade_in();
@@ -591,8 +574,7 @@ static uint8_t map_visible(uint8_t o) {
     if (o == OWN_SB) return world_done(1);
     if (o <= 3) return world_done(0);
     if (o == W_ADVMUL || o == 9 || o == 10) return door_open();
-    for (uint8_t v = 0; v < NWORLDS; v++) if (((worlds[o].prereq >> v) & 1) && !world_done(v)) return 0;
-    return 1;
+    return !(worlds[o].prereq & ~wdone);
 }
 static uint8_t map_shown(uint8_t o) {
     return map_visible(o) && (o == OWN_ALWAYS || o == 0 || ((sv.revealed >> o) & 1));
@@ -616,6 +598,7 @@ static uint8_t doornode;
             Sbox                         y 64                                  */
 static void wm_build(void) {
     uint8_t j1, j2, j3, j4, w;
+    refresh_done();
     vmode = 1; mstride = 32; mw = 32; mh = 67;
     map_theme = WM_THEME; nn = 0; ne = 0; nlm = 0;
     add_node(5, 59, 0);                        /* home */
@@ -731,7 +714,7 @@ static uint8_t walk_on(uint8_t node) {
 static void wm_hud(uint8_t node) {
     char a[48], b[21];
     uint8_t w = node_world(node), c, t, i;
-    b[0] = C_COIN; num_str(b + 1, wallet(&sv)); strcat(b, "  Lvls ");
+    b[0] = C_COIN; num_str(b + 1, wallet_of(&sv)); strcat(b, "  Lvls ");
     if (w != 255) { c = world_count_s(&sv, w); t = worlds[w].count; }
     else { c = total_done(&sv); t = NLEVELS; }
     num_str(b + strlen(b), c); strcat(b, "/"); num_str(b + strlen(b), t);
@@ -754,7 +737,7 @@ static void wm_hud(uint8_t node) {
 static uint8_t missing_tactic(uint8_t w) {
     uint32_t m = world_req_tacs[w];
     done_flags = sv.done;
-    for (uint8_t t = 0; t < NTACTICS; t++) if (((m >> t) & 1) && !tactic_unlocked(t)) return t;
+    for (uint8_t t = 0; m; t++, m >>= 1) if (((uint8_t)m & 1) && !tactic_unlocked(t)) return t;
     return 255;
 }
 /* why a world is still closed */
@@ -782,7 +765,6 @@ static void world_map(void) {
     cur = (sv.last_world < NWORLDS && map_shown(sv.last_world)) ? wnode[sv.last_world] : 0;
     if (start_sandbox) { cur = sbnode; start_sandbox = 0; }
     while (1) {
-        wm_build();
         hero_at(cur);
         map_enter(hx, hy); wm_hud(cur);
         fade_in();
@@ -802,10 +784,10 @@ static void world_map(void) {
             if (k & J_A) {
                 uint8_t w = node_world(cur);
                 if (cur == 0) {
-                    /* step into the house: overview of unlocked tactics and theorems */
-                    sfx(SFX_ENTER); music_stop(); fade_out(); text_mode();
+                    /* step into the house: the library and the trophy room */
+                    sfx(SFX_ENTER); music_stop(); fade_out();
                     done_flags = sv.done;
-                    house_screen();
+                    house_rooms();
                     leave = 1;
                 }
                 else if (cur == shopnode) {
@@ -828,7 +810,7 @@ static void world_map(void) {
                     /* keep the reason on screen until a button is pressed */
                     locked_reason(w);
                     wait_release();
-                    for (uint16_t j = 0; j < 600 && !joypad(); j++) wait_vbl_done();
+                    for (uint16_t j = 0; j < 600 && !key_down(); j++) wait_vbl_done();
                     wait_release(); music(M_MAP); wm_hud(cur);
                 }
                 else { sfx(SFX_ENTER); music_stop(); fade_out(); level_map(w); leave = 1; }
@@ -848,6 +830,7 @@ static void world_map(void) {
                 leave = 1;
             }
         }
+        wm_build();
     }
 }
 
@@ -860,13 +843,12 @@ void text_mode_b(void) BANKED { text_mode(); }
 static void make_dev_save(void) {
     Save *tmpp = (Save *)MM.p.scratch;   /* the map buffer is idle on the title and file screens */
 #define tmp (*tmpp)
-    /* keep an existing slot 3, unless it is an older Dev save that was not fully unlocked */
-    if (slot_read(2, &tmp) && !(strcmp(tmp.name, "Dev") == 0 && tmp.shop != 0xFF)) return;
+    if (slot_read(2, &tmp)) return;      /* never touch a file that is there, whatever its name */
     memset(&tmp, 0, sizeof(tmp));
-    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '5';
+    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '6';
     strcpy(tmp.name, "Dev");
     /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
-    for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 1; tmp.coins[i] = 10 * levels[i].diff; }
+    for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 1; tmp.coins[i] = 10 * levels[i].diff; tmp.best[i] = levels[i].par; }
     tmp.revealed = 0xFFF; tmp.unlocked = 0x7FF; tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF;
     slot_write_to(2, &tmp);
 }
@@ -880,7 +862,7 @@ void ui_main(void) BANKED {
     SPRITES_8x8;
     gfx_hero(24);                 /* the walking frames; the pose (tiles 24-27 of the data) is loaded by hero_pose */
     split_init();
-    load_font_normal(); load_font_inv();
+    gfx_font(0); gfx_font(1);
     cls(); flush();
     SHOW_BKG; DISPLAY_ON;
     snd_init();

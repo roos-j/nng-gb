@@ -38,7 +38,7 @@ void title_screen_b(void) BANKED {
         if (t == 30) { put(4, 15, "           ", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); }
         if (t == 60) { put(4, 15, "PRESS START", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); t = 0; }
     }
-    for (uint8_t j = 0; j < 40; j++) wait_vbl_done();
+    for (uint8_t j = 0; j < 12; j++) wait_vbl_done();
 }
 
 void door_message(void) BANKED {

@@ -55,13 +55,18 @@
 #define LM_SANDBOX 13
 #define LM_SHOP 14
 #define WM_THEME 11
-#define LM_NIGHT_OBS 15
-#define LM_NIGHT_CASTLE 16   /* Inequality World level map */
+#define LM_VAR 15      /* + w: world w's landmark on its own ground, + 11 + w: the castle there */
 extern const uint8_t * const lm_px[];
 extern const uint8_t lm_nt[];
 extern const uint8_t lm_cells[][35];
+extern const uint8_t * const lmv_px[];
+extern const uint8_t lmv_nt[];
+extern const uint8_t lmv_cells[][35];
+#define GROUND_BANK 53
+extern const uint8_t map_ground[];
 #define LM_BANK 8
-uint8_t lm_cell(uint8_t id, uint8_t k);
+#define LMV_BANK 57
+void lm_place(uint8_t id, uint8_t base, uint8_t *dst, uint8_t stride);
 uint8_t lm_ntiles(uint8_t id);
 void lm_load_at(uint8_t id, uint8_t base);
 extern const uint8_t path_t[16], nopen_t[16], ndone_t[16], nlock_t[16], nlockopen_t[16];

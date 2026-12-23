@@ -14,9 +14,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 4. **Commit conventions** (every commit):
    - Author: the user. Take the name and email from the previous commits' author
      (`git log -1 --format='%an <%ae>'`); never write them into files.
-   - Co-author: Claude, as a trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+   - Co-author: Claude, as a trailer that names the model that did the work, for example
+     `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
    - Message: a single line `[claude] TEXT`, at most 150 columns in total, followed only by trailers.
-   - Example: `git -c user.name="<name>" -c user.email="<email>" commit -m "[claude] Add X" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
+   - Example: `git -c user.name="<name>" -c user.email="<email>" commit -m "[claude] Add X" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"`
 5. Refer to the user only as "user" in files: no name or other personal details anywhere in the repository
    (the commit author field is the only exception).
 6. Keep this file and `CLAUDE.md` identical in content; when a general instruction is added, update both.
@@ -33,6 +34,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
   NNG4 Lean sources (an NNG4 checkout outside this repo; `levels_src/` holds the two new worlds);
   `newworlds/mk.py` writes the Divisibility and Temple of Primes level files.
+- Art and sound: `gfx.py` (maps, landmarks, hero), `gen_rooms.py` (the house), `gen_medals.py`, `gen_logo.py`,
+  `gen_music.py`, `gen_vwf.py` (the proportional font; run it after `gen.py` when the font changes). `gfx.py` first,
+  then `gen_rooms.py`.
+- `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`).
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
 - `web/`: browser player template; `web/build_web.py` embeds the ROM into `index.html`.
@@ -41,7 +46,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 
 - `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
-  targeted emulator checks.
+  targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: music and map walks.
+- `gb_stack.py`: how much stack is left (keep 60 bytes or more). `gb_timing.py`: the waits a player sees, in frames;
+  `gb_prof.py` shows where one of them goes.
 - `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num, ring and
   push_neg (compiled from gb/shop.c for the host) against brute-force evaluation: they must never prove a false goal.
 - `python3 sandbox/tests/run_tests.py`: sandbox reference tests.

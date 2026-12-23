@@ -1,4 +1,5 @@
-/* bank 0 (no pragma): constant tables of the map code (its bank is full) */
+#pragma bank 3
+/* constant tables of the map code (world.c, same bank) */
 #include <stdint.h>
 #include "data.h"
 /* road shape inside each world (row of each level) */

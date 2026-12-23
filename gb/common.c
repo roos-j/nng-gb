@@ -6,8 +6,8 @@
 
 uint8_t scr[18][20];
 #include "modemem.h"
-void cls(void) { memset(scr, ' ', sizeof(scr)); }
-void flush(void) { set_bkg_tiles(0, 0, 20, 18, &scr[0][0]); }
+extern uint8_t vw_want;
+void cls(void) { memset(scr, ' ', sizeof(scr)); vw_want = 0; }
 void put(uint8_t x, uint8_t y, const char *s, uint8_t inv) { while (*s && x < 20) scr[y][x++] = (uint8_t)(*s++) | inv; }
 void putc_at(uint8_t x, uint8_t y, uint8_t c) { if (x < 20 && y < 18) scr[y][x] = c; }
 void bar(uint8_t y) { for (uint8_t x = 0; x < 20; x++) scr[y][x] = ' ' | INV; }
@@ -27,50 +27,26 @@ void header(const char *a) {
     bar(0); put(1, 0, buf, INV);
 }
 
-static uint8_t prevk, rep;
+/* The buttons are read on every screen refresh (snd_isr), and presses are kept until getkey asks for them: a quick tap
+   while a screen is being drawn is not lost. */
+static volatile uint8_t joy_now, joy_new;
+static uint8_t rep;
 uint8_t lastkey_raw;
 uint8_t getkey(void) {
+    uint8_t k, p, dirs;
     wait_vbl_done();
-    uint8_t k = joypad(), p = k & ~prevk, dirs = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT);
+    CRITICAL { k = joy_now; p = joy_new; joy_new = 0; }
+    dirs = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT);
     if (dirs) { if (p & dirs) rep = 18; else if (--rep == 0) { rep = 5; p |= dirs; } }
-    prevk = k; lastkey_raw = k;
+    lastkey_raw = k;
     return p;
 }
-void wait_release(void) { while (joypad()) wait_vbl_done(); prevk = 0; }
+uint8_t key_down(void) { return joy_now; }
+void wait_release(void) { while (joy_now) wait_vbl_done(); joy_new = 0; }
 
 /* ------------------------------------------------------------ sound */
 static const uint16_t sq[48] = {1046,1102,1155,1205,1253,1297,1339,1379,1417,1452,1486,1517,1547,1575,1602,1627,1650,1673,1694,1714,1732,1750,1767,1783,1797,1812,1825,1837,1849,1860,1871,1881,1890,1899,1907,1915,1923,1930,1936,1943,1949,1954,1959,1964,1969,1974,1978,1982};
 static const uint16_t wv[48] = {1547,1575,1602,1627,1650,1673,1694,1714,1732,1750,1767,1783,1797,1812,1825,1837,1849,1860,1871,1881,1890,1899,1907,1915,1923,1930,1936,1943,1949,1954,1959,1964,1969,1974,1978,1982,1985,1989,1992,1995,1998,2001,2004,2006,2009,2011,2013,2015};
-
-/* note names: index into tables (C3 = 1) */
-#define C3 1
-#define D3 3
-#define E3 5
-#define F3 6
-#define G3 8
-#define A3 10
-#define B3 12
-#define C4 13
-#define D4 15
-#define E4 17
-#define F4 18
-#define G4 20
-#define A4 22
-#define B4 24
-#define C5 25
-#define D5 27
-#define E5 29
-#define F5 30
-#define G5 32
-#define A5 34
-#define B5 36
-#define C6 37
-#define D6 39
-#define E6 41
-#define F6 42
-#define G6 44
-#define R 0
-#define END 0xFF
 
 /* voice 0: square ch2 (melody); voice 1: wave ch3 (bass); voice 2: square ch1 (sfx melodies) */
 static const uint8_t *vp[3];
@@ -80,42 +56,8 @@ static uint8_t venv[3];
 static uint8_t jbusy;
 uint8_t duty0 = 0x80;     /* NR21 duty of the playing theme (not static: the tests read it) */
 
-static const uint8_t j_clear_m[] = {G4,7, C5,7, E5,7, G5,7, C6,14, R,4, G5,6, C6,30, END};
-static const uint8_t j_clear_b[] = {C3,14, G3,14, C4,14, R,4, G3,6, C3,30, END};
-static const uint8_t j_world_m[] = {C5,6, E5,6, G5,6, C6,12, A5,6, F5,6, A5,6, C6,12, B5,6, G5,6, B5,6, D6,12, C6,10, E6,10, G6,40, END};
-static const uint8_t j_world_b[] = {C3,24, F3,24, G3,24, C4,10, G3,10, C3,40, END};
-static const uint8_t j_start_m[] = {C5,5, E5,5, G5,5, C6,20, END};
-static const uint8_t j_start_b[] = {C3,15, C4,20, END};
-static const uint8_t j_perf_m[] = {C6,4, E6,4, G6,4, E6,4, G6,16, END};
-static const uint8_t j_perf_b[] = {R,36, END};
-/* unlock: a quick click, then a bright rising chime */
-static const uint8_t j_unlock_m[] = {G5,3, R,3, D5,4, G5,4, B5,4, D6,4, G6,18, END};
-static const uint8_t j_unlock_b[] = {R,6, G4,8, D5,8, G5,22, END};
-/* "let's go!": two quick pick-ups and a bright shout */
-static const uint8_t j_go_m[] = {G5,4, C6,4, R,3, E6,5, G6,20, END};
-static const uint8_t j_go_b[] = {C4,8, R,3, G3,5, C4,20, END};
-
-static const uint8_t m_map_m[] = {
-    E5,8, G5,8, A5,8, G5,8, E5,8, C5,8, D5,16,
-    F5,8, A5,8, G5,8, F5,8, E5,8, D5,8, C5,16,
-    E5,8, G5,8, C6,8, B5,8, A5,8, G5,8, E5,16,
-    F5,8, D5,8, G5,8, B4,8, C5,24, R,8, END};
-static const uint8_t m_map_b[] = {
-    C3,16, G3,16, C3,16, G3,16, F3,16, C4,16, G3,16, G3,16,
-    C3,16, G3,16, A3,16, E3,16, F3,16, G3,16, C3,24, R,8, END};
-static const uint8_t m_world_m[] = {
-    G4,6, C5,6, E5,6, G5,12, E5,6, F5,12, D5,12, R,6,
-    A4,6, D5,6, F5,6, A5,12, G5,6, E5,12, C5,12, R,6, END};
-static const uint8_t m_world_b[] = {
-    C3,12, C4,12, G3,12, C4,12, A3,12, E3,12,
-    F3,12, C4,12, D3,12, G3,12, C3,12, R,12, END};
-
-static const uint8_t s_coin[] = {B5,4, E6,12, END};
-static const uint8_t s_bling[] = {E6,2, 48,4, END};   /* B6 */
-static const uint8_t s_reveal[] = {C6,3, E6,3, G6,3, END};
-static const uint8_t s_magic[] = {C6,3, G5,3, E6,3, C6,3, G6,3, E6,3, G6,12, END};
-static const uint8_t s_goal[] = {G5,4, C6,8, END};
-
+extern const uint8_t s_coin[], s_bling[], s_reveal[], s_magic[], s_goal[];    /* jingles.c (MUSIC_BANK) */
+#define END 0xFF
 static void trigger(uint8_t v, uint8_t n) {
     if (v == 0) {
         if (!n) { NR22_REG = 0; NR24_REG = 0x80; return; }
@@ -135,6 +77,10 @@ static void start_voice(uint8_t v, const uint8_t *p, uint8_t loop, uint8_t env) 
     vp[v] = p; vloop[v] = loop ? p : 0; venv[v] = env; vcnt[v] = 1;
 }
 static void snd_isr(void) {
+    {
+        uint8_t k = joypad();
+        joy_new |= k & ~joy_now; joy_now = k;
+    }
     /* the themes are in MUSIC_BANK; jingles and effects are in bank 0, readable either way.
        SWITCH_ROM writes _current_bank before the MBC, so restoring it here is always right */
     uint8_t save = _current_bank;
@@ -163,38 +109,31 @@ void snd_init(void) {
 
 uint8_t jingle_busy(void) { return jbusy; }
 
-extern const Song songs[];
+extern const Song songs[], themes[];
+extern const uint8_t *const jingles[][2];
+/* themes loop, jingles play once; the tables are in MUSIC_BANK */
+static void start_song(const uint8_t *m, const uint8_t *b, uint8_t loop, uint8_t env, uint8_t duty) {
+    start_voice(0, m, loop, env); start_voice(1, b, loop, 0);
+    duty0 = duty; jbusy = loop ? 0 : 3;
+}
 void music(uint8_t id) {
     uint8_t save = _current_bank;
     CRITICAL {
-        duty0 = 0x80;
-        if (id == M_MAP) { start_voice(0, m_map_m, 1, 0x63); start_voice(1, m_map_b, 1, 0); }
-        else if (id == M_WORLD) { start_voice(0, m_world_m, 1, 0x63); start_voice(1, m_world_b, 1, 0); }
-        else {
-            SWITCH_ROM(MUSIC_BANK);
-            const Song *g = &songs[id == M_BOSS ? SONG_BOSS : id - M_LVL];
-            start_voice(0, g->m, 1, g->env); start_voice(1, g->b, 1, 0); duty0 = g->duty;
-            SWITCH_ROM(save);
-        }
-        jbusy = 0;
+        SWITCH_ROM(MUSIC_BANK);
+        const Song *g = id < 2 ? &themes[id] : &songs[id == M_BOSS ? SONG_BOSS : id - M_LVL];
+        start_song(g->m, g->b, 1, g->env, g->duty);
+        SWITCH_ROM(save);
     }
 }
 void music_stop(void) {
     CRITICAL { vp[0] = 0; vp[1] = 0; trigger(0, 0); trigger(1, 0); jbusy = 0; }
 }
 void jingle(uint8_t id) {
+    uint8_t save = _current_bank;
     CRITICAL {
-        const uint8_t *m, *b;
-        switch (id) {
-            case JG_CLEAR: m = j_clear_m; b = j_clear_b; break;
-            case JG_WORLD: m = j_world_m; b = j_world_b; break;
-            case JG_START: m = j_start_m; b = j_start_b; break;
-            case JG_UNLOCK: m = j_unlock_m; b = j_unlock_b; break;
-            case JG_GO: m = j_go_m; b = j_go_b; break;
-            default: m = j_perf_m; b = j_perf_b; break;
-        }
-        start_voice(0, m, 0, 0xF2); start_voice(1, b, 0, 0);
-        duty0 = 0x80; jbusy = 3;
+        SWITCH_ROM(MUSIC_BANK);
+        start_song(jingles[id][0], jingles[id][1], 0, 0xF2, 0x80);
+        SWITCH_ROM(save);
     }
 }
 
@@ -234,8 +173,30 @@ extern const uint8_t hero_tiles[];
 #include "world_gfx.h"
 extern const uint8_t base_sets[];
 volatile uint8_t split_on;
-static void lcd_isr(void) { if (split_on) LCDC_REG &= ~0x10; }
-static void vbl_split(void) { if (split_on) LCDC_REG |= 0x10; }
+/* Raster effects, one at a time. On maps the bottom three rows (the window) use the font tiles instead of the map
+   tiles. In text mode, rows vw_a .. vw_a+vw_n-1 can show the proportional text drawn by view.c: its bitmap is in the
+   120 tiles at 0x8000, the first six rows in bit plane 0 and the next six in plane 1, picked with the palette. */
+volatile uint8_t vw_on;            /* 0 off, 1 shown, 2 blank (while a screen is being changed) */
+uint8_t vw_want, vw_a = 1, vw_n = 12;
+static uint8_t vstage;
+#define HBL while (STAT_REG & 3)
+static void lcd_isr(void) {
+    if (split_on) { HBL; LCDC_REG &= ~0x10; return; }
+    if (!vw_on) return;
+    HBL;
+    if (!vstage) {
+        LCDC_REG |= 0x10; BGP_REG = vw_on == 1 ? 0xCC : 0;
+        LYC_REG = vw_a * 8 + (vw_n > 6 ? 47 : vw_n * 8 - 1);
+        vstage = vw_n > 6 ? 1 : 2;
+    } else if (vstage == 1) {
+        BGP_REG = vw_on == 1 ? 0xF0 : 0;
+        LYC_REG = (vw_a + vw_n) * 8 - 1; vstage = 2;
+    } else { LCDC_REG &= ~0x10; BGP_REG = 0xE4; }
+}
+static void vbl_split(void) {
+    if (split_on) LCDC_REG |= 0x10;
+    else if (vw_on) { LCDC_REG &= ~0x10; BGP_REG = 0xE4; vstage = 0; LYC_REG = vw_a * 8 - 1; }
+}
 void split_init(void) {
     CRITICAL {
         LYC_REG = 119; STAT_REG = 0x40;
@@ -244,8 +205,47 @@ void split_init(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
 }
 void split_set(uint8_t on) {
-    split_on = on;
+    CRITICAL { vw_on = 0; vw_want = 0; split_on = on; LYC_REG = 119; }
     if (!on) LCDC_REG &= ~0x10;
+}
+/* the whole text screen. When proportional text appears or goes away its rows stay blank until the new screen is
+   complete, so half-changed screens never show */
+static void vw_arm(uint8_t v) { CRITICAL { vw_on = v; vstage = 0; LYC_REG = vw_a * 8 - 1; } }
+void flush(void) {
+    uint8_t w = vw_want;
+    if (w != vw_on) { vw_arm(2); wait_vbl_done(); }
+    set_bkg_tiles(0, 0, 20, 18, &scr[0][0]);
+    if (w != vw_on) { wait_vbl_done(); vw_arm(w); }
+}
+/* or a 8 x 8 glyph, shifted already, into two neighbouring 8-byte columns: dst |= src, 16 bytes */
+static void vw_or(uint8_t *dst, const uint8_t *src) NAKED {
+    dst; src;
+__asm
+    ld h, d
+    ld l, e
+    .rept 16
+    ld a, (bc)
+    inc bc
+    or a, (hl)
+    ld (hl+), a
+    .endm
+    ret
+__endasm;
+}
+/* draw n glyphs at the given x positions into the line buffer (8 bytes per column) */
+void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line) NONBANKED {
+    uint8_t save = _current_bank;
+    SWITCH_ROM(VW_BANK);
+    while (n--) {
+        uint8_t xx = *x++;
+        vw_or(line + (xx & 0xF8), (const uint8_t *)(0x4000 + ((uint16_t)(xx & 7) << 11) + ((uint16_t)(*c++ & 0x7F) << 4)));
+    }
+    SWITCH_ROM(save);
+}
+/* copy from any ROM bank */
+void far_copy(void *dst, const void *src, uint16_t n, uint8_t bank) NONBANKED {
+    uint8_t save = _current_bank;
+    SWITCH_ROM(bank); memcpy(dst, src, n); SWITCH_ROM(save);
 }
 void gfx_base(uint8_t theme) NONBANKED {
     uint8_t save = _current_bank;
@@ -257,35 +257,33 @@ uint8_t pool_slot(uint8_t logical) {
     uint8_t hi_n = 256 - FREE0;
     return logical < hi_n ? FREE0 + logical : 24 + (logical - hi_n);
 }
-/* landmark tables are in LM_BANK with the pixels */
-uint8_t lm_cell(uint8_t id, uint8_t k) NONBANKED {
-    uint8_t save = _current_bank, v;
-    SWITCH_ROM(LM_BANK);
-    v = lm_cells[id][k];
-    SWITCH_ROM(save);
-    return v;
-}
+/* landmark tables are in the bank of their pixels: LM_BANK, or LMV_BANK for the level maps' own versions */
 uint8_t lm_ntiles(uint8_t id) NONBANKED {
     uint8_t save = _current_bank, n;
-    SWITCH_ROM(LM_BANK);
-    n = lm_nt[id];
+    if (id >= LM_VAR) { SWITCH_ROM(LMV_BANK); n = lmv_nt[id - LM_VAR]; }
+    else { SWITCH_ROM(LM_BANK); n = lm_nt[id]; }
     SWITCH_ROM(save);
     return n;
 }
-/* load a landmark's tiles at logical slots base.. (see pool_slot) */
+/* write a landmark's cells (tiles at logical slots base.., see pool_slot) into the map buffer */
+void lm_place(uint8_t id, uint8_t base, uint8_t *dst, uint8_t stride) NONBANKED {
+    uint8_t save = _current_bank, x, y;
+    const uint8_t *c;
+    if (id >= LM_VAR) { SWITCH_ROM(LMV_BANK); c = lmv_cells[id - LM_VAR]; }
+    else { SWITCH_ROM(LM_BANK); c = lm_cells[id]; }
+    for (y = 0; y < LMH; y++, dst += stride - LMW) for (x = 0; x < LMW; x++) {
+        uint8_t v = base + *c++;
+        *dst++ = v < 256 - FREE0 ? v + FREE0 : v + (uint8_t)(24 - (256 - FREE0));       /* pool_slot(v) */
+    }
+    SWITCH_ROM(save);
+}
+/* load a landmark's tiles at logical slots base.. */
 void lm_load_at(uint8_t id, uint8_t base) NONBANKED {
     uint8_t save = _current_bank, n, i;
     const uint8_t *px;
-    SWITCH_ROM(LM_BANK);
-    px = lm_px[id]; n = lm_nt[id];
-    for (i = 0; i < n; i++) set_sprite_data(pool_slot(base + i), 1, px + (uint16_t)i * 16);
-    SWITCH_ROM(save);
-}
-void gfx_pool(const uint8_t *px, uint8_t n, uint8_t pool) NONBANKED {
-    uint8_t save = _current_bank;
-    SWITCH_ROM(GFXB);
-    /* set_sprite_data always addresses 0x8000-0x8FFF, i.e. the unsigned tile numbering the map uses */
-    for (uint8_t i = 0; i < n; i++) set_sprite_data(pool_slot(pool * POOL + i), 1, px + (uint16_t)i * 16);
+    if (id >= LM_VAR) { SWITCH_ROM(LMV_BANK); px = lmv_px[id - LM_VAR]; n = lmv_nt[id - LM_VAR]; }
+    else { SWITCH_ROM(LM_BANK); px = lm_px[id]; n = lm_nt[id]; }
+    for (i = 0; i < n; i++, px += 16) set_sprite_data(pool_slot(base + i), 1, px);
     SWITCH_ROM(save);
 }
 

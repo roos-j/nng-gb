@@ -109,3 +109,10 @@ exact wording was not kept; they are summarized.
 - **2026-12-07 20:58** — Cloning the bundle fails on Windows ("invalid path sandbox/aux.py": AUX is a reserved name
   there). sandbox/aux.py is renamed to sandbox/auxdefs.py throughout the history (every commit rewritten, with its
   imports and mentions), so every commit checks out on Windows; no other path in the history is reserved or clashes.
+- **2026-12-22 17:42** — Hints cost 5 coins, each bought separately and kept for good. Tighter spacing so that longer
+  lines fit (formulas are now drawn as proportional text). The double check mark on the maps takes on the background of
+  every world. File select: the name stands to the right of the number. Completing a world earns its medal, each with
+  its own design. The hero's house is now walked through: a library (the tactics and theorems lists) and a trophy room
+  with the medals; opening a world there shows its levels with completion, best number of steps and par.
+- **2026-12-22 17:42** — Then hunt thoroughly for bugs and speed up everything the player waits for, above all the
+  loading screens, and report other possible issues.

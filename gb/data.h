@@ -9,7 +9,7 @@
 #define FLT_LEVEL 31
 #define NWORLDS 11
 #define NTACTICS 31
-#define NHINTS 154
+#define NHINTS 150
 #define TEXT_GAME 0
 #define TEXT_HOWTO 1
 #define TEXT_IDX_BANK 15

@@ -111,7 +111,6 @@ uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED;
 /* step log (shop.c) */
 void step_text(uint8_t repeat) BANKED;
 void log_step(uint8_t xyzzy) BANKED;
-uint8_t steps_view(uint8_t nvl, uint8_t maxl) BANKED;
 /* undo snapshots (shop.c) */
 void undo_reset(void) BANKED;
 void push_undo(void) BANKED;

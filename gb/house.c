@@ -1,9 +1,10 @@
 #pragma bank 9
-/* The hero's house: overview of the unlocked tactics and theorems. */
+/* The library's lists of tactics and theorems, name entry, the level-clear screen, text wrapping. */
 #include <gb/gb.h>
 #include <string.h>
 #include "common.h"
 #include "data.h"
+#include "modemem.h"
 
 uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED;
 void text_mode_b(void) BANKED;
@@ -36,9 +37,9 @@ static void put_count(uint8_t x, uint8_t y, uint8_t a, uint8_t b) {
     s[k++] = '0' + b % 10; s[k] = 0;
     put(x, y, s, INV);
 }
-/* "(a b : N) : statement", wrapped from row r0 to r1 */
+/* "(a b : N) : statement" on screen rows r0 to r1, in proportional text */
 static void put_statement(uint8_t i, uint8_t r0, uint8_t r1) {
-    uint8_t n = 0, k, r = r0, cx = 0, nv = lemmas[i].nvars;
+    uint8_t n = 0, k, nv = lemmas[i].nvars;
     if (nv) {
         rbuf[n++] = '(';
         for (k = 0; k < nv; k++) { if (k) rbuf[n++] = ' '; rbuf[n++] = 'a' + k; }
@@ -46,16 +47,13 @@ static void put_statement(uint8_t i, uint8_t r0, uint8_t r1) {
         rbuf[n++] = ' '; rbuf[n++] = ':'; rbuf[n++] = ' ';
     }
     n += render_to(lemmas[i].stmt, rbuf + n, sizeof(rbuf) - n);
-    for (k = 0; k < n && r <= r1; k++) {
-        if (cx >= 20) { r++; cx = 1; if (r > r1) break; }
-        scr[r][cx++] = rbuf[k];
-    }
+    vw_begin(r0, r1 - r0 + 1); vw_wrap(0, r1 - r0, rbuf, n); vw_end();
 }
 static void lemma_detail(uint8_t i) {
     uint8_t k;
     cls(); header(lemmas[i].name);
-    put_statement(i, 2, 15);
-    put(0, 17, lemmas[i].doc != 0xFFFF ? "SELECT:doc  B:back" : "B:back", 0);
+    put_statement(i, 2, 9);
+    bar(17); put(1, 17, lemmas[i].doc != 0xFFFF ? "SEL:doc  B:back" : "B:back", INV);
     flush();
     wait_release();
     while (1) {
@@ -64,8 +62,8 @@ static void lemma_detail(uint8_t i) {
         if (k & (J_B | J_A)) { sfx(SFX_BACK); return; }
     }
 }
-void house_screen(void) BANKED {
-    uint8_t tab = 0, cur = 0, top = 0, n, total, dirty = 1, i, k, rows;
+void house_list(uint8_t tab) BANKED {
+    uint8_t cur = 0, top = 0, n, total, dirty = 1, i, k, rows;
     while (1) {
         n = collect(tab, &total);
         rows = tab == 0 ? 14 : 10;
@@ -85,7 +83,7 @@ void house_screen(void) BANKED {
                 put(1, 2 + i, tab == 0 ? tactic_names[it] : lemmas[it].name, sel ? INV : 0);
             }
             if (tab == 1 && n) { hline(12); put_statement(items[cur], 13, 16); }
-            put(0, 17, "\x07\x03:tab A:show B:out", 0);
+            bar(17); put(1, 17, "\x07\x03:tab A:show B:out", INV);
             flush(); dirty = 0;
         }
         k = getkey();
@@ -259,7 +257,8 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
             }
     }
     flush();
-    while (jingle_busy()) wait_vbl_done();
+    wait_release();
+    while (jingle_busy() && !getkey()) ;      /* a button skips ahead */
     /* earlier best + what this run adds on top; then one bling per coin, each moving a coin across
        (9 + 3, 10 + 2, 11 + 1, 12) */
     {
@@ -267,10 +266,11 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
         coin_line(c, gain); set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
         for (uint8_t j = 0; j < 12; j++) wait_vbl_done();
         while (gain) {
-            c++; gain--;
+            if (getkey()) { c += gain; gain = 0; }          /* ... to the end of the counting too */
+            else { c++; gain--; }
             coin_line(c, gain); set_bkg_tiles(0, 8, 20, 1, &scr[8][0]);
             sfx(SFX_BLING);
-            for (uint8_t j = 0; j < 4; j++) wait_vbl_done();
+            for (uint8_t j = 0; j < 3; j++) wait_vbl_done();
         }
     }
     if (perfect) { put(6, 11, "PERFECT!", INV); flush(); jingle(JG_PERFECT); }
@@ -278,23 +278,16 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
     if (world_clear) { bar(16); put(4, 16, "WORLD CLEAR!", INV); }
     bar(17); put(1, 17, text_len(lv->concl) ? "A:map  SEL:read" : "A:map", INV);
     flush();
-    if (world_clear) { while (jingle_busy()) wait_vbl_done(); jingle(JG_WORLD); }
+    if (world_clear) { while (jingle_busy() && !getkey()) ; jingle(JG_WORLD); }
     wait_release();
     while (1) {
         uint8_t k = getkey();
         if (k & (J_A | J_START | J_B)) { sfx(SFX_OK); break; }
         if ((k & J_SELECT) && text_len(lv->concl)) {
+            memcpy(MM.p.scratch, scr, sizeof(scr));            /* come back to exactly this screen */
             show_text_id(lv->concl, lv->title, "A: back");
-            text_mode(); flush(); wait_release();
-            /* redraw */
-            cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV); title_line(lv);
-            frame(0, 3, 19, 10);
-            steps_line(lv, steps); style_lines(lv, nreq, nok, miss);
-            put(1, 6, "Difficulty", 0);
-            for (uint8_t i = 0; i < lv->diff; i++) putc_at(14 + i, 6, C_STAR);
-            put(1, 8, "Coins", 0); coin_line(coins > old ? coins : old, 0); putc_at(18, 8, C_COIN);
-            put(1, 9, "Total", 0); put_num(13, 9, total, 0); putc_at(18, 9, C_COIN);
-            bar(17); put(1, 17, "A:map  SEL:read", INV); flush();
+            memcpy(scr, MM.p.scratch, sizeof(scr));
+            vw_want = 0; flush(); wait_release();
         }
     }
 }

@@ -5,13 +5,35 @@
 extern const uint8_t font1bpp[];
 extern const uint8_t border_tiles[];
 extern const uint8_t hero_tiles[];
+/* 1024 bytes of font to n * 2 bytes of tiles, each row in both bit planes; cpl: 0 or 0xFF. The display must be off */
+static void expand(uint8_t *vram, const uint8_t *src, uint8_t flip) __naked {
+    vram; src; flip;
+__asm
+    ldhl sp, #2
+    ld a, (hl)
+    ld h, d
+    ld l, e
+    ld d, b
+    ld e, c
+    ld b, a
+    ld c, #128
+1$:
+    .rept 8
+    ld a, (de)
+    inc de
+    xor a, b
+    ld (hl+), a
+    ld (hl+), a
+    .endm
+    dec c
+    jr NZ, 1$
+    pop hl
+    inc sp
+    jp (hl)
+__endasm;
+}
 void gfx_font(uint8_t inv) BANKED {
-    uint8_t buf[16];
-    for (uint8_t i = 0; i < 128; i++) {
-        const uint8_t *g = font1bpp + (uint16_t)i * 8;
-        for (uint8_t r = 0; r < 8; r++) { uint8_t v = inv ? ~g[r] : g[r]; buf[r * 2] = v; buf[r * 2 + 1] = v; }
-        set_bkg_data(inv ? 128 + i : i, 1, buf);
-    }
+    expand((uint8_t *)(inv ? 0x8800 : 0x9000), font1bpp, inv ? 0xFF : 0);
     {   /* the window border tiles go in slots no text uses (common.h B_*) */
         static const uint8_t slot[8] = {B_TL, B_T, B_TR, B_L, B_R, B_BL, B_B, B_BR};
         for (uint8_t k = 0; k < 4; k++) set_bkg_data(slot[inv * 4 + k], 1, border_tiles + (uint16_t)(inv * 4 + k) * 16);

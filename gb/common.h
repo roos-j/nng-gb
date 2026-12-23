@@ -52,6 +52,7 @@ void put_num(uint8_t x, uint8_t y, uint16_t n, uint8_t inv);
 void header(const char *a);
 void fit_title(char *s, uint8_t w) BANKED;   /* abbreviate a title in place to at most w cells */
 uint8_t getkey(void);
+uint8_t key_down(void);
 void wait_release(void);
 extern uint8_t lastkey_raw;
 
@@ -82,6 +83,7 @@ uint8_t jingle_busy(void);
 #define JG_PERFECT 3
 #define JG_UNLOCK 4
 #define JG_GO 5
+#define JG_MEDAL 6
 #define M_MAP 0
 #define M_WORLD 1      /* the title theme (title screen) */
 #define M_BOSS 2       /* the last level of every world */
@@ -92,8 +94,22 @@ typedef struct { const uint8_t *m, *b; uint8_t env, duty; } Song;   /* music.c *
 void hero_pose(uint8_t on) BANKED;
 void gfx_font(uint8_t inv) BANKED;
 void gfx_base(uint8_t theme);
-void gfx_pool(const uint8_t *px, uint8_t n, uint8_t pool);
 uint8_t pool_slot(uint8_t logical);
+/* proportional text (view.c draws it, common.c shows it) */
+#define VW_BANK 54          /* glyphs shifted by 0-7 pixels: exactly one bank */
+#define VW_W 160
+extern volatile uint8_t vw_on;
+extern uint8_t vw_want, vw_a, vw_n;
+void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line);
+void vw_begin(uint8_t row, uint8_t rows) BANKED;       /* screen rows row.. (up to 12) will show proportional text */
+void vw_end(void) BANKED;                              /* blank the rows of the region that were not drawn */
+void vw_put(uint8_t row, uint8_t x, const uint8_t *s, uint8_t n) BANKED;     /* one row (0 = first of the region) */
+void vw_add(uint8_t x, const uint8_t *s, uint8_t n) BANKED;                  /* or in pieces: vw_add ... vw_row */
+void vw_row(uint8_t row) BANKED;
+uint8_t vw_width(const uint8_t *s, uint8_t n) BANKED;
+uint8_t vw_wrap(uint8_t row, uint8_t last, const uint8_t *s, uint8_t n) BANKED;     /* returns the row after the text */
+void vw_forget(void) BANKED;                           /* the tiles at 0x8000 were overwritten */
+void far_copy(void *dst, const void *src, uint16_t n, uint8_t bank);
 void split_init(void);
 void split_set(uint8_t on);
 void gfx_hero(uint8_t n) BANKED;

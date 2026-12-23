@@ -3,6 +3,24 @@ import json, sys
 from pyboy import PyBoy
 GLY = {1: '⊢', 2: '←', 3: '►', 4: '✓', 5: '#', 6: '─', 7: '◄', 8: '↑', 9: '↓', 11: '→', 12: '≠', 13: '≤', 14: '≥',
        15: '∨', 16: '∧', 17: '∃', 18: '∀', 19: 'ℕ', 20: '¬', 21: '↔', 22: '⇒', 23: '×', 24: '∈', 25: '□', 26: '·'}
+import re as _re, os as _os
+def sym(name, mapfile=None):
+    m = _re.search(r'([0-9A-F]{8})\s+_' + name[:8] + r'\b', open(mapfile or '/home/claude/nng2/gb/nng4.map').read())
+    return int(m.group(1), 16) & 0xFFFF
+try: VW = {k: sym(k) for k in ('vw_on', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM')}
+except AttributeError: VW = None
+VTEXT = 1280 + (1 + 3 * (48 + 1 + 10 + 1 + 6 * 52) + 4) + 160      # ModeMem: scratch, the proof state, pb, then vlines
+def _glyphs():
+    src = open('/home/claude/nng2/gb/vwf.h').read(); adv = [int(x) for x in _re.search(r'\{(.*)\}', src).group(1).split(',')]
+    n = [int(x) for x in _re.findall(r'\d+', open('/home/claude/nng2/gb/vwf.c').read().split('{', 1)[1][:200000])]
+    out = []
+    for c in range(1, 127):
+        if not adv[c]: continue
+        rows = n[c * 16:c * 16 + 8]
+        ink = tuple(sum((rows[y] >> (7 - x) & 1) << y for y in range(8)) if x < 8 else 0 for x in range(adv[c]))
+        out.append((adv[c], ink, GLY.get(c, chr(c))))
+    return sorted(out, key=lambda g: (-g[0], g[2] in 'IO'))      # widest first; the font draws some letters alike
+GLYPHS = _glyphs()
 class GB:
     def __init__(self, rom='/home/claude/nng2/gb/nng4.gb'):
         self.p = PyBoy(rom, window='null', sound_emulated=False)
@@ -20,7 +38,46 @@ class GB:
                 c = self.p.memory[0x9800 + y * 32 + x] & 0x7F
                 r += GLY.get(c, chr(c) if 32 <= c < 127 else '?')
             rows.append(r)
+        m = self.p.memory
+        if VW and m[VW['vw_on']] == 1:            # proportional text: read it back from the bitmap
+            a, n = m[VW['vw_a']], m[VW['vw_n']]
+            rows[a:a + n] = [r.ljust(20) for r in self.ocr(n)]
         return rows
+    def ocr(self, n=12):
+        """the proportional rows as text, matched against the glyphs of gen_vwf.py"""
+        raw = bytes(self.p.memory[0x8000:0x8000 + 1920])
+        if (raw, n) == getattr(self, '_key', None): return self._rows
+        out = []
+        for r in range(n):
+            pl = r >= 6; base = (r % 6) * 320 + pl
+            cols = [0] * 168                                        # one byte per pixel column, top row = bit 0
+            for c in range(20):
+                for y in range(8):
+                    v = raw[base + c * 16 + 2 * y]
+                    for b in range(8):
+                        if v >> (7 - b) & 1: cols[c * 8 + b] |= 1 << y
+            if not any(cols): out.append(''); continue
+            best = ''
+            for x0 in (1, 11, 0, 14, 7):
+                x, t = x0, ''
+                while x < 160:
+                    if not any(cols[x:160]): break
+                    for w, ink, ch in GLYPHS:
+                        seg = tuple(cols[x:x + w])
+                        if seg == ink or tuple(255 - v for v in seg) == ink or (ch == ' ' and seg == (0, 0, 0, 255)):       # (a highlight starts a pixel early)
+                            t += ch; x += w; break
+                    else: break
+                if not any(cols[x:160]): best = t; break
+                if len(t) > len(best): best = t + '?'
+            out.append(('  ' if x0 == 11 else '') + best.rstrip())
+        self._key, self._rows = (raw, n), out
+        return out
+    def view(self):
+        m = self.p.memory; base = sym('MM') + VTEXT
+        n, top = m[VW['nvl']], m[VW['view_scroll']]
+        off = [m[base + 2 * k] + 256 * m[base + 2 * k + 1] for k in range(n + 1)]
+        ln = [''.join(GLY.get(c & 0x7F, chr(c & 0x7F)) for c in m[base + 82 + off[k]:base + 82 + off[k + 1]]) for k in range(n)]
+        return [(ln[top + r] if top + r < n else '').ljust(20) for r in range(12)]
     def show(self):
         print('+' + '-' * 20 + '+')
         for r in self.text(): print('|' + r + '|')

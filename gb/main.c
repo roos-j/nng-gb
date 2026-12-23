@@ -16,6 +16,7 @@ uint16_t blob_copy(uint16_t id, uint8_t *dst, uint16_t max);
 /* The mode memory is the first data of this module: everything after it up to the sandbox globals
    (this module's data, the level engine, the world map, ...) doubles as the sandbox stack. */
 #include "modemem.h"
+#include "view.h"
 ModeMem MM;
 uint8_t cur_level;
 
@@ -50,7 +51,8 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
             if (k & J_B) { sfx(SFX_BACK); return 0; }
             if ((k & J_SELECT) && allow_sel) { sfx(SFX_MOVE); return 1; }
         }
-        if (np < 16) prev[np++] = off;
+        if (np == 16) { memmove(prev, prev + 1, 30); np--; }      /* long texts: UP goes back at most 16 pages */
+        prev[np++] = off;
         off += used;
         while (off < total) {
             text_copy(id, off, tbuf, 1);
@@ -65,13 +67,11 @@ void show_text_b(uint16_t id, const char *title, const char *footer) BANKED { pa
 /* ------------------------------------------------------------ expression printer */
 #define pb (MM.p.pb)
 static uint8_t pbl;
-static const uint8_t *pbase;
 static uint8_t pr_metaq;
-static const uint8_t *hlmask;
 static void pch(uint8_t c) { if (pbl < sizeof(pb)) pb[pbl++] = c; }
 static void pstr(const char *s) { while (*s) pch(*s++); }
 static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
-    uint8_t t = *e, start = pbl, par = 0, prec = 0, assoc = 0, sym = 0;
+    uint8_t t = *e, par = 0, prec = 0, assoc = 0, sym = 0;
     const uint8_t *r;
     if (t == T_ZERO) { pch('0'); r = e + 1; }
     else if (t == C_HOLE) { pch(C_HOLE); r = e + 1; }
@@ -126,84 +126,9 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
         r = pr(r, prec, 1);
         if (par) pch(')');
     }
-    if (hlmask) {
-        uint8_t pos = (uint8_t)(e - pbase);
-        if (hlmask[pos >> 3] & (1 << (pos & 7)))
-            for (uint8_t i = start; i < pbl; i++) pb[i] |= INV;
-    }
     return r;
 }
-void render_expr(const uint8_t *e, const uint8_t *mask) {
-    pbl = 0; pbase = e; hlmask = mask; pr(e, 0, 0);
-}
-
-/* ------------------------------------------------------------ proof state view (virtual lines) */
-#define VL 40
-#define vlines (MM.p.vlines)
-static uint8_t nvl;
-static uint8_t scroll, goal_row;
-#define AUTO_SCROLL 255
-static uint8_t hl_row;   /* first row with highlight, to auto-scroll */
-
-static void vl_new(void) { if (nvl < VL) { memset(vlines[nvl], ' ', 20); nvl++; } }
-/* write prefix + expression with wrap */
-static void vl_expr(const char *prefix, const uint8_t *e, const uint8_t *mask) {
-    uint8_t x = 0, i;
-    vl_new();
-    uint8_t row = nvl - 1;
-    while (*prefix && x < 20) vlines[row][x++] = (uint8_t)*prefix++;
-    render_expr(e, mask);
-    for (i = 0; i < pbl; i++) {
-        if (x >= 20) {
-            vl_new(); row = nvl - 1; x = 2;
-            if (pb[i] == ' ') continue;
-        }
-        if ((pb[i] & INV) && hl_row == 255) hl_row = row;
-        vlines[row][x++] = pb[i];
-    }
-}
-
-static uint8_t hl_loc = 255;
-static uint8_t hl_mask[8];
-
-void build_state_view(void) {
-    Goal *g = &st.g[0];
-    char pre[10];
-    nvl = 0; hl_row = 255;
-    if (g->nv) {
-        char vs[MAXV]; uint8_t n = goal_sorted_vars(vs), x = 0;
-        vl_new();
-        for (uint8_t i = 0; i < n && x < 16; i++) { vlines[0][x++] = vs[i]; vlines[0][x++] = ' '; }
-        vlines[0][x++] = ':'; vlines[0][x++] = ' '; vlines[0][x] = C_NAT;
-    }
-    for (uint8_t i = 0; i < g->nh; i++) {
-        strcpy(pre, g->h[i].name); strcat(pre, " : ");
-        vl_expr(pre, g->h[i].e, hl_loc == i + 1 ? hl_mask : 0);
-    }
-    pre[0] = C_TURN; pre[1] = ' '; pre[2] = 0;
-    goal_row = nvl;
-    vl_expr(pre, g->t, hl_loc == 0 ? hl_mask : 0);
-    nvl = steps_view(nvl, VL);      /* the steps so far, below the context (shop.c) */
-}
-
-#define VIEW_ROWS 12
-void draw_state_area(void) {
-    if (scroll == AUTO_SCROLL) {      /* after a step: the newest step at the bottom, but keep the goal in view */
-        scroll = nvl > VIEW_ROWS ? nvl - VIEW_ROWS : 0;
-        if (scroll > goal_row) scroll = goal_row;
-    }
-    if (hl_row != 255) {
-        if (hl_row < scroll) scroll = hl_row;
-        if (hl_row >= scroll + VIEW_ROWS) scroll = hl_row - VIEW_ROWS + 1;
-    }
-    if (scroll + VIEW_ROWS > nvl) scroll = nvl > VIEW_ROWS ? nvl - VIEW_ROWS : 0;
-    for (uint8_t r = 0; r < VIEW_ROWS; r++) {
-        if (scroll + r < nvl) memcpy(scr[1 + r], vlines[scroll + r], 20);
-        else memset(scr[1 + r], ' ', 20);
-    }
-    if (scroll > 0) scr[1][19] = C_UP;
-    if (scroll + VIEW_ROWS < nvl) scr[12][19] = C_DOWN;
-}
+void render_expr(const uint8_t *e) { pbl = 0; pr(e, 0, 0); }
 
 static const char *msg;
 
@@ -233,69 +158,10 @@ void draw_proof(void) {
     level_header();
     if (!vl_ok) { build_state_view(); vl_ok = 1; }
     draw_state_area();
-    hline(13);
+    view_rule();
 }
 
-/* ------------------------------------------------------------ hints */
-#define abuf (MM.p.abuf)
-static uint8_t hint_match[24];
-static uint8_t nhm;
-static uint8_t has_hidden;
-
-static uint8_t anchor_matches(uint16_t aid) {
-    uint16_t n = blob_copy(aid, abuf, sizeof(abuf));
-    Goal *g = &st.g[0];
-    uint8_t *p = abuf, l = tlen(p), nh, used[MAXH];
-    (void)n;
-    if (!eq_bytes(p, g->t)) return 0;
-    p += l; nh = *p++;
-    if (nh != g->nh) return 0;
-    memset(used, 0, MAXH);
-    for (uint8_t i = 0; i < nh; i++) {
-        uint8_t ok = 0;
-        for (uint8_t j = 0; j < g->nh; j++) if (!used[j] && eq_bytes(p, g->h[j].e)) { used[j] = 1; ok = 1; break; }
-        if (!ok) return 0;
-        p += tlen(p);
-    }
-    return 1;
-}
-void hint_get(uint16_t i, Hint *out) BANKED;   /* house.c */
-void compute_hints(void) {
-    const Level *lv = &levels[cur_level];
-    nhm = 0; has_hidden = 0;
-    if (!st.ng) return;
-    for (uint8_t i = 0; i < lv->nhint && nhm < 24; i++) {
-        Hint hh; hint_get(lv->hint0 + i, &hh); const Hint *h = &hh;
-        if (anchor_matches(h->anchor)) { hint_match[nhm++] = lv->hint0 + i; if (h->hidden) has_hidden = 1; }
-    }
-}
-void show_hints(void) {
-    uint8_t pass, i, any = 0;
-    for (pass = 0; pass < 2; pass++) {
-        for (i = 0; i < nhm; i++) {
-            Hint hh; hint_get(hint_match[i], &hh); const Hint *h = &hh;
-            if (h->hidden != pass) continue;
-            any = 1;
-            show_text_id(h->text, pass ? "More help" : "Hint", "A: ok");
-        }
-        if (pass == 0 && has_hidden) {
-            cls(); header("Hint");
-            put(1, 6, "Show more help?", 0);
-            put(1, 9, "A: yes   B: no", 0);
-            flush(); wait_release();
-            while (1) {
-                uint8_t k = getkey();
-                if (k & J_A) { sfx(SFX_MOVE); break; }
-                if (k & J_B) { sfx(SFX_MOVE); return; }
-            }
-        }
-    }
-    if (!any) {
-        cls(); header("Hint"); put(1, 6, "No hint for this", 0); put(1, 7, "position.", 0);
-        put(1, 10, "B: undo some steps", 0); flush(); wait_release();
-        while (!(getkey() & (J_A | J_B)));
-    }
-}
+void show_hints(void) BANKED;        /* hints.c */
 
 /* ------------------------------------------------------------ generic list chooser (bottom area) */
 /* items via callback; returns index or 255 */
@@ -308,7 +174,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
         if (dirty) {
             if (dirty == 2) draw_proof();           /* the proof once; cursor moves redraw only the list */
             memset(scr[13], ' ', 5 * 20);
-            hline(13);
+            view_rule();
             put(0, 13, title, INV);
             if (cur < top) top = cur;
             if (cur >= top + 4) top = cur - 3;
@@ -384,12 +250,8 @@ uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t wi
             if (rw_top + 10 < n) putc_at(19, 10, C_DOWN);
             hline(11);
             if (!ishole) {
-                render_expr(rule_stmt(ri), 0);
-                uint8_t r = 12, cx = 0;
-                for (i = 0; i < pbl && r < 16; i++) {
-                    if (cx >= 20) { r++; cx = 1; if (r >= 16) break; }
-                    scr[r][cx++] = pb[i];
-                }
+                render_expr(rule_stmt(ri));
+                vw_begin(12, 4); vw_wrap(0, 3, pb, pbl); vw_end();
             }
             put(0, 16, with_hole ? "A:ok B:back SEL:doc" : "A:edit START:go SEL", 0);
             if (can_flip) { put(0, 17, "LEFT/RIGHT: flip", 0); putc_at(17, 17, C_LARR); }
@@ -467,11 +329,8 @@ uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
             memcpy(show, tb_tok, tb_n);
             for (int8_t h = 0; h < tb_need && sn < ML + 6; h++) show[sn++] = C_HOLE;
             if (sn == 0) show[sn++] = C_HOLE;
-            render_expr(show, 0);
-            {
-                uint8_t r = 2, cx = 0;
-                for (i = 0; i < pbl && r < 6; i++) { if (cx >= 20) { r++; cx = 0; } scr[r][cx++] = pb[i]; }
-            }
+            render_expr(show);
+            vw_begin(2, 4); vw_wrap(0, 3, pb, pbl); vw_end();
             hline(6);
             for (i = 0; i < npal; i++) {
                 uint8_t col = i % 4, row = i / 4, x = col * 5, y = 7 + row;
@@ -595,7 +454,7 @@ static void rnode(uint8_t n) {
         else if (a->kind == TK_NAT) {
             const uint8_t *e = TT->numpool + a->ref;
             uint8_t par = tlen(e) > 1;
-            render_expr(e, 0);
+            render_expr(e);
             if (par) rch('(');
             for (uint8_t j = 0; j < pbl; j++) rch(pb[j]);
             if (par) rch(')');
@@ -608,13 +467,12 @@ static void rnode(uint8_t n) {
         if (sel) for (uint8_t j = st0; j < rbl; j++) rb[j] |= INV;
     }
 }
-static uint8_t put_wrapped(const uint8_t *b, uint8_t n, uint8_t r, uint8_t r1, uint8_t x0) {
-    uint8_t cx = x0;
-    for (uint8_t i = 0; i < n && r <= r1; i++) {
-        if (cx >= 20) { r++; cx = 1; if (r > r1) break; }
-        scr[r][cx++] = b[i];
-    }
-    return r;
+/* a label and then a message, or the expression e when there is none; uses rb */
+static uint8_t labelled(uint8_t row, uint8_t last, const char *label, const char *text, const uint8_t *e) {
+    rbl = 0; rstr(label);
+    if (text) rstr(text);
+    else { render_expr(e); for (uint8_t i = 0; i < pbl; i++) rch(pb[i]); }
+    return vw_wrap(row, last, rb, rbl);
 }
 /* parent of node n (and arg index) */
 static uint8_t parent_of(uint8_t n, uint8_t *idx) {
@@ -646,16 +504,12 @@ uint8_t term_editor(const char *verb) {
             cls(); header(verb);
             pr_metaq = 1;
             rbl = 0; rnode(0);
-            put_wrapped(rb, rbl, 1, 5, 0);
-            hline(6);
-            if (npos) {
-                put(0, 7, "input:", 0);
-                if (ed_kind == 1) put(7, 7, "a number", 0);
-                else if (ed_kind == 2) { render_expr(ed_slot_ty, 0); put_wrapped(pb, pbl, 7, 9, 7); }
-            } else put(0, 7, "no inputs", 0);
-            put(0, 10, "proves:", 0);
-            if (ed_ok) { render_expr(ed_res, 0); put_wrapped(pb, pbl, 10, 14, 8); }
-            else put_wrapped((const uint8_t *)(err_msg ? err_msg : "?"), strlen(err_msg ? err_msg : "?"), 11, 14, 0);
+            vw_begin(1, 12);
+            i = vw_wrap(0, 4, rb, rbl);
+            memset(rb, C_HLINE, 20); vw_put(i, 0, rb, 20);
+            i = labelled(i + 1, 8, "input: ", npos ? (ed_kind == 1 ? "a number" : ed_kind == 2 ? 0 : "") : "none", ed_slot_ty);
+            labelled(i, 11, "proves: ", ed_ok ? 0 : err_msg ? err_msg : "?", ed_res);
+            vw_end();
             pr_metaq = 0;
             putc_at(0, 16, C_LTRI); putc_at(1, 16, C_RTRI); put(2, 16, "move A:set B:del", 0);
             put(0, 17, "START:run  SEL:doc", 0);
@@ -902,8 +756,9 @@ static uint8_t execute(void) {
     case TAC_NORM_NUM: return t_norm_num(cf.loc);
     case TAC_PUSH_NEG: return t_push_neg(cf.loc);
     case TAC_RING: return t_ring();
-    case TAC_EXACTQ: return x_search(1);
-    case TAC_APPLYQ: return x_search(0);
+    case TAC_EXACTQ: case TAC_APPLYQ:         /* up to two seconds */
+        memset(scr[14], ' ', 80); put(0, 14, "Searching...", 0); flush();
+        return x_search(cf.t == TAC_EXACTQ);
     case TAC_CLAUDE: return t_claude();
     }
     return E_FAIL;
@@ -963,7 +818,7 @@ void start_level_state(void) {
         if (*hn == ' ') hn++;
         memcpy(g->h[i].e, hp, tlen(hp)); hp += tlen(hp);
     }
-    undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; scroll = 0;
+    undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; view_scroll = 0;
 }
 
 static uint8_t def_avail[NDEFS], ndef;
@@ -996,11 +851,8 @@ void help_screen(void) {
     else {
         cls(); header(lv->title);
         put(0, 3, "Prove:", 0);
-        render_expr(lv->goal, 0);
-        {
-            uint8_t r = 5, cx = 0;
-            for (uint8_t i = 0; i < pbl && r < 15; i++) { if (cx >= 20) { r++; cx = 0; } scr[r][cx++] = pb[i]; }
-        }
+        render_expr(lv->goal);
+        vw_begin(5, 8); vw_wrap(0, 7, pb, pbl); vw_end();
         bar(17); put(1, 17, "B:back  SEL:hint", INV);
         flush(); wait_release();
         sel = 0;
@@ -1022,12 +874,12 @@ uint8_t play_level(uint8_t lvl) BANKED {
     cur_level = lvl;
     start_level_state();
     build_tactics();
-    compute_hints();
+   
     proof_steps = 0; kpos = 0; vl_ok = 0;
     wait_release();
     while (1) {
         if (st.ng == 0) { last_feat = st.feat; return 1; }
-        if (dirty == 2) { draw_state_area(); flush(); dirty = 0; }     /* scrolling: the lines are already built */
+        if (dirty == 2) { draw_state_area(); view_rule(); flush(); dirty = 0; }     /* scrolling: the lines are already built */
         if (dirty) {
             draw_proof();
             /* a message may take two lines (it then covers the SELECT:help line) */
@@ -1051,7 +903,8 @@ uint8_t play_level(uint8_t lvl) BANKED {
         if (kpos == 10) {
             kpos = 0; vl_ok = 0;
             if (tactic_available(TAC_XYZZY, cur_level) && cur_level != FLT_LEVEL) {   /* only claude proves FLT */
-                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); log_step(1); proof_steps++; msg = "xyzzy!";
+                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); log_step(1); if (proof_steps < 255) proof_steps++;
+                msg = "xyzzy!";
                 continue;
             }
         }
@@ -1068,28 +921,28 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 else {
                     st.feat |= step_features(tac_avail[c]);
                     msg = info_msg; info_msg = 0;
-                    log_step(0); proof_steps++;
+                    log_step(0); if (proof_steps < 255) proof_steps++;
                     sfx(st.ng < ng0 ? SFX_GOAL : SFX_OK);
                 }
-                compute_hints();
+               
                 vl_ok = 0;                 /* the choosers may have built the lines from the state before the step */
-                if (r == E_OK) scroll = AUTO_SCROLL;
+                if (r == E_OK) view_scroll = AUTO_SCROLL;
             } else sfx(SFX_BACK);
             wait_release();
         } else if (k & J_B) {
             vl_ok = 0;
-            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) proof_steps--; compute_hints(); scroll = AUTO_SCROLL; }
+            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) proof_steps--; view_scroll = AUTO_SCROLL; }
             else { msg = "Nothing to undo"; sfx(SFX_ERR); }
         } else if (k & J_SELECT) {
             sfx(SFX_MOVE); help_screen(); wait_release();
-        } else if (k & J_UP) { if (scroll) scroll--; dirty = 2; }
-        else if (k & J_DOWN) { scroll++; dirty = 2; }
+        } else if (k & J_UP) { if (view_scroll) view_scroll--; dirty = 2; }
+        else if (k & J_DOWN) { view_scroll++; dirty = 2; }
         else if (k & J_START) {
             sfx(SFX_MOVE);
             uint8_t c = choose_bottom("menu", 5, pause_item, 0);
             if (c == 1) help_screen();
             else if (c == 2) tactic_help();
-            else if (c == 3) { start_level_state(); compute_hints(); proof_steps = 0; vl_ok = 0; msg = "Restarted."; }
+            else if (c == 3) { start_level_state(); proof_steps = 0; vl_ok = 0; msg = "Restarted."; }
             else if (c == 4) return 0;
             wait_release();
         }
@@ -1098,7 +951,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
 
 /* render an expression into a caller buffer (used by other banks); returns its length */
 uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED {
-    render_expr(e, 0);
+    render_expr(e);
     if (pbl < max) max = pbl;
     memcpy(out, pb, max);
     return max;

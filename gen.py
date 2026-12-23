@@ -189,7 +189,7 @@ for i, l in enumerate(LEVELS):
     k = 0
     for snap, hidden, txt, inbranch, names in hints:
         key = f'L{i}H{k}'; k += 1
-        if not snap: continue
+        if not snap or O.get(key, 1) is None: continue
         g0 = snap[0]
         blob = list(g0.target) + [len(g0.hyps)]
         for _, p in g0.hyps: blob += p

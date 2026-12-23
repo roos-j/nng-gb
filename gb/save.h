@@ -1,4 +1,5 @@
-/* Save files (cartridge RAM bank 0, 256 bytes per slot). The I/O lives in shop.c (bank 14). */
+/* Save files in cartridge RAM bank 0. The I/O lives in shop.c (bank 14). A file is stored in two parts: everything up
+   to and including shop at 0xA010 + 256 * slot, and the rest (since NGB6) at 0xA310 + SAVE_EXT * slot. */
 #ifndef SAVE_H
 #define SAVE_H
 #include <stdint.h>
@@ -10,7 +11,14 @@ typedef struct {
     uint16_t revealed; uint8_t last_world, last_level;
     uint16_t unlocked; uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
+    uint8_t hints[(NHINTS + 7) / 8];      /* bought hints, one bit each */
+    uint8_t best[NLEVELS];   /* fewest steps so far, 0: not recorded; + BEST_SHOP: only with a shop tactic */
 } Save;
+#define BEST_SHOP 0x80
+#define SAVE_EXT ((NHINTS + 7) / 8 + NLEVELS)
+#define SAVE_MAIN (sizeof(Save) - SAVE_EXT)
+#define HINT_PRICE 5
+uint16_t wallet_of(const Save *s) BANKED;
 extern Save sv;
 extern uint8_t cur_slot;
 uint8_t slot_read(uint8_t s, Save *out) BANKED;
