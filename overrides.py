@@ -197,9 +197,9 @@ _i, _j = HOWTO.index("The buildings are always there, but a road only appears"),
 HOWTO = HOWTO[:_i] + ("The island lies under a sea of clouds. At first you see only your home and the Tutorial (the Villa Maria); "
     "the clouds draw back from a world once the worlds it builds on are complete. Roads run on into the clouds: walk along one "
     "to see what you must finish first. The tactic shop opens after the Tutorial, and the sandbox when every world is complete "
-    "(Fermat's Last Theorem is not needed). In each world the last level waits on a platform, before the trophy. ") + HOWTO[_j:]
+    "(Fermat's Last Theorem is not needed). In each world the last level waits on a platform, before the trophy. Somebody lives in every world, beside the start of the road: go back there and press A for a chat. ") + HOWTO[_j:]
 for _a, _b in [
-    ("The tactic shop is the building above your home.", "The tactic shop is up the avenue from your home."),
+    ("The tactic shop is the building above your home.", "Your dog Fermutt is in the hall; stand next to him and press A to pet him. The tactic shop is up the avenue from your home."),
     ("The shop, the building above your home, sells", "The shop, up the avenue from your home, sells"),
 ]:
     assert _a in HOWTO, _a

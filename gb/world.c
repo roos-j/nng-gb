@@ -6,6 +6,7 @@
 #include "common.h"
 #include "data.h"
 #include "mapgfx.h"
+#include "npc.h"
 
 uint8_t play_level(uint8_t lvl) BANKED;
 void house_rooms(void) BANKED;          /* rooms.c */
@@ -192,7 +193,18 @@ static void cam_reset(uint16_t px, uint16_t py) {
 
 /* ------------------------------------------------------------ hero sprite */
 static uint16_t hx, hy; static uint8_t hdir, hanim, hflip;
+/* the person of the world, sprites 4-7: they come and go with the start of the map */
+static void npc_show(void) {
+    static uint8_t clock;
+    uint8_t k, f = ++clock & 32 ? 4 : 0;
+    for (k = 0; k < 4; k++) {
+        set_sprite_tile(4 + k, NPC_SLOT + f + k);
+        if (cam >= NPC_X + 16) move_sprite(4 + k, 0, 0);
+        else move_sprite(4 + k, (uint8_t)(NPC_X + 8 + (k & 1) * 8 - (uint8_t)cam), NPC_Y + 16 + (k >> 1) * 8);
+    }
+}
 static void hero_show(void) {
+    if (!vmode) npc_show();
     uint8_t base_t = (hdir * 2 + hanim) * 4;
     uint8_t sx = (uint8_t)(hx - cam), sy = (uint8_t)(hy - camy) + 4;
     if (hx < cam || hx - cam > 168 || hy < camy || hy - camy > 116) { for (uint8_t k = 0; k < 4; k++) move_sprite(k, 0, 0); return; }
@@ -272,6 +284,8 @@ static void map_enter(uint16_t px, uint16_t py) {
     gfx_states();
     compute_map();
     cam_reset(px, py);
+    for (uint8_t k = 4; k < 12; k++) { move_sprite(k, 0, 0); set_sprite_prop(k, 0); }
+    if (!vmode) npc_load(map_theme);
     move_win(7, 120);
     SHOW_WIN; SHOW_SPRITES;
     hero_show();
@@ -376,10 +390,20 @@ static void level_map(uint8_t w) {
     lm_build(w);
     if (sv.last_world == w && sv.last_level < n && level_unlocked(f + sv.last_level)) cur = sv.last_level + 1;
     else { cur = 1; for (uint8_t k = 0; k < n; k++) if (!sv.done[f + k]) { cur = k + 1; break; } }
+    {   /* somebody new comes to a world where nothing is done yet */
+        uint8_t k = 0;
+        while (k < n && !sv.done[f + k]) k++;
+        if (k == n && !((sv.met >> w) & 1)) cur = 0;
+    }
     hero_at(cur);
     map_enter(hx, hy); lm_hud(cur);
     music(M_LVL + w);
     fade_in();
+    if (!cur) {            /* the first visit: an introduction, then on to the first level */
+        npc_talk(w, TALK_GREET);
+        sv.met |= 1U << w; slot_write();
+        walk_edge(&ed[0], 1); cur = 1; lm_hud(1);
+    }
     wait_release();
     while (1) {
         uint8_t k = getkey();
@@ -405,7 +429,17 @@ static void level_map(uint8_t w) {
             if (c == 4) { slot_write(); HIDE_SPRITES; reset(); }
             map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
-        if ((k & J_A) && cur == 0) { sfx(SFX_BACK); fade_out(); return; }
+        if ((k & J_A) && cur == 0) {
+            /* who has not said hello does so first; a finished world gets its praise once, then it is small talk */
+            static uint8_t praised;
+            uint8_t kind = TALK_CHAT;
+            if (!((sv.met >> w) & 1)) { kind = TALK_GREET; sv.met |= 1U << w; slot_write(); }
+            else if (world_done(w) && praised != w + 1) { kind = TALK_DONE; praised = w + 1; }
+            hdir = 2; hflip = 0; hero_show();
+            npc_talk(w, kind);
+            hdir = 0; hero_show(); lm_hud(0);
+        }
+        if (!cur || cam < 60) npc_show();
         if ((k & J_A) && cur > 0) {
             uint8_t li = f + cur - 1;
             uint8_t was_done = sv.done[li], wdone_before = world_done(w);
@@ -779,7 +813,7 @@ static void make_dev_save(void) {
     strcpy(tmp.name, "Dev");
     /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
     for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 1; tmp.coins[i] = 10 * levels[i].diff; tmp.best[i] = levels[i].par; }
-    tmp.revealed = 0xFFF; tmp.unlocked = 0x7FF; tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF;
+    tmp.revealed = 0xFFF;  tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF;
     slot_write_to(2, &tmp);
 }
 

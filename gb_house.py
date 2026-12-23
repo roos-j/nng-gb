@@ -41,7 +41,7 @@ gb = boot([0] * N, 0)
 check('the name is right of the number', gb.text()[5][1:11] == '1 ABCDEFGH', gb)
 check('a new game starts with 10 coins', gb.text()[10][14:].startswith('10'), gb)
 gb.p.memory[0, MAIN + 13 + 2 * N + 6] = 8; gb.press('down', 20); gb.press('up', 20)          # spend 8 of them
-gb.press('a', 200); gb.press('right', 300); gb.press('a', 200); gb.press('a', 200)
+gb.press('a', 200); gb.press('right', 300); gb.press('a', 200); gb.press('b', 200); gb.press('a', 200)
 gb.press('select', 40); gb.press('select', 40)
 check('2 coins: no hint', gb.has('Not enough coins'), gb)
 gb.press('a', 40); check('...and A does nothing', gb.has('Not enough coins') and spent(gb) == 8, gb)

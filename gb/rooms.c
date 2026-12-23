@@ -9,6 +9,7 @@
 #include "save.h"
 #include "mapgfx.h"
 #include "modemem.h"
+#include "npc.h"
 
 extern const uint8_t *const room_px[3], room_nt[3], *const room_cells[3];       /* roomdata.c */
 extern const char *const room_code[3];
@@ -133,12 +134,77 @@ static uint8_t facing(void) {
     if (dir == 1) for (i = 0; i < 2; i++) { c = at(rx + 8, ry + 9 - i * 5); if (c >= 'a') return c; }
     return 0;
 }
+/* ---- Fermutt, the dog: strolls about the hall, never diagonally either, and follows whoever pets him */
+extern const uint8_t dog_tiles[];
+#define DOG 'D'
+#define DOG_SLOT 222          /* 8 frames (down, up, side, sitting), then a heart */
+static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, msg;     /* gleft: steps, or how long he sits */
+static void dog_home(void) { gx = 96; gy = 60; gdir = 3; gflip = 0; gleft = 90; gfollow = 0; gheart = 0; }
+static uint8_t far(uint8_t a, uint8_t b) { return a > b ? a - b : b - a; }
+static uint8_t on_dog(uint8_t x, uint8_t y) { return !room && far(x, gx) < 12 && far(y, gy) < 9; }
+static uint8_t dog_near(void) { return far(rx, gx) < 22 && far(ry, gy) < 18; }
+static void dog_show(void) {
+    uint8_t k, t = DOG_SLOT + gdir * 8 + ((gclock >> (gdir == 3 && !gheart ? 4 : 3)) & 1) * 4;
+    for (k = 0; k < 4; k++) {
+        set_sprite_tile(4 + k, t + (gflip ? k ^ 1 : k)); set_sprite_prop(4 + k, gflip ? S_FLIPX : 0);
+        move_sprite(4 + k, gx + 8 + (k & 1) * 8, gy + 16 + (k >> 1) * 8);
+    }
+    set_sprite_tile(8, DOG_SLOT + 32);
+    if (gheart) move_sprite(8, gx + 12 + ((gheart >> 3) & 1), gy + gheart / 3); else move_sprite(8, 0, 0);
+}
+static void dog_step(void) {
+    gclock++;
+    if (gheart) gheart--;
+    if (gdir == 3) {                               /* sitting: what next? */
+        if (gleft) gleft--;
+        else {
+            uint8_t r = DIV_REG ^ gclock, dx = far(rx, gx), dy = far(ry, gy);
+            gflip = 0; gleft = 16 + (r >> 3);
+            if (gfollow && (dx > 28 || dy > 24)) {
+                gfollow--;
+                if (dx > dy) { gdir = 2; gflip = rx < gx; gleft = dx - 20; } else { gdir = ry < gy; gleft = dy - 18; }
+            } else if (r & 1) gleft += 60;
+            else { gdir = (r >> 1) & 3; if (gdir == 3) { gdir = 2; gflip = 1; } }
+        }
+    } else if (gclock & 1) {
+        uint8_t x = gx, y = gy;
+        if (gdir == 2) { if (gflip) x--; else x++; } else if (gdir) y--; else y++;
+        if (!gleft || x < 24 || x > 100 || y < 40 || y > 84 || blocked(x, y) || (far(x, rx) < 14 && far(y, ry) < 12)) {
+            gdir = 3; gflip = 0; gleft = gfollow ? 10 : 80;
+        } else { gx = x; gy = y; gleft--; }
+    }
+    dog_show();
+}
+static void dog_pet(void) {
+    static const char *const says[][2] = {
+        {"Woof = woof!", "Proved by ruff-l."},
+        {"Bark + 0 = bark.", "Good boy, add_zero!"},
+        {"Arf -> arf!", "A valid arf-gument."},
+        {"I know a wonderful", "bark. No room for it"},
+        {"Bow+wow = wow+bow!", "Tails commute."},
+        {"2 bones + 2 bones", "= 0 bones. Burp."},
+        {"Grrr...", "...oup theory!"},
+        {"Woof <-> woof!", "In both directions."},
+        {"Not not woof?", "Woof!"},
+        {"Sniff... sniff...", "Smells like a lemma."},
+        {"Ruff < ruff + 1", "He gets louder."},
+        {"Wuff * 0", "He fell asleep."},
+        {"Every cat is prime:", "it won't be divided."}};
+    static uint8_t n;
+    if (msg > 130) return;                         /* one bark at a time */
+    gdir = 3; gflip = 0; gleft = 150; gheart = 45; gfollow = 6;
+    sfx(SFX_BARK);
+    hud(says[n][0], says[n][1]);
+    if (++n == sizeof(says) / sizeof(says[0])) n = 0;
+    msg = 180;
+}
 static uint8_t shown;
 static void room_hud(uint8_t c) {
     static const char *const names[] = {"Your house", "The library", "The trophy room"};
     char a[32], b[21]; uint8_t i, n = 0;
     shown = c;
     strcpy(a, names[room]); strcpy(b, room ? "B:hall" : "B:outside");
+    if (c == DOG) { strcpy(a, "Fermutt"); strcpy(b, "A:pet  B:outside"); }
     if (room == 1 && c) { strcpy(a, c == 'a' ? "Tactics" : "Theorems"); strcpy(b, "A:open  B:hall"); }
     if (room == 2) {
         if (c) {
@@ -176,6 +242,9 @@ static void enter(void) {
         }
     }
     set_bkg_tiles(0, 0, 20, 15, p);
+    for (i = 4; i < 9; i++) { move_sprite(i, 0, 0); set_sprite_prop(i, 0); }
+    if (!room) { set_sprite_data(DOG_SLOT, 33, dog_tiles); dog_show(); }
+    msg = 0;
     move_win(7, 120);
     room_hud(0);
     show();
@@ -189,18 +258,22 @@ static void enter(void) {
 static void go(uint8_t r, uint8_t x, uint8_t y, uint8_t d) { room = r; rx = x; ry = y; dir = d; step = 0; flipx = 0; enter(); }
 
 void house_rooms(void) BANKED {
-    uint8_t k, d, c, i, alt = 0;
+    uint8_t k, d, c, i, alt = 0, was = 0, way = 0;
+    dog_home();
     go(0, 72, 92, 1);
     while (1) {
         k = getkey(); d = lastkey_raw & (J_UP | J_DOWN | J_LEFT | J_RIGHT);
+        /* never diagonally: of two directions the one pressed last counts */
+        i = d & ~was; was = d;
+        if (i) way = i & (uint8_t)-i; else if (!(way & d)) way = d & (uint8_t)-d;
+        d = way;
         if (d) {
             /* three pixels in two frames */
             alt ^= 1;
             for (i = 0; i <= alt; i++) {
-                if (d & J_LEFT) { if (!blocked(rx - 1, ry)) rx--; }
-                else if (d & J_RIGHT) { if (!blocked(rx + 1, ry)) rx++; }
-                if (d & J_UP) { if (!blocked(rx, ry - 1)) ry--; }
-                else if (d & J_DOWN) { if (!blocked(rx, ry + 1)) ry++; }
+                uint8_t x = rx, y = ry;
+                if (d & J_LEFT) x--; else if (d & J_RIGHT) x++; else if (d & J_UP) y--; else y++;
+                if (!blocked(x, y) && !(on_dog(x, y) && !on_dog(rx, ry))) { rx = x; ry = y; }
             }
             if (d & (J_LEFT | J_RIGHT)) { dir = 2; flipx = (d & J_LEFT) != 0; }
             if (d & (J_UP | J_DOWN)) { dir = d & J_UP ? 1 : 0; flipx = 0; }
@@ -213,12 +286,15 @@ void house_rooms(void) BANKED {
             if (c == 'X' && ry > 103) k = J_B;
         } else if (step) { step = 0; show(); }
         c = facing();
-        if (c != shown) room_hud(c);
+        if (!room) { dog_step(); if (dog_near()) c = DOG; }
+        if (msg) { if (!--msg || (c != DOG && msg < 100)) { msg = 0; room_hud(c); } }
+        else if (c != shown) room_hud(c);
         if (k & J_B) {
-            if (!room) { sfx(SFX_BACK); split_set(0); return; }
+            if (!room) { sfx(SFX_BACK); split_set(0); for (i = 4; i < 9; i++) move_sprite(i, 0, 0); return; }
             sfx(SFX_BACK); go(0, room == 1 ? 32 : 112, 26, 0); continue;
         }
-        if ((k & J_A) && c) {
+        if ((k & J_A) && c == DOG) dog_pet();
+        else if ((k & J_A) && c) {
             sfx(SFX_OK);
             if (room == 1) { text_mode_b(); house_list(c - 'a'); } else world_stats(c - 'a');
             enter(); wait_release();

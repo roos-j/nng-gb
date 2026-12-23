@@ -9,7 +9,8 @@ typedef struct {
     char magic[4]; char name[9];
     uint8_t done[NLEVELS]; uint8_t coins[NLEVELS];
     uint16_t revealed; uint8_t last_world, last_level;
-    uint16_t unlocked; uint16_t spent;
+    uint16_t met;            /* bit w: the person in world w has introduced themselves (earlier builds: something else) */
+    uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
     uint8_t hints[(NHINTS + 7) / 8];      /* bought hints, one bit each */
     uint8_t best[NLEVELS];   /* fewest steps so far, 0: not recorded; + BEST_SHOP: only with a shop tactic */

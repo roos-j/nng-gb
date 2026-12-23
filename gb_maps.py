@@ -10,7 +10,7 @@ def boot(done, last_world=255, revealed=0xFFF, wait=300):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [revealed & 255, revealed >> 8, last_world, 0, 0, 0, 0, 0, 0]
+    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [revealed & 255, revealed >> 8, last_world, 0, 0xFF, 7, 0, 0, 0]
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     for _ in range(10):
@@ -49,7 +49,7 @@ def compare(gb, pic, skip):
     for y0 in [v for b in range(sy, H, 256) for v in (b, b - 1, b + 1, b - 2, b + 2) if 0 <= v <= H - 120]:
         for x0 in [v for b in range(sx, W, 256) for v in (b, b - 1, b + 1, b - 2, b + 2) if 0 <= v <= W - 160]:
             d = (got != pic[y0:y0 + 120, x0:x0 + 160]) & ~skip[y0:y0 + 120, x0:x0 + 160]
-            for k in range(4):                                   # the hero (sprites 0-3)
+            for k in range(8):                                   # the hero (sprites 0-3), and who lives in the world
                 hy, hx = m[0xFE00 + 4 * k] - 16, m[0xFE01 + 4 * k] - 8
                 d[max(hy - 2, 0):max(hy + 10, 0), max(hx - 2, 0):max(hx + 10, 0)] = False
             n = int(d.sum())

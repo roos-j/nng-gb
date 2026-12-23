@@ -736,9 +736,10 @@ void log_step(uint8_t xyzzy) BANKED {
     DISABLE_RAM;
 }
 /* the level map's bottom line (world.c) */
+#include "npc.h"
 void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     char a[48], b[21];
-    if (k == 0) { hud(worlds[lm_world].name, "B:world map SEL:info"); return; }
+    if (k == 0) { npc_name(a, lm_world); hud(a, "A:talk B:map SEL:info"); return; }
     uint8_t li = worlds[lm_world].first + k - 1, n = 0;
     const char *t = levels[li].title;
     if (k >= 10) a[n++] = '0' + k / 10;

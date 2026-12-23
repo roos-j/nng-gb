@@ -161,6 +161,7 @@ static void ch1(uint8_t sweep, uint8_t env, uint16_t f) {
 static void noise(uint8_t env, uint8_t poly, uint8_t len) {
     NR41_REG = len; NR42_REG = env; NR43_REG = poly; NR44_REG = 0xC0;
 }
+uint16_t talk_pitch;
 void sfx(uint8_t id) {
     switch (id) {
         case SFX_MOVE: ch1(0x00, 0x51, 1950); break;
@@ -176,6 +177,8 @@ void sfx(uint8_t id) {
         case SFX_PAGE: noise(0x31, 0x21, 0x38); break;
         case SFX_TYPE: ch1(0x00, 0x41, 1980); break;
         case SFX_MAGIC: CRITICAL { start_voice(2, s_magic, 0, 0xC2); } break;
+        case SFX_TALK: ch1(0x00, 0x41, talk_pitch); break;
+        case SFX_BARK: ch1(0x2C, 0xB1, 1450); noise(0x71, 0x52, 0x3A); break;
         case SFX_WIND: noise(0x53, 0x55, 0x30); break;
         case SFX_BLING: CRITICAL { start_voice(2, s_bling, 0, 0xA1); } break;
     }

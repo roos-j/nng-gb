@@ -18,7 +18,8 @@ import art.scenes as S, art.states as ST, art.island as I
 OUT = 'gb/'
 AHEAD = 1
 SLOTS = list(range(128 + 8, 256)) + list(range(24, 128))
-def assign(lines, W):
+WORLD_SLOTS = list(range(24, 128)) + list(range(136, 232))       # 232-255 are for the person who lives there (npc.h)
+def assign(lines, W, SLOTS=SLOTS):
     use = {}
     for i, l in enumerate(lines):
         for t in l: use.setdefault(t, []).append(i)
@@ -49,7 +50,7 @@ def place(size, text):
 maps = []
 def add_map(cv, W, vert):
     t = tiles_of(cv); lines = t if vert else [list(c) for c in zip(*t)]
-    spans, used = assign(lines, W); slot = {}
+    spans, used = assign(lines, W, SLOTS if vert else WORLD_SLOTS); slot = {}
     for a, b, tl, k in spans:
         for l in range(a, b + 1): slot[(l, tl)] = k
     tw, th = cv.w // 8, cv.h // 8

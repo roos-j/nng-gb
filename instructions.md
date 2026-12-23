@@ -127,3 +127,7 @@ exact wording was not kept; they are summarized.
   Maria". Uncovering is animated: the camera goes there, the clouds draw back, and a message presents the place. Inside
   the worlds the castles are gone; the last ("boss") level is set apart visually instead (a platform with a trophy and
   braziers, a spiked ring around the circle). Feature ideas are proposed in the chat only, not built.
+- **2026-12-23 07:31** — One person lives in each world, fitting its mathematical theme, with a short, slightly comical
+  name after a relevant historical mathematician; a variety of characters, not all professors. The Tutorial's is Prof.
+  Zorn. Diagonal movement must never exist, neither in the house nor anywhere else. The player has a pet dog in the house
+  with a funny mathematical name (Fermutt) that makes mathematical dog noises.

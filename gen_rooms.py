@@ -65,6 +65,11 @@ def hall():
     c.text(71, 12, '1+1=2', 3)
     c.rect(56, 56, 103, 87, 0, 3); c.rect(58, 58, 101, 85, 1, 2); c.rect(62, 62, 97, 81, 0, 2)      # rug
     c.disc(79, 71, 6, 1, 3); c.disc(79, 71, 2, 3, 3)
+    X, Y = 112, 56                                                              # the dog's basket, with a cushion and his name
+    c.poly([(X + 3, Y + 6), (X + 8, Y + 1), (X + 30, Y + 1), (X + 35, Y + 6), (X + 35, Y + 12), (X + 3, Y + 12)], 2, 3)
+    c.poly([(X + 7, Y + 7), (X + 11, Y + 4), (X + 27, Y + 4), (X + 31, Y + 7), (X + 29, Y + 10), (X + 9, Y + 10)], 0, 3); c.hl(X + 12, X + 26, Y + 8, 1)
+    sign(c, X + 1, X + 37, Y + 12, 'FERMUTT'); c.hl(X + 4, X + 38, Y + 22, 2)
+    solid(m, X // 8, Y // 8, X // 8 + 4, Y // 8 + 2)
     for x, y in ((8, 32), (136, 32), (8, 92), (136, 92)): plant(c, x, y); solid(m, x // 8, y // 8, x // 8 + 1, y // 8 + 1)
     return c, m
 
@@ -129,6 +134,7 @@ with open('gb/roomdata.c', 'w') as f:
     f.write('const uint8_t *const room_cells[3] = {cells0, cells1, cells2};\nconst char *const room_code[3] = {code0, code1, code2};\n')
     f.write('const uint8_t medal_x[11] = {' + ','.join(str(x) for x, _ in SPOTS) + '};\nconst uint8_t medal_y[11] = {' + ','.join(str(y) for _, y in SPOTS) + '};\n')
 print('room tiles', counts, 'free for medals', len(slots) - counts[2])
+assert counts[0] <= 222 - 25                       # the dog's tiles begin at 222 (rooms.c)
 assert len(slots) - counts[2] >= 9 * 12 and max(counts) <= len(slots)
 
 from PIL import Image

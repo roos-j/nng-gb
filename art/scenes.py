@@ -240,6 +240,7 @@ def level_scene(w, ground, seed, edge=2):
     for a, b in zip(nd, nd[1:]): s.road([a, (a[0] + 3, a[1]), (a[0] + 3, b[1]), b])
     for p in nd: s.pad(*p)
     s.nodes = nd; x, y = nd[-1]
+    s.take(5, 8, 3, 2)                                          # someone stands here (gb/npc.h)
     s.take(0, 0, 7, 5); s.take(x - 3, y - 4, 7, 6); s.reserve_roads()
     return s
 def finish(s, w, **kw):

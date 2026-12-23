@@ -86,6 +86,9 @@ uint8_t jingle_busy(void);
 #define SFX_MAGIC 12
 #define SFX_BLING 13
 #define SFX_WIND 14
+#define SFX_TALK 15         /* one letter of someone's voice, at talk_pitch */
+extern uint16_t talk_pitch;
+#define SFX_BARK 16
 #define JG_CLEAR 0
 #define JG_WORLD 1
 #define JG_START 2
