@@ -75,9 +75,10 @@ static void text_mode(void) {
 #define MAXN 22
 typedef struct { uint8_t a, b, n, da, db; uint8_t px[4], py[4]; } Edge;
 static uint8_t mw, mh = MH, map_theme;
+static uint8_t stage;           /* the world map: how much of the island is uncovered (see find_stage) */
 static uint8_t vmode;           /* 1: the world map, one screen wide, scrolling vertically */
 static uint8_t mstride = MAXW;  /* row length of the map buffer */
-static uint8_t nn, nx[MAXN], ny[MAXN], nk[MAXN];    /* nk: 0 path point, 1 circle, 2 done, 3 hidden, 4 locked */
+static uint8_t nn, nx[MAXN], ny[MAXN], nk[MAXN];    /* nk: 0 path point or under the clouds, 1 circle, 2 done, 3 a dot, 4 locked */
 static uint8_t ne; static Edge ed[MAXN]; static uint8_t evis[MAXN];
 static uint8_t ncell[MAXN];                         /* what the map picture has under each node */
 extern MapGfx mg;               /* common.c */
@@ -110,15 +111,14 @@ static uint8_t node_tile(uint8_t i) {
         case 2: return (nperf >> i) & 1 ? MT_PERFECT : MT_DONE;
         case 3: return MT_CLOSED;
         case 4: return MT_LOCK;
-        case 6: return MT_DOOR;
     }
     return ncell[i];
 }
 /* the map buffer: the finished picture from ROM, and the state of every node */
 static void compute_map(void) {
-    far_copy(MM.raw, map_cells + (uint16_t)map_theme * (MAXW * MH), (uint16_t)mh * mstride, CELL_BANK);
-    for (uint8_t i = 0; i < nn; i++) { uint8_t *p = &MB(ny[i], nx[i]); ncell[i] = *p; *p = node_tile(i); }
     mg = mapgfx[map_theme];
+    far_copy(MM.raw, mg.cells, (uint16_t)mh * mstride, mg.cbank);
+    for (uint8_t i = 0; i < nn; i++) { uint8_t *p = &MB(ny[i], nx[i]); ncell[i] = *p; *p = node_tile(i); }
 }
 
 static void draw_col(uint8_t x) {
@@ -155,6 +155,7 @@ static void cam_set(uint16_t px, uint16_t py) {
         if (camy > maxc) camy = maxc;
         cam = px > 80 ? px - 80 : 0;
         if (cam > maxx) cam = maxx;
+        if (!stage) cam = 24;                  /* a new game: home and the villa side by side */
     } else {
         uint16_t maxc = (uint16_t)mw * 8 - 160;
         camy = 0; cam = px > 80 ? px - 80 : 0;
@@ -194,7 +195,7 @@ static uint16_t hx, hy; static uint8_t hdir, hanim, hflip;
 static void hero_show(void) {
     uint8_t base_t = (hdir * 2 + hanim) * 4;
     uint8_t sx = (uint8_t)(hx - cam), sy = (uint8_t)(hy - camy) + 4;
-    if (hx < cam || hx - cam > 168 || hy < camy || hy - camy > 124) { for (uint8_t k = 0; k < 4; k++) move_sprite(k, 0, 0); return; }
+    if (hx < cam || hx - cam > 168 || hy < camy || hy - camy > 116) { for (uint8_t k = 0; k < 4; k++) move_sprite(k, 0, 0); return; }
     for (uint8_t k = 0; k < 4; k++) {
         uint8_t kk = hflip ? (k ^ 1) : k;
         set_sprite_tile(k, base_t + kk);
@@ -223,17 +224,22 @@ static void walk_edge(const Edge *e, uint8_t forward) {
     hdir = 0; hanim = 0; hero_show();
 }
 static uint8_t last_e;     /* the road try_move took */
+static uint8_t eown[MAXN]; /* world map: the place whose uncovering opens each road */
+static uint8_t blocked;    /* the owner of a road that is still under the clouds, met by try_move; 255: none */
 static uint8_t try_move(uint8_t cur, uint8_t d) {
+    blocked = 255;
     for (uint8_t i = 0; i < ne; i++) {
         const Edge *e = &ed[i];
-        if (!evis[i]) continue;
+        if (!evis[i]) {
+            if ((e->a == cur && e->da == d) || (e->b == cur && e->db == d)) blocked = eown[i];
+            continue;
+        }
         last_e = i;
         if (e->a == cur && e->da == d) { walk_edge(e, 1); return e->b; }
         if (e->b == cur && e->db == d) { walk_edge(e, 0); return e->a; }
     }
     return cur;
 }
-static void reveal_edge(uint8_t i) { evis[i] = 1; }   /* roads are always drawn: this only opens them */
 /* glide the camera so that it centres (tx, ty) */
 static void pan_to(uint16_t tx, uint16_t ty) {
     uint16_t cx = cam + 80, cy = camy + 60;
@@ -413,7 +419,7 @@ static void level_map(uint8_t w) {
             music_stop();
             sv.last_world = w; sv.last_level = cur - 1; slot_write();
             text_mode();
-            if (cur == n) music(M_BOSS);      /* the castle: the last level of the world */
+            if (cur == n) music(M_BOSS);      /* the last level of the world, before the trophy */
             done_flags = sv.done;
             uint8_t ok = play_level(li);
             music_stop();
@@ -453,9 +459,8 @@ static uint8_t node_world(uint8_t node) {
     for (uint8_t w = 0; w < NWORLDS; w++) if (wnode[w] == node) return w;
     return 255;
 }
-static uint8_t world_kind(uint8_t w, uint8_t open) {
-    if (w == 0) return world_done(0) ? 2 : 1;
-    if (!open) return 3;
+static uint8_t world_kind(uint8_t w) {
+    if (!((sv.revealed >> w) & 1)) return 0;
     if (!world_unlocked(w)) return 4;
     return world_done(w) ? 2 : 1;
 }
@@ -471,61 +476,58 @@ static uint8_t add_path(uint8_t a, uint8_t b, uint8_t n, uint8_t x1, uint8_t y1,
     e->px[e->n] = nx[b]; e->py[e->n++] = ny[b];
     evis[ne] = vis; return ne++;
 }
-/* What the world map shows. Buildings (landmarks) are always there; the roads to them appear step by
-   step: Addition, Multiplication and Power after the Tutorial, every other world once all the worlds it
-   builds on are complete, and the sandbox once Addition is complete. sv.revealed bit k records that the
-   road of world k (bit 11: the sandbox) has been revealed (animated) already. */
+/* The island lies under a sea of clouds. A world is uncovered once all the worlds it builds on are complete, the shop
+   together with Addition after the Tutorial, and the sandbox once every world is complete. sv.revealed bit w: world w
+   (bit 11: the sandbox) has been uncovered. The sets that can occur are the stages of art/island.py: each has a map. */
 #define OWN_SB 11
-#define OWN_ALWAYS 255
-static uint8_t eown[MAXN];
-/* the door on the road between <= and Advanced Multiplication: it opens once <= and Multiplication are
-   complete, and then the road to all three remaining worlds appears at once */
-#define W_MUL 2
-#define W_LE 6
-#define W_ADVMUL 7
-static uint8_t door_open(void) { return world_done(W_LE) && world_done(W_MUL); }
-static uint8_t map_visible(uint8_t o) {
-    if (o == OWN_ALWAYS || o == 0) return 1;
-    if (o == OWN_SB) return world_done(1);
-    if (o <= 3) return world_done(0);
-    if (o == W_ADVMUL || o == 9 || o == 10) return door_open();
+static uint8_t can_open(uint8_t o) {
+    if (o == OWN_SB) return !(~wdone & ((1U << NWORLDS) - 1));
     return !(worlds[o].prereq & ~wdone);
 }
-static uint8_t map_shown(uint8_t o) {
-    return map_visible(o) && (o == OWN_ALWAYS || o == 0 || ((sv.revealed >> o) & 1));
+/* the stage for sv.revealed; files of earlier builds may have more or other places open than this one allows */
+static void find_stage(void) {
+    uint16_t m = 1;
+    uint8_t o;
+    for (o = 1; o <= OWN_SB; o++) if (((sv.revealed >> o) & 1) && can_open(o)) m |= 1U << o;
+    for (stage = NSTAGE - 1; stage && (stage_mask[stage] & ~m); stage--) ;
+    sv.revealed = stage_mask[stage];
 }
 static void wm_hud(uint8_t node);
-static uint8_t E(uint8_t i, uint8_t o) { eown[i] = o; evis[i] = map_shown(o); return i; }
-static uint8_t doornode;
-/* The island: 32 x 67 tiles, a road from home at the bottom up to the temple. The picture (gfx_maps.py, art/scenes.py)
-   already has the roads and buildings; here are the places and which way one can walk. Every node is in front of its
+static void E(uint8_t i, uint8_t o) { eown[i] = o; evis[i] = (uint8_t)((sv.revealed >> o) & 1); }
+/* The island: 32 x 77 tiles, from home at the bottom up to the temple. The pictures (gfx_maps.py, art/island.py)
+   already have the roads and buildings; here are the places and which way one can walk. Every node is in front of its
    building's door.
        Prime─────Div────────┐            y 7
                             │
-     ┌──AdvAdd────≤───▓──AdvMul┘         y 20   (▓ the door)
+     ┌──AdvAdd────≤──────AdvMul          y 20
      │
      └──Alg───────Imp───────┐            y 33
                             │            (a bridge)
           Pow───────Mul─────┤            y 46
-   ┌─Shop                   │            y 51
-   └─Home───Tut───────Add───┘            y 59
-             └──Sandbox                  y 65                                  */
+              Add───────────┘            y 54
+        Shop───┼───Sandbox               y 62
+        Home───┴───Tut (Villa Maria)     y 71   */
 static void wm_build(void) {
-    uint8_t j1, j2, j3, j4, w;
+    uint8_t c1, c2, j1, j2, w, i;
     refresh_done();
-    vmode = 1; mstride = 32; mw = 32; mh = 67;
-    map_theme = ISLAND; nn = 0; ne = 0;
-    add_node(5, 59, 0);                        /* home */
-    wnode[0] = add_node(12, 59, 0);            /* Tutorial */
-    E(add_edge(0, wnode[0], J_RIGHT, J_LEFT, 0), OWN_ALWAYS);
-    shopnode = add_node(5, 51, map_shown(1) ? 1 : 3);          /* the tactic shop, above home */
-    E(add_path(0, shopnode, 2, 1, 59, 1, 51, J_LEFT, J_LEFT, 0), 1);
-    sbnode = add_node(17, 65, map_shown(OWN_SB) ? 1 : 3);      /* the sandbox, below the Tutorial */
-    E(add_path(wnode[0], sbnode, 1, 12, 65, 0, 0, J_DOWN, J_LEFT, 0), OWN_SB);
-    wnode[1] = add_node(22, 59, 0);            /* Addition */
-    E(add_edge(wnode[0], wnode[1], J_RIGHT, J_LEFT, 0), 1);
+    find_stage();
+    vmode = 1; mstride = 32; mw = 32; mh = ISLAND_H;
+    map_theme = ISLAND + stage; nn = 0; ne = 0;
+    add_node(7, 71, 3);                        /* home */
+    c1 = add_node(13, 71, 0);                  /* the two crossings of the avenue */
+    c2 = add_node(13, 62, 0);
+    wnode[0] = add_node(19, 71, 0);            /* Tutorial */
+    shopnode = add_node(7, 62, (sv.revealed >> 1) & 1 ? 3 : 0);
+    sbnode = add_node(19, 62, (sv.revealed >> OWN_SB) & 1 ? 3 : 0);
+    wnode[1] = add_node(13, 54, 0);            /* Addition */
+    E(add_edge(0, c1, J_RIGHT, J_LEFT, 0), 0);
+    E(add_edge(c1, wnode[0], J_RIGHT, J_LEFT, 0), 0);
+    E(add_edge(c1, c2, J_UP, J_DOWN, 0), 1);
+    E(add_edge(c2, shopnode, J_LEFT, J_RIGHT, 0), 1);
+    E(add_edge(c2, sbnode, J_RIGHT, J_LEFT, 0), OWN_SB);
+    E(add_edge(c2, wnode[1], J_UP, J_DOWN, 0), 1);
     j1 = add_node(28, 46, 0);
-    E(add_path(wnode[1], j1, 1, 28, 59, 0, 0, J_RIGHT, J_DOWN, 0), 2);
+    E(add_path(wnode[1], j1, 1, 28, 54, 0, 0, J_RIGHT, J_DOWN, 0), 2);
     wnode[2] = add_node(22, 46, 0);            /* Multiplication */
     E(add_edge(j1, wnode[2], J_LEFT, J_RIGHT, 0), 2);
     wnode[3] = add_node(12, 46, 0);            /* Power */
@@ -536,77 +538,85 @@ static void wm_build(void) {
     E(add_edge(j2, wnode[4], J_LEFT, J_RIGHT, 0), 4);
     wnode[8] = add_node(12, 33, 0);            /* Algorithm */
     E(add_edge(wnode[4], wnode[8], J_LEFT, J_RIGHT, 0), 8);
-    j3 = add_node(3, 33, 0);
-    E(add_edge(wnode[8], j3, J_LEFT, J_RIGHT, 0), 5);
     wnode[5] = add_node(8, 20, 0);             /* Advanced Addition */
-    E(add_path(j3, wnode[5], 1, 3, 20, 0, 0, J_UP, J_LEFT, 0), 5);
+    E(add_path(wnode[8], wnode[5], 2, 3, 33, 3, 20, J_LEFT, J_LEFT, 0), 5);
     wnode[6] = add_node(16, 20, 0);            /* <= */
     E(add_edge(wnode[5], wnode[6], J_RIGHT, J_LEFT, 0), 6);
-    doornode = add_node(20, 20, door_open() && ((sv.revealed >> W_ADVMUL) & 1) ? 0 : 6);
-    E(add_edge(wnode[6], doornode, J_RIGHT, J_LEFT, 0), 6);
     wnode[7] = add_node(24, 20, 0);            /* Advanced Multiplication */
-    E(add_edge(doornode, wnode[7], J_RIGHT, J_LEFT, 0), W_ADVMUL);
-    j4 = add_node(28, 20, 0);
-    E(add_edge(wnode[7], j4, J_RIGHT, J_LEFT, 0), W_ADVMUL);
+    E(add_edge(wnode[6], wnode[7], J_RIGHT, J_LEFT, 0), 7);
     wnode[9] = add_node(20, 7, 0);             /* Divisibility */
-    E(add_path(j4, wnode[9], 1, 28, 7, 0, 0, J_UP, J_RIGHT, 0), W_ADVMUL);
+    E(add_path(wnode[7], wnode[9], 2, 28, 20, 28, 7, J_RIGHT, J_RIGHT, 0), 9);
     wnode[10] = add_node(10, 7, 0);            /* Prime */
-    E(add_edge(wnode[9], wnode[10], J_LEFT, J_RIGHT, 0), W_ADVMUL);
+    E(add_edge(wnode[9], wnode[10], J_LEFT, J_RIGHT, 0), 10);
     nperf = 0;
     for (w = 0; w < NWORLDS; w++) {
-        uint8_t i, open = map_shown(w) || (w > W_ADVMUL && map_shown(W_ADVMUL));
-        nk[wnode[w]] = world_kind(w, open);
+        nk[wnode[w]] = world_kind(w);
         for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && sv.done[i] == 2; i++) ;
-        if (open && i == worlds[w].first + worlds[w].count) nperf |= 1UL << wnode[w];
+        if (i == worlds[w].first + worlds[w].count) nperf |= 1UL << wnode[w];
     }
 }
-/* reveal, with the road animation, everything that became visible since the last visit */
+/* uncover everything that has become open since the last visit, one place after the other: the camera goes there, the
+   clouds draw back along the road, and a panel presents the place (reveal.c) */
+void clouds_part(void) BANKED;
+void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED;
+uint8_t find_move(uint8_t from, uint16_t mask) BANKED;
+static void show_place(uint8_t n, uint8_t o, uint8_t kind) {
+    pan_to(nx[n] * 8 + 4, ny[n] * 8 + 4);
+    nk[n] = kind; set_cell(nx[n], ny[n], node_tile(n));
+    place_panel(o, (uint8_t)(nx[n] * 8 + 4 - cam), (uint8_t)(ny[n] * 8 + 4 - camy));
+    wm_hud(255);
+}
 static void wm_reveal_new(uint8_t cur) {
-    uint8_t o, i, any = 0;
-    for (o = 1; o <= OWN_SB; o++) {
-        if (o == 9 || o == 10) continue;               /* revealed together with Advanced Multiplication */
-        if (!(o < NWORLDS || o == OWN_SB)) continue;
-        if (!map_visible(o) || ((sv.revealed >> o) & 1)) continue;
-        if (!any) {
-            hud(o <= 3 ? "Tutorial complete!" : o == W_ADVMUL ? "The door opens!" : "New worlds open...",
-                o <= 3 || o == W_ADVMUL ? "New worlds open..." : "");
-            for (uint8_t j = 0; j < 40; j++) wait_vbl_done();
-            music(M_MAP); any = 1;
-        }
-        if (o == W_ADVMUL) {
-            pan_to(nx[doornode] * 8 + 4, ny[doornode] * 8 + 4);
-            show_node(doornode, 0);
-        }
-        for (i = 0; i < ne; i++) if (eown[i] == o && !evis[i]) reveal_edge(i);
-        if (o == 1) show_node(shopnode, 1);
-        if (o == OWN_SB) { pan_to(nx[sbnode] * 8 + 4, ny[sbnode] * 8 + 4); show_node(sbnode, 1); }
-        else { pan_to(nx[wnode[o]] * 8 + 4, ny[wnode[o]] * 8 + 4); show_node(wnode[o], world_kind(o, 1)); }
-        sv.revealed |= 1U << o;
-        if (o == W_ADVMUL) {
-            pan_to(nx[wnode[9]] * 8 + 4, ny[wnode[9]] * 8 + 4); show_node(wnode[9], world_kind(9, 1));
-            pan_to(nx[wnode[10]] * 8 + 4, ny[wnode[10]] * 8 + 4); show_node(wnode[10], world_kind(10, 1));
-            sv.revealed |= (1U << 9) | (1U << 10);
+    static const uint8_t order[] = {1, 2, 4, 3, 8, 5, 6, 7, 9, 10, OWN_SB};
+    uint8_t i, o, n = 0;
+    for (i = 0; i < sizeof(order); i++) if (!((sv.revealed >> order[i]) & 1) && can_open(order[i])) n++;
+    if (!n) { music(M_MAP); return; }
+    if (n > 3) {                               /* a file from an earlier build: all at once */
+        for (i = 0; i < sizeof(order); i++) if (can_open(order[i])) sv.revealed |= 1U << order[i];
+        fade_out(); wm_build(); map_enter(hx, hy); fade_in();
+        place_panel(12, 0, 0);
+    } else {
+        hud("The clouds move...", "");
+        for (i = 0; i < 30; i++) wait_vbl_done();
+        for (i = 0; i < sizeof(order); i++) {
+            uint8_t row;
+            o = order[i];
+            if (((sv.revealed >> o) & 1) || !can_open(o)) continue;
+            row = find_move(stage, sv.revealed | (1U << o));
+            if (row == 255) continue;
+            n = o == OWN_SB ? sbnode : wnode[o];
+            pan_to(nx[n] * 8 + 4, (uint16_t)row * 8 + 60);
+            clouds_part();
+            sv.revealed |= 1U << o;
+            wm_build(); compute_map();
+            /* every tile is now where the new map wants it, for these 16 rows */
+            tl_lo = row; tl_hi = row + 15; tl_next = 255; col_lo = row; col_hi = row + 16;
+            show_place(n, o, o == OWN_SB ? 3 : world_kind(o));
+            if (o == 1) show_place(shopnode, 0, 3);
         }
     }
-    if (any) {
-        slot_write();
-        for (uint8_t j = 0; j < 30; j++) wait_vbl_done();
-        pan_to(hx, hy);
-        wm_hud(cur);
-    } else music(M_MAP);
+    slot_write();
+    pan_to(hx, hy); hero_show();
+    wm_hud(cur);
+    music(M_MAP);
 }
-void door_message(void) BANKED;   /* house.c */
-/* the hero walks on through a bend or junction with only one way on, and through the open door:
-   he stops only where there is a choice of roads or a place to enter */
+/* the hero stops only at places to enter and where there is a choice of roads; there he goes on if the button for one
+   of them is held. (A road that is still under the clouds counts only when its button is held.) */
 static uint8_t walk_on(uint8_t node) {
-    while (node_world(node) == 255 && node && node != shopnode && node != sbnode && nk[node] != 6) {
-        uint8_t i, cnt = 0, nxt = 0;
-        for (i = 0; i < ne; i++)
-            if (evis[i] && (ed[i].a == node || ed[i].b == node)) { cnt++; if (i != last_e) nxt = i; }
-        if (cnt != 2) break;
-        uint8_t fw = ed[nxt].a == node;
-        walk_edge(&ed[nxt], fw);
-        node = fw ? ed[nxt].b : ed[nxt].a; last_e = nxt;
+    while (node && node_world(node) == 255 && node != shopnode && node != sbnode) {
+        uint8_t i, cnt = 0, nxt = 255, d = key_down() & (J_UP | J_DOWN | J_LEFT | J_RIGHT), stop = 0;
+        for (i = 0; i < ne; i++) {
+            uint8_t dir = ed[i].a == node ? ed[i].da : ed[i].b == node ? ed[i].db : 0;
+            if (!dir || i == last_e) continue;
+            if (!evis[i]) { if (dir == d) stop = 1; continue; }
+            cnt++;
+            if (dir == d) { nxt = i; cnt = 1; break; }
+            nxt = i;
+        }
+        if (cnt != 1 || stop) break;
+        i = ed[nxt].a == node;
+        walk_edge(&ed[nxt], i);
+        node = i ? ed[nxt].b : ed[nxt].a; last_e = nxt;
     }
     return node;
 }
@@ -619,10 +629,10 @@ static void wm_hud(uint8_t node) {
     else { c = total_done(&sv); t = NLEVELS; }
     num_str(b + strlen(b), c); strcat(b, "/"); num_str(b + strlen(b), t);
     a[0] = 0;
+    if (node == 255) { hud("", ""); return; }
     if (node == 0) { strcpy(a, "Home of "); strcat(a, sv.name); }
     else if (node == sbnode) strcpy(a, "Sandbox");
     else if (node == shopnode) strcpy(a, "Tactic shop");
-    else if (node == doornode && nk[node] == 6) strcpy(a, "A locked door");
     else if (w != 255) {
         for (i = 0; i < 47 && worlds[w].name[i]; i++) a[i] = worlds[w].name[i];
         a[i] = 0;
@@ -630,7 +640,7 @@ static void wm_hud(uint8_t node) {
             fit_title(a, 18);
             i = strlen(a); a[i] = ' '; a[i + 1] = C_LOCK; a[i + 2] = 0;
         }
-    }
+    } else strcpy(a, "Crossroads");
     hud(a, b);
 }
 /* the first tactic a world needs that the player has not unlocked yet, or 255 */
@@ -658,12 +668,35 @@ static void locked_reason(uint8_t w) {
     }
 }
 
+/* keep a message on screen until a button is pressed */
+static void hud_wait(uint8_t cur) {
+    wait_release();
+    for (uint16_t j = 0; j < 600 && !key_down(); j++) wait_vbl_done();
+    wait_release(); wm_hud(cur);
+}
+/* a road that leads into the clouds: a few steps, and what has to be done first */
+static void cloud_bump(uint8_t cur, uint8_t d, uint8_t o) {
+    uint8_t i;
+    hdir = d & (J_LEFT | J_RIGHT) ? 2 : d & J_UP ? 1 : 0; hflip = d == J_LEFT;
+    for (i = 0; i < 40; i++) {
+        uint8_t fw = i < 20;
+        if (d == J_RIGHT || d == J_LEFT) { if ((d == J_RIGHT) == fw) hx++; else hx--; }
+        else { if ((d == J_DOWN) == fw) hy++; else hy--; }
+        if (!(i & 7)) hanim ^= 1;
+        if (i == 20) { hflip ^= hdir == 2; if (hdir != 2) hdir ^= 1; sfx(SFX_ERR); }
+        cam_to(hx, hy); hero_show(); wait_vbl_done();
+    }
+    hdir = 0; hanim = 0; hflip = 0; hero_show();
+    if (o == OWN_SB) hud("First complete", "every single world"); else locked_reason(o);
+    hud_wait(cur);
+}
+
 static uint8_t start_sandbox;
 static void world_map(void) {
     uint8_t cur;
     wm_build();
-    cur = (sv.last_world < NWORLDS && map_shown(sv.last_world)) ? wnode[sv.last_world] : 0;
-    if (start_sandbox) { cur = sbnode; start_sandbox = 0; }
+    cur = (sv.last_world < NWORLDS && ((sv.revealed >> sv.last_world) & 1)) ? wnode[sv.last_world] : 0;
+    if (start_sandbox && ((sv.revealed >> OWN_SB) & 1)) { cur = sbnode; start_sandbox = 0; }
     while (1) {
         hero_at(cur);
         map_enter(hx, hy); wm_hud(cur);
@@ -678,7 +711,8 @@ static void world_map(void) {
                 if (n2 != cur) {
                     cur = walk_on(n2); wm_hud(cur);
                     if (node_world(cur) != 255) sv.last_world = node_world(cur);
-                } else sfx(SFX_ERR);
+                } else if (blocked != 255) cloud_bump(cur, k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), blocked);
+                else sfx(SFX_ERR);
                 wait_release();
             }
             if (k & J_A) {
@@ -704,14 +738,10 @@ static void world_map(void) {
                     sb_enter();       /* does not return */
                     leave = 1;
                 }
-                else if (cur == doornode && nk[cur] == 6) { door_message(); leave = 1; }
                 else if (w == 255) sfx(SFX_ERR);
                 else if (!world_unlocked(w)) {
-                    /* keep the reason on screen until a button is pressed */
                     locked_reason(w);
-                    wait_release();
-                    for (uint16_t j = 0; j < 600 && !key_down(); j++) wait_vbl_done();
-                    wait_release(); music(M_MAP); wm_hud(cur);
+                    hud_wait(cur);
                 }
                 else { sfx(SFX_ENTER); music_stop(); fade_out(); level_map(w); leave = 1; }
             }

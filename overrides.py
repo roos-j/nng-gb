@@ -192,3 +192,15 @@ for _a, _b in [
 ]:
     assert _a in HOWTO, _a
     HOWTO = HOWTO.replace(_a, _b)
+# ---- the sea of clouds, the villa, no castles
+_i, _j = HOWTO.index("The buildings are always there, but a road only appears"), HOWTO.index("A world shown with a padlock")
+HOWTO = HOWTO[:_i] + ("The island lies under a sea of clouds. At first you see only your home and the Tutorial (the Villa Maria); "
+    "the clouds draw back from a world once the worlds it builds on are complete. Roads run on into the clouds: walk along one "
+    "to see what you must finish first. The tactic shop opens after the Tutorial, and the sandbox when every world is complete "
+    "(Fermat's Last Theorem is not needed). In each world the last level waits on a platform, before the trophy. ") + HOWTO[_j:]
+for _a, _b in [
+    ("The tactic shop is the building above your home.", "The tactic shop is up the avenue from your home."),
+    ("The shop, the building above your home, sells", "The shop, up the avenue from your home, sells"),
+]:
+    assert _a in HOWTO, _a
+    HOWTO = HOWTO.replace(_a, _b)

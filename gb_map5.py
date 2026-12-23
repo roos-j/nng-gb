@@ -31,8 +31,8 @@ done = [2 if l['world'] == 0 else 1 if l['world'] == 1 else 0 for l in RP.LEVELS
 gb = boot(done)
 gb.shot('/home/claude/nng2/shots/map_home.png')
 check('HUD at home', 'Home of MAP' in gb.hud()[0], gb)
-gb.press('left', 400)
-check('the shop, left of home', 'Tactic shop' in gb.hud()[0], gb)
+gb.press('right', 200); gb.press('up', 200); gb.press('left', 200)
+check('the shop, up the avenue', 'Tactic shop' in gb.hud()[0], gb)
 gb.shot('/home/claude/nng2/shots/map_shop.png')
 gb.press('a', 120)
 check('shop opens from the map', gb.has('Tactic shop') and gb.has('claude'), gb)
@@ -41,8 +41,8 @@ check('claude locked until every other level', gb.has('finish every') and gb.has
 gb.shot('/home/claude/nng2/shots/shop_claude.png')
 gb.press('b', 400)
 check('back on the map', 'Tactic shop' in gb.hud()[0], gb)
-# back home, then the Tutorial
-gb.press('left', 400); gb.press('right', 300)   # tutorial
+# back down the avenue, to the Tutorial
+gb.press('right', 200); gb.press('down', 200); gb.press('right', 200)
 gb.shot('/home/claude/nng2/shots/map_tut_perfect.png')
 gb.press('a', 160)
 gb.shot('/home/claude/nng2/shots/lm_tut_perfect.png')
@@ -52,7 +52,7 @@ check('level HUD shows a double check', gb.p.memory[0x9C00 + 64] == 29, gb)
 # all levels but FLT done -> claude for sale
 done2 = [1] * N; done2[FLT] = 0
 gb = boot(done2, last_world=255)
-gb.press('left', 400); gb.press('a', 120)
+gb.press('right', 200); gb.press('up', 200); gb.press('left', 200); gb.press('a', 120)
 for _ in range(7): gb.press('down', 10)
 check('claude for sale (999)', gb.has('999') and gb.has('A:buy'), gb)
 print('ALL OK' if ok else 'SOME FAILED')

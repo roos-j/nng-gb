@@ -176,6 +176,7 @@ void sfx(uint8_t id) {
         case SFX_PAGE: noise(0x31, 0x21, 0x38); break;
         case SFX_TYPE: ch1(0x00, 0x41, 1980); break;
         case SFX_MAGIC: CRITICAL { start_voice(2, s_magic, 0, 0xC2); } break;
+        case SFX_WIND: noise(0x53, 0x55, 0x30); break;
         case SFX_BLING: CRITICAL { start_voice(2, s_bling, 0, 0xA1); } break;
     }
 }
@@ -265,7 +266,11 @@ void far_copy(void *dst, const void *src, uint16_t n, uint8_t bank) NONBANKED {
 }
 /* ------------------------------------------------------------ map tiles (see gfx_maps.py): loaded line by line */
 MapGfx mg;                /* the current map */
-static void mg_tile(const uint8_t *e) { set_sprite_data(e[0], 1, mg.tiles + ((uint16_t)(e[2] | (uint16_t)e[3] << 8) << 4)); }
+static void mg_tile(const uint8_t *e) {
+    uint8_t s = e[0];
+    const uint8_t *t = mg.tiles + ((uint16_t)(e[2] | (uint16_t)e[3] << 8) << 4);
+    SWITCH_ROM(mg.tbank); set_sprite_data(s, 1, t); SWITCH_ROM(mg.bank);
+}
 /* load up to max of the tiles that line l brings in when it is reached forward (up = 0) or backward (up = 1), starting
    with number from; returns how many are left */
 uint8_t mg_line(uint8_t l, uint8_t up, uint8_t from, uint8_t max) NONBANKED {

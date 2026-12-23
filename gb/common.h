@@ -85,6 +85,7 @@ uint8_t jingle_busy(void);
 #define SFX_TYPE 11
 #define SFX_MAGIC 12
 #define SFX_BLING 13
+#define SFX_WIND 14
 #define JG_CLEAR 0
 #define JG_WORLD 1
 #define JG_START 2

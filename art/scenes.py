@@ -1,12 +1,12 @@
-"""The twelve maps as finished pictures: the island (world map) and one scene per world.
+"""The maps inside the worlds as finished pictures, one scene per world (the world map is in island.py).
 Geometry (nodes, roads, level rows) mirrors gb/world.c; the test gb_maps.py checks that the two agree."""
 import math, random
 from art.px import Cv, sprite
 import art.props as P, art.buildings as B
 
 LVL_Y = [[5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [7, 4, 7, 10, 7, 4, 7, 10, 7, 4, 7], [4, 7, 10, 4, 7, 10, 4, 7, 10, 4, 7],
-         [11, 9, 7, 5, 11, 9, 7, 5, 3, 11, 9], [4, 11, 4, 11, 4, 11, 4, 11, 4, 11, 4], [6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6],
-         [11, 10, 9, 8, 7, 6, 5, 4, 3, 3, 2], [5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [4, 4, 10, 10, 4, 4, 10, 10, 4, 4, 10],
+         [11, 9, 7, 5, 11, 9, 7, 5, 3, 11, 9], [4, 11, 4, 11, 4, 11, 4, 11, 4, 11, 5], [6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6],
+         [12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5], [5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [4, 4, 10, 10, 4, 4, 10, 10, 5, 4, 10],
          [9, 6, 9, 6, 9, 6, 9, 6, 9, 6, 9], [9, 8, 6, 9, 6, 4, 9, 6, 4, 3, 7]]
 COUNT = [8, 5, 9, 10, 11, 6, 11, 10, 9, 10, 8]
 
@@ -238,15 +238,17 @@ def level_scene(w, ground, seed, edge=2):
     nd = [(10 + 6 * i, LVL_Y[w][i]) for i in range(n)]
     s.road([(3, 4), (3, 7), (8, 7), (8, nd[0][1]), nd[0]])
     for a, b in zip(nd, nd[1:]): s.road([a, (a[0] + 3, a[1]), (a[0] + 3, b[1]), b])
-    x, y = nd[-1]; yc = max(0, y - 5); yr = yc + 5
-    s.road([(x, y), (x + 2, y), (x + 2, yr), (x + 6, yr), (x + 6, yr - 1)])
     for p in nd: s.pad(*p)
-    s.nodes = nd; s.castle = (x + 3, yc)
-    s.take(0, 0, 7, 5); s.take(x + 3, yc, 7, 5); s.reserve_roads()
+    s.nodes = nd; x, y = nd[-1]
+    s.take(0, 0, 7, 5); s.take(x - 3, y - 4, 7, 6); s.reserve_roads()
     return s
 def finish(s, w, **kw):
-    s.draw_roads(**kw)
-    s.blit(B.ALL[w](), 0, 0); s.blit(B.castle(), s.castle[0] * 8, s.castle[1] * 8)
+    x, y = s.nodes[-1]; at = (x * 8 - 24, y * 8 - 32)
+    pads = s.pads; s.pads = []; s.draw_roads(**kw)
+    s.blit(B.podium(False), *at)
+    s.roads = [[(x - 3, y), (x, y)]]; s.draw_roads(**kw)        # the road goes on over the platform
+    s.blit(B.podium(True), *at); s.roads = []; s.pads = pads; s.draw_roads(**kw)
+    s.blit(B.ALL[w](), 0, 0)
     return s
 
 def tutorial():
@@ -353,64 +355,4 @@ def primes():
     s.scatter([(P.CYPRESS, 1), (P.COLUMN, .4), (P.BROKEN, .5), (P.BUSH, .5), (P.ROCK, .3), (P.FLOWER, .6)], 36); s.tufts(16)
     return finish(s, 10)
 
-# ------------------------------------------------------------------------------------------ the island
-W_NODES = {'home': (5, 59), 'shop': (5, 51), 'sand': (17, 65), 0: (12, 59), 1: (22, 59), 2: (22, 46), 3: (12, 46), 4: (22, 33), 8: (12, 33),
-           5: (8, 20), 6: (16, 20), 7: (24, 20), 9: (20, 7), 10: (10, 7)}
-DOOR = (20, 20)
-W_ROADS = [[(5, 59), (12, 59), (22, 59), (28, 59), (28, 46), (22, 46), (12, 46)], [(5, 59), (1, 59), (1, 51), (5, 51)], [(12, 59), (12, 65), (17, 65)],
-           [(28, 46), (28, 33), (22, 33), (12, 33), (3, 33), (3, 20), (8, 20), (16, 20), (24, 20), (28, 20), (28, 7), (20, 7), (10, 7)]]
-POST = sprite('''
- ###### 
- #..-+# 
- ###### 
-  #.-#  
-  #.-#  
-  #.-#  
-  #.-#  
- ###### 
-''')
-def island():
-    s = Scene(32, 67, 1, 29)
-    for r in W_ROADS: s.road(r)
-    for k, p in W_NODES.items():
-        s.pad(*p); s.take(p[0] - 3, p[1] - 5, 7, 5)
-    s.reserve_roads(); s.take(19, 18, 3, 4)
-    # the coast repeats every 64 pixels, so that it needs few tiles
-    wave = lambda t: 2 * math.sin(t * math.pi / 32) + 1.2 * math.sin(t * math.pi / 16 + 1)
-    left = lambda y: 4 + wave(y); right = lambda y: 247 + wave(y + 24)
-    top = lambda x: 6 + wave(x); bot = lambda x: 530 + wave(x + 16)
-    river = lambda x: 39.6 * 8 + 2 * wave(x)
-    def sea(x, y):
-        if x < left(y) or x > right(y) or y < top(x) or y > bot(x): return True
-        if x > 118 and river(x) - 8 < y < river(x) + 8: return True                             # the river past Implication
-        return ((x - 112) / 26) ** 2 + ((y - 318) / 13) ** 2 < 1
-    s.shape(sea, 2, 0)
-    T, Pn, L = P.TREE, P.PINE, LIGHT_TREE
-    # south: the village
-    for x, y in ((9, 48), (11, 48), (13, 48), (10, 50), (12, 50), (15, 50), (24, 61), (26, 61), (25, 63), (27, 63), (23, 63), (2, 61), (4, 62), (7, 61), (2, 64), (6, 64), (9, 63)): s.put(T, x, y)
-    for x, y in ((8, 63),): s.put(P.COTTAGE, x, y)
-    for x, y, w, h in ((17, 48, 5, 3), (23, 52, 3, 3), (18, 52, 3, 2)): s.field(x, y, w, h)
-    s.put(T, 25, 48); s.put(T, 2, 42); s.put(T, 5, 43)
-    # west: the mountains of Power
-    for m, x, y in ((P.mountain(40, 24, 2), 3, 37), (P.mountain(40, 24, 2), 8, 38), (P.mountain(24, 16, 4), 2, 35), (P.mountain(24, 16, 4), 6, 35)): s.put(m, x, y)
-    for x, y in ((15, 37), (16, 41)): s.put(Pn, x, y)
-    # river country and the workshop
-    for x, y in ((25, 36), (19, 36), (21, 36), (23, 42), (25, 42), (16, 29), (24, 25)): s.put(T, x, y)
-    s.put(P.GEAR, 5, 29); s.put(P.CHIP, 16, 25); s.put(P.CHIP, 11, 27); s.put(P.GEAR, 10, 35)
-    # the forest between the fortress and the dark keep
-    for x in range(10, 27, 2):
-        for y in (22, 24): s.put(L if x < 14 else Pn if x < 20 else P.DEAD, x + (y == 24), y)
-    for x, y in ((1, 15), (3, 14), (3, 16), (1, 17), (5, 23), (7, 22), (5, 26), (8, 25), (9, 24), (12, 13), (10, 12), (12, 11)): s.put(L, x, y)
-    for x, y in ((19, 13), (20, 16), (18, 11), (13, 13), (16, 12), (14, 11)): s.put(Pn, x, y)
-    for x, y in ((28, 22), (25, 12), (23, 12), (26, 10), (25, 22), (29, 15)): s.put(P.DEAD, x, y)
-    # north: the bakery and the marble coast
-    for x, y in ((24, 3), (26, 1), (16, 9), (18, 10), (24, 9), (22, 10), (25, 5)): s.put((P.LOLLI, P.CUPCAKE)[(x + y) % 2], x, y)
-    for x, y in ((2, 2), (4, 2), (14, 1), (5, 5), (3, 5), (15, 5), (2, 8), (6, 9), (9, 9), (13, 9)): s.put(P.CYPRESS if (x + y) % 3 else P.COLUMN, x, y)
-    s.scatter([(P.BUSH, .5), (P.ROCK, .3), (P.FLOWER, .8), (P.FLOWER2, .6)], 60)
-    s.tufts(60)
-    names = {'home': B.home, 'shop': B.shop, 'sand': B.sandbox, **{i: B.ALL[i] for i in range(11)}}
-    for k, (x, y) in W_NODES.items(): s.blit(names[k](), (x - 3) * 8, (y - 5) * 8)
-    s.draw_roads()
-    for d in (-1, 1): s.blit(POST, DOOR[0] * 8, (DOOR[1] + d) * 8)
-    return s
-SCENES = [tutorial, addition, multiplication, power, implication, advaddition, inequality, advmultiplication, algorithm, divisibility, primes, island]
+SCENES = [tutorial, addition, multiplication, power, implication, advaddition, inequality, advmultiplication, algorithm, divisibility, primes]

@@ -120,3 +120,10 @@ exact wording was not kept; they are summarized.
   appealing style with higher production value: a tileset for the world map and one for each world, and the same style
   for the rooms and every dialog. (Done as one art kit with one light direction, a hand-drawn font, button icons, and
   the same title bar, footer bar and window border on every screen.)
+- **2026-12-23 06:34** — New world map (layout "The avenue", chosen from stills): the island lies under clouds; at first
+  only the player's house and the Tutorial are visible, the shop and Addition appear after the Tutorial, each other world
+  once the worlds it builds on are complete, and the sandbox only when every world is complete. Roads are visible until
+  they run under the clouds; circles mark only places one can enter, not crossings. The Tutorial's building reads "Villa
+  Maria". Uncovering is animated: the camera goes there, the clouds draw back, and a message presents the place. Inside
+  the worlds the castles are gone; the last ("boss") level is set apart visually instead (a platform with a trophy and
+  braziers, a spiked ring around the circle). Feature ideas are proposed in the chat only, not built.

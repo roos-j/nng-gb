@@ -55,7 +55,7 @@ P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(boss) + ['claude'], 'c
 check('best steps saved, marked as with a shop tactic', best(gb, boss) == 0x81, gb)
 gb.press('a', 100)
 check('the medal is awarded', gb.has('You receive') and gb.has('Addition medal') and gb.has('of 11'), gb)
-gb.press('a', 200); check('then the world map', 'Addition' in gb.hud()[0] and '5/5' in gb.hud()[1], gb)
+gb.press('a', 200); check('the clouds part: a panel', 'WELCOME BACK' in gb.hud()[1], gb); gb.press('a', 200); check('then the world map', 'Addition' in gb.hud()[0] and '5/5' in gb.hud()[1], gb)
 gb.press('a', 200); gb.press('left', 300); gb.press('right', 100); gb.press('a', 200)
 gb = None
 

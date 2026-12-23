@@ -16,7 +16,7 @@ for _ in range(10):
     if gb.has('PICK A FILE'): break
     gb.press('start', 40)
 gb.tick(60); gb.press('a', 40); gb.tick(420)
-gb.tick(300); gb.press('left', 400); gb.press('a', 160)     # walk to the shop and go in
+gb.tick(300); gb.press('right', 200); gb.press('up', 200); gb.press('left', 200); gb.press('a', 160)     # up the avenue to the shop, and in
 ok = True
 def check(name, c):
     global ok

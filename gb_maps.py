@@ -1,28 +1,44 @@
-"""Maps: what the Game Boy shows while walking (and running) is compared pixel by pixel with the pictures in art/scenes.py,
-apart from the hero, the middles of the discs and the door. That checks the tile streaming and the geometry."""
+"""Maps: what the Game Boy shows while walking (and running) is compared pixel by pixel with the pictures in art/scenes.py and
+art/island.py, apart from the hero and the middles of the discs. That checks the tile streaming and the geometry; on the
+world map also every step by which the clouds draw back. usage: gb_maps.py [world 0-10 | island | steps ...]"""
 import sys; sys.path.insert(0, '/home/claude/nng2')
 from debug_at import *
 import numpy as np
-import art.scenes as S, art.buildings as B
+import art.scenes as S, art.island as I, random
 N = len(RP.LEVELS); ok = True
-def boot(done, last_world=255):
+def boot(done, last_world=255, revealed=0xFFF, wait=300):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0, 0, 0, 0, 0]
+    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [revealed & 255, revealed >> 8, last_world, 0, 0, 0, 0, 0, 0]
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
-    gb.tick(60); gb.press('a', 40); gb.tick(300)
+    gb.tick(60); gb.p.button('a', 3); gb.tick(wait)
     return gb
 LUT = {255: 0, 153: 1, 170: 1, 85: 2, 0: 3}
 def scene(i):
     s = S.SCENES[i](); pic = np.array(s.p); skip = np.zeros_like(pic, bool)
     for x, y in s.pads: skip[y * 8:y * 8 + 8, x * 8:x * 8 + 8] = True
-    if i == 11: x, y = S.DOOR; skip[y * 8:y * 8 + 8, x * 8:x * 8 + 8] = True
     return pic, skip
+LAND = None
+def island(stage):
+    global LAND
+    if LAND is None: LAND = np.array(I.land().p)
+    pic = I.clouds(LAND, I.full(stage)); skip = np.zeros_like(pic, bool)
+    for x, y in I.NODES.values(): skip[y * 8:y * 8 + 8, x * 8:x * 8 + 8] = True
+    return pic, skip
+bits = lambda st: sum(1 << (11 if k == 'sand' else k) for k in st if k not in ('home', 'shop'))
+def needed(st):
+    """the worlds that must be complete for this stage"""
+    if 'sand' in st: return range(11)
+    d = {0} if 1 in st else set()
+    for w in st:
+        if w not in ('home', 'shop'): d |= {k for k in range(11) if PREREQ[w] >> k & 1}
+    return d
+PREREQ = [0, 1, 3, 7, 3, 275, 307, 375, 19, 503, 1015]
 def compare(gb, pic, skip):
     m = gb.p.memory; sx, sy = m[0xFF43], m[0xFF42]; scr = gb.p.screen.ndarray[:120, :, 0]
     got = np.vectorize(lambda v: LUT.get(int(v), 9))(scr)
@@ -57,19 +73,33 @@ def walk(gb, name, pic, skip, keys, run):
     good = worst <= 0; ok = ok and good
     print(('PASS ' if good else 'FAIL ') + f'{name}: {seen} screens, worst difference {worst} pixels', flush=True)
 pos = lambda gb: (gb.p.memory[0xFE00], gb.p.memory[0xFE01])
+def island_tests():
+    for n, st in enumerate(I.STAGES):
+        if n == 2: continue                                       # (only on the way to the next one)
+        gb = boot([1 if l['world'] in needed(st) else 0 for l in RP.LEVELS], 0, bits(st)); pic, skip = island(st)
+        rnd = random.Random(n); up = ['up', 'right', 'right', 'up', 'left', 'left', 'left', 'up', 'right', 'right', 'right', 'up', 'left', 'left']
+        walk(gb, f'island, stage {n}', pic, skip, ['left'] + up[:2 + n] + [rnd.choice(['up', 'down', 'left', 'right']) for _ in range(12)], n % 2 == 0)
+def step_tests():
+    global ok
+    for a, b, k in I.steps():
+        if b == 2: b = 3                                          # Multiplication and Implication open together
+        if a == 2: continue
+        A, Z = I.STAGES[a], I.STAGES[b]
+        gb = boot([1 if l['world'] in needed(Z) else 0 for l in RP.LEVELS], 0, bits(A), 100); pic, skip = island(Z)
+        for f in range(90):
+            gb.tick(20)
+            if gb.hud()[1].strip() and 'Lvls' in gb.hud()[1]: break
+        gb.tick(60); d = compare(gb, pic, skip); good = d == 0; ok = ok and good
+        if d: gb.shot('/tmp/bad_step.png')
+        print(('PASS ' if good else 'FAIL ') + f'clouds from stage {a} to {b} ({k}): {f * 20} frames, {d} pixels different', flush=True)
+        walk(gb, '  walking afterwards', pic, skip, ['left', 'up', 'up', 'right', 'up', 'left', 'left', 'down'], False)
 if __name__ == '__main__':
-    which = [int(a) for a in sys.argv[1:]] or range(12)
-    for i in which:
-        pic, skip = scene(i)
-        gb = boot([1] * N, last_world=i if i < 11 else 255)
-        if i == 11:
-            path = ['right', 'right', 'right', 'left', 'left', 'right', 'right', 'up', 'left', 'left', 'left', 'right', 'right', 'right', 'left', 'left', 'left', 'right']
-            up = ['right', 'right', 'right', 'up', 'left', 'left', 'right', 'right', 'right', 'left', 'left']
-            walk(gb, 'the island', pic, skip, ['left', 'left', 'left', 'right', 'down', 'left', 'right', 'right', 'up', 'left', 'right', 'up', 'left', 'left', 'left', 'right', 'right', 'right', 'left'] , False)
-            walk(gb, 'the island, running back', pic, skip, ['left', 'left', 'left', 'right', 'right', 'right', 'left', 'left', 'down', 'down', 'right', 'down', 'left', 'left', 'left'], True)
-        else:
-            gb.press('a', 160)
-            n = S.COUNT[i]
-            walk(gb, S.SCENES[i].__name__, pic, skip, ['left'] + ['right'] * (n + 1), i % 2 == 1)
-            walk(gb, S.SCENES[i].__name__ + ' back', pic, skip, ['left'] * n, True)
+    for i in sys.argv[1:] or [*range(11), 'island', 'steps']:
+        if i == 'island': island_tests(); continue
+        if i == 'steps': step_tests(); continue
+        i = int(i); pic, skip = scene(i)
+        gb = boot([1] * N, last_world=i); gb.press('a', 160)
+        n = S.COUNT[i]
+        walk(gb, S.SCENES[i].__name__, pic, skip, ['left'] + ['right'] * (n + 1), i % 2 == 1)
+        walk(gb, S.SCENES[i].__name__ + ' back', pic, skip, ['left'] * n, True)
     print('ALL OK' if ok else 'SOME FAILED')

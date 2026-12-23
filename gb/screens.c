@@ -41,20 +41,6 @@ void title_screen_b(void) BANKED {
     for (uint8_t j = 0; j < 12; j++) wait_vbl_done();
 }
 
-void door_message(void) BANKED {
-    static const char *const lines[] = {
-        "This door is shut.", "", "Beyond it lie", "Advanced Mult.,", "Divisibility and", "the Temple of", "Primes.", "",
-        "It opens when", "Inequality World", "and Multiplication", "World are done."};
-    music_stop(); text_mode_b();
-    cls(); header("A locked door");
-    frame(0, 1, 19, 16);
-    for (uint8_t i = 0; i < 12; i++) put(1, 3 + i, lines[i], 0);
-    keys(17, "A:back");
-    flush(); wait_release();
-    while (!(getkey() & (J_A | J_B | J_START))) {}
-    wait_release();
-}
-
 uint8_t warn_missing_b(uint8_t li) BANKED {
     uint8_t ms[8], n, i, k;
     n = missing_needed(li, ms);

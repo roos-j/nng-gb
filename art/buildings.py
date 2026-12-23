@@ -60,13 +60,16 @@ def cone(c, x0, x1, y0, y1, f=2):
         c.px(a, y, 3); c.px(b, y, 3)
     c.hl(x0, x1, y1, 3)
 
-def school():
-    c = Cv(); shadow(c, 2, 53)
-    wall(c, 3, 21, 52, 38); roof(c, 0, 55, 10, 21, 5)
-    c.rect(20, 14, 35, 27, 0, 3); gable(c, 16, 39, 4, 14); c.hl(21, 34, 14, 0); c.hl(21, 34, 15, 0)            # porch with a clock
-    c.disc(27.5, 15, 4.6, 0); c.vl(27, 12, 15); c.hl(27, 29, 15)
-    c.rect(23, 0, 32, 1, 2, 3); c.vl(24, 2, 6); c.vl(31, 2, 6); c.disc(27.5, 4, 2.4, 1)                         # the bell
-    door(c); window(c, 8, 25); window(c, 41, 25); c.hl(22, 33, 39, 3)
+def villa():
+    """the Tutorial: the Villa Maria"""
+    c = Cv(); shadow(c,3,52)
+    wall(c,5,16,50,38,0,None)
+    roof(c,1,54,4,14,9)
+    c.rect(23,0,32,7,0,3); c.hl(21,34,0); c.rect(26,2,29,7,2,3)                         # a little belvedere
+    c.rect(4,13,51,23,0,3); c.text(8,16,'VILLA MARIA'); c.hl(5,50,24,2)                 # the name board
+    for x in (9,40): window(c,x,27,7,8)
+    c.rect(20,25,22,38,0,3); c.rect(33,25,35,38,0,3); arch(c,24,27,8,38,2); c.px(30,33,0)
+    c.hl(18,37,38)
     return c
 def addition():
     """a round plaza hall crowned by a great plus"""
@@ -202,15 +205,59 @@ def home():
     c.rect(22, 9, 33, 17, 0, 3); gable(c, 19, 36, 3, 10); c.rect(25, 11, 30, 16, 1, 3); c.vl(27, 12, 15); 
     for x in (0, 50): c.blit(P.BUSH, x - (1 if x else 0), 32)
     return c
-def castle():
-    c = Cv(); shadow(c, 1, 53)
-    wall(c, 10, 21, 45, 38, 1, 2); crenels(c, 10, 45, 18, 1)
-    wall(c, 18, 9, 37, 22, 1, 2, False); crenels(c, 17, 38, 6, 1)
-    for x0 in (0, 42): tower(c, x0, x0 + 13, 13, 38, 1, 2); c.rect(x0 + 5, 21, x0 + 8, 27, 3, 3); c.px(x0 + 6, 22, 0)
-    flag(c, 27, 0, 7, 0); c.rect(24, 12, 26, 17, 3, 3); c.rect(29, 12, 31, 17, 3, 3)
-    arch(c, 20, 26, 16, 38, 3)
-    for x in (23, 26, 29, 32): c.vl(x, 29, 38, 0)
-    for y in (31, 35): c.hl(21, 34, y, 0)
+CUP = sprite('''
+   ############   
+ ###..------++### 
+#..#..------++#..#
+#.##..--##--++##.#
+#.##.--#--#-++##.#
+#..#.-#-##-#++#..#
+ #.#..-#--#-++#.# 
+  ##..--##--++##  
+   #..------++#   
+    #..----++#    
+     ##.--+##     
+       #.+#       
+       #.+#       
+     ##.--+##     
+    #..----++#    
+    ##########    
+''')
+FLAME = sprite('''
+   #    
+  #.#   
+  #.##  
+ #..-#  
+ #.--.# 
+#..-..# 
+#.....# 
+ #...#  
+########
+#-++++3#
+ #++++# 
+  ####  
+   #+#  
+   #+#  
+   #+#  
+   #+#  
+   #+#  
+   #+#  
+  #--+# 
+  ##### 
+'''.replace('3', '+'))
+def podium(front):
+    """the last level of a world: its disc lies on a platform with braziers, before the trophy one can win. 56 x 48, the
+    middle of the disc at (28, 36). front: the spiked ring around the disc, drawn after the roads"""
+    c = Cv(56, 48)
+    if front:
+        q = [(round(27.5 + (8 if k % 2 else 12) * math.sin(k * math.pi / 8)), round(35.5 - (8 if k % 2 else 12) * math.cos(k * math.pi / 8))) for k in range(16)]
+        c.poly(q, 2, 3); return c
+    c.poly([(9, 25), (47, 25), (52, 31), (52, 42), (47, 47), (9, 47), (4, 42), (4, 31)], 1, 3)          # two steps
+    c.poly([(11, 25), (45, 25), (49, 30), (49, 39), (45, 43), (11, 43), (7, 39), (7, 30)], 0, 3)
+    c.rect(25, 24, 31, 33, 2, None); c.vl(24, 24, 33, 3); c.vl(32, 24, 33, 3)                          # the carpet
+    c.rect(21, 17, 35, 25, 0, 3); c.rect(19, 15, 37, 18, 0, 3); c.vl(34, 19, 24, 1); c.hl(23, 33, 24, 1)  # the pedestal
+    c.blit(CUP, 19, 0)
+    c.blit(FLAME, 7, 10); c.blit(FLAME, 41, 10)
     return c
 def sandbox():
     c = Cv(); shadow(c, 3, 52)
@@ -236,4 +283,4 @@ def shop():
     for x in (8, 13, 37, 42): c.rect(x, 26, x + 4, 31, 0, 3); c.px(x + 2, 25, 3)
     c.hl(5, 21, 34); c.hl(34, 50, 34); door(c, 24, 23)
     return c
-ALL = [school, addition, windmill, power, implication, fortress, observatory, keep, computer, bakery, temple, home, castle, sandbox, shop]
+ALL = [villa, addition, windmill, power, implication, fortress, observatory, keep, computer, bakery, temple, home, sandbox, shop]

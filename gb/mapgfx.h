@@ -2,15 +2,23 @@
 #ifndef MAPGFX_H
 #define MAPGFX_H
 #include <stdint.h>
-/* a map picture (its cells are in map_cells): tiles, and per line the tile stretches that begin (a) or end (e) there, as
-   (slot, the stretch's other end, tile number low, high); ao/eo: where each line's entries start */
-typedef struct { uint8_t bank; const uint8_t *tiles; const uint16_t *ao; const uint8_t *a; const uint16_t *eo; const uint8_t *e; } MapGfx;
-extern const MapGfx mapgfx[12];       /* worlds 0-10, then the island */
+/* a map picture: tiles, and per line the tile stretches that begin (a) or end (e) there, as (slot, the stretch's other end,
+   tile number low, high); ao/eo: where each line's entries start; cells: worlds 80 x 15, the island 32 x ISLAND_H */
+typedef struct { uint8_t bank, tbank, cbank; const uint8_t *tiles; const uint16_t *ao; const uint8_t *a; const uint16_t *eo; const uint8_t *e; const uint8_t *cells; } MapGfx;
+extern const MapGfx mapgfx[26];       /* worlds 0-10, then the stages of the island */
 #define ISLAND 11
-#define CELL_BANK 53
-extern const uint8_t map_cells[];
-#define MAP_AHEAD 1
-/* tiles that are always loaded: the line above the text, and what the middle of a level's disc shows */
+#define ISLAND_H 77
+#define NSTAGE 15
+extern const uint16_t stage_mask[NSTAGE], stage_mask9[NSTAGE];      /* the places open in each stage: bit w world w, bit 11 the sandbox */
+/* the clouds' retreat from one stage to the next: tiles and steps (reveal.c);
+   row: the first row on screen */
+typedef struct { uint8_t from, to, bank, steps, row; const uint8_t *code; } Move;
+#define NMOVE 17
+extern const Move moves[NMOVE];
+/* the tiles of the steps, in pools of 1000 */
+typedef struct { uint8_t bank; const uint8_t *tiles; } Pool;
+extern const Pool pools[];
+/* tiles that are always loaded: the line above the text, what the middle of a level's disc shows, and a sparkle */
 #define MT_BORDER 128
 #define MT_OPEN 129
 #define MT_DONE 130
@@ -18,7 +26,8 @@ extern const uint8_t map_cells[];
 #define MT_CLOSED 132
 #define MT_LOCK 133
 #define MT_DOOR 134
-#define N_STATE 7
+#define MT_SPARK 135
+#define N_STATE 8
 extern const uint8_t state_tiles[];
 extern const uint8_t hero_tiles[];
 #endif
