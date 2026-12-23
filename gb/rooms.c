@@ -7,7 +7,7 @@
 #include "common.h"
 #include "data.h"
 #include "save.h"
-#include "world_gfx.h"
+#include "mapgfx.h"
 #include "modemem.h"
 
 extern const uint8_t *const room_px[3], room_nt[3], *const room_cells[3];       /* roomdata.c */
@@ -65,7 +65,7 @@ static void stats_draw(uint8_t w) {
     put(1, 14, (char *)b, 0);
     put(11, 14, has_medal(w) ? "Medal won" : "No medal", 0);
     if (shop) put(1, 15, "': with a shop tac.", 0);
-    bar(17); put(1, 17, "\x07\x03:world  B:back", INV);
+    keys(17, "\x07\x03:world  B:back");
     flush();
 }
 void world_stats(uint8_t w) BANKED {
@@ -83,7 +83,7 @@ void world_stats(uint8_t w) BANKED {
 }
 
 /* ------------------------------------------------------------ winning a medal */
-#define BIGSLOT 161        /* 36 inverse letters this screen does not use */
+#define BIGSLOT 197        /* 36 inverse letters (E to h) this screen does not use */
 static void medal_name(char *b, uint8_t w) {
     uint8_t n;
     for (n = 0; worlds[w].mname[n]; n++) b[n] = worlds[w].mname[n];
@@ -104,7 +104,8 @@ void medal_award(uint8_t w) BANKED {
     for (i = 0; i < NWORLDS; i++) n += has_medal(i);
     x = num2((uint8_t *)b, n); strcpy(b + x, " of 11");
     put(6, 13, b, 0);
-    put(1, 16, "It hangs in your", 0); put(1, 17, "trophy room.   A:ok", 0);
+    put(2, 15, "It hangs in your", 0); put(4, 16, "trophy room.", 0);
+    keys(17, "A:ok");
     flush();
     jingle(JG_MEDAL);
     wait_release();
@@ -155,8 +156,8 @@ static void enter(void) {
     BGP_REG = 0; OBP0_REG = 0;
     split_set(0);
     DISPLAY_OFF;
-    SCX_REG = 0; SCY_REG = 0;
-    gfx_hero(24); gfx_base(WM_THEME);                 /* the line above the text is one of the map tiles */
+    map_scx = 0; map_scy = 0; SCX_REG = 0; SCY_REG = 0;
+    gfx_hero(24); gfx_states();                 /* the line above the text is one of the map tiles */
     {
         const uint8_t *px = room_px[room]; uint8_t s = 24;
         for (i = 0; i < room_nt[room]; i++, px += 16) { if (s == MT_BORDER) s++; set_sprite_data(s++, 1, px); }

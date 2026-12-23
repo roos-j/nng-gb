@@ -37,16 +37,24 @@
 void frame(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED;      /* files.c: a window border */
 void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED;     /* a cleared window with a border */
 #define C_PARA 30
+/* button icons, in the slots of characters no text uses (put() and hud() turn "A:", "SEL:" ... into them) */
+#define K_A '$'
+#define K_B '&'
+#define K_S '`'
+#define K_E '\\'
+#define K_T '~'
 #define INV 0x80
 
 extern uint8_t scr[18][20];
 void cls(void);
 void flush(void);
+uint8_t *put_keys(uint8_t *d, uint8_t *end, const char *s, uint8_t inv);
 void put(uint8_t x, uint8_t y, const char *s, uint8_t inv);
 uint16_t wrap_buf(const char *s, uint16_t n, uint8_t y0, uint8_t y1) BANKED;   /* house.c; s in RAM or bank 0 */
 void hud(const char *a0, const char *b) NONBANKED;
 void putc_at(uint8_t x, uint8_t y, uint8_t c);
 void bar(uint8_t y);
+void keys(uint8_t y, const char *s);
 void hline(uint8_t y);
 void put_num(uint8_t x, uint8_t y, uint16_t n, uint8_t inv);
 void header(const char *a);
@@ -93,11 +101,11 @@ uint8_t jingle_busy(void);
 typedef struct { const uint8_t *m, *b; uint8_t env, duty; } Song;   /* music.c */
 void hero_pose(uint8_t on) BANKED;
 void gfx_font(uint8_t inv) BANKED;
-void gfx_base(uint8_t theme);
-uint8_t pool_slot(uint8_t logical);
+void gfx_states(void) BANKED;      /* the tiles that every map screen keeps loaded (mapgfx.h) */
 /* proportional text (view.c draws it, common.c shows it) */
 #define VW_BANK 54          /* glyphs shifted by 0-7 pixels: exactly one bank */
 #define VW_W 160
+extern volatile uint8_t map_scx, map_scy;
 extern volatile uint8_t vw_on;
 extern uint8_t vw_want, vw_a, vw_n;
 void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line);

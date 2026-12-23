@@ -18,6 +18,7 @@ typedef struct {
 #define SAVE_EXT ((NHINTS + 7) / 8 + NLEVELS)
 #define SAVE_MAIN (sizeof(Save) - SAVE_EXT)
 #define HINT_PRICE 5
+#define START_COINS 10          /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 extern Save sv;
 extern uint8_t cur_slot;

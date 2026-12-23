@@ -19,7 +19,7 @@ uint8_t cur_slot;
 static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
 static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * SAVE_EXT; }
 uint16_t wallet_of(const Save *s) BANKED {
-    uint16_t c = 0;
+    uint16_t c = START_COINS;
     for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i];
     return c > s->spent ? c - s->spent : 0;
 }
@@ -140,7 +140,7 @@ uint8_t shop_screen(void) BANKED {
             if (ask) {
                 strcpy(sbuf2, "Buy "); strcat(sbuf2, tactic_names[t]); strcat(sbuf2, "?");
                 wrap_buf(sbuf2, strlen(sbuf2), 11, 12);
-                put(0, 14, "A:yes  B:no", 0);
+                keys(17, "A:yes  B:no");
             } else {
                 wrap_here(shop_blurb[cur], 11, 13);
                 if (note == 1) put(0, 15, "Not enough coins.", 0);
@@ -151,7 +151,7 @@ uint8_t shop_screen(void) BANKED {
                     strcpy(sbuf2, "Locked: finish "); strcat(sbuf2, worlds[lk].mname); strcat(sbuf2, " first.");
                     wrap_buf(sbuf2, strlen(sbuf2), 14, 15);
                 }
-                bar(17); put(1, 17, own || lk != 255 ? "SEL:doc  B:out" : "A:buy SEL:doc B:out", INV);
+                keys(17, own || lk != 255 ? "SEL:doc  B:out" : "A:buy SEL:doc B:out");
             }
             flush(); dirty = 0;
         }
@@ -176,7 +176,7 @@ uint8_t shop_screen(void) BANKED {
         if (k & J_B) { sfx(SFX_BACK); return 0; }
         if (k & J_SELECT) {
             static char back[8];
-            strcpy(back, "A: back");
+            strcpy(back, "A:back");
             sfx(SFX_MOVE);
             show_text_id(tactic_docs[NCORE_TAC + cur], tactic_names[NCORE_TAC + cur], back);
             wait_release();

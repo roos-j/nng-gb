@@ -37,7 +37,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
         uint16_t used = wrap_buf(tbuf, n, 2, 16);
         uint8_t more = off + used < total;
         bar(17);
-        put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A: more  B: back") : footer, INV);
+        put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A:more  B:back") : footer, INV);
         if (np) putc_at(18, 17, C_UP | INV);
         if (more) putc_at(19, 17, C_DOWN | INV);
         flush(); wait_release();
@@ -253,8 +253,8 @@ uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t wi
                 render_expr(rule_stmt(ri));
                 vw_begin(12, 4); vw_wrap(0, 3, pb, pbl); vw_end();
             }
-            put(0, 16, with_hole ? "A:ok B:back SEL:doc" : "A:edit START:go SEL", 0);
-            if (can_flip) { put(0, 17, "LEFT/RIGHT: flip", 0); putc_at(17, 17, C_LARR); }
+            keys(16, with_hole ? "A:ok" : "A:edit  START:run");
+            keys(17, can_flip ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
@@ -264,7 +264,7 @@ uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t wi
         if (k & J_SELECT) {
             uint8_t ri = rw_cur - with_hole;
             if (!(with_hole && rw_cur == 0) && rule_is_lemma[ri] && lemmas[rule_idx[ri]].doc != 0xFFFF) {
-                show_text_id(lemmas[rule_idx[ri]].doc, lemmas[rule_idx[ri]].name, "A: back");
+                show_text_id(lemmas[rule_idx[ri]].doc, lemmas[rule_idx[ri]].name, "A:back");
                 wait_release();
             } else sfx(SFX_ERR);
             dirty = 1;
@@ -338,9 +338,8 @@ uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
                 if (i == cur) { putc_at(x, y, C_RTRI); }
                 put(x + 1, y, l, i == cur ? INV : 0);
             }
-            put(0, 15, "A:add  B:delete", 0);
-            put(0, 16, tb_complete() ? "START: done" : "fill every hole", 0);
-            put(0, 17, "B on empty: cancel", 0);
+            keys(16, tb_n ? "A:add  B:delete" : "A:add  B:cancel");
+            keys(17, tb_complete() ? "START:done" : "Fill every hole");
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
@@ -511,8 +510,8 @@ uint8_t term_editor(const char *verb) {
             labelled(i, 11, "proves: ", ed_ok ? 0 : err_msg ? err_msg : "?", ed_res);
             vw_end();
             pr_metaq = 0;
-            putc_at(0, 16, C_LTRI); putc_at(1, 16, C_RTRI); put(2, 16, "move A:set B:del", 0);
-            put(0, 17, "START:run  SEL:doc", 0);
+            keys(16, "\x07\x03:move A:set B:del");
+            keys(17, "START:run  SEL:doc");
             flush(); dirty = 0;
         }
         k = getkey();
@@ -522,7 +521,7 @@ uint8_t term_editor(const char *verb) {
         if (k & J_START) { sfx(SFX_MOVE); return 1; }
         if (k & J_SELECT) {
             TNode *t = &TT->tn[ed_node];
-            if (t->kind == TK_LEM && lemmas[t->ref].doc != 0xFFFF) { show_text_id(lemmas[t->ref].doc, lemmas[t->ref].name, "A: back"); wait_release(); }
+            if (t->kind == TK_LEM && lemmas[t->ref].doc != 0xFFFF) { show_text_id(lemmas[t->ref].doc, lemmas[t->ref].name, "A:back"); wait_release(); }
             else sfx(SFX_ERR);
             dirty = 1;
         }
@@ -834,10 +833,10 @@ void tactic_help(void) {
     if (k == 255) return;
     if (k < ntac) {
         uint16_t d = tactic_docs[tac_avail[k]];
-        if (d != 0xFFFF) show_text_id(d, tactic_names[tac_avail[k]], "A: back");
+        if (d != 0xFFFF) show_text_id(d, tactic_names[tac_avail[k]], "A:back");
     } else {
         uint16_t d = defs[def_avail[k - ntac]].doc;
-        if (d != 0xFFFF) show_text_id(d, defs[def_avail[k - ntac]].name, "A: back");
+        if (d != 0xFFFF) show_text_id(d, defs[def_avail[k - ntac]].name, "A:back");
     }
 }
 
@@ -853,7 +852,7 @@ void help_screen(void) {
         put(0, 3, "Prove:", 0);
         render_expr(lv->goal);
         vw_begin(5, 8); vw_wrap(0, 7, pb, pbl); vw_end();
-        bar(17); put(1, 17, "B:back  SEL:hint", INV);
+        keys(17, "B:back  SEL:hint");
         flush(); wait_release();
         sel = 0;
         while (1) {
@@ -882,17 +881,15 @@ uint8_t play_level(uint8_t lvl) BANKED {
         if (dirty == 2) { draw_state_area(); view_rule(); flush(); dirty = 0; }     /* scrolling: the lines are already built */
         if (dirty) {
             draw_proof();
-            /* a message may take two lines (it then covers the SELECT:help line) */
+            /* a message may take two lines */
             if (msg) {
                 static char mbuf2[48];
                 uint8_t ml;
                 strncpy(mbuf2, msg, 47); mbuf2[47] = 0; ml = strlen(mbuf2);      /* RAM copy for the banked wrapper */
-                if (wrap_buf(mbuf2, ml, 14, 14) < ml) wrap_buf(mbuf2, ml, 14, 15); else put(0, 15, "SELECT:help", 0);
+                wrap_buf(mbuf2, ml, 14, 15);
             }
-            else put(0, 15, "SELECT:help", 0);
-            put(0, 16, "A:tactic   B:undo", 0);
-            put(0, 17, "START:menu", 0);
-            put(12, 17, "steps", 0); put_num(18, 17, proof_steps, 0);
+            keys(16, "A:tactic B:undo"); keys(17, "SEL:help START:menu");
+            put(16, 16, "step", INV); put_num(proof_steps > 99 ? 17 : proof_steps > 9 ? 18 : 19, 17, proof_steps, INV);
             flush(); dirty = 0;
         }
         uint8_t k = getkey();

@@ -34,9 +34,14 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
   NNG4 Lean sources (an NNG4 checkout outside this repo; `levels_src/` holds the two new worlds);
   `newworlds/mk.py` writes the Divisibility and Temple of Primes level files.
-- Art and sound: `gfx.py` (maps, landmarks, hero), `gen_rooms.py` (the house), `gen_medals.py`, `gen_logo.py`,
-  `gen_music.py`, `gen_vwf.py` (the proportional font; run it after `gen.py` when the font changes). `gfx.py` first,
-  then `gen_rooms.py`.
+- Art: `art/` holds everything the maps are drawn from: `px.py` (canvas and the house style, read it before drawing),
+  `props.py` (scenery), `buildings.py` (landmarks), `scenes.py` (the 11 worlds and the island as finished pictures),
+  `states.py` (hero, map marks). `gfx_maps.py` cuts the pictures into tiles and writes `gb/maps_*.c`, `map_cells.c`,
+  `maptab.c`, `mapgfx.h` and `hero.c`; the ROM loads the tiles line by line while the camera moves (`mg_line`).
+  Run `gfx_maps.py` first, then `gen_rooms.py` (the house). `fontart.py` is the hand-drawn font: after a change run
+  `gen.py`, then `gen_vwf.py` (the proportional font). Also `gen_medals.py`, `gen_logo.py`, `gen_music.py` (sound).
+- Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
+  icons. Windows use the fine double rule (`frame()`).
 - `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`).
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
@@ -47,6 +52,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: music and map walks.
+- `gb_maps.py`: walks every map and compares the screen with the picture, pixel by pixel.
 - `gb_stack.py`: how much stack is left (keep 60 bytes or more). `gb_timing.py`: the waits a player sees, in frames;
   `gb_prof.py` shows where one of them goes.
 - `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num, ring and

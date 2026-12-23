@@ -46,4 +46,5 @@ void gfx_hero(uint8_t n) BANKED {
 void hero_pose(uint8_t on) BANKED {
     set_sprite_data(0, 4, hero_tiles + (on ? 24 * 16 : 0));
 }
-
+#include "mapgfx.h"
+void gfx_states(void) BANKED { set_sprite_data(MT_BORDER, N_STATE, state_tiles); }

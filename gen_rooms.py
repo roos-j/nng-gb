@@ -1,30 +1,30 @@
-"""The rooms of the hero's house: hall, library, trophy room. Each is drawn as a 160 x 120 picture, cut into tiles, and
-written with a code map (what is solid, what can be looked at, where the doors are) to gb/roomdata.c (bank 52)."""
+"""The rooms of the hero's house: hall, library, trophy room, in the house style of art/px.py. Each is drawn as a
+160 x 120 picture, cut into tiles, and written with a code map (what is solid, what can be looked at, where the doors
+are) to gb/roomdata.c (bank 52)."""
 import re
-src = open('gfx.py').read()
-ns = {}; exec(src[src.index('GRASS = '):src.index('def bricks(')], ns)
-Cv, enc_rows, FONT3 = ns['Cv'], ns['enc_rows'], ns['FONT3']
-FONT3.update({'T': ["###", ".#.", ".#.", ".#.", ".#."], 'E': ["###", "#..", "##.", "#..", "###"], 'D': ["##.", "#.#", "#.#", "#.#", "##."],
-              'Y': ["#.#", "#.#", ".#.", ".#.", ".#."], 'U': ["#.#", "#.#", "#.#", "#.#", "###"], 'M': ["#.#", "###", "#.#", "#.#", "#.#"]})
+from art.px import Cv, sprite, tiles_of, FONT3, PAL
+FONT3.setdefault('U', ["#.#", "#.#", "#.#", "#.#", "###"])
 RW, RH = 20, 15
-BORDER = int(re.search(r'#define MT_BORDER (\d+)', open('gb/world_gfx.h').read()).group(1))
+BORDER = int(re.search(r'#define MT_BORDER (\d+)', open('gb/mapgfx.h').read()).group(1))
 
 def shell(wall_rows=4):
     """back wall with a skirting board, side walls, plank floor, a doorway in the front wall"""
-    c = Cv(160, 120); wh = wall_rows * 8
+    c = Cv(160, 120, 1); wh = wall_rows * 8
     c.rect(0, 0, 159, 119, 1, None)
     for y in range(wh, 120):
         k = (y - wh) // 8
-        if (y - wh) % 8 == 7: c.hline(0, 159, y, 2)
+        if (y - wh) % 8 == 7: c.hl(0, 159, y, 2)
         else:
             for x in range((k * 40) % 64 + 12, 160, 64): c.px(x, y, 2)
     c.rect(0, 0, 159, wh - 1, 0, None)
-    for x in range(4, 160, 8): c.vline(x, 0, wh - 5, 1)                       # wallpaper stripes
-    c.rect(0, wh - 4, 159, wh - 1, 2, None); c.hline(0, 159, wh - 5, 3); c.hline(0, 159, wh - 1, 3)
+    for x in range(4, 160, 8): c.vl(x, 0, wh - 5, 1)                       # wallpaper stripes
+    c.rect(0, wh - 4, 159, wh - 1, 2, None); c.hl(0, 159, wh - 5, 3); c.hl(0, 159, wh - 1, 3)
     c.rect(0, 0, 159, 2, 3, None)
-    c.rect(0, 0, 6, 119, 2, None); c.vline(7, 0, 119, 3); c.rect(153, 0, 159, 119, 2, None); c.vline(152, 0, 119, 3)
-    c.rect(0, 112, 159, 119, 2, None); c.hline(7, 152, 112, 3)                # front wall
-    c.rect(68, 112, 91, 119, 0, None); c.vline(67, 112, 119, 3); c.vline(92, 112, 119, 3)
+    c.rect(0, 0, 6, 119, 2, None); c.vl(7, 0, 119, 3); c.rect(153, 0, 159, 119, 2, None); c.vl(152, 0, 119, 3)
+    c.hl(8, 151, wh, 2); c.hl(8, 151, wh + 1, 2); c.vl(8, wh, 111, 2); c.vl(9, wh, 111, 2)      # the walls' shadow on the floor
+    c.vl(5, 0, 119, 1); c.vl(154, 0, 119, 1)
+    c.rect(0, 112, 159, 119, 2, None); c.hl(7, 152, 112, 3); c.hl(5, 154, 114, 1)     # front wall
+    c.rect(68, 112, 91, 119, 0, None); c.vl(67, 112, 119, 3); c.vl(92, 112, 119, 3)
     c.rect(70, 104, 89, 111, 0, 3); c.rect(72, 106, 87, 109, 2, None)         # mat
     m = [['#' if y < wall_rows or x in (0, 19) or y == 14 else '.' for x in range(RW)] for y in range(RH)]
     m[14][9] = m[14][10] = 'X'
@@ -33,10 +33,26 @@ def shell(wall_rows=4):
 def solid(m, x0, y0, x1, y1, ch='#'):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1): m[y][x] = ch
-def plant(c, x, y):
-    c.rect(x + 3, y + 10, x + 12, y + 15, 2, 3)
-    for dx, dy in ((0, 4), (4, 1), (8, 1), (11, 4), (4, 6), (8, 6)): c.circle(x + 2 + dx, y + 2 + dy, 2, 1, 3)
-def sign(c, x0, x1, y, t): c.rect(x0, y, x1, y + 8, 0, 3); c.text(x0 + (x1 - x0 + 2 - 4 * len(t)) // 2 + 1, y + 2, t)
+PLANT = sprite('''
+     ##  ##     
+   ##--##--##   
+  #----##----#  
+ #--.--##-.--+# 
+ #-.--#--#---+# 
+  #--#-..-#-+#  
+ ##-#-.---+#+## 
+#--##-----+##-+#
+#-.--#---+#--++#
+ #----+#+#--++# 
+  ##+++##+++##  
+   ##########   
+   #.------+#   
+    #.---++#+   
+    #.---++#++  
+     ######++   
+''')
+def plant(c, x, y): c.blit(PLANT, x, y)
+def sign(c, x0, x1, y, t): c.rect(x0, y, x1, y + 8, 0, 3); w = sum(len(FONT3[k][0]) + 1 for k in t) - 1; c.text(x0 + (x1 - x0 + 1 - w) // 2, y + 2, t); c.hl(x0 + 1, x1 + 1, y + 9, 3)
 
 def hall():
     c, m = shell(4)
@@ -48,13 +64,13 @@ def hall():
     c.rect(65, 6, 94, 22, 1, 3); c.rect(67, 8, 92, 20, 0, 2)                   # a picture: 1 + 1 = 2
     c.text(71, 12, '1+1=2', 3)
     c.rect(56, 56, 103, 87, 0, 3); c.rect(58, 58, 101, 85, 1, 2); c.rect(62, 62, 97, 81, 0, 2)      # rug
-    c.circle(79, 71, 6, 1, 3); c.circle(79, 71, 2, 3, 3)
+    c.disc(79, 71, 6, 1, 3); c.disc(79, 71, 2, 3, 3)
     for x, y in ((8, 32), (136, 32), (8, 92), (136, 92)): plant(c, x, y); solid(m, x // 8, y // 8, x // 8 + 1, y // 8 + 1)
     return c, m
 
 def books(c, x0, x1, y, seed):
     """one shelf board with books standing on it"""
-    c.hline(x0, x1, y + 9, 3)
+    c.hl(x0, x1, y + 9, 3)
     x = x0; k = seed
     while x < x1 - 1:
         w = 2 + (k * 7 + 3) % 3; h = 5 + (k * 5) % 4; f = (0, 1, 2, 1, 0, 2)[k % 6]
@@ -69,10 +85,10 @@ def library():
         solid(m, x0 // 8, 0, x1 // 8, 5, code)
     X, Y = 96, 80                                                               # a reading table with an open book and a lamp
     c.rect(X, Y, X + 47, Y + 15, 0, 3); c.rect(X + 2, Y + 2, X + 45, Y + 13, 1, 1)
-    c.vline(X + 2, Y + 16, Y + 23, 3); c.vline(X + 45, Y + 16, Y + 23, 3); c.hline(X, X + 47, Y + 17, 3)
+    c.vl(X + 2, Y + 16, Y + 23, 3); c.vl(X + 45, Y + 16, Y + 23, 3); c.hl(X, X + 47, Y + 17, 3)
     c.rect(X + 14, Y + 3, X + 23, Y + 10, 0, 3); c.rect(X + 23, Y + 3, X + 32, Y + 10, 0, 3)
-    for y in (5, 7, 9): c.hline(X + 16, X + 21, Y + y, 2); c.hline(X + 25, X + 30, Y + y, 2)
-    c.circle(X + 39, Y + 5, 3, 0, 3); c.vline(X + 39, Y + 8, Y + 11, 3); c.hline(X + 37, X + 41, Y + 11, 3)
+    for y in (5, 7, 9): c.hl(X + 16, X + 21, Y + y, 2); c.hl(X + 25, X + 30, Y + y, 2)
+    c.disc(X + 39, Y + 5, 3, 0, 3); c.vl(X + 39, Y + 8, Y + 11, 3); c.hl(X + 37, X + 41, Y + 11, 3)
     solid(m, X // 8, Y // 8, X // 8 + 5, Y // 8 + 2)
     plant(c, 8, 92); solid(m, 1, 11, 2, 13); plant(c, 136, 44); solid(m, 17, 6, 18, 7)
     return c, m
@@ -82,9 +98,9 @@ def trophies():
     c, m = shell(5)
     c.rect(8, 7, 151, 32, 0, 3)                                                 # the wall case
     solid(m, 1, 4, 18, 4)
-    c.rect(8, 33, 151, 39, 2, 3); c.hline(9, 150, 34, 1)
-    c.rect(23, 55, 144, 80, 0, 3); c.rect(23, 80, 144, 90, 2, 3); c.hline(24, 143, 81, 1)      # the glass case in the room
-    for x in range(44, 140, 24): c.vline(x + 3, 83, 88, 3)
+    c.rect(8, 33, 151, 39, 2, 3); c.hl(9, 150, 34, 1)
+    c.rect(23, 55, 144, 80, 0, 3); c.rect(23, 80, 144, 90, 2, 3); c.hl(24, 143, 81, 1)      # the glass case in the room
+    for x in range(44, 140, 24): c.vl(x + 3, 83, 88, 3)
     for i, (x, y) in enumerate(SPOTS): solid(m, x, y, x + 2, y + 2, chr(97 + i))
     for x, y in SPOTS[6:]: solid(m, x, 10, x + 2, 11, m[y][x])
     for x, y in SPOTS[:6]: solid(m, x, 4, x + 2, 4, m[y][x])
@@ -100,10 +116,9 @@ with open('gb/roomdata.c', 'w') as f:
     counts = []
     for r, (c, m) in enumerate(rooms):
         uniq, cells = [], []
-        for ty in range(RH):
-            for tx in range(RW):
+        for ty, row in enumerate(tiles_of(c)):
+            for tx, t in enumerate(row):
                 if r == 2 and any(x <= tx < x + 3 and y <= ty < y + 3 for x, y in SPOTS): cells.append(0); continue
-                t = enc_rows([[max(v, 0) for v in c.p[ty * 8 + y][tx * 8:tx * 8 + 8]] for y in range(8)])
                 if t not in uniq: uniq.append(t)
                 cells.append(slots[uniq.index(t)])
         counts.append(len(uniq))
@@ -118,7 +133,6 @@ assert len(slots) - counts[2] >= 9 * 12 and max(counts) <= len(slots)
 
 from PIL import Image
 import gen_medals as GM
-PAL = [(224, 248, 208), (136, 192, 112), (52, 104, 86), (8, 24, 32)]
 im = Image.new('RGB', (490, 120))
 for r, (c, m) in enumerate(rooms):
     for y in range(120):

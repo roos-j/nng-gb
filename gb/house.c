@@ -53,12 +53,12 @@ static void lemma_detail(uint8_t i) {
     uint8_t k;
     cls(); header(lemmas[i].name);
     put_statement(i, 2, 9);
-    bar(17); put(1, 17, lemmas[i].doc != 0xFFFF ? "SEL:doc  B:back" : "B:back", INV);
+    keys(17, lemmas[i].doc != 0xFFFF ? "SEL:doc  B:back" : "B:back");
     flush();
     wait_release();
     while (1) {
         k = getkey();
-        if ((k & J_SELECT) && lemmas[i].doc != 0xFFFF) { show_text_id(lemmas[i].doc, lemmas[i].name, "A: back"); return; }
+        if ((k & J_SELECT) && lemmas[i].doc != 0xFFFF) { show_text_id(lemmas[i].doc, lemmas[i].name, "A:back"); return; }
         if (k & (J_B | J_A)) { sfx(SFX_BACK); return; }
     }
 }
@@ -83,7 +83,7 @@ void house_list(uint8_t tab) BANKED {
                 put(1, 2 + i, tab == 0 ? tactic_names[it] : lemmas[it].name, sel ? INV : 0);
             }
             if (tab == 1 && n) { hline(12); put_statement(items[cur], 13, 16); }
-            bar(17); put(1, 17, "\x07\x03:tab A:show B:out", INV);
+            keys(17, "\x07\x03:tab A:show B:out");
             flush(); dirty = 0;
         }
         k = getkey();
@@ -93,7 +93,7 @@ void house_list(uint8_t tab) BANKED {
         if (k & J_B) { sfx(SFX_BACK); return; }
         if ((k & J_A) && n) {
             sfx(SFX_MOVE);
-            if (tab == 0) show_text_id(tactic_docs[items[cur]], tactic_names[items[cur]], "A: back");
+            if (tab == 0) show_text_id(tactic_docs[items[cur]], tactic_names[items[cur]], "A:back");
             else lemma_detail(items[cur]);
             wait_release(); dirty = 1;
         }
@@ -118,8 +118,8 @@ void name_entry(char *name) BANKED {
             }
             put(1, 13, "END", cur == nch ? INV : 0);
             frame(0, 3, 18, 14);
-            put(1, 16, "A:add  B:delete", 0);
-            bar(17); put(1, 17, "START: done", INV);
+            keys(16, "A:add  B:delete");
+            keys(17, "START:done");
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
@@ -275,8 +275,8 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
     }
     if (perfect) { put(6, 11, "PERFECT!", INV); flush(); jingle(JG_PERFECT); }
     put(1, 9, "Total", 0); put_num(13, 9, total, 0); putc_at(18, 9, C_COIN);
-    if (world_clear) { bar(16); put(4, 16, "WORLD CLEAR!", INV); }
-    bar(17); put(1, 17, text_len(lv->concl) ? "A:map  SEL:read" : "A:map", INV);
+    if (world_clear) put(3, 0, "WORLD", INV);
+    keys(17, text_len(lv->concl) ? "A:map  SEL:read" : "A:map");
     flush();
     if (world_clear) { while (jingle_busy() && !getkey()) ; jingle(JG_WORLD); }
     wait_release();
@@ -285,7 +285,7 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world_clea
         if (k & (J_A | J_START | J_B)) { sfx(SFX_OK); break; }
         if ((k & J_SELECT) && text_len(lv->concl)) {
             memcpy(MM.p.scratch, scr, sizeof(scr));            /* come back to exactly this screen */
-            show_text_id(lv->concl, lv->title, "A: back");
+            show_text_id(lv->concl, lv->title, "A:back");
             memcpy(scr, MM.p.scratch, sizeof(scr));
             vw_want = 0; flush(); wait_release();
         }

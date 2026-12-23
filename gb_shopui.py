@@ -16,7 +16,7 @@ for _ in range(10):
     if gb.has('PICK A FILE'): break
     gb.press('start', 40)
 gb.tick(60); gb.press('a', 40); gb.tick(420)
-gb.tick(300); gb.press('up', 400); gb.press('a', 160)     # walk up to the shop and go in
+gb.tick(300); gb.press('left', 400); gb.press('a', 160)     # walk to the shop and go in
 ok = True
 def check(name, c):
     global ok
@@ -25,16 +25,16 @@ def check(name, c):
 check('the shop building opens the shop', gb.has('Tactic shop'))
 check('constructor locked behind Implication', gb.has('Locked: finish') and gb.has('Implication'))
 gb.shot('/home/claude/nng2/shots/shop_screen.png')
-for _ in range(3): gb.press('down', 10)
+for _ in range(3): gb.press('down', 20)
 check('push_neg for sale', gb.has('A:buy'))
 gb.press('a', 20)
 check('asks to confirm', gb.has('Buy push_neg?'))
 gb.press('a', 120)
-check('bought', gb.has('Bought!') and gb.has(str(5 * N - 100)))
+check('bought', gb.has('Bought!') and gb.has(str(10 + 5 * N - 100)))
 gb.shot('/home/claude/nng2/shots/shop_bought.png')
-gb.press('down', 10); gb.press('a', 20); gb.press('a', 120)
-check('ring (400) is too expensive with 385 coins', gb.has('Not enough coins'))
-gb.press('down', 10); gb.press('a', 20)
+gb.press('down', 20); gb.press('a', 20); gb.press('a', 120)
+check('ring (400) is too expensive with 395 coins', gb.has('Not enough coins'))
+gb.press('down', 20); gb.press('a', 20)
 check('exact? locked: no confirm', not gb.has('Buy exact?'))
 off = 0xA000 + 16 + 13 + 2 * N + 8
 check('saved: shop byte and spent', m[0, off] == 0x08 and m[0, off - 2] + 256 * m[0, off - 1] == 100)

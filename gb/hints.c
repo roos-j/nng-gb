@@ -59,7 +59,7 @@ static uint8_t buy(uint8_t i, const char *title) {
     put(3, 7, "Price", 0); put_num(15, 7, HINT_PRICE, 0); putc_at(16, 7, C_COIN);
     put(3, 8, "You have", 0); put_num(w > 999 ? 12 : w > 99 ? 13 : w > 9 ? 14 : 15, 8, w, 0); putc_at(16, 8, C_COIN);
     put(3, 10, can ? "You keep it." : "Not enough coins", 0);
-    bar(17); put(1, 17, can ? "A:buy  B:back" : "B:back", INV);
+    keys(17, can ? "A:buy  B:back" : "B:back");
     if (!can) sfx(SFX_ERR);
     flush(); wait_release();
     while (1) {
@@ -80,8 +80,9 @@ void show_hints(void) BANKED {
     uint8_t k, i;
     compute_hints();
     if (!nhm) {
-        cls(); header("Hint"); put(1, 6, "No hint for this", 0); put(1, 7, "position.", 0);
-        put(1, 10, "B: undo some steps", 0); flush(); wait_release();
+        cls(); header("Hint"); frame(1, 3, 18, 11);
+        put(3, 5, "No hint here.", 0); put(3, 7, "Try undoing", 0); put(3, 8, "some steps.", 0);
+        keys(17, "B:back"); flush(); wait_release();
         while (!(getkey() & (J_A | J_B)));
         return;
     }
@@ -90,7 +91,7 @@ void show_hints(void) BANKED {
         hint_get(i, &h);
         hint_title(title, k, h.hidden);
         if (!OWNED(i) && !buy(i, title)) return;
-        show_text_id(h.text, title, k + 1 < nhm ? "A: next" : "A: ok");
+        show_text_id(h.text, title, k + 1 < nhm ? "A:next" : "A:ok");
         wait_release();
     }
 }

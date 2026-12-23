@@ -116,3 +116,7 @@ exact wording was not kept; they are summarized.
   with the medals; opening a world there shows its levels with completion, best number of steps and par.
 - **2026-12-22 17:42** — Then hunt thoroughly for bugs and speed up everything the player waits for, above all the
   loading screens, and report other possible issues.
+- **2026-12-22 19:19** — Every file starts with 10 coins. Rethink the visual design from scratch in one consistent,
+  appealing style with higher production value: a tileset for the world map and one for each world, and the same style
+  for the rooms and every dialog. (Done as one art kit with one light direction, a hand-drawn font, button icons, and
+  the same title bar, footer bar and window border on every screen.)

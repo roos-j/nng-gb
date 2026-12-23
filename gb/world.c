@@ -5,7 +5,7 @@
 #include <string.h>
 #include "common.h"
 #include "data.h"
-#include "world_gfx.h"
+#include "mapgfx.h"
 
 uint8_t play_level(uint8_t lvl) BANKED;
 void house_rooms(void) BANKED;          /* rooms.c */
@@ -49,7 +49,6 @@ static uint8_t level_unlocked(uint8_t i) {
     return i == worlds[w].first || sv.done[i - 1] || sv.done[i];
 }
 static uint8_t total_done(const Save *s) { uint8_t c = 0; for (uint8_t i = 0; i < NLEVELS; i++) c += s->done[i] ? 1 : 0; return c; }
-static uint16_t total_coins(const Save *s) { uint16_t c = 0; for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i]; return c; }
 
 /* ------------------------------------------------------------ graphics helpers */
 static void fade_out(void) {
@@ -74,22 +73,23 @@ static void text_mode(void) {
 #define MH 15
 #define MAXW 80
 #define MAXN 22
-#define MAXL 14
 typedef struct { uint8_t a, b, n, da, db; uint8_t px[4], py[4]; } Edge;
 static uint8_t mw, mh = MH, map_theme;
 static uint8_t vmode;           /* 1: the world map, one screen wide, scrolling vertically */
 static uint8_t mstride = MAXW;  /* row length of the map buffer */
 static uint8_t nn, nx[MAXN], ny[MAXN], nk[MAXN];    /* nk: 0 path point, 1 circle, 2 done, 3 hidden, 4 locked */
 static uint8_t ne; static Edge ed[MAXN]; static uint8_t evis[MAXN];
-static uint8_t nlm, lmx[MAXL], lmy[MAXL], lmid[MAXL];
-static uint8_t lmbase[MAXL], lmnt[MAXL], lmloaded[MAXL];   /* landmark tile slots (fixed per map) */
+static uint8_t ncell[MAXN];                         /* what the map picture has under each node */
+extern MapGfx mg;               /* common.c */
+uint8_t mg_line(uint8_t l, uint8_t up, uint8_t from, uint8_t max);
+void mg_full(uint8_t lo, uint8_t hi);
 #include "modemem.h"
 #define MB(y,x) MM.raw[(uint16_t)(y)*mstride+(x)]   /* the world map uses more than the scratch area */
 static uint16_t cam, camy;
 static uint8_t col_lo, col_hi;   /* drawn columns (horizontal maps) or rows (the world map) */
 
 static uint8_t add_node(uint8_t x, uint8_t y, uint8_t k) { nx[nn] = x; ny[nn] = y; nk[nn] = k; return nn++; }
-static uint32_t nperf;      /* nodes of perfect levels / worlds: a double check mark beside the circle */
+static uint32_t nperf;      /* nodes of perfect levels / worlds: a double check mark */
 static uint8_t add_edge(uint8_t a, uint8_t b, uint8_t da, uint8_t db, uint8_t vis) {
     Edge *e = &ed[ne];
     e->a = a; e->b = b; e->da = da; e->db = db; e->n = 2;
@@ -103,111 +103,22 @@ static uint8_t add_edge4(uint8_t a, uint8_t b, uint8_t x1, uint8_t y1, uint8_t x
     e->px[2] = x2; e->py[2] = y2; e->px[3] = nx[b]; e->py[3] = ny[b];
     evis[ne] = vis; return ne++;
 }
-static void add_lm(uint8_t x, uint8_t y, uint8_t id) { lmx[nlm] = x; lmy[nlm] = y; lmid[nlm] = id; lmloaded[nlm] = 0; nlm++; }
-
-static uint8_t cell_mask(uint8_t x, uint8_t y) {
-    uint8_t m = 0;
-    /* every road is drawn from the start; evis only says which ones can be walked yet */
-    for (uint8_t i = 0; i < ne; i++) {
-        const Edge *e = &ed[i];
-        for (uint8_t s = 0; s + 1 < e->n; s++) {
-            uint8_t x0 = e->px[s], y0 = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1], lo, hi;
-            if (y0 == y1) {
-                if (y != y0) continue;
-                lo = x0 < x1 ? x0 : x1; hi = x0 < x1 ? x1 : x0;
-                if (x < lo || x > hi) continue;
-                if (x > lo) m |= 8;
-                if (x < hi) m |= 2;
-            } else {
-                if (x != x0) continue;
-                lo = y0 < y1 ? y0 : y1; hi = y0 < y1 ? y1 : y0;
-                if (y < lo || y > hi) continue;
-                if (y > lo) m |= 1;
-                if (y < hi) m |= 4;
-            }
-        }
+/* the tile in the middle of a node's disc */
+static uint8_t node_tile(uint8_t i) {
+    switch (nk[i]) {
+        case 1: return MT_OPEN;
+        case 2: return (nperf >> i) & 1 ? MT_PERFECT : MT_DONE;
+        case 3: return MT_CLOSED;
+        case 4: return MT_LOCK;
+        case 6: return MT_DOOR;
     }
-    return m;
+    return ncell[i];
 }
-static int8_t node_at(uint8_t x, uint8_t y) {
-    for (uint8_t i = 0; i < nn; i++) if (nx[i] == x && ny[i] == y) return i;
-    return -1;
-}
-static uint8_t tile_with(int8_t n, uint8_t m) {
-    if (n >= 0) {
-        if (nk[n] == 1) return nopen_t[m];
-        if (nk[n] == 2) return ndone_t[m];
-        if (nk[n] == 4) return nlock_t[m];
-        if (nk[n] == 5) return nlockopen_t[m];
-        if (nk[n] == 6) return MT_DOOR;
-    }
-    return path_t[m];
-}
-static uint8_t cell_tile(uint8_t x, uint8_t y) { return tile_with(node_at(x, y), cell_mask(x, y)); }
-/* Landmark tiles: every landmark gets fixed tile slots when the map is built, chosen so that two landmarks
-   that can be on screen (or about to be) at the same time never share slots. A landmark's tiles are then
-   loaded as soon as it comes within a few lines of the screen, well before it is visible. */
-static uint8_t lm_lo(uint8_t i) { return vmode ? lmy[i] : lmx[i]; }
-#define LM_AHEAD 3
-static uint8_t lm_conflict(uint8_t i, uint8_t j) {
-    uint8_t sz = vmode ? LMH : LMW, win = (vmode ? 16 : 21) + 2 * LM_AHEAD;
-    uint8_t a = lm_lo(i), b = lm_lo(j), gap;
-    if (a > b) { uint8_t t = a; a = b; b = t; }
-    gap = b >= a + sz ? b - (a + sz) : 0;
-    return gap + 2 <= win;
-}
-static void lm_assign(void) {
-    uint8_t i, j, base, moved;
-    for (i = 0; i < nlm; i++) {
-        lmnt[i] = lm_ntiles(lmid[i]); lmloaded[i] = 0;
-        base = 0;
-        do {
-            moved = 0;
-            for (j = 0; j < i; j++)
-                if (lm_conflict(i, j) && base < lmbase[j] + lmnt[j] && lmbase[j] < base + lmnt[i]) { base = lmbase[j] + lmnt[j]; moved = 1; }
-        } while (moved && base + lmnt[i] <= LM_SLOTS);
-        if (base + lmnt[i] > LM_SLOTS) base = 0;      /* (does not happen with the maps of this game) */
-        lmbase[i] = base;
-    }
-}
-/* the map buffer: the ground comes from ROM (gfx.py lays it out), then the landmarks, the roads and the circles */
+/* the map buffer: the finished picture from ROM, and the state of every node */
 static void compute_map(void) {
-    uint8_t x, y, i, pass, nm[MAXN];
-    far_copy(MM.raw, map_ground + (uint16_t)map_theme * (MAXW * MH), (uint16_t)mh * mstride, GROUND_BANK);
-    lm_assign();
-    for (i = 0; i < nlm; i++) lm_place(lmid[i], lmbase[i], &MB(lmy[i], lmx[i]), mstride);
-    /* roads in two passes over their cells: first the directions (values 1..15 in the buffer), then the tiles */
-    for (pass = 0; pass < 2; pass++) {
-        for (i = 0; i < ne; i++) {
-            const Edge *e = &ed[i];
-            for (uint8_t s = 0; s + 1 < e->n; s++) {
-                uint8_t x0 = e->px[s], y0 = e->py[s], x1 = e->px[s + 1], y1 = e->py[s + 1], m, last;
-                uint8_t *p; int8_t step;
-                if (y0 == y1) { if (x0 > x1) { m = x0; x0 = x1; x1 = m; } last = x1 - x0; step = 1; m = 2; }
-                else { if (y0 > y1) { m = y0; y0 = y1; y1 = m; } last = y1 - y0; step = (int8_t)mstride; m = 4; }
-                p = &MB(y0, x0);
-                for (x = 0; x <= last; x++, p += step) {       /* m: onward (right or down); 8 / 1: back */
-                    if (pass) { if (*p && *p < 16) *p = path_t[*p]; continue; }
-                    y = *p < 16 ? *p : 0;
-                    if (x != last) y |= m;
-                    if (x) y |= m == 2 ? 8 : 1;
-                    *p = y;
-                }
-            }
-        }
-        if (!pass) for (i = 0; i < nn; i++) nm[i] = MB(ny[i], nx[i]);
-    }
-    for (i = 0; i < nn; i++) if (nk[i] && nk[i] != 3) MB(ny[i], nx[i]) = tile_with(i, nm[i]);
-    for (i = 0; i < nn; i++) if ((nperf >> i) & 1) {        /* above the circle, else below, else beside it */
-        x = nx[i]; y = ny[i];
-        static const int8_t off[8][2] = {{0, -1}, {0, 1}, {1, -1}, {-1, -1}, {1, 1}, {-1, 1}, {-1, 0}, {1, 0}};
-        for (uint8_t k = 0; k < 16; k++) {        /* on plain ground if possible, else on any ground */
-            uint8_t xx = x + off[k & 7][0], yy = y + off[k & 7][1], t;
-            if (xx >= mw || yy >= mh) continue;
-            t = MB(yy, xx);
-            if (t == MT_GRASS || (k > 7 && t > MT_GRASS && t <= MT_ROCK)) { MB(yy, xx) = MT_PERFECT; break; }
-        }
-    }
+    far_copy(MM.raw, map_cells + (uint16_t)map_theme * (MAXW * MH), (uint16_t)mh * mstride, CELL_BANK);
+    for (uint8_t i = 0; i < nn; i++) { uint8_t *p = &MB(ny[i], nx[i]); ncell[i] = *p; *p = node_tile(i); }
+    mg = mapgfx[map_theme];
 }
 
 static void draw_col(uint8_t x) {
@@ -222,15 +133,18 @@ static void set_cell(uint8_t x, uint8_t y, uint8_t t) {
     MB(y,x) = t;
     if (k >= col_lo && k < col_hi) set_bkg_tile_xy(x & 31, y & 31, t);
 }
-static void ensure_lms(uint8_t lo, uint8_t hi) {
-    uint8_t wlo = lo > LM_AHEAD ? lo - LM_AHEAD : 0, whi = hi + LM_AHEAD, sz = vmode ? LMH : LMW, i, j;
-    for (i = 0; i < nlm; i++) {
-        if (lm_lo(i) + sz <= wlo || lm_lo(i) >= whi || lmloaded[i]) continue;
-        lm_load_at(lmid[i], lmbase[i]);
-        for (j = 0; j < nlm; j++)
-            if (j != i && lmbase[i] < lmbase[j] + lmnt[j] && lmbase[j] < lmbase[i] + lmnt[i]) lmloaded[j] = 0;
-        lmloaded[i] = 1;
-    }
+/* Tiles: at most as many as fit in video memory are loaded, those of the lines tl_lo..tl_hi (rows of the island,
+   columns of a world): the ones on screen and one more in the direction of travel, fetched a few tiles per frame */
+static uint8_t tl_lo, tl_hi, tl_next, tl_done;       /* tl_next: the line being fetched, tl_done: how many of its tiles */
+#define TL_CHUNK 7
+static void fetch(uint8_t l, uint8_t up, uint8_t max) {
+    uint8_t left;
+    if (l != tl_next) { tl_next = l; tl_done = 0; }
+    if (up) { if (l + (vmode ? 16 : 21) < tl_hi) tl_hi = l + (vmode ? 16 : 21); }       /* the lines given up for it */
+    else if (l >= (vmode ? 16 : 21) && l - (vmode ? 16 : 21) > tl_lo) tl_lo = l - (vmode ? 16 : 21);
+    left = mg_line(l, up, tl_done, max);
+    tl_done += max;
+    if (!left) { if (up) tl_lo = l; else tl_hi = l; tl_next = 255; }
 }
 /* camera: horizontal maps follow px, the world map follows py */
 static void cam_set(uint16_t px, uint16_t py) {
@@ -247,13 +161,19 @@ static void cam_set(uint16_t px, uint16_t py) {
         if (cam > maxc) cam = maxc;
     }
 }
-static void cam_regs(void) { SCX_REG = (uint8_t)cam; SCY_REG = (uint8_t)camy; }
+static void cam_regs(void) { CRITICAL { map_scx = (uint8_t)cam; map_scy = (uint8_t)camy; } }
 static void cam_to(uint16_t px, uint16_t py) {
     uint8_t lo, hi, lim = vmode ? mh : mw;
+    uint16_t was = vmode ? camy : cam, now;
     cam_set(px, py);
+    now = vmode ? camy : cam;
     lo = vmode ? camy >> 3 : cam >> 3; hi = lo + (vmode ? 16 : 21);
     if (hi > lim) hi = lim;
-    ensure_lms(lo, hi);
+    while (tl_hi < hi - 1) fetch(tl_hi + 1, 0, 255);
+    while (tl_lo > lo) fetch(tl_lo - 1, 1, 255);
+    /* (not before the line it replaces has left the screen for good) */
+    if (now > was) { if (tl_hi == hi - 1 && hi < lim && (now & 7) > 1) fetch(hi, 0, TL_CHUNK); }
+    else if (now < was) { if (tl_lo == lo && lo) fetch(lo - 1, 1, TL_CHUNK); }
     while (col_hi < hi) { draw_line(col_hi); col_hi++; }
     while (col_lo > lo) { col_lo--; draw_line(col_lo); }
     if (col_hi - col_lo > 31) { if (col_lo < lo) col_lo = lo; else col_hi = col_lo + 31; }
@@ -263,7 +183,8 @@ static void cam_reset(uint16_t px, uint16_t py) {
     uint8_t lim = vmode ? mh : mw;
     cam_set(px, py);
     col_lo = vmode ? camy >> 3 : cam >> 3; col_hi = col_lo + (vmode ? 16 : 21); if (col_hi > lim) col_hi = lim;
-    ensure_lms(col_lo, col_hi);
+    tl_lo = col_lo; tl_hi = col_hi - 1; tl_next = 255;
+    mg_full(tl_lo, tl_hi);
     for (uint8_t k = col_lo; k < col_hi; k++) draw_line(k);
     cam_regs();
 }
@@ -326,7 +247,7 @@ static void pan_to(uint16_t tx, uint16_t ty) {
     }
 }
 static void show_node(uint8_t n, uint8_t kind) {
-    nk[n] = kind; set_cell(nx[n], ny[n], cell_tile(nx[n], ny[n]));
+    nk[n] = kind; set_cell(nx[n], ny[n], node_tile(n));
     sfx(SFX_MAGIC);
     for (uint8_t j = 0; j < 16; j++) wait_vbl_done();
 }
@@ -342,7 +263,7 @@ static void map_enter(uint16_t px, uint16_t py) {
     split_set(0);
     DISPLAY_OFF;
     gfx_hero(24);               /* proportional text overwrites the hero */
-    gfx_base(map_theme);
+    gfx_states();
     compute_map();
     cam_reset(px, py);
     move_win(7, 120);
@@ -371,7 +292,7 @@ static uint8_t menu(const char *title, const char *const *items, uint8_t n) {
                 if (i == cur) { for (uint8_t x = 2; x < 18; x++) scr[y][x] = ' ' | INV; putc_at(2, y, C_RTRI | INV); }
                 put(4, y, items[i], i == cur ? INV : 0);
             }
-            bar(17); put(1, 17, "A:ok  B:back", INV);
+            keys(17, "A:ok  B:back");
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
@@ -410,7 +331,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t world
     }
     if (steps <= lv->par && !miss) sv.done[lvl] = 2;      /* perfect: within par, full style marks */
     slot_write();          /* before the show: switching off during it must not lose the level */
-    coin_screen_b(lvl, steps, first, world_clear, coins, old, total_coins(&sv), nreq, nok, miss);
+    coin_screen_b(lvl, steps, first, world_clear, coins, old, wallet_of(&sv), nreq, nok, miss);
 }
 
 /* ------------------------------------------------------------ level map */
@@ -421,10 +342,9 @@ static void lm_build(uint8_t w) {
     uint8_t n = worlds[w].count, f = worlds[w].first, i;
     lm_world = w; map_theme = w;
     vmode = 0; mstride = MAXW; mh = MH;
-    nn = 0; ne = 0; nlm = 0;
+    nn = 0; ne = 0;
     mw = 14 + 6 * n;
     add_node(3, 7, 0);
-    add_lm(0, 0, LM_VAR + w);                    /* on this world's own ground */
     nperf = 0;
     for (i = 0; i < n; i++) {
         uint8_t li = f + i;
@@ -434,11 +354,6 @@ static void lm_build(uint8_t w) {
     for (i = 0; i + 1 < n; i++) {
         uint8_t xa = nx[1 + i];
         add_edge4(1 + i, 2 + i, xa + 3, ny[1 + i], xa + 3, ny[2 + i], sv.done[f + i]);
-    }
-    {   /* boss castle to the right of the last level */
-        uint8_t yl = ny[n], yc = yl >= 2 ? yl - 2 : 0;
-        if (yc > 10) yc = 10;
-        add_lm(nx[n] + 2, yc, LM_VAR + 11 + w);
     }
 }
 void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
@@ -471,16 +386,16 @@ static void level_map(uint8_t w) {
         if (k & J_B) { sfx(SFX_BACK); fade_out(); return; }
         if (k & J_SELECT) {
             sfx(SFX_MOVE); music_stop(); text_mode();
-            show_text_id(worlds[w].intro, worlds[w].name, "A: back");
+            show_text_id(worlds[w].intro, worlds[w].name, "A:back");
             map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
         if (k & J_START) {
-            static const char *const it[] = {"Continue", "Level stats", "How to play", "World intro", "Save & quit"};
+            static const char *const it[] = {"Continue", "Level stats", "How to play", "World intro", "Save and quit"};
             music_stop();
             uint8_t c = menu("Menu", it, 5);
             if (c == 1) world_stats(w);
-            if (c == 2) show_text_id(TEXT_HOWTO, "How to play", "A: back");
-            if (c == 3) show_text_id(worlds[w].intro, worlds[w].name, "A: back");
+            if (c == 2) show_text_id(TEXT_HOWTO, "How to play", "A:back");
+            if (c == 3) show_text_id(worlds[w].intro, worlds[w].name, "A:back");
             if (c == 4) { slot_write(); HIDE_SPRITES; reset(); }
             map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
@@ -582,75 +497,60 @@ static uint8_t map_shown(uint8_t o) {
 static void wm_hud(uint8_t node);
 static uint8_t E(uint8_t i, uint8_t o) { eown[i] = o; evis[i] = map_shown(o); return i; }
 static uint8_t doornode;
-/* The world map: 32 x 67 tiles (one and a half screens wide), the road snakes upward from home at the
-   bottom, with at least 3 tiles of meadow beside it. Road bands are 13 rows apart, so the landmarks of two
-   bands that are not neighbours are never on screen together (see lm_assign).
+/* The island: 32 x 67 tiles, a road from home at the bottom up to the temple. The picture (gfx_maps.py, art/scenes.py)
+   already has the roads and buildings; here are the places and which way one can walk. Every node is in front of its
+   building's door.
        Prime─────Div────────┐            y 7
                             │
      ┌──AdvAdd────≤───▓──AdvMul┘         y 20   (▓ the door)
      │
      └──Alg───────Imp───────┐            y 33
-                            │
+                            │            (a bridge)
           Pow───────Mul─────┤            y 46
-                            │
-     Home───Tut───────Add───┘            y 59
-             │
-            Sbox                         y 64                                  */
+   ┌─Shop                   │            y 51
+   └─Home───Tut───────Add───┘            y 59
+             └──Sandbox                  y 65                                  */
 static void wm_build(void) {
     uint8_t j1, j2, j3, j4, w;
     refresh_done();
     vmode = 1; mstride = 32; mw = 32; mh = 67;
-    map_theme = WM_THEME; nn = 0; ne = 0; nlm = 0;
+    map_theme = ISLAND; nn = 0; ne = 0;
     add_node(5, 59, 0);                        /* home */
-    add_lm(2, 60, LM_HOME);
     wnode[0] = add_node(12, 59, 0);            /* Tutorial */
-    add_lm(9, 54, 0);
     E(add_edge(0, wnode[0], J_RIGHT, J_LEFT, 0), OWN_ALWAYS);
-    shopnode = add_node(5, 53, map_shown(1) ? 1 : 3);          /* the tactic shop, above home */
-    add_lm(2, 48, LM_SHOP);
-    E(add_edge(0, shopnode, J_UP, J_DOWN, 0), 1);
-    sbnode = add_node(12, 64, map_shown(OWN_SB) ? 1 : 3);      /* the sandbox, below the Tutorial */
-    add_lm(14, 62, LM_SANDBOX);
-    E(add_edge(wnode[0], sbnode, J_DOWN, J_UP, 0), OWN_SB);
+    shopnode = add_node(5, 51, map_shown(1) ? 1 : 3);          /* the tactic shop, above home */
+    E(add_path(0, shopnode, 2, 1, 59, 1, 51, J_LEFT, J_LEFT, 0), 1);
+    sbnode = add_node(17, 65, map_shown(OWN_SB) ? 1 : 3);      /* the sandbox, below the Tutorial */
+    E(add_path(wnode[0], sbnode, 1, 12, 65, 0, 0, J_DOWN, J_LEFT, 0), OWN_SB);
     wnode[1] = add_node(22, 59, 0);            /* Addition */
-    add_lm(19, 54, 1);
     E(add_edge(wnode[0], wnode[1], J_RIGHT, J_LEFT, 0), 1);
     j1 = add_node(28, 46, 0);
     E(add_path(wnode[1], j1, 1, 28, 59, 0, 0, J_RIGHT, J_DOWN, 0), 2);
     wnode[2] = add_node(22, 46, 0);            /* Multiplication */
-    add_lm(19, 41, 2);
     E(add_edge(j1, wnode[2], J_LEFT, J_RIGHT, 0), 2);
     wnode[3] = add_node(12, 46, 0);            /* Power */
-    add_lm(9, 41, 3);
     E(add_edge(wnode[2], wnode[3], J_LEFT, J_RIGHT, 0), 3);
     j2 = add_node(28, 33, 0);
     E(add_edge(j1, j2, J_UP, J_DOWN, 0), 4);
     wnode[4] = add_node(22, 33, 0);            /* Implication */
-    add_lm(19, 28, 4);
     E(add_edge(j2, wnode[4], J_LEFT, J_RIGHT, 0), 4);
     wnode[8] = add_node(12, 33, 0);            /* Algorithm */
-    add_lm(9, 28, 8);
     E(add_edge(wnode[4], wnode[8], J_LEFT, J_RIGHT, 0), 8);
     j3 = add_node(3, 33, 0);
     E(add_edge(wnode[8], j3, J_LEFT, J_RIGHT, 0), 5);
     wnode[5] = add_node(8, 20, 0);             /* Advanced Addition */
-    add_lm(5, 15, 5);
     E(add_path(j3, wnode[5], 1, 3, 20, 0, 0, J_UP, J_LEFT, 0), 5);
     wnode[6] = add_node(16, 20, 0);            /* <= */
-    add_lm(13, 15, 6);
     E(add_edge(wnode[5], wnode[6], J_RIGHT, J_LEFT, 0), 6);
     doornode = add_node(20, 20, door_open() && ((sv.revealed >> W_ADVMUL) & 1) ? 0 : 6);
     E(add_edge(wnode[6], doornode, J_RIGHT, J_LEFT, 0), 6);
     wnode[7] = add_node(24, 20, 0);            /* Advanced Multiplication */
-    add_lm(21, 15, 7);
     E(add_edge(doornode, wnode[7], J_RIGHT, J_LEFT, 0), W_ADVMUL);
     j4 = add_node(28, 20, 0);
     E(add_edge(wnode[7], j4, J_RIGHT, J_LEFT, 0), W_ADVMUL);
     wnode[9] = add_node(20, 7, 0);             /* Divisibility */
-    add_lm(17, 2, 9);
     E(add_path(j4, wnode[9], 1, 28, 7, 0, 0, J_UP, J_RIGHT, 0), W_ADVMUL);
     wnode[10] = add_node(10, 7, 0);            /* Prime */
-    add_lm(7, 2, 10);
     E(add_edge(wnode[9], wnode[10], J_LEFT, J_RIGHT, 0), W_ADVMUL);
     nperf = 0;
     for (w = 0; w < NWORLDS; w++) {
@@ -817,15 +717,15 @@ static void world_map(void) {
             }
             if ((k & J_SELECT) && node_world(cur) != 255) {
                 sfx(SFX_MOVE); music_stop(); text_mode();
-                show_text_id(worlds[node_world(cur)].intro, worlds[node_world(cur)].name, "A: back");
+                show_text_id(worlds[node_world(cur)].intro, worlds[node_world(cur)].name, "A:back");
                 leave = 1;
             }
             if (k & J_START) {
-                static const char *const it[] = {"Continue", "How to play", "About the game", "Save & quit"};
+                static const char *const it[] = {"Continue", "How to play", "About the game", "Save and quit"};
                 music_stop();
                 uint8_t c = menu("Menu", it, 4);
-                if (c == 1) show_text_id(TEXT_HOWTO, "How to play", "A: back");
-                if (c == 2) show_text_id(TEXT_GAME, "Natural Number Game", "A: back");
+                if (c == 1) show_text_id(TEXT_HOWTO, "How to play", "A:back");
+                if (c == 2) show_text_id(TEXT_GAME, "Natural Number Game", "A:back");
                 if (c == 3) { slot_write(); HIDE_SPRITES; reset(); }
                 leave = 1;
             }

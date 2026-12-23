@@ -10,27 +10,31 @@
 #include "../common.h"
 
 /* ---------------------------------------------------------------- glyphs */
-/* extra glyphs (replacing coin/star/... while in sandbox mode): λ ⟨ ⟩ ✝ */
-static const uint8_t extra_glyphs[4][8] = {
+/* extra glyphs (replacing coin/star/... while in sandbox mode): λ ⟨ ⟩ ✝, and ~ (its own slot is part of a
+   button icon) in place of ⇒ */
+#define G_TILDE 22
+static const uint8_t extra_glyphs[5][8] = {
     {0x20, 0x10, 0x10, 0x28, 0x28, 0x44, 0x82, 0x00},
     {0x0C, 0x18, 0x30, 0x60, 0x30, 0x18, 0x0C, 0x00},
     {0x30, 0x18, 0x0C, 0x06, 0x0C, 0x18, 0x30, 0x00},
     {0x10, 0x10, 0x7C, 0x10, 0x10, 0x10, 0x00, 0x00},
+    {0x00, 0x00, 0x62, 0xF6, 0xBC, 0x18, 0x00, 0x00},
 };
 void ui_glyphs(void) BANKED {
     uint8_t i, r, buf[16];
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 5; i++) {
+        uint8_t s = i < 4 ? 27 + i : G_TILDE;
         for (r = 0; r < 8; r++) buf[2 * r] = buf[2 * r + 1] = extra_glyphs[i][r];
-        set_bkg_data(27 + i, 1, buf);
+        set_bkg_data(s, 1, buf);
         for (r = 0; r < 16; r++) buf[r] = ~buf[r];
-        set_bkg_data(128 + 27 + i, 1, buf);
+        set_bkg_data(128 + s, 1, buf);
     }
 }
 /* next glyph of an UTF-8 string (font code), advancing *p */
 uint8_t ui_glyph(const char **pp) BANKED {
     const uint8_t *p = (const uint8_t *)*pp;
     uint8_t c = p[0], g = '?', n = 1;
-    if (c < 0x80) { g = c; }
+    if (c < 0x80) { g = c == '~' ? G_TILDE : c; }
     else if (c == 0xC2 && p[1] == 0xB7) { g = 26; n = 2; }            /* · */
     else if (c == 0xC2 && p[1] == 0xAC) { g = 20; n = 2; }            /* ¬ */
     else if (c == 0xC3 && p[1] == 0x97) { g = 23; n = 2; }            /* × */
@@ -57,9 +61,9 @@ uint8_t ui_glyph(const char **pp) BANKED {
         case 0x8898: g = 'o'; break;        /* ∘ */
         case 0x80A2: g = '*'; break;        /* • */
         case 0x8A95: g = '+'; break;        /* ⊕ */
-        case 0x8988: g = '~'; break;        /* ≈ */
+        case 0x8988: g = G_TILDE; break;        /* ≈ */
         case 0x8B86: g = '*'; break;        /* ⋆ */
-        case 0x80A6: g = '~'; break;        /* … */
+        case 0x80A6: g = G_TILDE; break;        /* … */
         default:
             if (p[1] == 0x82 && p[2] >= 0x80 && p[2] <= 0x89) g = '0' + p[2] - 0x80;   /* ₀..₉ */
         }
@@ -76,7 +80,7 @@ uint8_t ui_put_w(uint8_t x, uint8_t y, const char *s, uint8_t inv) BANKED {
 }
 void ui_clear_rows(uint8_t y0, uint8_t y1) BANKED { for (; y0 <= y1; y0++) memset(scr[y0], ' ', 20); }
 void ui_status_w(const char *s) BANKED { ui_clear_rows(16, 16); ui_put_w(0, 16, s, 0); }
-void ui_help_w(const char *s) BANKED { ui_clear_rows(17, 17); ui_put_w(0, 17, s, INV); { uint8_t x; for (x = 0; x < 20; x++) scr[17][x] |= INV; } }
+void ui_help_w(const char *s) BANKED { ui_clear_rows(17, 17); put_keys(scr[17] + 1, scr[17] + 20, s, INV); { uint8_t x; for (x = 0; x < 20; x++) scr[17][x] |= INV; } }
 
 /* text of token i */
 void ui_tok_text(uint16_t i, char *buf) BANKED {
@@ -189,14 +193,14 @@ void ed_draw(void) BANKED {
         break;
     }
     ui_clear_rows(0, 0);
-    ui_put_w(0, 0, ED.name, 0);
-    if (ED.dirty) ui_put_w(strlen(ED.name), 0, "*", 0);
+    ui_put_w(1, 0, ED.name, 0);
+    if (ED.dirty) ui_put_w(1 + strlen(ED.name), 0, "*", 0);
     if (ED.readonly) ui_put_w(14, 0, "[view]", 0);
     {
         uint8_t x; for (x = 0; x < 20; x++) scr[0][x] |= INV;
     }
     ui_status_w(ED.status);
-    ui_help_w("A+ B- SEL:nl ST:menu");
+    ui_help_w("A:+ B:- SEL:nl START:menu");
     flush();
 }
 

@@ -82,11 +82,10 @@ static void draw(uint8_t cur, uint8_t *valid) {
 static uint8_t confirm_erase(uint8_t s) {
     hero_sprite(0, 0);
     cls(); banner("PICK A FILE");
-    window(2, 5, 17, 13);
+    window(2, 5, 17, 11);
     put(4, 6, "Erase file", 0); putc_at(15, 6, '1' + s); putc_at(16, 6, '?');
     put(4, 8, "All progress", 0); put(4, 9, "in this file", 0); put(4, 10, "is lost.", 0);
-    put(4, 12, "SEL:yes  B:no", 0);
-    bar(17);
+    keys(17, "SEL:yes  B:no");
     flush(); wait_release();
     while (1) {
         uint8_t k = getkey();

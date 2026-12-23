@@ -49,7 +49,7 @@ void door_message(void) BANKED {
     cls(); header("A locked door");
     frame(0, 1, 19, 16);
     for (uint8_t i = 0; i < 12; i++) put(1, 3 + i, lines[i], 0);
-    bar(17); put(1, 17, "A: back", INV);
+    keys(17, "A:back");
     flush(); wait_release();
     while (!(getkey() & (J_A | J_B | J_START))) {}
     wait_release();
@@ -68,7 +68,7 @@ uint8_t warn_missing_b(uint8_t li) BANKED {
     for (i = 0; i < n && i < 7; i++) put(2, 6 + i, lemmas[ms[i]].name, 0);
     put(1, 14, "Prove them first", 0);
     put(1, 15, "in earlier worlds.", 0);
-    bar(17); put(1, 17, "A:enter  B:back", INV);
+    keys(17, "A:enter  B:back");
     flush(); sfx(SFX_ERR);
     wait_release();
     while (1) {

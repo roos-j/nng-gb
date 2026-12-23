@@ -33,7 +33,7 @@ def main():
     go(gb, 'world map -> level map', 'a', lambda: on_map(gb), lambda: off_map(gb))
     go(gb, 'level map -> menu', 'start', lambda: gb.has('How to play'))
     go(gb, 'menu -> level map', 'b', lambda: on_map(gb))
-    go(gb, 'level map -> world intro', 'select', lambda: gb.has('A: back') or gb.has('B: back'))
+    go(gb, 'level map -> world intro', 'select', lambda: gb.has('A:back') or gb.has('B:back'))
     go(gb, 'text page -> next page or map', 'b', lambda: on_map(gb))
     go(gb, 'level map -> level', 'a', lambda: gb.has('A:tactic'))
     go(gb, 'level -> tactic list', 'a', lambda: gb.has('tactic:'))

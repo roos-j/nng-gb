@@ -8,9 +8,25 @@ uint8_t scr[18][20];
 #include "modemem.h"
 extern uint8_t vw_want;
 void cls(void) { memset(scr, ' ', sizeof(scr)); vw_want = 0; }
-void put(uint8_t x, uint8_t y, const char *s, uint8_t inv) { while (*s && x < 20) scr[y][x++] = (uint8_t)(*s++) | inv; }
+/* copy text, drawing the buttons as icons: "A:" "B:" as a round button, "SEL:" "SELECT:" "START:" as a pill */
+uint8_t *put_keys(uint8_t *d, uint8_t *end, const char *s, uint8_t inv) {
+    while (*s && d < end) {
+        uint8_t c = *s++;
+        if (*s == ':') { if (c == 'A') { c = K_A; s++; } else if (c == 'B') { c = K_B; s++; } }
+        else if (c == 'S' && (s[2] == ':' || s[4] == ':' || s[5] == ':') && (*s == 'E' || *s == 'T')) {
+            *d++ = K_S | inv; c = *s == 'E' ? K_E : K_T;
+            while (*s++ != ':') ;
+            if (d == end) break;
+        }
+        *d++ = c | inv;
+    }
+    return d;
+}
+void put(uint8_t x, uint8_t y, const char *s, uint8_t inv) { put_keys(&scr[y][x], &scr[y][20], s, inv); }
 void putc_at(uint8_t x, uint8_t y, uint8_t c) { if (x < 20 && y < 18) scr[y][x] = c; }
-void bar(uint8_t y) { for (uint8_t x = 0; x < 20; x++) scr[y][x] = ' ' | INV; }
+void bar(uint8_t y) { memset(scr[y], ' ' | INV, 20); }
+/* a footer line: what the buttons do */
+void keys(uint8_t y, const char *s) { bar(y); put(1, y, s, INV); }
 void hline(uint8_t y) { for (uint8_t x = 0; x < 20; x++) scr[y][x] = C_HLINE; }
 void put_num(uint8_t x, uint8_t y, uint16_t n, uint8_t inv) {
     char b[6]; uint8_t i = 5; b[5] = 0;
@@ -170,8 +186,7 @@ extern const uint8_t border_tiles[];
 extern const uint8_t hero_tiles[];
 #define GFXB 8
 /* ------------------------------------------------------------ map mode: raster split + landmark pools */
-#include "world_gfx.h"
-extern const uint8_t base_sets[];
+#include "mapgfx.h"
 volatile uint8_t split_on;
 /* Raster effects, one at a time. On maps the bottom three rows (the window) use the font tiles instead of the map
    tiles. In text mode, rows vw_a .. vw_a+vw_n-1 can show the proportional text drawn by view.c: its bitmap is in the
@@ -179,6 +194,7 @@ volatile uint8_t split_on;
 volatile uint8_t vw_on;            /* 0 off, 1 shown, 2 blank (while a screen is being changed) */
 uint8_t vw_want, vw_a = 1, vw_n = 12;
 static uint8_t vstage;
+volatile uint8_t map_scx, map_scy;  /* the maps' scroll position, taken over between two pictures (never in the middle of one) */
 #define HBL while (STAT_REG & 3)
 static void lcd_isr(void) {
     if (split_on) { HBL; LCDC_REG &= ~0x10; return; }
@@ -194,7 +210,7 @@ static void lcd_isr(void) {
     } else { LCDC_REG &= ~0x10; BGP_REG = 0xE4; }
 }
 static void vbl_split(void) {
-    if (split_on) LCDC_REG |= 0x10;
+    if (split_on) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; }
     else if (vw_on) { LCDC_REG &= ~0x10; BGP_REG = 0xE4; vstage = 0; LYC_REG = vw_a * 8 - 1; }
 }
 void split_init(void) {
@@ -247,43 +263,28 @@ void far_copy(void *dst, const void *src, uint16_t n, uint8_t bank) NONBANKED {
     uint8_t save = _current_bank;
     SWITCH_ROM(bank); memcpy(dst, src, n); SWITCH_ROM(save);
 }
-void gfx_base(uint8_t theme) NONBANKED {
-    uint8_t save = _current_bank;
-    SWITCH_ROM(9);
-    set_sprite_data(128, N_BASE, base_sets + (uint16_t)theme * N_BASE * 16);
-    SWITCH_ROM(save);
-}
-uint8_t pool_slot(uint8_t logical) {
-    uint8_t hi_n = 256 - FREE0;
-    return logical < hi_n ? FREE0 + logical : 24 + (logical - hi_n);
-}
-/* landmark tables are in the bank of their pixels: LM_BANK, or LMV_BANK for the level maps' own versions */
-uint8_t lm_ntiles(uint8_t id) NONBANKED {
+/* ------------------------------------------------------------ map tiles (see gfx_maps.py): loaded line by line */
+MapGfx mg;                /* the current map */
+static void mg_tile(const uint8_t *e) { set_sprite_data(e[0], 1, mg.tiles + ((uint16_t)(e[2] | (uint16_t)e[3] << 8) << 4)); }
+/* load up to max of the tiles that line l brings in when it is reached forward (up = 0) or backward (up = 1), starting
+   with number from; returns how many are left */
+uint8_t mg_line(uint8_t l, uint8_t up, uint8_t from, uint8_t max) NONBANKED {
     uint8_t save = _current_bank, n;
-    if (id >= LM_VAR) { SWITCH_ROM(LMV_BANK); n = lmv_nt[id - LM_VAR]; }
-    else { SWITCH_ROM(LM_BANK); n = lm_nt[id]; }
+    const uint16_t *o; const uint8_t *e;
+    SWITCH_ROM(mg.bank);
+    o = (up ? mg.eo : mg.ao) + l; e = up ? mg.e : mg.a;
+    e += (o[0] + from) << 2; n = (uint8_t)(o[1] - o[0]) - from;
+    for (; n && max; n--, max--, e += 4) mg_tile(e);
     SWITCH_ROM(save);
     return n;
 }
-/* write a landmark's cells (tiles at logical slots base.., see pool_slot) into the map buffer */
-void lm_place(uint8_t id, uint8_t base, uint8_t *dst, uint8_t stride) NONBANKED {
-    uint8_t save = _current_bank, x, y;
-    const uint8_t *c;
-    if (id >= LM_VAR) { SWITCH_ROM(LMV_BANK); c = lmv_cells[id - LM_VAR]; }
-    else { SWITCH_ROM(LM_BANK); c = lm_cells[id]; }
-    for (y = 0; y < LMH; y++, dst += stride - LMW) for (x = 0; x < LMW; x++) {
-        uint8_t v = base + *c++;
-        *dst++ = v < 256 - FREE0 ? v + FREE0 : v + (uint8_t)(24 - (256 - FREE0));       /* pool_slot(v) */
-    }
-    SWITCH_ROM(save);
-}
-/* load a landmark's tiles at logical slots base.. */
-void lm_load_at(uint8_t id, uint8_t base) NONBANKED {
-    uint8_t save = _current_bank, n, i;
-    const uint8_t *px;
-    if (id >= LM_VAR) { SWITCH_ROM(LMV_BANK); px = lmv_px[id - LM_VAR]; n = lmv_nt[id - LM_VAR]; }
-    else { SWITCH_ROM(LM_BANK); px = lm_px[id]; n = lm_nt[id]; }
-    for (i = 0; i < n; i++, px += 16) set_sprite_data(pool_slot(base + i), 1, px);
+/* load everything that lines lo..hi show */
+void mg_full(uint8_t lo, uint8_t hi) NONBANKED {
+    uint8_t save = _current_bank, l, n;
+    const uint8_t *e;
+    SWITCH_ROM(mg.bank);
+    e = mg.a;
+    for (l = 0; l <= hi; l++) for (n = (uint8_t)(mg.ao[l + 1] - mg.ao[l]); n; n--, e += 4) if (l >= lo || e[1] >= lo) mg_tile(e);
     SWITCH_ROM(save);
 }
 
@@ -295,9 +296,9 @@ void hud(const char *a0, const char *b) NONBANKED {
     for (i = 0; i < 47 && a0[i]; i++) a[i] = a0[i];
     a[i] = 0;
     fit_title(a, 20);
-    for (uint8_t c = 0; c < 20; c++) { buf[c] = MT_BORDER; buf[20 + c] = ' '; buf[40 + c] = ' '; }
-    for (uint8_t c = 0; a[c] && c < 20; c++) buf[20 + c] = (uint8_t)a[c];
-    for (uint8_t c = 0; b[c] && c < 20; c++) buf[40 + c] = (uint8_t)b[c];
+    memset(buf, MT_BORDER, 20); memset(buf + 20, ' ', 40);
+    put_keys(buf + 20, buf + 40, a, 0);
+    put_keys(buf + 40, buf + 60, b, 0);
     set_win_tiles(0, 0, 20, 3, buf);
 }
 

@@ -2,7 +2,8 @@
 import json, sys
 from pyboy import PyBoy
 GLY = {1: '⊢', 2: '←', 3: '►', 4: '✓', 5: '#', 6: '─', 7: '◄', 8: '↑', 9: '↓', 11: '→', 12: '≠', 13: '≤', 14: '≥',
-       15: '∨', 16: '∧', 17: '∃', 18: '∀', 19: 'ℕ', 20: '¬', 21: '↔', 22: '⇒', 23: '×', 24: '∈', 25: '□', 26: '·'}
+       15: '∨', 16: '∧', 17: '∃', 18: '∀', 19: 'ℕ', 20: '¬', 21: '↔', 22: '⇒', 23: '×', 24: '∈', 25: '□', 26: '·',
+       36: 'A:', 38: 'B:', 96: 'S', 92: 'EL:', 126: 'TART:'}        # the button icons
 import re as _re, os as _os
 def sym(name, mapfile=None):
     m = _re.search(r'([0-9A-F]{8})\s+_' + name[:8] + r'\b', open(mapfile or '/home/claude/nng2/gb/nng4.map').read())
@@ -86,7 +87,7 @@ class GB:
         from drive2 import GLY
         return [''.join(GLY.get(c & 0x7F, chr(c & 0x7F) if 32 <= (c & 0x7F) < 127 else '?')
                         for c in (self.p.memory[0x9C00 + y * 32 + x] for x in range(20))) for y in range(1, 3)]
-    def has(self, s): return any(s in r for r in self.text())
+    def has(self, s): return any(s in r.replace('WORLD CLEAR', 'LEVEL CLEAR') for r in self.text())      # (a boss level says WORLD)
     def shot(self, path): self.p.screen.image.convert('RGB').resize((320, 288), 0).save(path)
 
 # ---------------------------------------------------------------- automated play

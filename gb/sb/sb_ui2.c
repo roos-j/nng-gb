@@ -97,7 +97,7 @@ static uint8_t fs_save(const char *name, uint8_t sbk, uint16_t src, uint16_t len
 static void title(const char *s) {
     uint8_t x;
     cls();
-    ui_put(0, 0, s, INV);
+    ui_put(1, 0, s, INV);
     for (x = 0; x < 20; x++) scr[0][x] |= INV;
 }
 /* vertical menu of n items given by a callback; returns the index or 255 */
@@ -134,8 +134,8 @@ static uint8_t list_menu(const char *head, uint8_t n, ItemFn item, uint8_t sel, 
 static uint8_t confirm(const char *q) {
     uint8_t k;
     title("Confirm");
-    ui_put(1, 6, q, 0);
-    ui_help("A: yes   B: no");
+    frame(0, 4, 19, 8); ui_put(1, 6, q, 0);
+    ui_help("A:yes  B:no");
     flush();
     wait_release();
     for (;;) { k = getkey(); if (k & J_A) { wait_release(); return 1; } if (k & J_B) { wait_release(); return 0; } }
@@ -360,7 +360,7 @@ static uint8_t entry_dialog(char *out, uint8_t nums, uint8_t term) {
                     putc_at(1 + 2 * x, 6 + 2 * i, (uint8_t)c | (i == ky && x == kx ? INV : 0));
                 }
             }
-            ui_help("A:type B:del ST:ok");
+            ui_help("A:type B:del START:ok");
         }
         flush();
         k = getkey();
@@ -436,7 +436,7 @@ static void suggest(void) {
         { uint8_t c = nt_count(); Notation nt; for (i = 0; i < c; i++) { nt_get(i, &nt); if (nt.kind == NT_PREFIX) add_item(nt.tok); } }
     }
     if (!nitems) for (i = 0; i < NTOK; i++) add_item(i);
-    sel = list_menu("Insert", nitems, item_text, 0, "A:insert B:back");
+    sel = list_menu("Insert", nitems, item_text, 0, "A:insert  B:back");
     if (sel == 255) return;
     memset(&t, 0, sizeof t);
     if (items[sel] == IT_NAME || items[sel] == IT_NUM) {
@@ -449,7 +449,7 @@ static void suggest(void) {
             t.k = TK_NUM; t.v = v;
         } else { t.k = TK_ID; t.v = name_intern_w(buf); }
     } else if (items[sel] == IT_STR) {
-        uint8_t s = list_menu("Notation symbol", NTOK - TOK_FIRST_SYM - 28 - (NTOK - TOK_FIRST_TAC), sym_text, 0, "A:ok B:back");
+        uint8_t s = list_menu("Notation symbol", NTOK - TOK_FIRST_SYM - 28 - (NTOK - TOK_FIRST_TAC), sym_text, 0, "A:ok  B:back");
         char buf[12];
         if (s == 255) return;
         buf[0] = ' '; tok_text(TOK_FIRST_SYM + 28 + s, buf + 1, 8); strcat(buf, " ");
@@ -550,7 +550,7 @@ static void ui_editor(void) {
         if (k & J_B) { if (ED.readonly) sfx(SFX_ERR); else { ed_backspace(); sfx(SFX_UNDO); } }
         if (k & J_SELECT) { if (!ED.readonly) { ed_newline(); sfx(SFX_MOVE); } }
         if (k & J_START) {
-            uint8_t c = list_menu("Menu", 8, ed_menu_item, 0, "A:ok B:back");
+            uint8_t c = list_menu("Menu", 8, ed_menu_item, 0, "A:ok  B:back");
             switch (c) {
             case 0:
                 run_buffer(0xFFFF, 0xFFFF);

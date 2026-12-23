@@ -185,7 +185,7 @@ for _a, _b in [
     ("press SELECT again for a hint", "press SELECT again for hints (5 coins each; a hint you have bought stays yours)"),
     ("it lists the tactics and theorems you have unlocked.",
      "walk through the left door to the library, where the two bookshelves list the tactics and theorems you have unlocked, or through the right one to the trophy room."),
-    (" Coins are spent in the tactic shop.", " Coins are spent in the tactic shop and on hints."),
+    (" Coins are spent in the tactic shop.", " You start with 10 coins. Coins are spent in the tactic shop and on hints."),
     ("|TACTIC SHOP|",
      "|MEDALS|Complete a world and you receive its medal, which then hangs in the trophy room of your house (Fermat's Last Theorem is not needed for the Power medal). Press A in front of a medal, or of an empty place, to see that world's levels: which are done, your best number of steps, and par. The menu on a level map shows the same."
      "|TACTIC SHOP|"),
