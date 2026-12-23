@@ -42,7 +42,7 @@ def land():
     for x, y in ((15, 37), (16, 41)): s.put(Pn, x, y)
     # river country and the workshop
     for x, y in ((25, 36), (19, 36), (21, 36), (23, 42), (25, 42), (16, 29), (24, 25)): s.put(T, x, y)
-    s.put(P.CHIP, 11, 27); s.put(P.GEAR, 10, 35)
+    s.put(P.CHIP, 11, 27);
     # the forest between the fortress and the dark keep
     for x in range(10, 27, 2):
         for y in (22, 24): s.put(L if x < 14 else Pn if x < 20 else P.DEAD, x + (y == 24), y)

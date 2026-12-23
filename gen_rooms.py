@@ -27,8 +27,7 @@ def shell(wall_rows=4):
     c.rect(68, 112, 91, 119, 0, None); c.vl(67, 112, 119, 3); c.vl(92, 112, 119, 3)
     c.rect(70, 104, 89, 111, 0, 3); c.rect(72, 106, 87, 109, 2, None)         # mat
     m = [['#' if y < wall_rows or x in (0, 19) or y == 14 else '.' for x in range(RW)] for y in range(RH)]
-    m[14][9] = m[14][10] = 'X'
-    m[14][8] = m[14][11] = '#'
+    for x in range(8, 12): m[14][x] = 'X'
     return c, m
 def solid(m, x0, y0, x1, y1, ch='#'):
     for y in range(y0, y1 + 1):
@@ -60,7 +59,7 @@ def hall():
         c.rect(x, 10, x + 31, 31, 3, 3); c.rect(x + 3, 13, x + 28, 31, 2, 3)   # an open doorway with light behind it
         c.rect(x + 6, 16, x + 25, 31, 1, None); c.rect(x + 9, 20, x + 22, 31, 0, None)
         sign(c, x - 2, x + 33, 2, t)
-        solid(m, x // 8 + 1, 3, x // 8 + 2, 3, code)
+        solid(m, x // 8, 3, x // 8 + 3, 3, code)
     c.rect(65, 6, 94, 22, 1, 3); c.rect(67, 8, 92, 20, 0, 2)                   # a picture: 1 + 1 = 2
     c.text(71, 12, '1+1=2', 3)
     c.rect(56, 56, 103, 87, 0, 3); c.rect(58, 58, 101, 85, 1, 2); c.rect(62, 62, 97, 81, 0, 2)      # rug
@@ -68,7 +67,7 @@ def hall():
     X, Y = 112, 56                                                              # the dog's basket, with a cushion and his name
     c.poly([(X + 3, Y + 6), (X + 8, Y + 1), (X + 30, Y + 1), (X + 35, Y + 6), (X + 35, Y + 12), (X + 3, Y + 12)], 2, 3)
     c.poly([(X + 7, Y + 7), (X + 11, Y + 4), (X + 27, Y + 4), (X + 31, Y + 7), (X + 29, Y + 10), (X + 9, Y + 10)], 0, 3); c.hl(X + 12, X + 26, Y + 8, 1)
-    sign(c, X + 1, X + 37, Y + 12, 'FERMUTT'); c.hl(X + 4, X + 38, Y + 22, 2)
+    sign(c, X + 1, X + 37, Y + 12, 'FERMAT'); c.hl(X + 4, X + 38, Y + 22, 2)
     solid(m, X // 8, Y // 8, X // 8 + 4, Y // 8 + 2)
     for x, y in ((8, 32), (136, 32), (8, 92), (136, 92)): plant(c, x, y); solid(m, x // 8, y // 8, x // 8 + 1, y // 8 + 1)
     return c, m

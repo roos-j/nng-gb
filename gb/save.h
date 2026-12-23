@@ -9,7 +9,7 @@ typedef struct {
     char magic[4]; char name[9];
     uint8_t done[NLEVELS]; uint8_t coins[NLEVELS];
     uint16_t revealed; uint8_t last_world, last_level;
-    uint16_t met;            /* bit w: the person in world w has introduced themselves (earlier builds: something else) */
+    uint16_t met;            /* bit 0: Prof. Zorn has introduced himself; MET_DOG (earlier builds: something else, bits 0-10) */
     uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
     uint8_t hints[(NHINTS + 7) / 8];      /* bought hints, one bit each */
@@ -19,6 +19,8 @@ typedef struct {
 #define SAVE_EXT ((NHINTS + 7) / 8 + NLEVELS)
 #define SAVE_MAIN (sizeof(Save) - SAVE_EXT)
 #define HINT_PRICE 5
+#define MET_DOG 0x1000          /* the dog has given his coins */
+#define DOG_COINS 5
 #define START_COINS 10          /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 extern Save sv;

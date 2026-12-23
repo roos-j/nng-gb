@@ -172,7 +172,7 @@ for _a, _b in [
     ("Other open goals are listed below it.", "Below them is the list of steps you have taken so far, newest last."),
     ("UP/DOWN: scroll a long proof state", "UP/DOWN: scroll the proof state and the step list"),
     (" Prices: Addition 30, Implication 60, Multiplication 80, Algorithm 120, Power 150, Advanced Addition 150, Inequality 200, Advanced Multiplication 250, Divisibility 280, Temple of Primes 320.",
-     " Coins are spent in the tactic shop. A finished level shows a check mark; a perfect one (within par and with full style marks) shows a double check mark, also above its circle on the map, and a world whose levels are all perfect gets one on the world map."),
+     " Coins are spent in the tactic shop. A finished level shows a check mark; a perfect one (within par and with full style marks) shows the check mark on a dark badge, also above its circle on the map, and a world whose levels are all perfect gets one on the world map."),
     ("The shop in your house sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins.",
      "The shop, the building above your home, sells extra tactics from Lean's Mathlib: constructor 40, exfalso 40, push_neg 100, norm_num 160, ring 400, exact? 500 and apply? 400 coins. And one more, made up for this game: claude, 999 coins, for those who have finished every other level. It proves any goal that can be proved."),
     ("Shop tactics never count for style, and a proof that uses one earns no under-par bonus and no PERFECT.",
@@ -195,11 +195,11 @@ for _a, _b in [
 # ---- the sea of clouds, the villa, no castles
 _i, _j = HOWTO.index("The buildings are always there, but a road only appears"), HOWTO.index("A world shown with a padlock")
 HOWTO = HOWTO[:_i] + ("The island lies under a sea of clouds. At first you see only your home and the Tutorial (the Villa Maria); "
-    "the clouds draw back from a world once the worlds it builds on are complete. Roads run on into the clouds: walk along one "
-    "to see what you must finish first. The tactic shop opens after the Tutorial, and the sandbox when every world is complete "
-    "(Fermat's Last Theorem is not needed). In each world the last level waits on a platform, before the trophy. Somebody lives in every world, beside the start of the road: go back there and press A for a chat. ") + HOWTO[_j:]
+    "the clouds draw back from a world once the worlds it builds on are complete. Roads run on into the clouds, "
+    "to the places you have not reached yet. The tactic shop opens after the Tutorial, and the sandbox when every world is complete "
+    "(Fermat's Last Theorem is not needed). In each world the last level waits on a platform, before the trophy. Somebody stands at the entrance of every world: press A there for a hint about the world. Walk out of the door, or press B, to leave. ") + HOWTO[_j:]
 for _a, _b in [
-    ("The tactic shop is the building above your home.", "Your dog Fermutt is in the hall; stand next to him and press A to pet him. The tactic shop is up the avenue from your home."),
+    ("The tactic shop is the building above your home.", "Your dog Little Fermat is in the hall; stand next to him and press A to pet him. The tactic shop is up the avenue from your home."),
     ("The shop, the building above your home, sells", "The shop, up the avenue from your home, sells"),
 ]:
     assert _a in HOWTO, _a

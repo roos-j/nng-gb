@@ -297,17 +297,11 @@ void mg_full(uint8_t lo, uint8_t hi) NONBANKED {
 }
 
 /* moved to bank 0 (callers' banks are full) */
-/* the map HUD on the window layer (two lines under a border) */
-void hud(const char *a0, const char *b) NONBANKED {
-    uint8_t buf[60];
-    char a[48]; uint8_t i;
-    for (i = 0; i < 47 && a0[i]; i++) a[i] = a0[i];
-    a[i] = 0;
-    fit_title(a, 20);
-    memset(buf, MT_BORDER, 20); memset(buf + 20, ' ', 40);
-    put_keys(buf + 20, buf + 40, a, 0);
-    put_keys(buf + 40, buf + 60, b, 0);
-    set_win_tiles(0, 0, 20, 3, buf);
+/* the bottom line of the maps (two lines of small text under a fine double rule); a and b may be the caller's literals */
+#include "smalltext.h"
+void hud(const char *a, const char *b) NONBANKED {
+    strncpy(HUD_TXT(0), a, 47); strncpy(HUD_TXT(1), b, 47);
+    hud_draw();
 }
 
 /* a text page with a title and a footer. This wrapper is in bank 0, so the caller's bank is still mapped and its

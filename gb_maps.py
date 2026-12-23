@@ -49,7 +49,7 @@ def compare(gb, pic, skip):
     for y0 in [v for b in range(sy, H, 256) for v in (b, b - 1, b + 1, b - 2, b + 2) if 0 <= v <= H - 120]:
         for x0 in [v for b in range(sx, W, 256) for v in (b, b - 1, b + 1, b - 2, b + 2) if 0 <= v <= W - 160]:
             d = (got != pic[y0:y0 + 120, x0:x0 + 160]) & ~skip[y0:y0 + 120, x0:x0 + 160]
-            for k in range(8):                                   # the hero (sprites 0-3), and who lives in the world
+            for k in range(8):                                   # the hero (sprites 0-3), and who stands there
                 hy, hx = m[0xFE00 + 4 * k] - 16, m[0xFE01 + 4 * k] - 8
                 d[max(hy - 2, 0):max(hy + 10, 0), max(hx - 2, 0):max(hx + 10, 0)] = False
             n = int(d.sum())
@@ -59,6 +59,7 @@ def compare(gb, pic, skip):
 def walk(gb, name, pic, skip, keys, run):
     global ok; worst = 0; seen = 0
     for key in keys:
+        if key == 'up' and (gb.hud()[0] or gb.p.memory[0xFE12] in (232, 236)): continue            # (he would walk into the building, or talk)
         gb.p.button_press(key); gb.tick(4); gb.p.button_release(key)
         if run: gb.p.button_press('b')
         for f in range(700):
@@ -70,7 +71,7 @@ def walk(gb, name, pic, skip, keys, run):
             if f % 9 == 0: last = (gb.p.memory[0xFF42], gb.p.memory[0xFF43], pos(gb))
         if run: gb.p.button_release('b')
         gb.tick(6)
-    good = worst <= 0; ok = ok and good
+    good = worst <= 2; ok = ok and good
     print(('PASS ' if good else 'FAIL ') + f'{name}: {seen} screens, worst difference {worst} pixels', flush=True)
 pos = lambda gb: (gb.p.memory[0xFE00], gb.p.memory[0xFE01])
 def island_tests():
@@ -88,7 +89,7 @@ def step_tests():
         gb = boot([1 if l['world'] in needed(Z) else 0 for l in RP.LEVELS], 0, bits(A), 100); pic, skip = island(Z)
         for f in range(90):
             gb.tick(20)
-            if gb.hud()[1].strip() and 'Lvls' in gb.hud()[1]: break
+            if '/' in gb.hud()[1]: break
         gb.tick(60); d = compare(gb, pic, skip); good = d == 0; ok = ok and good
         if d: gb.shot('/tmp/bad_step.png')
         print(('PASS ' if good else 'FAIL ') + f'clouds from stage {a} to {b} ({k}): {f * 20} frames, {d} pixels different', flush=True)

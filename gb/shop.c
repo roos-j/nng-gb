@@ -19,7 +19,7 @@ uint8_t cur_slot;
 static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
 static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * SAVE_EXT; }
 uint16_t wallet_of(const Save *s) BANKED {
-    uint16_t c = START_COINS;
+    uint16_t c = (s->met & MET_DOG ? DOG_COINS : 0) + START_COINS;
     for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i];
     return c > s->spent ? c - s->spent : 0;
 }
@@ -738,21 +738,29 @@ void log_step(uint8_t xyzzy) BANKED {
 /* the level map's bottom line (world.c) */
 #include "npc.h"
 void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
-    char a[48], b[21];
-    if (k == 0) { npc_name(a, lm_world); hud(a, "A:talk B:map SEL:info"); return; }
-    uint8_t li = worlds[lm_world].first + k - 1, n = 0;
-    const char *t = levels[li].title;
+    char a[48], b[40];
+    uint8_t li, n = 0;
+    const char *t;
+    if (k == 0) {
+        for (t = worlds[lm_world].name; *t; ) b[n++] = *t++;
+        b[n] = 0;
+        hud(b, "\tA:talk B:map SEL:info"); return;
+    }
+    li = worlds[lm_world].first + k - 1;
+    t = levels[li].title;
     if (k >= 10) a[n++] = '0' + k / 10;
     a[n++] = '0' + k % 10; a[n++] = ' ';
     while (*t && n < 47) a[n++] = *t++;
     a[n] = 0;
     n = 0;
     if (sv.done[li]) {
-        b[n++] = sv.done[li] == 2 ? C_CHECK2 : C_CHECK; b[n++] = ' ';
         uint8_t c = sv.coins[li];
-        if (c >= 10) b[n++] = '0' + c / 10;
-        b[n++] = '0' + c % 10; b[n++] = C_COIN; b[n++] = ' ';
+        b[n++] = sv.done[li] == 2 ? C_CHECK2 : C_CHECK; b[n++] = ' ';
+        b[n++] = C_COIN;
+        if (c >= 100) b[n++] = '0' + c / 100;
+        if (c >= 10) b[n++] = '0' + c / 10 % 10;
+        b[n++] = '0' + c % 10;
     }
-    strcpy(b + n, "A:play B:map");
+    strcpy(b + n, "\tA:play B:map");
     hud(a, b);
 }

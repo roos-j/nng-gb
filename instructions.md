@@ -131,3 +131,20 @@ exact wording was not kept; they are summarized.
   name after a relevant historical mathematician; a variety of characters, not all professors. The Tutorial's is Prof.
   Zorn. Diagonal movement must never exist, neither in the house nor anywhere else. The player has a pet dog in the house
   with a funny mathematical name (Fermutt) that makes mathematical dog noises.
+- **2026-12-23 09:56** — Inside a world:
+  - A level map looks like the inside of the building one entered, never like outdoors (no plants). One comes in by a door
+    in the front wall and can walk out of it, back to the world map. Each world keeps one theme, which its inhabitant and
+    building match: Tutorial school, Addition hospital, Multiplication mill, Algorithm computers (without gears), and
+    Power dojo, Implication railway station, Advanced Addition castle, Inequality observatory, Advanced Multiplication
+    laboratory, Divisibility bakery, Primes temple.
+  - The hero stops right in front of the inhabitant. They stand there and give basic hints about their world on request;
+    only Prof. Zorn introduces himself. No jokes and no joke names.
+  - World map: always stop at crossings, without a caption. One can walk towards any closed road and is led back without
+    an explanation. A man blocks the first closed road and says only that it is closed. Entering a building is a walk
+    through its door, by A or by pressing up.
+  - The bottom line uses a smaller font with no gap above it; the level count is flush right without "Lvls".
+  - A perfect level has the normal check mark, emphasized (on a dark badge), instead of a double one.
+  - The house: walk out of rooms through the door. A trophy's label shows only once its world is on the map. The dog is
+    called Little Fermat and only barks, formulas and fragments of Fermat's little theorem; petting him five times in one
+    visit earns 5 coins, once.
+  - Ideas for the shop (tactics and others, no decoration) are proposed in the chat only, not built.

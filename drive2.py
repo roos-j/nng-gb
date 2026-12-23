@@ -22,6 +22,7 @@ def _glyphs():
         out.append((adv[c], ink, GLY.get(c, chr(c))))
     return sorted(out, key=lambda g: (-g[0], g[2] in 'IO'))      # widest first; the font draws some letters alike
 GLYPHS = _glyphs()
+MMADDR = 0
 class GB:
     def __init__(self, rom='/home/claude/nng2/gb/nng4.gb'):
         self.p = PyBoy(rom, window='null', sound_emulated=False)
@@ -84,9 +85,15 @@ class GB:
         for r in self.text(): print('|' + r + '|')
         print('+' + '-' * 20 + '+')
     def hud(self):
-        from drive2 import GLY
-        return [''.join(GLY.get(c & 0x7F, chr(c & 0x7F) if 32 <= (c & 0x7F) < 127 else '?')
-                        for c in (self.p.memory[0x9C00 + y * 32 + x] for x in range(20))) for y in range(1, 3)]
+        """the two lines at the bottom of the maps, as the game was given them ('\\t': the rest is flush right)"""
+        import re
+        global MMADDR
+        if not MMADDR: MMADDR = int(re.search(r'(\w{8})\s+_MM\s', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) + 3560
+        m = self.p.memory; out = []
+        for k in (0, 48):
+            r = [m[MMADDR + k + i] for i in range(48)]; r = r[:r.index(0)] if 0 in r else r
+            out.append(''.join(chr(c) for c in r))
+        return out
     def has(self, s): return any(s in r.replace('WORLD CLEAR', 'LEVEL CLEAR') for r in self.text())      # (a boss level says WORLD)
     def shot(self, path): self.p.screen.image.convert('RGB').resize((320, 288), 0).save(path)
 

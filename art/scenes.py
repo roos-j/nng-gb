@@ -3,11 +3,13 @@ Geometry (nodes, roads, level rows) mirrors gb/world.c; the test gb_maps.py chec
 import math, random
 from art.px import Cv, sprite
 import art.props as P, art.buildings as B
+from art.interiors import THEMES, base
+START = (3, 9)                                                   # the first stop, inside the door
 
 LVL_Y = [[5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [7, 4, 7, 10, 7, 4, 7, 10, 7, 4, 7], [4, 7, 10, 4, 7, 10, 4, 7, 10, 4, 7],
-         [11, 9, 7, 5, 11, 9, 7, 5, 3, 11, 9], [4, 11, 4, 11, 4, 11, 4, 11, 4, 11, 5], [6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6],
+         [11, 9, 7, 5, 11, 9, 7, 5, 7, 11, 9], [4, 11, 4, 11, 4, 11, 4, 11, 4, 11, 5], [6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6],
          [12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5], [5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [4, 4, 10, 10, 4, 4, 10, 10, 5, 4, 10],
-         [9, 6, 9, 6, 9, 6, 9, 6, 9, 6, 9], [9, 8, 6, 9, 6, 4, 9, 6, 4, 3, 7]]
+         [9, 6, 9, 6, 9, 6, 9, 6, 9, 6, 9], [9, 8, 6, 9, 6, 5, 9, 6, 4, 4, 7]]
 COUNT = [8, 5, 9, 10, 11, 6, 11, 10, 9, 10, 8]
 
 class Scene(Cv):
@@ -99,129 +101,7 @@ class Scene(Cv):
                 x, y = s.rnd.randrange(s.tw), s.rnd.randrange(s.th)
                 if s.free(x, y): s.blit(spr, x * 8, y * 8)
 
-def pick(a, b): return lambda *k: a if (k[0] + k[1]) % 2 else b
-LIGHT_TREE = [[{2: 1, 1: 0}.get(c, c) if c != 3 else 3 for c in r] for r in P.TREE]
-NIGHT_PINE = [[{2: 3, 1: 2, 0: 1}.get(c, c) for c in r] for r in P.PINE]
-NIGHT_PINE = [[(-1 if P.PINE[y][x] == 2 and not any(P.PINE[y][i] == 3 for i in range(x + 1, 16)) else c) for x, c in enumerate(r)] for y, r in enumerate(NIGHT_PINE)]
-PLUSBED = sprite('''
-    ########    
-    #..--..#    
-    #.-##-.#    
-    #-#..#-#    
-#####-#..#-#####
-#..--.-##-.--..#
-#.-##-....-##-.#
-#-#..#-..-#..#-#
-#-#..#-..-#..#-#
-#.-##-....-##-.#
-#..--.-##-.--..#
-#####-#..#-#####
-    #-#..#-#+   
-    #.-##-.#+   
-    #..--..#+   
-    ########+   
-''')
-WALLBIT = sprite('''
-####    ####    
-#..#    #..#    
-#..######..#####
-#..............-
-################
-----+-------+---
-----+-------+---
-++++++++++++++++
-+-------+-------
-+-------+-------
-++++++++++++++++
-----+-------+---
-----+-------+---
-################
-++++++++++++++++
-                
-''')
-BANNER = sprite('''
- #######
- #++.++#
- #+...+#
- #++.++#
- #+++++#
- #++#++#
- ### ###
- #      
- #      
- #      
- #      
- #      
- #      
- #      
- ##     
- +++    
-''')
-XBANNER = sprite('''
- #######
- #.---.#
- #-.-.-#
- #--.--#
- #-.-.-#
- #.-#-.#
- ### ###
- #      
- #      
- #      
- #      
- #      
- #      
- #      
- ##     
-        
-''')
-GRAVE = sprite('''
-  ####  
- #-..-# 
-#-.##.-#
-#-####-#
-#-.##.-#
-#--##--#
-#------#
-########
-''')
-MOON = sprite('''
-     ####       
-   ##.--##      
-  #..-##        
- #..-#          
- #.--#          
-#..-#           
-#..-#           
-#..-#           
-#..--#          
- #..-#          
- #..--##    ##  
-  #..---####-#  
-   #..-------#  
-    ##.---##    
-      ####      
-''')
-CLOUD = sprite('''
-      ####              
-    ##....##   ###      
-   #........###...##    
-  #................-#   
- #.................--#  
-#..-....-.....-....--#  
-#--------------------#  
- ####################   
-''')
-CRACK = sprite('''
-        
- #      
-  ##    
-    #   
-    ##  
-   #  # 
-        
-        
-''')
+# a trace on a circuit board ends in one of these
 VIA = sprite('''
         
   ....  
@@ -232,128 +112,74 @@ VIA = sprite('''
   ....  
         
 ''')
-
-def level_scene(w, ground, seed, edge=2):
-    n = COUNT[w]; s = Scene(14 + 6 * n, 15, ground, seed, edge)
+DOOR_X = 3                                                       # the way out, in the front wall; one comes in here
+def front_wall(s):
+    """the side walls, and the front wall with the doorway"""
+    w, x0 = s.w, DOOR_X * 8 + 4 - 12
+    s.rect(0, 0, 3, 119, 2, None); s.vl(4, 0, 119, 3); s.rect(w - 4, 0, w - 1, 119, 2, None); s.vl(w - 5, 0, 119, 3)
+    s.rect(0, 112, w - 1, 119, 2, None); s.hl(4, w - 5, 112, 3); s.hl(2, w - 3, 114, 1)
+    s.rect(x0, 112, x0 + 23, 119, 0, None); s.vl(x0 - 1, 112, 119, 3); s.vl(x0 + 24, 112, 119, 3)
+    s.rect(x0 + 2, 104, x0 + 21, 111, 0, 3); s.rect(x0 + 4, 106, x0 + 19, 109, 2, None)            # the mat
+def level_scene(w, th, seed):
+    n = COUNT[w]; s = Scene(14 + 6 * n, 15, 1, seed, th['road'][1])
+    for y in range(24, 120):
+        for x in range(s.w): s.p[y][x] = th['floor'](x, y)
+    base(s, s.w, th['wall']); 
+    for x in range(s.w):
+        for y in (24, 25): s.p[y][x] = max(s.p[y][x], 2)          # the back wall's shadow
     nd = [(10 + 6 * i, LVL_Y[w][i]) for i in range(n)]
-    s.road([(3, 4), (3, 7), (8, 7), (8, nd[0][1]), nd[0]])
+    s.road([START, (8, START[1]), (8, nd[0][1]), nd[0]]); s.road([START, (START[0], 13)])
     for a, b in zip(nd, nd[1:]): s.road([a, (a[0] + 3, a[1]), (a[0] + 3, b[1]), b])
     for p in nd: s.pad(*p)
     s.nodes = nd; x, y = nd[-1]
-    s.take(5, 8, 3, 2)                                          # someone stands here (gb/npc.h)
-    s.take(0, 0, 7, 5); s.take(x - 3, y - 4, 7, 6); s.reserve_roads()
+    s.take(0, 0, s.tw, 3); s.take(0, 14, s.tw, 1); s.take(0, 0, 1, 15); s.take(s.tw - 1, 0, 1, 15)
+    s.take(1, 4, 6, 10)                                          # the entrance; someone stands there (gb/npc.h)
+    s.take(x - 3, y - 4, 7, 6); s.reserve_roads()
     return s
-def finish(s, w, **kw):
-    x, y = s.nodes[-1]; at = (x * 8 - 24, y * 8 - 32)
+def finish(s, w, th):
+    x, y = s.nodes[-1]; at = (x * 8 - 24, y * 8 - 32); kw = dict(fill=th['road'][0], spot=th['road'][0])
+    front_wall(s)
     pads = s.pads; s.pads = []; s.draw_roads(**kw)
     s.blit(B.podium(False), *at)
     s.roads = [[(x - 3, y), (x, y)]]; s.draw_roads(**kw)        # the road goes on over the platform
     s.blit(B.podium(True), *at); s.roads = []; s.pads = pads; s.draw_roads(**kw)
-    s.blit(B.ALL[w](), 0, 0)
     return s
-
-def tutorial():
-    s = level_scene(0, 1, 3)
-    for x in range(8, s.tw - 12, 14): s.grove(P.TREE, x, 0, ['xxx'])
-    pond = [(30, 13.6, 5, 1.7), (56, 1.6, 4.6, 1.7)]
-    s.shape(lambda x, y: any(((x / 8 - a) / c) ** 2 + ((y / 8 - b) / d) ** 2 < 1 for a, b, c, d in pond), 2, 0)
-    for x in (12, 24, 40, 52): s.fences(x, 12, 4)
-    for x in range(1, s.tw, 9): s.put(P.TREE, x, 13)
-    s.scatter([(P.FLOWER, 1), (P.FLOWER2, 1), (P.BUSH, .5), (P.TREE, .3), (P.STUMP, .15)], 40)
-    s.tufts(26); return finish(s, 0)
-def addition():
-    s = level_scene(1, 1, 5)
-    for x, y in ((13, 0), (20, 7), (32, 7), (26, 12), (38, 0), (6, 11), (13, 11)): s.put(PLUSBED, x, y)
-    for x, y in ((8, 0), (10, 0), (20, 0), (22, 0), (29, 0), (16, 13), (35, 12), (37, 12), (1, 12), (3, 12), (42, 13)): s.put(P.COTTAGE, x, y)
-    s.scatter([(P.TREE, .6), (P.BUSH, 1.2), (P.FLOWER, 1), (P.FLOWER2, .8)], 26); s.tufts(14)
-    return finish(s, 1)
-def multiplication():
-    s = level_scene(2, 1, 7)
-    for w, h in ((5, 4), (4, 4), (4, 3), (3, 4), (3, 3), (5, 2), (3, 2)):
-        for x in range(7, s.tw - w, 2):
-            for y in (0, 11, 12, 8, 13, 5, 1, 9):
-                if s.rnd.random() < .4 and s.free(max(x - 1, 0), y, min(w + 2, s.tw - x + 1), h): s.field(x, y, w, h)
-    s.scatter([(P.HAY, .5), (P.TREE, .7), (P.BUSH, .6), (P.FLOWER, .7), (P.STUMP, .2)], 34); s.tufts(18)
-    return finish(s, 2)
-def power():
-    s = level_scene(3, 1, 9)
-    big = [P.mountain(56, 32, 1), P.mountain(40, 24, 2), P.mountain(24, 16, 4)]
-    for k, m in enumerate(big):
-        for x in range(8 if k else 9, s.tw - 6, 1):
-            for y in (0, 1, 11, 12, 8, 13):
-                if s.rnd.random() < .55: s.put(m, x, y)
-    s.scatter([(P.PINE, 1.6), (P.BOULDER, .3), (P.ROCK, 1), (P.STUMP, .2)], 40); s.tufts(18, (P.TUFT2,))
-    return finish(s, 3)
-def implication():
-    s = level_scene(4, 1, 11)
-    top = lambda x: 6.1 * 8 + 5 * math.sin(x / 40) + 2 * math.sin(x / 13)
-    s.shape(lambda x, y: top(x) < y < top(x) + 26 + 4 * math.sin(x / 29 + 1), 2, 0)
-    water = [(x, y) for y in range(15) for x in range(s.tw) if s.occ[y][x] == 2]
-    inner = [(x, y) for x, y in water if all((x + a, y + b) in set(water) for a in (-1, 1, 0) for b in (0,))]
-    for (x, y) in inner:
-        ok = all((x * 8 + i, y * 8 + j) in s.water and s.p[y * 8 + j][x * 8 + i] != 3 for i in range(8) for j in range(8))
-        if ok and s.rnd.random() < .10: s.blit(P.LILY, x * 8, y * 8)
-    for x in (17, 41, 65):
-        if s.occ[7][x] == 2: s.blit(P.BOAT, x * 8, 6 * 8 + 6)
-    s.scatter([(P.TREE, 1), (P.REEDS, .9), (P.BUSH, .7), (P.FLOWER, .8), (P.SIGN, .25), (P.COTTAGE, .12)], 42); s.tufts(24)
-    return finish(s, 4)
-def advaddition():
-    s = level_scene(5, 1, 13)
-    for x in range(8, s.tw - 13, 10):
-        for k in range(4): s.put(WALLBIT, x + 2 * k, 0)
-    for x in range(3, s.tw, 7): s.put(BANNER, x, 12)
-    for x in range(0, s.tw, 5): s.put(LIGHT_TREE, x, 13)
-    s.scatter([(LIGHT_TREE, 1), (P.ROCK, .5), (P.BUSH, .7), (P.FLOWER2, .5)], 34); s.tufts(18)
-    return finish(s, 5)
-def inequality():
-    s = level_scene(6, 2, 15, 3)
-    s.put(MOON, 16, 1); s.put(CLOUD, 24, 2); s.put(CLOUD, 40, 0); s.put(CLOUD, 34, 12); s.put(CLOUD, 60, 11)
-    for x in range(0, s.tw):                                   # dark hills along the bottom
-        for px in range(8):
-            X = x * 8 + px; h = 9 + 5 * math.sin(X / 46) + 3 * math.sin(X / 17 + 2)
-            for y in range(int(120 - h), 120): s.p[y][X] = 3 if y > 120 - h + 1 else 1
-    for x in range(s.tw): s.occ[14][x] = s.occ[14][x] or 1; s.occ[13][x] = s.occ[13][x] or 1
-    for x in range(2, s.tw - 1, 9): 
-        if s.free(x, 11, 2, 1): s.blit(NIGHT_PINE, x * 8, 12 * 8 - 4)
-    s.scatter([(P.LANTERN, .5), (P.STAR, 1.1), (P.STAR2, 2.2)], 44)
-    return finish(s, 6, spot=1)
-def advmultiplication():
-    s = level_scene(7, 2, 17, 3)
-    pools = [(24, 13.4, 4.5, 1.6), (47, 1.3, 4.5, 1.5), (62, 13.6, 4, 1.5)]
-    s.shape(lambda x, y: any(((x / 8 - a) / c) ** 2 + ((y / 8 - b) / d) ** 2 < 1 for a, b, c, d in pools), 3, 1)
-    for x in range(8, s.tw, 11): s.put(XBANNER, x, 12); s.put(XBANNER, x + 5, 1)
-    s.scatter([(P.DEAD, .9), (P.TORCH, .5), (GRAVE, .6), (P.BROKEN, .3), (P.ROCK, .5), (CRACK, 1.5)], 40)
-    return finish(s, 7)
-def algorithm():
-    s = level_scene(8, 2, 19, 3)
-    keep = [r[:] for r in s.occ]
-    for k in range(34):                                        # copper traces: straight, one 45 degree bend, a via at each end
-        x, y = s.rnd.randrange(2, s.tw - 12), s.rnd.randrange(0, 15); n = s.rnd.randrange(3, 8); d = s.rnd.choice((-1, 1)); m = s.rnd.randrange(1, 3)
+def hang(s, th):
+    """things on the back wall, evenly spaced; none behind the trophy"""
+    x = 1; bx = s.nodes[-1][0]
+    for k in range(200):
+        c = th['hang'][k % len(th['hang'])]
+        if c is None: x += 2; continue
+        w = (c.w + 7) // 8
+        if x + w > s.tw - 1: continue
+        if s.nodes[-1][1] < 8 and x + w > bx - 3 and x <= bx + 3: x = bx + 4; continue
+        low = th.get('low', 2); s.blit(c, x * 8, low + max((19 - low - c.h) // 2, 0) if c.h < 19 else 20 - c.h if c.h < 21 else 2); x += w + 1
+def stand(s, th, tries=120):
+    """furniture where there is room, with a free tile around it"""
+    for c, n in th['stand']:
+        g = c.p if isinstance(c, Cv) else c; w, h = (len(g[0]) + 7) // 8, (len(g) + 7) // 8; k = 0
+        for _ in range(tries):
+            if k >= max(1, round(n * s.tw / 45)): break
+            x, y = s.rnd.randrange(8, s.tw - w - 1), s.rnd.randrange(3 if h < 3 else 4, 15 - h)
+            if s.free(x, y, w, h) and not any(o == 5 for j in range(max(y - 1, 0), min(y + h + 1, 15)) for o in s.occ[j][max(x - 1, 0):x + w + 1]):
+                s.put(c, x, y); k += 1
+                for j in range(y, y + h):
+                    for i in range(x, x + w): s.occ[j][i] = 5
+def traces(s):
+    for k in range(60):                                        # copper traces: straight, one 45 degree bend, a via at each end
+        x, y = s.rnd.randrange(8, s.tw - 12), s.rnd.randrange(3, 14); n = s.rnd.randrange(2, 7); d = s.rnd.choice((-1, 1)); m = s.rnd.randrange(1, 3)
         cells = [(x + i, y) for i in range(n)] + [(x + n - 1 + i, y + d * i) for i in range(1, m + 1)] + [(x + n - 1 + m + i, y + d * m) for i in range(1, n)]
         if not all(0 <= a < s.tw and 0 <= b < 15 and not s.occ[b][a] for a, b in cells): continue
         Y, Y2 = y * 8 + 3, (y + d * m) * 8 + 3; X1 = (x + n - 1) * 8 + 4; X2 = X1 + m * 8
         for t in (0, 1): s.hl(x * 8 + 4, X1, Y + t, 1); s.line(X1, Y + t, X2, Y2 + t, 1); s.hl(X2, cells[-1][0] * 8 + 4, Y2 + t, 1)
         for a, b in (cells[0], cells[-1]): s.blit(VIA, a * 8, b * 8)
         for a, b in cells: s.occ[b][a] = 1
-    s.scatter([(P.CHIP, .7), (P.LED, .5), (P.CAPACITOR, .7), (P.GEAR, .3)], 40)
-    return finish(s, 8)
-def divisibility():
-    s = level_scene(9, 1, 21, 3)
-    for y in range(s.h):
-        for x in range(s.w):
-            if x % 16 == 0 or y % 16 == 0: s.p[y][x] = 0
-            if (x % 16, y % 16) in ((0, 0), (1, 0), (15, 0), (0, 1), (0, 15)): s.p[y][x] = 2
-    for x in range(8, s.tw - 9, 6): s.put((P.CUPCAKE, P.LOLLI)[x // 6 % 2], x, 0)
-    for x in range(1, s.tw, 7): s.put((P.LOLLI, P.CUPCAKE)[x // 7 % 2], x, 13)
-    s.scatter([(P.LOLLI, .5), (P.CUPCAKE, .5), (P.PIE, .9)], 40)
-    return finish(s, 9)
-def primes():
-    s = level_scene(10, 1, 23)
-    pools = [(20, 13.5, 4, 1.4), (45, 13.4, 4, 1.5)]
-    s.shape(lambda x, y: any(abs(x / 8 - a) < c and abs(y / 8 - b) < d for a, b, c, d in pools), 2, 0)
-    for x in range(8, s.tw - 10, 4): s.put(P.COLUMN if x % 12 else P.CYPRESS, x, 0)
-    for x in range(0, s.tw, 3): s.put(P.CYPRESS if x % 2 else P.COLUMN, x, 13)
-    s.scatter([(P.CYPRESS, 1), (P.COLUMN, .4), (P.BROKEN, .5), (P.BUSH, .5), (P.ROCK, .3), (P.FLOWER, .6)], 36); s.tufts(16)
-    return finish(s, 10)
-
-SCENES = [tutorial, addition, multiplication, power, implication, advaddition, inequality, advmultiplication, algorithm, divisibility, primes]
+def interior(w):
+    def f():
+        th = THEMES[w]; s = level_scene(w, th, 3 + 2 * w); hang(s, th)
+        if w == 8: traces(s)
+        stand(s, th)
+        return finish(s, w, th)
+    f.__name__ = THEMES[w]['name']; return f
+SCENES = [interior(w) for w in range(11)]
+LIGHT_TREE = [[{2: 1, 1: 0}.get(c, c) if c != 3 else 3 for c in r] for r in P.TREE]

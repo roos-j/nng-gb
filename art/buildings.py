@@ -108,19 +108,19 @@ def power():
     door(c); window(c, 15, 31, 5, 5); window(c, 36, 31, 5, 5); window(c, 25, 18, 6, 4); c.px(27, 10, 3); c.px(28, 10, 3); c.px(27, 11, 3); c.px(28, 11, 3)
     return c
 def implication():
-    """P leads to Q: two towers and the bridge between them"""
+    """a railway station: the line from P to Q"""
     c = Cv(); shadow(c, 0, 54)
-    for y in range(30, 39):                                                                                     # water under the bridge
-        for x in range(12, 44): c.px(x, y, 2 if (y + x // 5) % 4 else 0)
-    c.rect(12, 21, 43, 27, 0, 3); c.hl(13, 42, 26, 1)
-    for x in range(14, 42, 4): c.px(x, 23, 1)
-    c.poly([(14, 38), (14, 33), (18, 29), (24, 27), (31, 27), (37, 29), (41, 33), (41, 38)], None, 3); 
-    for x in (12, 13, 42, 43): c.vl(x, 27, 38, 0 if x in (13, 42) else 3)
-    c.rect(12, 28, 14, 38, 0, 3); c.rect(41, 28, 43, 38, 0, 3)
-    c.hl(18, 33, 14); c.hl(18, 33, 17); c.vl(18, 14, 17); c.hl(19, 33, 15, 1); c.hl(19, 33, 16, 1); c.poly([(33, 10), (39, 15), (39, 16), (33, 21)], 1, 3); c.vl(33, 15, 16, 1)      # the arrow
-    for x0, t in ((0, 'P'), (42, 'Q')):
-        wall(c, x0 + 1, 14, x0 + 12, 38, 0, None); cone(c, x0, x0 + 13, 3, 14); c.vl(x0 + 6, 0, 3)
-        c.rect(x0 + 3, 17, x0 + 10, 25, 1, 3); c.text(x0 + 5, 19, t); arch(c, x0 + 4, 29, 6, 38, 2)
+    c.poly([(12, 38), (12, 19), (17, 13), (24, 10), (31, 10), (38, 13), (43, 19), (43, 38)], 1, 3)               # the train shed
+    for x in (18, 24, 31, 37): c.vl(x, 13 if x in (18, 37) else 11, 20, 2)
+    c.hl(13, 42, 20, 3)
+    c.rect(14, 21, 41, 38, 3, 3)
+    c.rect(19, 23, 36, 35, 0, 3); c.rect(22, 25, 33, 30, 1, 3); c.vl(27, 25, 30, 3); c.vl(28, 25, 30, 3)          # an engine, seen from the front
+    c.rect(24, 32, 31, 33, 2, None); c.px(21, 32, 3); c.px(21, 33, 3); c.px(34, 32, 3); c.px(34, 33, 3); c.rect(17, 35, 38, 37, 2, 3)
+    c.rect(15, 1, 40, 9, 0, 3); c.text(18, 3, 'P'); c.hl(23, 32, 5, 3); c.px(31, 4, 3); c.px(31, 6, 3); c.px(30, 3, 3); c.px(30, 7, 3); c.text(35, 3, 'Q')
+    for x0 in (0, 42):
+        wall(c, x0 + 1, 16, x0 + 12, 38, 0, None); cone(c, x0, x0 + 13, 6, 16); c.vl(x0 + 6, 3, 6)
+        window(c, x0 + 4, 29, 6, 6); c.disc(x0 + 6.5, 21.5, 3, 0, 3); c.vl(x0 + 6, 20, 22, 3)
+    c.rect(24, 36, 31, 38, 0, None)
     return c
 def fortress():
     c = Cv(); shadow(c, 1, 53)

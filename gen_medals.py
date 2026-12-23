@@ -58,12 +58,11 @@ def ineq(d):                                # the night sky: a crescent, stars, 
     d.line([(28.5, 22.5), (19, 27), (28.5, 31.5)], 2.6, W0); d.line([(19, 37), (28.5, 37)], 2.6, W0)
 def advmul(d):
     d.poly(star(8, 17.5, 12.5), W3); d.poly(star(8, 14.6, 10.8), W1); d.disc(CX, CY, 9.8, W3); times(d, 4.3, 3.4, W0)
-def algorithm(d):                           # a gear around a chip
-    for i in range(8):
-        a = i * math.pi / 4; c, s = math.cos(a), math.sin(a)
-        d.poly([(CX + 17 * c - 3.4 * s, CY + 17 * s + 3.4 * c), (CX + 17 * c + 3.4 * s, CY + 17 * s - 3.4 * c), (CX + 8 * c + 3.4 * s, CY + 8 * s - 3.4 * c), (CX + 8 * c - 3.4 * s, CY + 8 * s + 3.4 * c)], W3)
-    d.disc(CX, CY, 13.4, W3); d.disc(CX, CY, 11.4, W1)
-    d.rect(CX - 6, CY - 6, CX + 6, CY + 6, W3); d.rect(CX - 4, CY - 4, CX + 4, CY + 4, W0); d.rect(CX - 2, CY - 2, CX + 2, CY + 2, W3)
+def algorithm(d):                           # a computer chip with its pins
+    for k in (-9, -3, 3, 9):
+        d.rect(CX + k - 1.5, CY - 17, CX + k + 1.5, CY + 17, W3); d.rect(CX - 17, CY + k - 1.5, CX + 17, CY + k + 1.5, W3)
+    d.rect(CX - 13.5, CY - 13.5, CX + 13.5, CY + 13.5, W3); d.rect(CX - 11.6, CY - 11.6, CX + 11.6, CY + 11.6, W1)
+    d.rect(CX - 6.5, CY - 6.5, CX + 6.5, CY + 6.5, W3); d.rect(CX - 4.5, CY - 4.5, CX + 4.5, CY + 4.5, W0); d.rect(CX - 2, CY - 2, CX + 2, CY + 2, W3)
 def divisibility(d):                        # a cake cut into equal slices, one of them served
     d.disc(CX, CY, 16, W3); d.disc(CX, CY, 14, W1)
     for i in range(6):

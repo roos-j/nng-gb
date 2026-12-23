@@ -47,8 +47,7 @@ gb.shot('/home/claude/nng2/shots/map_tut_perfect.png')
 gb.press('a', 160)
 gb.shot('/home/claude/nng2/shots/lm_tut_perfect.png')
 gb.press('right', 300)
-print(gb.hud())
-check('level HUD shows a double check', gb.p.memory[0x9C00 + 64] == 29, gb)
+check('level HUD shows the badge of a perfect level', gb.hud()[1][0] == chr(29), gb)
 # all levels but FLT done -> claude for sale
 done2 = [1] * N; done2[FLT] = 0
 gb = boot(done2, last_world=255)

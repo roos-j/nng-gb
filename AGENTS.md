@@ -35,7 +35,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   NNG4 Lean sources (an NNG4 checkout outside this repo; `levels_src/` holds the two new worlds);
   `newworlds/mk.py` writes the Divisibility and Temple of Primes level files.
 - Art: `art/` holds everything the maps are drawn from: `px.py` (canvas and the house style, read it before drawing),
-  `props.py` (scenery), `buildings.py` (landmarks), `scenes.py` (the 11 worlds as finished pictures),
+  `props.py` (scenery), `buildings.py` (landmarks), `interiors.py` (each world is the inside of its building: theme, walls, furniture; nothing from outdoors),
+  `scenes.py` (the 11 worlds as finished pictures),
   `island.py` (the world map: the land, and the clouds that cover it at every stage of the game),
   `states.py` (hero, map marks). `gfx_maps.py` cuts the pictures into tiles and writes `gb/maps_*.c`, `maptab.c`, `mapgfx.h` and `hero.c`; the ROM loads the tiles line by line while the camera moves (`mg_line`).
   Run `gfx_maps.py` first, then `gen_rooms.py` (the house). `fontart.py` is the hand-drawn font: after a change run
@@ -44,8 +45,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
-  dog's; the talk panel is `gb/npc.c`, the dog (Fermutt) is in `gb/rooms.c`. Nobody ever moves diagonally.
+  dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Their lines are plain hints, no jokes. Nobody ever moves diagonally.
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
+- The maps' bottom line and panels use a small font (`smallfont.py`, drawn by `gb/smalltext.c` into tiles 0-119 at 0x9000;
+  `text_mode` loads the normal font again). The tests read the line's text from RAM (`GB.hud()`).
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
 - `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`).
