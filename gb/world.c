@@ -461,7 +461,7 @@ static void level_map(uint8_t w) {
         if (k & J_B) { sfx(SFX_BACK); fade_out(); return; }
         if (k & J_SELECT) {
             sfx(SFX_MOVE); music_stop(); text_mode();
-            show_text_id(worlds[w].intro, worlds[w].name, "A:back");
+            narrate(w, 255); show_text_id(worlds[w].intro, worlds[w].name, "A:back");
             map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
         if (k & J_START) {
@@ -470,7 +470,7 @@ static void level_map(uint8_t w) {
             uint8_t c = menu("Menu", it, 5);
             if (c == 1) world_stats(w);
             if (c == 2) show_text_id(TEXT_HOWTO, "How to play", "A:back");
-            if (c == 3) show_text_id(worlds[w].intro, worlds[w].name, "A:back");
+            if (c == 3) { narrate(w, 255); show_text_id(worlds[w].intro, worlds[w].name, "A:back"); }
             if (c == 4) { slot_write(); HIDE_SPRITES; reset(); }
             map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
         }
@@ -827,7 +827,7 @@ static void world_map(void) {
             }
             if ((k & J_SELECT) && node_world(cur) != 255) {
                 sfx(SFX_MOVE); music_stop(); text_mode();
-                show_text_id(worlds[node_world(cur)].intro, worlds[node_world(cur)].name, "A:back");
+                narrate(node_world(cur), 255); show_text_id(worlds[node_world(cur)].intro, worlds[node_world(cur)].name, "A:back");
                 leave = 1;
             }
             if (k & J_START) {

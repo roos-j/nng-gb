@@ -7,6 +7,7 @@
 #include "data.h"
 #include "save.h"
 #include "modemem.h"
+#include "npc.h"
 
 uint16_t blob_copy(uint16_t id, uint8_t *dst, uint16_t max);
 void hint_get(uint16_t i, Hint *out) BANKED;
@@ -50,47 +51,43 @@ static void hint_title(char *b, uint8_t k, uint8_t hidden) {
     if (nhm > 1) { b[n++] = ' '; b[n++] = '1' + k; b[n++] = '/'; b[n++] = '0' + nhm; }
     b[n] = 0;
 }
+/* the person of the world offers the hint; 1 once it is paid */
 static uint8_t buy(uint8_t i, const char *title) {
-    uint16_t w = wallet_of(&sv);
-    uint8_t can = w >= HINT_PRICE, k;
+    char b[120];
+    uint8_t w = levels[cur_level].world;
     cls(); header(title);
-    frame(1, 3, 18, 12);
-    put(3, 5, "Buy this hint?", 0);
-    put(3, 7, "Price", 0); put_num(15, 7, HINT_PRICE, 0); putc_at(16, 7, C_COIN);
-    put(3, 8, "You have", 0); put_num(w > 999 ? 12 : w > 99 ? 13 : w > 9 ? 14 : 15, 8, w, 0); putc_at(16, 8, C_COIN);
-    put(3, 10, can ? "You keep it." : "Not enough coins", 0);
-    keys(17, can ? "A:buy  B:back" : "B:back");
-    if (!can) sfx(SFX_ERR);
-    flush(); wait_release();
-    while (1) {
-        k = getkey();
-        if (k & J_B) { sfx(SFX_BACK); return 0; }
-        if (!(k & J_A)) continue;
-        if (!can) { sfx(SFX_ERR); continue; }
-        sv.spent += HINT_PRICE;
-        sv.hints[i >> 3] |= 1 << (i & 7);
-        slot_write();
-        sfx(SFX_COIN);
-        return 1;
+    putc_at(15, 0, C_COIN | INV); put_num(16, 0, wallet_of(&sv), INV);
+    npc_line(b, w, NL_OFFER);
+    if (!person_say(w, 1, b, 1)) return 0;
+    if (wallet_of(&sv) < HINT_PRICE) {
+        sfx(SFX_ERR);
+        npc_line(b, w, NL_POOR); person_say(w, 1, b, 0);
+        return 0;
     }
+    sv.spent += HINT_PRICE;
+    sv.hints[i >> 3] |= 1 << (i & 7);
+    slot_write();
+    sfx(SFX_COIN);
+    return 1;
 }
 void show_hints(void) BANKED {
     char title[20];
     Hint h;
-    uint8_t k, i;
+    uint8_t k, i, w = levels[cur_level].world, sold;
     compute_hints();
     if (!nhm) {
-        cls(); header("Hint"); frame(1, 3, 18, 11);
-        put(3, 5, "No hint here.", 0); put(3, 7, "Try undoing", 0); put(3, 8, "some steps.", 0);
-        keys(17, "B:back"); flush(); wait_release();
-        while (!(getkey() & (J_A | J_B)));
+        char b[120];
+        cls(); header("Hint");
+        npc_line(b, w, NL_NONE); person_say(w, 1, b, 0);
         return;
     }
     for (k = 0; k < nhm; k++) {
         i = hint_match[k];
         hint_get(i, &h);
         hint_title(title, k, h.hidden);
-        if (!OWNED(i) && !buy(i, title)) return;
+        sold = !OWNED(i);
+        if (sold && !buy(i, title)) return;
+        narrate(w, sold ? NL_SOLD : 255);
         show_text_id(h.text, title, k + 1 < nhm ? "A:next" : "A:ok");
         wait_release();
     }

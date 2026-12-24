@@ -4,6 +4,7 @@
 #include <string.h>
 #include "common.h"
 #include "data.h"
+#include "npc.h"
 #include "modemem.h"
 
 uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED;
@@ -271,6 +272,7 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uin
         if (k & (J_A | J_START | J_B)) { sfx(SFX_OK); break; }
         if ((k & J_SELECT) && text_len(lv->concl)) {
             memcpy(MM.p.scratch, scr, sizeof(scr));            /* come back to exactly this screen */
+            narrate(lv->world, NL_DONE);
             show_text_id(lv->concl, lv->title, "A:back");
             memcpy(scr, MM.p.scratch, sizeof(scr));
             vw_want = 0; flush(); wait_release();
@@ -312,27 +314,29 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
 
 /* moved here (bank 0 is full); s must be in RAM or bank 0 */
 /* render wrapped text from buf into rows y0..y1; returns chars consumed */
+#define X0 (y < wrap_in ? 5 : 0)
 uint16_t wrap_buf(const char *s, uint16_t n, uint8_t y0, uint8_t y1) BANKED {
-    uint8_t x = 0, y = y0;
+    uint8_t x, y = y0;
+    x = X0;
     uint16_t i = 0;
     while (i < n && s[i]) {
         uint8_t c = (uint8_t)s[i];
-        if (c == C_PARA) { i++; if (x || y > y0) { y += 2; x = 0; } if (y > y1) return i; continue; }
-        if (c == C_NL) { i++; y++; x = 0; if (y > y1) return i; continue; }
-        if (c == ' ') { i++; if (x > 0 && x < 20) x++; continue; }
+        if (c == C_PARA) { i++; if (x > X0 || y > y0) { y += 2; x = X0; } if (y > y1) return i; continue; }
+        if (c == C_NL) { i++; y++; x = X0; if (y > y1) return i; continue; }
+        if (c == ' ') { i++; if (x > X0 && x < 20) x++; continue; }
         uint8_t wl = 0;
         while (i + wl < n && s[i + wl] && s[i + wl] != ' ' && (uint8_t)s[i + wl] != C_PARA && (uint8_t)s[i + wl] != C_NL) wl++;
         if (i + wl >= n && s[i + wl] && n == 419) {   /* 419: the pager buffer size - 1 */
             /* word may continue beyond buffer: stop here */
             if (wl < 20) return i;
         }
-        if (x > 0 && x + wl > 20) { y++; x = 0; }
+        if (x > X0 && x + wl > 20) { y++; x = X0; }
         if (y > y1) return i;
         {
             /* a word longer than the line is broken after an '_' or ',' where possible */
             uint8_t brk = 255;
             for (uint8_t k = 0; k < wl; k++) {
-                if (k == brk || x >= 20) { y++; x = 0; brk = 255; if (y > y1) return i + k; }
+                if (k == brk || x >= 20) { y++; x = X0; brk = 255; if (y > y1) return i + k; }
                 if (brk == 255 && wl - k > 20 - x) {
                     for (uint8_t q = k + 20 - x - 1; q > k; q--)
                         if (s[i + q] == '_' || s[i + q] == ',') { brk = q + 1; break; }

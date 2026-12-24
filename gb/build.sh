@@ -5,7 +5,7 @@ LCC=/home/claude/tools/gbdk/bin/lcc
 TEXTS="$(ls text[0-9]*.c) textidx.c hintdata.c data9.c"
 rm -f nng4.gb
 BUILD_NO=$(cat BUILD)   # the number of the build being released; release.sh raises it
-SRC="start.c common.c text.c util.c msgs.c data.c font.c main.c engine.c elab.c house.c screens.c shop.c world.c worldtab.c maptab.c reveal.c movetab.c npc.c npcdata.c dogdata.c hero.c $(ls maps_[0-9]*.c) music.c files.c gfxload.c logo.c view.c hints.c vwf.c jingles.c rooms.c roomdata.c medals.c $TEXTS sb/sb_mem.c sb/sb_uimem.c sb/sb_enter.c sb/sb_core.c sb/sb_tc.c sb/sb_decl.c sb/sb_ind.c sb/sb_parse.c sb/sbtok.c sb/sb_meta.c sb/sb_out.c sb/sb_elab.c sb/sb_tac.c sb/sb_tac2.c sb/sb_cases.c sb/sb_rw.c sb/sb_match.c sb/sb_aux.c sb/sb_cmd.c sb/sb_big.c sb/sb_ui.c sb/sb_ui2.c sb/sbfiles*.c sb/sbenv.c sb/sbd_*.c"
+SRC="start.c common.c text.c util.c msgs.c data.c font.c main.c engine.c elab.c house.c screens.c shop.c world.c worldtab.c maptab.c reveal.c movetab.c npc.c npcdata.c npclines.c dogdata.c hero.c $(ls maps_[0-9]*.c) music.c files.c gfxload.c logo.c view.c hints.c vwf.c jingles.c rooms.c roomdata.c medals.c $TEXTS sb/sb_mem.c sb/sb_uimem.c sb/sb_enter.c sb/sb_core.c sb/sb_tc.c sb/sb_decl.c sb/sb_ind.c sb/sb_parse.c sb/sbtok.c sb/sb_meta.c sb/sb_out.c sb/sb_elab.c sb/sb_tac.c sb/sb_tac2.c sb/sb_cases.c sb/sb_rw.c sb/sb_match.c sb/sb_aux.c sb/sb_cmd.c sb/sb_big.c sb/sb_ui.c sb/sb_ui2.c sb/sbfiles*.c sb/sbenv.c sb/sbd_*.c"
 # compile what changed (obj/ keeps the objects under a hash of source, headers and options), two files at a time
 mkdir -p obj
 HEAD=$(cat *.h sb/*.h | md5sum | cut -c1-8)

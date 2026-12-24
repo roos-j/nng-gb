@@ -177,3 +177,11 @@ exact wording was not kept; they are summarized.
   - New in the shop: `assumption`, `contradiction`, `obtain`. Only the automation (`norm_num`, `ring`, `exact?`, `apply?`, `claude`)
     costs style marks and bonus; the other shop tactics count like learned ones.
   - A locked tactic in the shop shows its name and nothing else; asked about it, Alfons says something vague in his own manner.
+- **2026-12-23 18:55** — Build 48:
+  - The help inside a level is told by the person of its world, with portrait and name, on most of the screen. Hints are offered,
+    sold and refused in a talk with that person.
+  - Everybody has a name and a manner of their own, in the spirit of their place, short, never simply a mathematician's name and
+    never a pun: Prof. van Zorn (helpful, wise teacher), Nurse Gale, Old George, Sensei (calm master, enthusiastic about proofs
+    that a computer has checked), Mr. Carroll, Sir Axel, Master Tom, Dr. Appleby, Miss Byron, Chef Etienne, The Oracle; Leo at
+    the road block, Herr K. before the sandbox.
+  - Alfons: ***************************************************************************************************

@@ -45,7 +45,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
-  dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Their lines are plain hints, no jokes. Nobody ever moves diagonally.
+  dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Who they are, their manner and all their lines: `npcs.py`. Names are short
+  and not those of real mathematicians; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `gb/common.c`, `hud_draw` and
   `win_slide` in `gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
@@ -54,6 +55,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Everything there is to buy must be payable in any order: run `check_coins.py` after a change of prices, coins or hints.
 - `keeper_say` (`gb/npc.c`): Alfons, the shopkeeper, at the bottom of the shop's screen; his face is made of sprites. A
   locked tactic shows only its name; asked about it, he hints (KS_TEASE). Every talk begins with the speaker's name.
+- Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`).
 - Only the automation from the shop (`SHOP_AUTO`) costs style marks and bonus. Bought tactics are in `shop` and `shop2` (save format NGB7).
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.
 - Error messages belong in `gb/msgs.c` (bank 0), never as literals in a banked file.
@@ -78,6 +80,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.
 - `gb_ends.py`: the screen after a level, and `decide` failing.
 - `gb_glitch.py`: no flashes when the screen changes. `gb_basic.py`: assumption, contradiction, obtain.
+- `gb_help.py [LEVEL ...]`: the help of every level, told completely by the right person, and buying a hint.
 - `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
 - `gb_stack.py`: how much stack is left (keep 60 bytes or more). `gb_timing.py`: the waits a player sees, in frames;

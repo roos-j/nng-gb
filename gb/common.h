@@ -130,5 +130,8 @@ void far_copy(void *dst, const void *src, uint16_t n, uint8_t bank);
 void split_init(void);
 void split_set(uint8_t on);
 void gfx_hero(uint8_t n) BANKED;
+/* the next text page is spoken: by this person (npc.h), who begins with that line (NL_*, 255: none) */
+extern uint8_t narrator, narr_line, wrap_in;
+#define narrate(who, line) (narrator = (who), narr_line = (line))
 void show_text_id(uint16_t id, const char *title, const char *footer);   /* bank 0: callers may pass their own literals */
 #endif

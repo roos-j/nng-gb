@@ -122,29 +122,41 @@ static const char *const kline[] = {
     "Not everything can be true at once.|I rarely have that problem.",
     "There is more inside than you think. That is true of me as well."
 };
-uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED {
-    const char *p = ram ? ram : kline[line], *q = 0;
-    uint8_t i, x, y, k, t = 0, name = 1;
+void vw_forget(void) BANKED;
+void face_show(uint8_t who, uint8_t row) BANKED {
+    uint8_t i;
     HIDE_SPRITES;
     for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
-    set_sprite_data(0, 16, npc_face[NPC_ALFONS]);
-    for (y = 11; y < 18; y++) for (x = 0; x < 20; x++) scr[y][x] = ' ';
-    flush();
-    for (i = 0; i < 16; i++) { set_sprite_tile(i, i); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 112 + (i >> 2) * 8); }
+    set_sprite_data(0, 16, npc_face[who]);
+    for (i = 0; i < 16; i++) { set_sprite_tile(i, i); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 16 + (row + (i >> 2)) * 8); }
     OBP0_REG = 0xE4; SHOW_SPRITES;
+}
+void face_hide(void) BANKED {
+    HIDE_SPRITES;
+    for (uint8_t i = 0; i < 16; i++) move_sprite(i, 0, 0);
+    vw_forget();                /* its tiles were in the same place */
+}
+uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint8_t ask) BANKED {
+    char name[20];
+    const char *p = name, *q = text;                       /* first the name */
+    uint8_t i, x, y, k, t = 0;
+    strcpy(name, npcs[who].name); strcat(name, ": ");
+    for (y = row; y < 18; y++) for (x = 0; x < 20; x++) scr[y][x] = ' ';
+    row++;
+    flush();
+    face_show(who, row);
     wait_release();
     while (1) {
         uint8_t fast = 0;
-        for (y = 12; y < 18; y++) for (x = 5; x < 20; x++) scr[y][x] = ' ';
+        for (y = row; y < 18; y++) for (x = 5; x < 20; x++) scr[y][x] = ' ';
         flush();
-        for (x = 5, y = 12; *p && *p != '|';) {
-            if (name) { q = p; p = "Alfons: "; name = 0; }                      /* first his name */
+        for (x = 5, y = row; *p && *p != '|';) {
             for (i = 0; p[i] && p[i] != ' ' && p[i] != '|'; i++) ;             /* a word */
             if (x > 5 && x + i > 20) { x = 5; y++; }
             for (; i; i--) {
                 putc_at(x, y, *p); set_bkg_tile_xy(x++, y, *p++);
                 if (fast) continue;
-                if (!(t++ & 1)) { talk_pitch = 1080 + ((p[-1] & 7) << 3); sfx(SFX_TALK); }
+                if (!(t++ & 1)) { talk_pitch = npcs[who].pitch + ((p[-1] & 7) << 3); sfx(SFX_TALK); }
                 wait_vbl_done();
                 if (pressed() & (J_A | J_B)) fast = 1;
             }
@@ -157,8 +169,8 @@ uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED {
         if (!*p || (k & J_B)) break;
         p++;
     }
-    HIDE_SPRITES;
-    for (i = 0; i < 16; i++) move_sprite(i, 0, 0);
+    face_hide();
     wait_release();
     return !(k & J_B);
 }
+uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED { return person_say(NPC_ALFONS, 11, ram ? ram : kline[line], ask); }

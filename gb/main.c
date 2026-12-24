@@ -8,6 +8,7 @@
 #include "data.h"
 #include "common.h"
 #include "elab.h"
+#include "npc.h"
 
 uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max);
 uint16_t text_len(uint16_t id);
@@ -25,22 +26,32 @@ static uint8_t vl_ok;     /* the proof view lines match the state */
 /* ------------------------------------------------------------ text pages */
 #define tbuf ((char *)MM.p.vlines)   /* 420 chars; the proof lines and map buffer are rebuilt after a text page */
 /* show a text id with paging. returns 1 if SELECT pressed (when allowed), 0 otherwise */
-uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
+static uint8_t text_pages(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
     /* DOWN (or A) shows the next page, UP the previous one */
     uint16_t off = 0, total = text_len(id), prev[16];
-    uint8_t np = 0;
+    uint8_t np = 0, who = narrator, pre;
     if (!total) return 0;
     vl_ok = 0;
     while (1) {
-        uint16_t n = text_copy(id, off, tbuf, 419);
+        uint16_t n, used;
         cls(); header(title);
-        uint16_t used = wrap_buf(tbuf, n, 2, 16);
+        pre = 0;
+        if (who != 255) {                /* the portrait, the name, and what the person begins with */
+            npc_name(tbuf, who); strcat(tbuf, ":"); put(5, 2, tbuf, 0);
+            if (!off && narr_line != 255) { npc_line(tbuf, who, narr_line); pre = strlen(tbuf); tbuf[pre++] = C_NL; }
+            wrap_in = 6;
+        }
+        n = pre + text_copy(id, off, tbuf + pre, 419 - pre);
+        used = wrap_buf(tbuf, n, who == 255 ? 2 : 3, 16) - pre;
+        wrap_in = 0;
         uint8_t more = off + used < total;
         bar(17);
         put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A:more  B:back") : footer, INV);
         if (np) putc_at(18, 17, C_UP | INV);
         if (more) putc_at(19, 17, C_DOWN | INV);
-        flush(); wait_release();
+        flush();
+        if (narrator != 255) { face_show(who, 2); narrator = 255; }
+        wait_release();
         while (1) {
             uint8_t k = getkey();
             if (k & (J_A | J_START | J_DOWN)) {
@@ -60,6 +71,11 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
         }
     again:;
     }
+}
+uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
+    uint8_t who = narrator, r = text_pages(id, title, footer, allow_sel);
+    if (who != 255) { narrator = 255; face_hide(); }
+    return r;
 }
 void show_text_b(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }   /* via show_text_id (common.c) */
 
@@ -914,20 +930,24 @@ uint8_t proof_steps;
 void help_screen(void) {
     const Level *lv = &levels[cur_level];
     uint8_t sel;
-    if (text_len(lv->intro)) sel = page_text(lv->intro, lv->title, "B:back  SEL:hint", 1);
+    if (text_len(lv->intro)) { narrate(lv->world, NL_BEGIN + cur_level % 3); sel = page_text(lv->intro, lv->title, "B:back  SEL:hint", 1); }
     else {
+        char b[48];
         cls(); header(lv->title);
-        put(0, 3, "Prove:", 0);
-        render_expr(lv->goal);
-        vw_begin(5, 8); vw_wrap(0, 7, pb, pbl); vw_end();
+        npc_name(b, lv->world); strcat(b, ":"); put(5, 2, b, 0);
+        npc_line(b, lv->world, NL_BEGIN + cur_level % 3);
+        wrap_in = 6; wrap_buf(b, strlen(b), 3, 5); wrap_in = 0;
+        put(0, 7, "Prove:", 0);
+        render_expr(lv->goal); wrap_buf((char *)pb, pbl, 9, 15);
         keys(17, "B:back  SEL:hint");
-        flush(); wait_release();
+        flush(); face_show(lv->world, 2); wait_release();
         sel = 0;
         while (1) {
             uint8_t k = getkey();
             if (k & (J_A | J_B)) { sfx(SFX_BACK); break; }
             if (k & J_SELECT) { sel = 1; break; }
         }
+        face_hide();
     }
     if (sel) show_hints();
 }
