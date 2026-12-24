@@ -45,8 +45,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
-  dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Who they are, their manner and all their lines: `npcs.py`. Names are short
-  and not those of real mathematicians; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
+  dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Who they are, their manner and all their lines: `npcs.py`. An entry is
+  (name, voice, three hints, special line or None, anecdote or None); the anecdote (TALK_DONE) replaces the hints once the world is complete.
+  Names are short and not those of real people*****************************************; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `gb/common.c`, `hud_draw` and
   `win_slide` in `gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
@@ -54,6 +55,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   else may depend on it (`wdone` leaves it out).
 - Everything there is to buy must be payable in any order: run `check_coins.py` after a change of prices, coins or hints.
 - `keeper_say` (`gb/npc.c`): Alfons, the shopkeeper, at the bottom of the shop's screen; his face is made of sprites. A
+  price passed to `keeper_say`/`person_say` makes A refuse (error sound only) while the coins do not suffice; no text says so. A
   locked tactic shows only its name; asked about it, he hints (KS_TEASE). Every talk begins with the speaker's name.
 - Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`).
 - Only the automation from the shop (`SHOP_AUTO`) costs style marks and bonus. Bought tactics are in `shop` and `shop2` (save format NGB7).

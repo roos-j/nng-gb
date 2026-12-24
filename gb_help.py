@@ -20,13 +20,13 @@ def read(gb):
 def shot(gb): gb.shot('/tmp/x.png'); ims.append(Image.open('/tmp/x.png').convert('RGB'))
 wallet = lambda gb: int(''.join(c for c in gb.text()[0][16:] if c.isdigit()))
 for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
-    w = RP.LEVELS[i]['world']; drive2.CUR_WORLD[0] = w; nm, ls = npcs.NPC[w][0], npcs.LINES[w]
+    w = RP.LEVELS[i]['world']; drive2.CUR_WORLD[0] = w; nm, ls = npcs.NPC[w][0].replace('ü', '@'), npcs.LINES[w]; col = nm + ':' * (len(nm) < 15)
     gb = gb_with_progress(i); goto_level(gb, i); gb.tick(30)
     while not gb.has('A:tactic'): gb.press('b', 40)
     before = gb.text(); gb.press('select', 60)
     want = sq(bytes(c for c in gen.TEXTS[gen.level_rows[i]['intro']] if 32 <= c < 127).decode('latin1')) if gen.level_rows[i]['intro'] is not None else ''
     if i in (0, 8, 23, 24, 60, 95): shot(gb)
-    named = nm + ':' in gb.text()[2] and face(gb); t = read(gb); got = sq(t)
+    named = col in gb.text()[2] and face(gb); t = read(gb); got = sq(t)
     check(f'.{i}: {nm} begins with {ls[i % 3]!r}', named and got.startswith(sq(nm) + sq(ls[i % 3])), gb)
     body = got[len(sq(nm) + sq(ls[i % 3])):]; body = body.replace(sq(nm), '') if len(want) else body
     check(f'.{i}: the whole text', not want or body == want.replace(sq(nm), ''), gb)
@@ -42,11 +42,11 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
         while not (gb.has('A:buy') or gb.has('Hint') or gb.has('More help')): gb.press('select', 200)
         gb.tick(200)
         while gb.has('A:next'): gb.press('a', 260)
-        gb.press('a', 60); check(f'.{i}: bought, told by the same person', nm + ':' in gb.text()[2] and sq(' '.join(gb.text()[3:17])).startswith(sq(ls[5])) and face(gb), gb)
+        gb.press('a', 60); check(f'.{i}: bought, told by the same person', col in gb.text()[2] and sq(' '.join(gb.text()[3:17])).startswith(sq(ls[5])) and face(gb), gb)
         if i in (8, 23): shot(gb)
         while not gb.has('A:tactic'): gb.press('b', 60)
     elif gb.has('Hint') or gb.has('More help'):
-        check(f'.{i}: no hint here', sq(nm + ls[7]) == sq(said), gb)
+        check(f'.{i}: no hint here', sq(nm + ls[6]) == sq(said), gb)
     print(i, end=' ', flush=True)
 print()
 if ims:

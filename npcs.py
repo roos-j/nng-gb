@@ -1,69 +1,124 @@
 """The people of the game: who they are and what they say. gen_npcs.py turns this into gb/npcdata.c and gb/npclines.c.
-Each has a manner of speaking, not a joke. What they teach must stay correct and clear."""
+Each has a voice of their own, in whole sentences. They hint and do not lecture, and never repeat what the level says; what they
+teach must stay correct."""
 import re
 _sv = open('/home/claude/nng2/gb/save.h').read()
 SANDBOX, HINT = (re.search(rf'#define {n} (\d+)', _sv)[1] for n in ('SB_PRICE', 'HINT_PRICE'))
-# name; pitch of the voice; three hints about the world (a list: several pages); a special talk or None
+# name; pitch of the voice; three talks about the world (a list: several pages); a special talk or None; once the world is complete
 NPC = [
- # a helpful, competent and wise teacher
+ # the school. Courteous, patient, competent
  ('Prof. van Zorn', 1420,
-  ["If both sides of an equation are identical, rfl proves it.", "Given h: a = b, the tactic rw [h] replaces a by b. It does so throughout the goal.", "Should you be stuck, press SELECT in a level. I shall gladly explain."],
-  ["Good day, and welcome to the school.", "We shall study the natural numbers: 0, 1, 2 and so on.", "Every statement needs a proof. We accept nothing on trust.", "Please follow the corridor. Each circle is a level."]),
- # calm, practical, looks after people
- ('Nurse Gale', 1800,
-  ["Most proofs here go by induction. First look after zero, then after succ n.", "add_zero and add_succ tell you how to add on the right. You can rely on them.", "A lemma you have proved stays with you. Use it in every later level."], None),
- # an old miller: slow, plain, content
- ('Old George', 1300,
-  ["a * succ b is a * b + a. That is mul_succ. One more turn of the wheel.", "Induction again. It worked for sums. It works for products.", "Keep add_comm and add_assoc at hand. Good old tools."], None),
- # the calm of a dojo, and an unstoppable enthusiasm for proofs that a computer has checked
+  ["If both sides look the same to you, rfl will gladly confirm it.",
+   "An equation lets you exchange one thing for another. That is what rw is for.",
+   "Should you get stuck, press SELECT in a level. I am never far away."],
+  ["Good day, and welcome. We study the natural numbers here.", "We take nobody's word for anything.", "Do follow the corridor. Each circle is a level."],
+  "Lean is a bit like a pedantic uncle who always wants to know all the details. And the worst part is, he is usually right."),
+ # the hospital. Warm, thoughtful, sees the pattern behind things
+ ('Dr. Rieux', 1700,
+  ["Look after zero first, then see how each number leads to the next. You will meet this pattern everywhere.",
+   "Adding on the right is easy by definition. On the left, somebody has to do the work.",
+   "Keep what you prove. It has a way of coming back when you need it."], None,
+  "Others study things. I study how everything is connected, and then how the connections are connected."),
+ # the mill. Slow, rustic
+ ('Der Müller', 1250,
+  ["My wheel does the same thing every time round, you know. Your induction is no different.",
+   "Well now, what worked for sums will do for products.",
+   "I still use my old tools, add_comm and add_assoc. Never let me down."], None,
+  ["I built an oven, you see. Not for bread, for making ovens. Took me a good while.", "Now I can finally get back to baking. Meta bread, mostly."]),
+ # the dojo. Serene, until the enthusiasm breaks through
  ('Sensei', 1200,
-  ["a ^ succ n is a ^ n * a. That is pow_succ. Practise it until it is boring.", "0 ^ 0 is 1 here. People worry about that. We define it, and all is well.", "The last level is Fermat's Last Theorem. It is easy to state. That is the great thing about it."],
-  ["You have come to the end of what your hands can do.", "But who says that a proof must be written by a human?"]),
- # the station: punctual and very literal
- ('Mr. Carroll', 1100,
-  ["P -> Q means: if P, then Q. It runs in one direction only.", "The goal is P -> Q? Then intro h, and you have P.", "exact h, if h is exactly the goal. Almost is not exact."], None),
- # a knight: formal, brave, encouraging
- ('Sir Axel', 1000,
-  ["From a + n = b + n you may strike out n. The word is add_right_cancel.", "If a + b = 0, then both of them are 0. Neither can hide.", "Divide what is too strong for you. cases splits a number into zero and a successor."], None),
- # the observatory at night: quiet, attentive
- ('Master Tom', 1700,
-  ["a ≤ b means: b = a + c for some c. The c is the distance.", "To prove a ≤ b, name the distance. use c does that.", "Is a ≤ b given? Then a distance is hidden in it. cases brings it to light."], None),
- # the laboratory: impatient, exacting
- ('Dr. Appleby', 1250,
-  ["You want to cancel a factor? Show me first that it is not 0.", "If a * b = 0, then a = 0 or b = 0. There is no third case.", "a ≠ 0 means: a = 0 leads to False. Work with that."], None),
- # the computer hall: dry, quick, precise
- ('Miss Byron', 1850,
-  ["simp rewrites with a list of lemmas until nothing changes. I find that restful.", "decide settles equations between concrete numbers. No ideas required.", "With good rules a proof becomes a computation. Choose them well."], None),
- # the bakery: warm, generous, proud of exact portions
- ('Chef Etienne', 1600,
-  ["a divides b if b = a * c for some c. Nothing may be left over.", "To show that a divides b, bring me the c. use c does that.", "1 divides everything, and everything divides 0. A generous rule."], None),
- # the temple: brief and certain
- ('The Oracle', 1750,
-  ["A prime has exactly two divisors: 1 and itself.", "Every number above 1 has a prime divisor. Seek it.", "2 is the only even prime. It stands alone."], None),
- # the man at the road block: he knows nothing about it
- ('Leo', 1150, ["The road is closed at the moment. I only work here."], None),
- # the man before the sandbox: careful, checks everything twice. Not yet; his offer; too few coins; once he is paid
+  ["People get terribly worried about 0 ^ 0. We just say it is 1 and get on with it. Isn't that wonderful?",
+   "One more in the exponent is one more factor. Honestly, that is the whole secret.",
+   "Have you seen the last level? A child could understand it. The question, I mean."],
+  ["Ah, this one! ****************************************************************", "And then one day somebody had simply written down the whole proof. And it compiled!", "Not a human, by the way. You might want to ask Alfons."],
+  ["****************************************", "**********************************************************************************************", "Come and watch!"]),
+ # the station, which is his. Noble, humble, impeccably logical
+ ('The Count', 1100,
+  ["If you hold a ticket, you may board. It does not follow that everyone aboard holds one.",
+   "One simply assumes the first part and sees where it leads. intro is the polite way to do it.",
+   "I asked for exactly this, and you bring me nearly this. Do take it back."], None,
+  ["************************************************* It is kind of you to ask.", "The readers did all the hard work, I merely held the lantern."]),
+ # the castle. A generous king who builds for others
+ ('Lionheart', 1000,
+  ["What stands on both sides of the wall can be taken away, and the wall stays level.",
+   "If all of it together is nothing, then every part was nothing. There is no hiding from that.",
+   "When something is too strong for you, divide it: zero on one side, a successor on the other."], None,
+  ["My first castle was fine, and so were the second and the third.", "But the fourth I built with tools made in the castle itself."]),
+ # the observatory. Gentle, majestic, delighted by tiny things
+ ('Lord of Epsilon', 1500,
+  ["Between a and b there is always something to add, even if it is nothing. I collect such things.",
+   "You only have to say how far it is. use will take your word for it, and then ask for proof.",
+   "When they give you an inequality, open it carefully. There is a number inside."], None,
+  "The age of heroes may be over, but the history of mathematics has only just begun. Exciting!"),
+ # the laboratory. Curious, thinks aloud
+ ('Merlin', 1350,
+  ["Never put zero into the cauldron. Or do, but then everything else is gone, and don't say I didn't warn you.",
+   "If the product has vanished, one of the ingredients must have been zero. I checked twice.",
+   "To show that two things differ, pretend they are the same and wait for the bang."], None,
+  ["*****************************************************************************", "************************************************** The spell was fine."]),
+ # the computer hall. In command, dry, brief
+ ('Thane', 1650,
+  ["I give an order once. The machines repeat it until nothing changes.",
+   "You are still doing that by hand? How charming.",
+   "Some questions need no idea at all. They only need to be decided."], None,
+  ["********************************************************************", "You would not believe how much bad temper that has prevented."]),
+ # the bakery. Charming, proud of the craft
+ ('Max Pain', 1550,
+  ["Mon ami, a good baker leaves nothing on the board. Not a crumb!",
+   "You say it divides? Then tell me how many pieces, and I believe you.",
+   "One goes into everything, and everything goes into zero. Even my cousin's baguettes."], None,
+  ["Anyone can bake a cake that is correct.", "But a cake that is correct, and beautiful, and that everyone can understand?", "For this, mon ami, they come to me."]),
+ # the temple. Serene, poetic
+ ('Octavia', 1750,
+  ["You may count them for as long as you like. They will not run out.",
+   "Only one and itself may enter. That is what makes it whole.",
+   "In every number above one, a prime is waiting to be found."], None,
+  ["***********************************************************************************************************", "You would need a larger kitchen."]),
+ # the road block. A solemn guard
+ ('Sir Bors', 1050, ["Halt! I am sure you mean well, but the checks are still running."], None, None),
+ # before the sandbox. Polite, official, faintly absurd. Not yet; his offer; once he is paid
  ('Herr K.', 1400,
-  [["Behind these clouds is the sandbox. It is a full proof checker.", "You can define and prove what you like there. Within limits. There are always limits.", "Complete the levels of the game first.", "Then you can push Game Boy Lean to its full potential."],
-   ["You have come a long way. I have checked it twice.", f"I can open the sandbox for you. The price is {SANDBOX} coins.", "Do you want to pay?"],
-   [f"The sandbox costs {SANDBOX} coins. I have counted yours. They are not enough.", "Perfect levels and proofs under par earn more."]],
-  ["Thank you. The way is free. As far as I can tell."]),
+  [["Of course you may enter. Only not now. There are some levels to complete first, I am told.", "By whom, I have never been able to find out."],
+   ["It turns out this gate was meant for you all along.", f"There is a fee of {SANDBOX} coins."]],
+  "Everything seems to be in order. I find that suspicious, but go ahead.", None),
  # the shopkeeper; his lines are in gb/npc.c
- ('Alfons', 1080, [], None),
+ ('Alfons', 1080, [], None, None),
 ]
 # what the first eleven say inside a level: three ways to begin an explanation; after a level; the offer of a hint; before the hint
-# that was bought; too few coins; no hint for this position
+# that was bought; no hint for this position
 LINES = [
- ["Let us begin.", "Observe closely.", "Take your time.", "Very well done.", f"I can give you a hint. It costs {HINT} coins. Do you wish to have it?", "A good question is half the answer.", "I regret that you have not enough coins. Read the goal once more.", "I have no hint for this position. Perhaps undo a few steps."],
- ["Stay calm.", "One step at a time.", "No need to rush.", "See? That went well.", f"You look stuck. A hint costs {HINT} coins. Shall I help?", "Good. Listen, and then try again.", "Not enough coins, dear. Rest a moment, then look again.", "I cannot help you here. Undo a few steps first."],
- ["Slow and steady.", "No hurry.", "Same as ever.", "That is good work.", f"Stuck? Happens to all of us. {HINT} coins and I tell you.", "Fair is fair. Here it is.", "Your purse is empty. Never mind. Think it over.", "I do not know this path. Go back a bit."],
- ["Breathe. Then prove.", "No hand-waving here.", "This one is great fun.", "Beautiful. And the computer agrees.", f"The student asks. Excellent! {HINT} coins, and I point the way.", "Good. Now make it precise.", "No coins? Then find it yourself. That is the best way to learn anyway.", "You have left the path. Interesting! But undo a few steps."],
- ["Right on time.", "Mind every word.", "One word at a time.", "Arrived as planned.", f"If you pay {HINT} coins, then you get a hint. Do you pay?", "Paid. Therefore, a hint.", "You cannot pay. Therefore, no hint.", "No hint leaves from here. Please go back a few steps."],
- ["Stand firm.", "To the task.", "Have courage.", "Bravely done.", f"You need not fight alone. My counsel costs {HINT} coins. Agreed?", "Then hear my counsel.", "Your purse is light. Your head is not. Go on.", "I do not know this ground. Fall back a few steps."],
- ["Look closely.", "The night is long.", "Quietly now.", "Clear as the sky tonight.", f"I have seen something. {HINT} coins, and I show you.", "There. Do you see it?", "Not enough coins. Keep looking. It is there.", "Too many clouds. I see nothing from here. Go back a little."],
- ["Check your assumptions.", "Quickly, please.", "Nothing is obvious.", "Confirmed.", f"Still no result? A hint costs {HINT} coins. Yes or no?", "Good. Write it down.", "Not enough coins. Repeat the experiment.", "No data for this case. Undo a few steps."],
- ["Be exact.", "This can be done.", "Read it twice.", "Correct. As expected.", f"I know the answer already. You can have it for {HINT} coins.", "A sensible decision.", "Your balance says no. So do I.", "Undefined. Undo a few steps."],
- ["Everything is ready.", "With care, please.", "Now, the good part.", "Perfect. Nothing left over.", f"A little help from the kitchen? That is {HINT} coins.", "With pleasure. Here you are.", "Too few coins. I am sorry. Try once more, you are close.", "This is not on the menu. Go back a few steps."],
- ["Listen.", "Few words suffice.", "It is already decided.", "It was always true.", f"You seek an answer. It costs {HINT} coins.", "Then hear it.", "You cannot pay. The question remains.", "There is only silence here. Turn back a few steps."],
+ ["Let us have a look at this together.", "Take your time with this one.", "You are ready for this.",
+  "Very well done. I expected no less.", f"I would gladly give you a hint. It is {HINT} coins, if you wish.", "Asking is a skill, too.",
+  "I have no advice for this position. Perhaps undo a few steps?"],
+ ["Let us see what we have here.", "This looks worse than it is.", "I like this one, it has a nice shape.",
+  "There. And now you know why it is true.", f"You have been at this for a while. Shall I help, for {HINT} coins?", "Good. Let us look at it from the other side.",
+  "I have not seen a case like this. Go back a little and we start again."],
+ ["Well now, let us see.", "No hurry, the river won't run away.", "Same grain, finer flour.",
+  "Now that is good flour.", f"Jammed, is it? Happens to every mill. {HINT} coins and I have a look.", "Much obliged. Now, here is what I would do.",
+  "Can't say I know this one. I would go back a bit."],
+ ["Breathe in. Oh, this is a good one!", "No hand-waving in this dojo, please.", "Calm mind. Then it gets exciting.",
+  "Brilliant! And the computer agrees with you.", f"A question! Excellent. That will be {HINT} coins.", "Right. Now make this completely precise.",
+  "Well, this is interesting, I have no idea where you are. Undo a few steps?"],
+ ["If you would be so kind as to follow me.", "Permit me to introduce the next one.", "I trust you have read the statement.",
+  "It follows, and most elegantly.", f"If you were to part with {HINT} coins, then I might part with a hint.", "And therefore, as promised:",
+  "No train of thought departs from here, I fear. Kindly go back a few steps."],
+ ["Come, this wall needs one more stone.", "Take heart, you are well prepared.", "I hoped you would get this far.",
+  "Good work. Others will build on that.", f"No one here has to fight alone. My counsel costs {HINT} coins.", "Then stand beside me and listen.",
+  "I built this castle, and yet I do not know this corner. Let us go back."],
+ ["Come closer, it is easy to miss.", "A small step, but a lovely one.", "My realm is tiny, please mind your feet.",
+  "How nice. There is no gap left at all.", f"You are much nearer than you think. For {HINT} coins I show you how near.", "There, just beside what you were looking at.",
+  "You have wandered rather far out. Come back a few steps, there is no rush."],
+ ["Now, what happens if we do this?", "Ah, I have been wanting to try this one.", "Stand back a little. Just in case.",
+  "It worked! I mean, of course it did.", f"I have a recipe for this somewhere. {HINT} coins, and I will find it.", "Here it is, under the frog.",
+  "Curious, this has never happened before. Undo a few steps, quickly."],
+ ["The machines are ready. Are you?", "This can be done in fewer steps.", "Tell it exactly what you want.",
+  "Efficient. I approve.", f"I know the answer. {HINT} coins, and so do you.", "Sensible.",
+  "Not even my machines know what you did there. Undo it."],
+ ["Ah, you come at the right moment!", "This one, I made it especially for you.", "Careful, it is still hot.",
+  "Magnifique! One could put it in the window.", f"You look hungry for a hint. {HINT} coins, fresh from the oven?", "Voila, and mind your fingers.",
+  "This is not one of my recipes. Go back a little, yes?"],
+ ["Be still for a moment, and look.", "This was true long before us.", "There is a simple reason. There often is.",
+  "Yes. It could not have been otherwise.", f"You are looking for something. For {HINT} coins, I will point to it.", "It has been in front of you.",
+  "I hear nothing in this place. Turn back a few steps."],
 ]
-assert len(NPC) == 14 and len(LINES) == 11 and all(len(l) == 8 for l in LINES)
+assert len(NPC) == 14 and len(LINES) == 11 and all(len(l) == 7 for l in LINES)

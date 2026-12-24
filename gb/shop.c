@@ -192,17 +192,14 @@ uint8_t shop_screen(void) BANKED {
                 i = strlen(sbuf2); if (shop_price[t] >= 100) sbuf2[i++] = '0' + shop_price[t] / 100;
                 sbuf2[i++] = '0' + shop_price[t] / 10 % 10; sbuf2[i++] = '0' + shop_price[t] % 10;
                 strcpy(sbuf2 + i, " coins. Do you want it?");
-                if (keeper_say(0, sbuf2, 1)) {
-                    if (shop_wallet() < shop_price[t]) { sfx(SFX_ERR); keeper_say(KS_POOR, 0, 0); }
-                    else {
-                        sv.spent += shop_price[t];
-                        if (t < 8) sv.shop |= 1 << t; else sv.shop2 |= 1 << (t - 8);
-                        slot_write();
-                        put(15, 0, "     ", INV); put_num(15, 0, shop_wallet(), INV);
-                        put(15, 2 + cur - top, "   \x04", INV);
-                        jingle(JG_UNLOCK);
-                        keeper_say(KS_SOLD + t, 0, 0);
-                    }
+                if (keeper_say(0, sbuf2, shop_price[t])) {
+                    sv.spent += shop_price[t];
+                    if (t < 8) sv.shop |= 1 << t; else sv.shop2 |= 1 << (t - 8);
+                    slot_write();
+                    put(15, 0, "     ", INV); put_num(15, 0, shop_wallet(), INV);
+                    put(15, 2 + cur - top, "   \x04", INV);
+                    jingle(JG_UNLOCK);
+                    keeper_say(KS_SOLD + t, 0, 0);
                 }
             }
         }

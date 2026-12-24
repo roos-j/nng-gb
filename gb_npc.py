@@ -40,7 +40,7 @@ def talk(gb, w, codes, what, more=False):
         gb.press('a', 4)
     gb.tick(60); check(f'{w} {T.NPC[w][0]}: {what}', good and (more or gb.p.memory[0xFF4A] == 120), gb.hud())
 closed = lambda gb: gb.p.memory[0xFF4A] == 120
-for w, (nm, _, chat, greet) in enumerate(T.NPC[:11]):
+for w, (nm, _, chat, greet, _) in enumerate(T.NPC[:11]):
     gb = start(needed({w}), w); gb.press('a', 100)
     if greet and w == 0: talk(gb, w, T.talk(w, 3), 'introduction')
     gb.tick(60); check('  the hero waits before him or her', closed(gb) and 'A:talk' in gb.hud()[1] and at(gb, 0)[0] == at(gb, 4)[0] and at(gb, 0)[1] - at(gb, 4)[1] in (16, 17), (gb.hud(), at(gb, 0), at(gb, 4)))
@@ -51,13 +51,18 @@ for w, (nm, _, chat, greet) in enumerate(T.NPC[:11]):
     gb.press('left', 160); gb.press('down', 200); check('  out of the door to the map', '\t0/' in gb.hud()[1], gb.hud())
     gb.press('up', 200); check('  and in again, walking', closed(gb) and 'A:talk' in gb.hud()[1], gb.hud())
     gb.press('b', 160); check('  B leaves the world', '\t0/' in gb.hud()[1], gb.hud())
+    gb = start(set(range(11)), w, 1, flt=1); gb.press('a', 400)
+    for _ in range(12):
+        if 'A:talk' in gb.hud()[1]: break
+        gb.press('left', 160)
+    for k in range(2): gb.press('a', 4); talk(gb, w, T.talk(w, 4), 'an anecdote once the world is complete'); gb.tick(30)
 # ---- the road block
 gb = start(()); gb.press('right', 200); check('the crossing: a stop without a name', gb.hud()[0] == '', gb.hud())
 gb.press('up', 40); talk(gb, 11, T.talk(11, 0), 'the road is closed'); check('  back on the crossing', gb.hud()[0] == '', gb.hud())
 gb.press('right', 200); check('  the Tutorial', 'Tutorial' in gb.hud()[0], gb.hud())
 # ---- the man before the sandbox
 def wallet(gb): return int(gb.hud()[1].split('\t')[0].split()[1])
-PRICE = int(T.PRICE); LK, OF, PO = T.NPC[12][2]; TH = T.NPC[12][3]
+PRICE = int(T.PRICE)
 def at_crossing(ws, coins=5, revealed=0x7FF, spent=0):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'NPC'] + [0] * 6 + [1 if l['world'] in ws and l['title'] != "Fermat's Last Theorem" else 0 for l in RP.LEVELS] + [coins] * N + [revealed & 255, revealed >> 8, 255, 0, 0, 0, spent & 255, spent >> 8, 0]
@@ -73,7 +78,8 @@ hx, gx = at(gb, 1)[0] + 8, at(gb, 4)[0]; check('  a man stands on the road stub,
 gb.press('right', 30); gb.tick(60); gb.shot('/tmp/sb2.png'); talk(gb, 12, T.talk(12, 0), 'not yet'); check('  the hero is back on the crossing', at(gb, 1)[0] + 8 == hx, at(gb, 1))
 gb.press('up', 300); check('  the road north is free', 'Addition' in gb.hud()[0], gb.hud()); gb.press('down', 300); check('  he is still there', at(gb, 4)[0] == gx)
 gb = at_crossing(set(range(11)), coins=2); w0 = wallet(gb); assert w0 < PRICE
-gb.press('right', 30); talk(gb, 12, T.talk(12, 1), 'the offer', True); talk(gb, 12, T.talk(12, 2), 'not enough coins'); check('  nothing is paid', wallet(gb) == w0 and at(gb, 4)[0], gb.hud())
+gb.press('right', 30); talk(gb, 12, T.talk(12, 1), 'the offer', True)
+gb.shot('/tmp/sb8.png'); gb.press('a', 60); check('  not enough coins: A does nothing', not closed(gb), gb.hud()); gb.press('b', 100); check('  nothing is paid', closed(gb) and wallet(gb) == w0 and at(gb, 4)[0], gb.hud())
 for k in (13, 20):
     gb = at_crossing(set(range(11)), coins=k); w0 = wallet(gb)
     gb.press('right', 30)
@@ -82,7 +88,7 @@ for k in (13, 20):
     gb.press('right', 30)
     for p in pages(T.talk(12, 1)): gb.tick(420); gb.press('a', 4)
     gb.tick(100); check('  paid', wallet(gb) == w0 - PRICE, gb.hud())
-    gb.tick(420); gb.press('a', 60); gb.shot('/tmp/sb4.png'); xs = []
+    talk(gb, 12, T.talk(12, 3), 'his thanks', True); gb.shot('/tmp/sb4.png'); xs = []
     diag = 0; q = at(gb, 4); h = at(gb, 0)
     for f in range(260):
         gb.tick(1); q2, h2 = at(gb, 4), at(gb, 0)
@@ -104,7 +110,7 @@ gb = start({0, 1, 2, 3}, 3, 1, flt=1); gb.press('a', 300)
 for _ in range(12):
     if 'A:talk' in gb.hud()[1]: break
     gb.press('left', 160)
-gb.press('a', 4); talk(gb, 3, T.talk(3, 0), 'afterwards the usual hints again')
+gb.press('a', 4); talk(gb, 3, T.talk(3, 4), 'afterwards the anecdote')
 # ---- the house
 gb = start({0}); gb.press('a', 90); check('no dog before Addition World is complete', at(gb, 4)[1] in (0, 160) or at(gb, 4)[0] == 0, at(gb, 4))
 for b in ('up', 'right', 'up', 'right'): gb.press(b, 40)

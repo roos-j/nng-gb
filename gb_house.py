@@ -18,7 +18,7 @@ drive2.CUR_WORLD[0] = 0
 gb = gb_with_progress(1); goto_level(gb, 1)
 gb.press('select', 40); gb.press('select', 40)
 buy = lambda: ([gb.press('a', 260) for _ in range(3) if gb.has('A:next')], gb.press('a', 60))
-gb.tick(250); check('a hint has to be bought: he offers it', gb.has('Prof. van Zorn') and gb.has('give you'), gb)
+gb.tick(250); check('a hint has to be bought: he offers it', gb.has('Prof. van Zorn') and gb.has('gladly'), gb)
 gb.press('b', 40); check('declined: nothing paid', spent(gb) == 0 and gb.has('A:tactic'), gb)
 gb.press('select', 40); gb.press('select', 300); buy()
 check('bought: 5 coins, one hint bit, saved', spent(gb) == 5 and bits(gb) == 1 and gb.has('First execute'), gb)
@@ -46,10 +46,8 @@ gb.press('a', 200); gb.press('right', 200); gb.press('right', 200); gb.press('a'
 while 'rfl' not in gb.hud()[0]: gb.press('b', 60); gb.press('right', 200)
 gb.press('a', 200)
 gb.press('select', 40); gb.press('select', 300); buy(); gb.tick(250)
-check('2 coins: no hint', gb.has('regret') and spent(gb) == 8, gb)
-for _ in range(4):
-    if gb.has('A:tactic'): break
-    gb.press('a', 260)
+check('2 coins: A does nothing', gb.has('A:buy') and spent(gb) == 8, gb)
+gb.press('b', 60)
 check('...and back in the level', gb.has('A:tactic') and spent(gb) == 8, gb)
 
 # ---- medal and best steps

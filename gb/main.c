@@ -37,7 +37,7 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
         cls(); header(title);
         pre = 0;
         if (who != 255) {                /* the portrait, the name, and what the person begins with */
-            npc_name(tbuf, who); strcat(tbuf, ":"); put(5, 2, tbuf, 0);
+            npc_name(tbuf, who); if (strlen(tbuf) < 15) strcat(tbuf, ":"); put(5, 2, tbuf, 0);
             if (!off && narr_line != 255) { npc_line(tbuf, who, narr_line); pre = strlen(tbuf); tbuf[pre++] = C_NL; }
             wrap_in = 6;
         }

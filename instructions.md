@@ -185,3 +185,12 @@ exact wording was not kept; they are summarized.
     that a computer has checked), Mr. Carroll, Sir Axel, Master Tom, Dr. Appleby, Miss Byron, Chef Etienne, The Oracle; Leo at
     the road block, Herr K. before the sandbox.
   - Alfons: ***************************************************************************************************
+- **2026-12-23 19:22** — Sensei's hint before Fermat's Last Theorem **********************************************************
+  ****************************************************************************************************************************
+- **2026-12-23 20:29** — Build 49, as worked out in a discussion:
+  - A new cast with new portraits and figures: Prof. van Zorn, Dr. Rieux, Der Müller, Sensei, The Count, Lionheart, Lord of
+    Epsilon, Merlin, Thane, Max Pain, Octavia; Sir Bors at the road block, Herr K. before the sandbox, Alfons in the shop.
+    Each speaks in full sentences and in a manner of their own; hints, some mystery, no repetition************************.
+  - Once a world is complete its person tells an anecdote instead of the hints.
+  - No "too few coins" messages anywhere: the coins are on the screen, and A does nothing but make the error sound.
+  - The game's original help texts stay as they are.

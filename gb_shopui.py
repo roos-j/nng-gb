@@ -24,8 +24,8 @@ def check(name, c):
     if not c: ok = False; print('\n'.join(gb.text()))
 import gen_npcs as T, re
 LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open('/home/claude/nng2/gb/npc.c').read(), re.S)[1], re.M)
-NT = 11; ORDER = [8, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7]; SOLD, TEASE = 4, 4 + NT
-assert len(LINES) == 4 + 2 * NT
+NT = 11; ORDER = [8, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7]; SOLD, TEASE = 3, 3 + NT
+assert len(LINES) == 3 + 2 * NT
 def panel(): return ' '.join(r[5:].strip() for r in gb.text()[12:17]).split()
 def wrapped(t):
     """the page fits: 5 lines of 15"""
@@ -61,7 +61,7 @@ gb.press('b', 40); check('B: nothing bought', gb.has('A:buy SEL'))
 gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 3)
 check('paid', gb.has(str(10 + 5 * N - 100)) and gb.has('Yours'))
 to(10); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 10); check('paid', gb.has(str(10 + 5 * N - 180)))
-to(4); gb.press('a', 200); gb.press('a', 20); says('ring (400) is too expensive', 3)
+to(4); gb.press('a', 200); gb.press('a', 100); check('ring (400) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL'))
 off = 0xA000 + 16 + 13 + 2 * N + 8
 check('saved: both shop bytes and spent', m[0, off] == 0x08 and m[0, off + 1] == 4 and m[0, off - 2] + 256 * m[0, off - 1] == 180 and m[0, 0xA013] == ord('7'))
 gb.press('b', 250); check('out on the map', 'Tactic shop' in gb.hud()[0])

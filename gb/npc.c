@@ -6,8 +6,14 @@
 #include "common.h"
 #include "mapgfx.h"
 #include "npc.h"
+#include "save.h"
 
-void npc_load(uint8_t w) BANKED { set_sprite_data(NPC_SLOT, 8, npc_fig[w]); }
+/* n tiles of the people's pictures (bank 15) */
+static void load(uint8_t slot, uint8_t n, const uint8_t *src) {
+    uint8_t b[32];
+    for (; n; n -= 2, slot += 2, src += 32) { far_copy(b, src, 32, NPC_BANK); set_sprite_data(slot, 2, b); }
+}
+void npc_load(uint8_t w) BANKED { load(NPC_SLOT, 8, npc_fig[w]); }
 void npc_name(char *b, uint8_t w) BANKED { strcpy(b, npcs[w].name); }
 
 /* the maps' two bottom lines, from HUD_TXT (hud() in common.c) */
@@ -50,9 +56,14 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     if (kind == TALK_HINT) { if (chatn > 2) chatn = 0; kind = chatn++; }
     if (!npcs[w].say[kind]) kind = 0;
     p = npcs[w].say[kind];
-    set_sprite_data(FACE_SLOT, 16, npc_face[w]);
+    load(FACE_SLOT, 16, npc_face[w]);
     memset(buf, ' ', sizeof(buf)); memset(buf, MT_BORDER, 20);
     for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) buf[(uint16_t)(y + 2) * 20 + x] = FACE_SLOT + y * 4 + x;
+    if (ask) {                                             /* what one has, below the portrait */
+        uint16_t c = wallet_of(&sv), d = 1000; uint8_t *q = buf + 140;
+        *q++ = C_COIN;
+        for (; d; d /= 10) if (c >= d || d == 1) *q++ = '0' + c / d % 10;
+    }
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
     sfx(SFX_PAGE);
     win_slide(1);
@@ -82,7 +93,11 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
             put_keys(row + (*p ? 10 : ask ? 6 : 12), row + 15, s, 0);
             set_win_tiles(5, 7, 15, 1, row);
         }
-        do { wait_vbl_done(); t++; bob((t >> 5) & 1); i = pressed(); } while (!(i & (J_A | J_B)));
+        while (1) {
+            wait_vbl_done(); t++; bob((t >> 5) & 1); i = pressed();
+            if ((i & J_A) && !*p && ask && wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); continue; }
+            if (i & (J_A | J_B)) break;
+        }
         sfx(SFX_MOVE);
         if ((i & J_B) || !*p) break;
         p++;
@@ -97,7 +112,6 @@ static const char *const kline[] = {
     "Welcome. You have surely heard of me.|I sell tactics. The best there are, of course.|What do you want to buy?",
     "Back again? A wise decision.|What do you want to buy?",
     "You own all my tactics now. My talent is not for sale.",
-    "That is not enough coins. Quality has its price.",
     "constructor.|Two easy goals instead of a hard one. I approve.",
     "exfalso.|From False follows everything. Used well, it is elegant.",
     "norm_num.|It calculates almost as fast as I do.",
@@ -127,7 +141,7 @@ void face_show(uint8_t who, uint8_t row) BANKED {
     uint8_t i;
     HIDE_SPRITES;
     for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
-    set_sprite_data(0, 16, npc_face[who]);
+    load(0, 16, npc_face[who]);
     for (i = 0; i < 16; i++) { set_sprite_tile(i, i); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 16 + (row + (i >> 2)) * 8); }
     OBP0_REG = 0xE4; SHOW_SPRITES;
 }
@@ -136,7 +150,7 @@ void face_hide(void) BANKED {
     for (uint8_t i = 0; i < 16; i++) move_sprite(i, 0, 0);
     vw_forget();                /* its tiles were in the same place */
 }
-uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint8_t ask) BANKED {
+uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED {
     char name[20];
     const char *p = name, *q = text;                       /* first the name */
     uint8_t i, x, y, k, t = 0;
@@ -163,8 +177,12 @@ uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint8_t ask) BANK
             if (*p == ' ') { p++; x++; }
             if (q && !*p) { p = q; q = 0; }
         }
-        keys(17, *p ? "A:next" : ask ? "A:buy  B:no" : "A:ok"); flush();
-        do { wait_vbl_done(); k = pressed(); } while (!(k & (J_A | J_B)));
+        keys(17, *p ? "A:next" : price ? "A:buy  B:no" : "A:ok"); flush();
+        while (1) {
+            wait_vbl_done(); k = pressed();
+            if ((k & J_A) && !*p && price && wallet_of(&sv) < price) { sfx(SFX_ERR); continue; }
+            if (k & (J_A | J_B)) break;
+        }
         sfx(SFX_MOVE);
         if (!*p || (k & J_B)) break;
         p++;
@@ -173,4 +191,4 @@ uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint8_t ask) BANK
     wait_release();
     return !(k & J_B);
 }
-uint8_t keeper_say(uint8_t line, const char *ram, uint8_t ask) BANKED { return person_say(NPC_ALFONS, 11, ram ? ram : kline[line], ask); }
+uint8_t keeper_say(uint8_t line, const char *ram, uint16_t price) BANKED { return person_say(NPC_ALFONS, 11, ram ? ram : kline[line], price); }

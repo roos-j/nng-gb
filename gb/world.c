@@ -479,7 +479,7 @@ static void level_map(uint8_t w) {
             {   /* only Fermat's Last Theorem is left: another hint */
                 uint8_t j = f;
                 while (j < FLT_LEVEL && sv.done[j]) j++;
-                npc_talk(w, w == W_POWER && j == FLT_LEVEL && !sv.done[j] ? TALK_GREET : TALK_HINT);
+                npc_talk(w, world_done(w) ? TALK_DONE : w == W_POWER && j == FLT_LEVEL ? TALK_GREET : TALK_HINT);
             }
             lm_hud(0);
         }
@@ -734,8 +734,7 @@ static uint8_t sandbox_man(uint8_t cur) {
     uint8_t i, ok = 0;
     if (!ALL_DONE) npc_talk(NPC_SB, TALK_LOCKED);
     else if (npc_talk(NPC_SB, TALK_OFFER)) {
-        if (wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); npc_talk(NPC_SB, TALK_POOR); }
-        else {
+        {
             ok = 1;
             sv.spent += SB_PRICE; sv.met |= MET_SB; slot_write();
             wm_hud(cur); sfx(SFX_COIN);

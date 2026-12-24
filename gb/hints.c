@@ -58,12 +58,7 @@ static uint8_t buy(uint8_t i, const char *title) {
     cls(); header(title);
     putc_at(15, 0, C_COIN | INV); put_num(16, 0, wallet_of(&sv), INV);
     npc_line(b, w, NL_OFFER);
-    if (!person_say(w, 1, b, 1)) return 0;
-    if (wallet_of(&sv) < HINT_PRICE) {
-        sfx(SFX_ERR);
-        npc_line(b, w, NL_POOR); person_say(w, 1, b, 0);
-        return 0;
-    }
+    if (!person_say(w, 1, b, HINT_PRICE)) return 0;
     sv.spent += HINT_PRICE;
     sv.hints[i >> 3] |= 1 << (i & 7);
     slot_write();
