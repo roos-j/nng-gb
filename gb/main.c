@@ -9,6 +9,7 @@
 #include "common.h"
 #include "elab.h"
 #include "npc.h"
+uint8_t cheat(uint8_t lvl) BANKED;      /* screens.c */
 
 uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max);
 uint16_t text_len(uint16_t id);
@@ -715,7 +716,7 @@ static void have_item(uint8_t i, char *out) { strcpy(out, have_opts[i]); }
 
 /* a tactic is configured once (UI), then executed; repeat re-executes the same configuration */
 TacCfg cf;
-static uint8_t rw_rev;
+uint8_t rw_rev;                /* the last direction of rw, until the level ends (not static: the tests read it) */
 static void nth_item(uint8_t i, char *out) { out[0] = '1' + i; out[1] = 0; }
 static void rep_item(uint8_t i, char *out) { strcpy(out, tactic_names[tac_avail[i]]); }
 
@@ -901,7 +902,7 @@ void start_level_state(void) {
         if (*hn == ' ') hn++;
         memcpy(g->h[i].e, hp, tlen(hp)); hp += tlen(hp);
     }
-    undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; view_scroll = 0;
+    undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; rw_rev = 0; view_scroll = 0;
 }
 
 static uint8_t def_avail[NDEFS], ndef;
@@ -1012,7 +1013,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
                
                 vl_ok = 0;                 /* the choosers may have built the lines from the state before the step */
                 if (r == E_OK) view_scroll = AUTO_SCROLL;
-            } else sfx(SFX_BACK);
+            } else { sfx(SFX_BACK); if (cheat(cur_level)) return 1; }
             wait_release();
         } else if (k & J_B) {
             vl_ok = 0;

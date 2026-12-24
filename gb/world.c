@@ -68,10 +68,10 @@ static void text_mode(void) {
     if (BGP_REG) blank();
     split_set(0);
     HIDE_SPRITES; HIDE_WIN; SCX_REG = 0; SCY_REG = 0;
-    DISPLAY_OFF;
+    lcd_off();
     gfx_font(0); gfx_font(1);            /* the maps overwrite both halves of the font, the title and medals the inverse one */
     vw_forget();
-    cls(); flush(); DISPLAY_ON;
+    cls(); flush(); lcd_on();
     BGP_REG = 0xE4;
 }
 
@@ -316,7 +316,7 @@ static void map_enter(uint16_t px, uint16_t py) {
     uint8_t pal = BGP_REG;
     if (pal) blank();
     split_set(0);
-    DISPLAY_OFF;
+    lcd_off();
     gfx_hero(24);               /* proportional text overwrites the hero */
     gfx_states();
     compute_map();
@@ -328,7 +328,7 @@ static void map_enter(uint16_t px, uint16_t py) {
     SHOW_WIN; SHOW_SPRITES;
     hero_show();
     split_set(1);
-    DISPLAY_ON;
+    lcd_on();
     if (pal) { BGP_REG = pal; OBP0_REG = 0xE0; }
 }
 
@@ -366,7 +366,7 @@ static uint8_t menu(const char *title, const char *const *items, uint8_t n) {
 extern uint32_t last_feat;     /* main.c: style features of the winning proof */
 static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 1); m >>= 1; } return n; }
 void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uint8_t old, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED;   /* house.c */
-static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first) {
+static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t quiet) {
     const Level *lv = &levels[lvl];
     LevelStyle ls;
     level_style(lvl, &ls);
@@ -389,7 +389,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first) {
     }
     if (steps <= lv->par && !miss) sv.done[lvl] = 2;      /* perfect: within par, full style marks */
     slot_write();          /* before the show: switching off during it must not lose the level */
-    coin_screen_b(lvl, steps, first, coins + (sv.done[lvl] == 2 ? PERFECT_COINS : 0), old + (old_done == 2 ? PERFECT_COINS : 0), nreq, nok, miss);
+    if (!quiet) coin_screen_b(lvl, steps, first, coins + (sv.done[lvl] == 2 ? PERFECT_COINS : 0), old + (old_done == 2 ? PERFECT_COINS : 0), nreq, nok, miss);
 }
 
 /* ------------------------------------------------------------ level map */
@@ -423,6 +423,16 @@ static void lets_go(void) {
     hero_pose(1); hdir = 0; hanim = 0; hflip = 0; hero_show();
     for (uint8_t j = 0; j < 44 && !getkey(); j++) ;       /* a button skips the wait */
 }
+/* the second file is for trying things out: A B A B wins the level (see cheat() in screens.c). Here, on its circle: 0 only A, 1 all four, 2 less */
+static uint8_t abab(void) {
+    for (uint8_t n = 0, t; n < 3; n++) {
+        for (t = 24; t && !(getkey() & (n == 1 ? J_A : J_B)); t--) ;
+        if (!t) return n ? 2 : 0;
+    }
+    return 1;
+}
+/* the full explanation of a world, told by its person */
+static void world_intro(uint8_t w) { narrate(w, 255); show_text_id(worlds[w].intro, worlds[w].name, "A:back"); }
 #define DOOR_WAY 36          /* from the door to the first stop, in pixels */
 static void level_map(uint8_t w) {
     uint8_t cur, f = worlds[w].first, n = worlds[w].count;
@@ -437,7 +447,7 @@ static void level_map(uint8_t w) {
     hero_at(cur);
     if (!cur) hy += DOOR_WAY;
     map_enter(hx, hy); lm_hud(cur);
-    music(M_LVL + w);
+    music(M_LVL + w); sfx(SFX_CLOSE);
     fade_in();
     if (!cur) {
         stroll(J_UP, DOOR_WAY);
@@ -450,7 +460,7 @@ static void level_map(uint8_t w) {
         if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
             uint8_t d = (k & (J_RIGHT | J_DOWN)) ? J_RIGHT : J_LEFT, n2;
             if (!cur) {
-                if (k & J_DOWN) { stroll(J_DOWN, DOOR_WAY); sfx(SFX_BACK); fade_out(); return; }     /* out of the door */
+                if (k & J_DOWN) { stroll(J_DOWN, DOOR_WAY); sfx(SFX_OPEN); fade_out(); return; }     /* out of the door */
                 if (k & J_UP) { hdir = 1; hero_show(); wait_release(); continue; }
                 hdir = 0;
             }
@@ -458,25 +468,27 @@ static void level_map(uint8_t w) {
             if (n2 != cur) { cur = n2; lm_hud(cur); } else if (blocked) bump(d, 20); else { sfx(SFX_ERR); hero_show(); }
             wait_release();
         }
-        if (k & J_B) { sfx(SFX_BACK); fade_out(); return; }
+        if (k & J_B) { sfx(SFX_OPEN); fade_out(); return; }
         if (k & J_SELECT) {
-            sfx(SFX_MOVE); music_stop(); text_mode();
-            narrate(w, 255); show_text_id(worlds[w].intro, worlds[w].name, "A:back");
-            map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
+            sfx(SFX_MOVE); text_mode(); world_intro(w);
+            map_enter(hx, hy); lm_hud(cur); wait_release();
         }
         if (k & J_START) {
             static const char *const it[] = {"Continue", "Level stats", "How to play", "World intro", "Save and quit"};
-            music_stop();
             uint8_t c = menu("Menu", it, 5);
             if (c == 1) world_stats(w);
             if (c == 2) show_text_id(TEXT_HOWTO, "How to play", "A:back");
-            if (c == 3) { narrate(w, 255); show_text_id(worlds[w].intro, worlds[w].name, "A:back"); }
+            if (c == 3) world_intro(w);
             if (c == 4) { slot_write(); HIDE_SPRITES; reset(); }
-            map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); wait_release();
+            map_enter(hx, hy); lm_hud(cur); wait_release();
         }
         if ((k & J_A) && cur == 0) {
             hdir = 1; hero_show();
-            {   /* only Fermat's Last Theorem is left: another hint */
+            if (!(sv.met & MET_WORLD(w)) && !world_done(w)) {      /* the first talk: all about the world */
+                sv.met |= MET_WORLD(w); slot_write();
+                sfx(SFX_MOVE); text_mode(); world_intro(w);
+                map_enter(hx, hy); hdir = 1; hero_show(); wait_release();
+            } else {   /* only Fermat's Last Theorem is left: another hint */
                 uint8_t j = f;
                 while (j < FLT_LEVEL && sv.done[j]) j++;
                 npc_talk(w, world_done(w) ? TALK_DONE : w == W_POWER && j == FLT_LEVEL ? TALK_GREET : TALK_HINT);
@@ -486,31 +498,36 @@ static void level_map(uint8_t w) {
         if (!cur || cam < 60) npc_show();
         if ((k & J_A) && cur > 0) {
             uint8_t li = f + cur - 1;
-            uint8_t was_done = sv.done[li], wdone_before = world_done(w);
-            lets_go();
-            fade_out();
-            hero_pose(0);
-            if (!warn_missing(li)) {
-                map_enter(hx, hy); lm_hud(cur); fade_in(); music(M_LVL + w); wait_release();
-                continue;
+            uint8_t was_done = sv.done[li], wdone_before = world_done(w), ok, quick = 0;
+            if (cur_slot == CHEAT_SLOT) { quick = abab(); if (quick == 2) continue; }
+            if (quick) { cheat_win(li); sv.last_world = w; sv.last_level = cur - 1; ok = 1; }
+            else {
+                lets_go();
+                fade_out();
+                hero_pose(0);
+                if (!warn_missing(li)) {
+                    map_enter(hx, hy); lm_hud(cur); fade_in(); wait_release();
+                    continue;
+                }
+                sv.last_world = w; sv.last_level = cur - 1; slot_write();
+                text_mode();
+                music(cur == n ? M_BOSS : M_PROOF + w);      /* the last level of the world, before the trophy, is special */
+                done_flags = sv.done;
+                ok = play_level(li);
+                music(M_LVL + w);
             }
-            music_stop();
-            sv.last_world = w; sv.last_level = cur - 1; slot_write();
-            text_mode();
-            if (cur == n) music(M_BOSS);      /* the last level of the world, before the trophy */
-            done_flags = sv.done;
-            uint8_t ok = play_level(li);
-            music_stop();
             if (ok) {
                 if (!sv.done[li]) sv.done[li] = 1;
                 refresh_done();
                 uint8_t wclear = !wdone_before && world_done(w);
-                coin_screen(li, proof_steps, !was_done);     /* sets done = 2 for a perfect proof, and saves */
+                if (quick) sfx(SFX_COIN);
+                coin_screen(li, proof_steps, !was_done, quick);     /* sets done = 2 for a perfect proof, and saves */
                 if (wclear) { medal_award(w); fade_out(); return; }       /* on to the world map */
-                fade_out();
+                if (!quick) fade_out();
                 nk[cur] = 2;
                 if (sv.done[li] == 2) nperf |= 1UL << cur;     /* a check mark on a badge beside it */
-                map_enter(hx, hy); lm_hud(cur); fade_in();
+                map_enter(hx, hy); lm_hud(cur);
+                if (!quick) fade_in();
                 if (!was_done && cur < n) {
                     /* the next level's circle appears and the hero walks there */
                     for (uint8_t j = 0; j < 20; j++) wait_vbl_done();
@@ -521,9 +538,8 @@ static void level_map(uint8_t w) {
                     sv.last_level = cur - 1; slot_write();
                     lm_hud(cur);
                 }
-                music(M_LVL + w);
             } else {
-                fade_out(); map_enter(hx, hy); lm_hud(cur); music(M_LVL + w); fade_in();
+                fade_out(); map_enter(hx, hy); lm_hud(cur); fade_in();
             }
             wait_release();
         }
@@ -742,39 +758,51 @@ static uint8_t sandbox_man(uint8_t cur) {
             npc_talk(NPC_SB, TALK_THANKS);
         }
     }
-    wm_hud(cur);
-    stroll(J_LEFT, 4); stand();
     if (ok) {
+        wm_hud(cur);
+        stroll(J_LEFT, 4); stand();
         stroll(J_DOWN, 24); hdir = 1; hero_show();
         while (guard_x > 52) { guard_x--; if (!(guard_x & 15)) sfx(SFX_STEP); npc_show(); wait_vbl_done(); }
         for (i = DOORSTEP; i; i--) { guard_y--; npc_show(); wait_vbl_done(); }
-        sfx(SFX_ENTER); guard = 0;
+        sfx(SFX_OPEN); guard = 0;
         for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
-        stroll(J_UP, 24); stand();
+        stroll(J_UP, 24); sfx(SFX_CLOSE); stand();
     }
     return ok;
 }
+/* in front of somebody who blocks the road: who it is, and that one can talk to him */
+static void guard_hud(void) { char b[20]; npc_name(b, guard); hud(b, "\tA:talk"); }
 static uint8_t start_sandbox;
 /* into a building; coming out again is in world_map */
-static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_ENTER); music_stop(); fade_out(); }
+static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_OPEN); music_stop(); fade_out(); }
 static void world_map(void) {
-    uint8_t cur, out = 0;
+    uint8_t cur, out = 0, near;             /* near: standing before the guard; the way back */
     wm_build();
     cur = (sv.last_world < NWORLDS && ((sv.revealed >> sv.last_world) & 1)) ? wnode[sv.last_world] : 0;
     if (start_sandbox && ((sv.revealed >> OWN_SB) & 1)) { cur = sbnode; start_sandbox = 0; }
     while (1) {
-        hero_at(cur); hero_in = 0;
+        hero_at(cur); hero_in = 0; near = 0;
+        if (out) music_stop();
         if (out) hy -= DOORSTEP;
         if (BGP_REG) blank();               /* back from the house or the shop: it fades in */
         map_enter(hx, hy); wm_hud(cur);
         fade_in();
-        if (out) { stroll(J_DOWN, DOORSTEP); stand(); out = 0; }
+        if (out) { sfx(SFX_CLOSE); stroll(J_DOWN, DOORSTEP); stand(); out = 0; }
         wm_reveal_new(cur);
         wait_release();
         uint8_t leave = 0;
         while (!leave) {
             uint8_t k = getkey();
             if (guard) npc_show();
+            if (near) {
+                if (k & near) { stroll(near, near == J_DOWN ? 8 : 4); stand(); near = 0; wm_hud(cur); wait_release(); }
+                else if (k & J_A) {
+                    if (guard == NPC_ROAD) npc_talk(NPC_ROAD, TALK_HINT);
+                    else if (sandbox_man(cur)) { near = 0; wm_reveal_new(cur); wait_release(); continue; }
+                    guard_hud(); wait_release();
+                }
+                k &= J_START;
+            }
             if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
@@ -784,12 +812,9 @@ static void world_map(void) {
                     cur = n2; wm_hud(cur);
                     if (node_world(cur) != 255) sv.last_world = node_world(cur);
                 } else if (blocked && guard == NPC_ROAD && d == J_UP) {
-                    stroll(J_UP, 8);
-                    npc_talk(NPC_ROAD, TALK_HINT); wm_hud(cur);
-                    stroll(J_DOWN, 8); stand();
+                    stroll(J_UP, 8); near = J_DOWN; guard_hud();
                 } else if (blocked && guard == NPC_SB && d == J_RIGHT && nx[cur] == 13 && ny[cur] == 62) {
-                    stroll(J_RIGHT, 4);
-                    if (sandbox_man(cur)) wm_reveal_new(cur);
+                    stroll(J_RIGHT, 4); near = J_LEFT; guard_hud();
                 } else if (blocked) bump(d, 20);
                 else sfx(SFX_ERR);
                 wait_release();
@@ -805,7 +830,9 @@ static void world_map(void) {
                 }
                 else if (cur == shopnode) {
                     go_in(); text_mode();
+                    music(M_SHOP); sfx(SFX_CLOSE);
                     shop_screen();
+                    sfx(SFX_OPEN);
                     out = 1; leave = 1;
                 }
                 else if (cur == sbnode) {
@@ -814,6 +841,7 @@ static void world_map(void) {
                     go_in(); text_mode();
                     slot_write();
                     ENABLE_RAM; SWITCH_RAM(0); SRAM[0x1FFE] = 0x5B; SRAM[0x1FFF] = cur_slot; DISABLE_RAM;
+                    music(M_SANDBOX); sfx(SFX_CLOSE);
                     sb_enter();       /* does not return */
                     leave = 1;
                 }
@@ -825,13 +853,11 @@ static void world_map(void) {
                 else { go_in(); hero_in = 0; level_map(w); out = 1; leave = 1; }
             }
             if ((k & J_SELECT) && node_world(cur) != 255) {
-                sfx(SFX_MOVE); music_stop(); text_mode();
-                narrate(node_world(cur), 255); show_text_id(worlds[node_world(cur)].intro, worlds[node_world(cur)].name, "A:back");
+                sfx(SFX_MOVE); text_mode(); world_intro(node_world(cur));
                 leave = 1;
             }
             if (k & J_START) {
                 static const char *const it[] = {"Continue", "How to play", "About the game", "Save and quit"};
-                music_stop();
                 uint8_t c = menu("Menu", it, 4);
                 if (c == 1) show_text_id(TEXT_HOWTO, "How to play", "A:back");
                 if (c == 2) show_text_id(TEXT_GAME, "Natural Number Game", "A:back");
@@ -861,6 +887,16 @@ static void make_dev_save(void) {
     tmp.revealed = 0xFFF;  tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF; tmp.shop2 = (1 << (NSHOP - 8)) - 1;
     slot_write_to(2, &tmp);
 }
+/* and one to try the game with: from the beginning, but A B A B wins a level */
+static void make_cheat_save(void) {
+    Save *t = (Save *)MM.p.scratch;
+    if (slot_read(CHEAT_SLOT, t)) return;
+    memset(t, 0, sizeof(*t));
+    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = '7';
+    strcpy(t->name, "Cheat");
+    t->revealed = 1; t->last_world = 255;
+    slot_write_to(CHEAT_SLOT, t);
+}
 
 #undef tmp
 uint8_t file_select_b(void) BANKED;   /* files.c */
@@ -876,6 +912,7 @@ void ui_main(void) BANKED {
     SHOW_BKG; DISPLAY_ON;
     snd_init();
     make_dev_save();
+    make_cheat_save();
     {   /* back from the sandbox (warm restart)? */
         uint8_t mark, slot;
         ENABLE_RAM; SWITCH_RAM(0); mark = SRAM[0x1FFE]; slot = SRAM[0x1FFF]; SRAM[0x1FFE] = 0; DISABLE_RAM;

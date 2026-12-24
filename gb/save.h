@@ -9,7 +9,7 @@ typedef struct {
     char magic[4]; char name[9];
     uint8_t done[NLEVELS]; uint8_t coins[NLEVELS];
     uint16_t revealed; uint8_t last_world, last_level;
-    uint16_t met;            /* bit 0: Prof. van Zorn has introduced himself; MET_DOG (earlier builds: something else, bits 0-10) */
+    uint16_t met;            /* bit 0: Prof. van Zorn has introduced himself; MET_* (earlier builds: something else, bits 0-10) */
     uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
     uint8_t shop2;           /* the same for NCORE_TAC + 8 + k (since NGB7) */
@@ -27,6 +27,11 @@ typedef struct {
 #define PERFECT_COINS 22        /* a perfect level earns these on top. Everything there is to buy (the shop, the sandbox, every hint) must
                                    cost no more than perfect proofs of all levels but Fermat's earn: check_coins.py */
 #define MET_ALFONS 0x4000       /* the shopkeeper has introduced himself */
+/* the first talk with a world's person, who explains the world: bits 1-10, and bit 11 for the Tutorial */
+#define MET_WORLD(w) (1U << ((w) ? (w) : 11))
+#define CHEAT_SLOT 1            /* the second file: A B A B wins a level (world.c, main.c) */
+uint8_t cheat(uint8_t lvl) BANKED;
+void cheat_win(uint8_t lvl) BANKED;
 #define START_COINS 10          /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 extern Save sv;

@@ -13,8 +13,15 @@ def check(name, c, gb=None):
 def tiles(gb, n0, n):
     return [gb.p.memory[0x8000 + n0 * 16 + i] for i in range(n * 16)]
 import re
-DUTY = int(re.search(r'([0-9A-F]{8})\s+_duty0\b', open('/home/claude/nng2/gb/nng4.map').read()).group(1), 16) & 0xFFFF
-def duty(gb): return gb.p.memory[DUTY]      # the theme's NR21 duty: 0x40 for 25 %, 0x80 for 50 %
+_map = open('/home/claude/nng2/gb/nng4.map').read()
+NOW, SG = (int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', _map).group(1), 16) & 0xFFFF for n in ('_song_now', '_sg'))
+SONGS = int(re.search(r'([0-9A-F]{8})\s+_songs\b', _map).group(1), 16) & 0xFFFF
+import gen_music
+NAMES = [x['name'] for x in gen_music.SONGS]
+def song(gb):
+    """the song that is really being played (not a jingle)"""
+    n = gb.p.memory[NOW]; a = gb.p.memory[SG] | gb.p.memory[SG + 1] << 8
+    return '' if n == 255 else NAMES[n] if a == SONGS + 13 * n else 'jingle, then ' + NAMES[n]
 
 # ---- world map: walk through the bend after Addition (j1 has one way on until Implication shows)
 def boot(done, last_world=255):
@@ -33,7 +40,7 @@ def boot(done, last_world=255):
 
 done = [1 if l['world'] in (0, 1) else 0 for l in RP.LEVELS]
 gb = boot(done, last_world=2)
-check('map theme plays on the world map (50 % duty)', duty(gb) == 0x80, gb)
+check('the tune of the world map', song(gb) == 'map', gb)
 check('starts at Multiplication', 'Multiplication' in gb.hud()[0], gb)
 gb.press('right', 300)
 check('stops at the fork', gb.hud()[0] == '' and '/97' in gb.hud()[1], gb)
@@ -50,14 +57,30 @@ gb = boot(done, last_world=2)
 gb.press('a', 300); gb.press('right', 200)
 check('level map of Multiplication', gb.hud()[1].strip().endswith('B:map') or 'Multiplication' in gb.hud()[0], gb)
 gb.tick(30)
-check("Multiplication's own theme (25 % duty)", duty(gb) == 0x40, gb)
+check("Multiplication's own tune", song(gb) == 'multiplication', gb)
+gb.press('select', 60); check('  it goes on in the explanation', song(gb) == 'multiplication', gb); gb.press('b', 60)
+gb.press('start', 60); check('  and in the menu', song(gb) == 'multiplication', gb); gb.press('b', 90)
 # ---- let's go pose
 walk = tiles(gb, 0, 4)
 gb.press('a', 8)
 pose = tiles(gb, 0, 4)
 check("let's go pose shown", pose != walk, gb)
 gb.shot('/home/claude/nng2/shots/lets_go.png')
-gb.tick(200)
+gb.tick(300); check('in a level: the thoughtful version', song(gb) == 'multiplication_t', gb); gb.press('select', 60); check('  also while reading the help', song(gb) == 'multiplication_t', gb); gb.press('b', 60)
+# ---- every room has a tune
+gb = boot([1 if l['world'] == 0 else 0 for l in RP.LEVELS])
+for _ in range(6):
+    if 'Home' in gb.hud()[0]: break
+    gb.press('left', 200); gb.press('down', 300)
+gb.press('a', 200); check('the house', song(gb) == 'house', gb)
+def walk(b, n): gb.p.button_press(b); gb.tick(n); gb.p.button_release(b); gb.tick(3)
+for side, name in ((-1, 'library'), (1, 'trophy')):
+    walk('left' if side < 0 else 'right', 28); walk('up', 60); gb.tick(60)
+    check('  the ' + name, song(gb) == name, gb); gb.press('b', 100); check('  and back', song(gb) == 'house', gb); gb.press('b', 200); check('  outside', song(gb) == 'map', gb); gb.press('a', 200)
+gb.press('b', 200); gb.press('right', 200); gb.press('up', 300); gb.press('left', 300); check('at the shop', 'shop' in gb.hud()[0], gb)
+gb.press('a', 200); check('the shop', song(gb) == 'shop', gb)
+for _ in range(8): gb.press('b', 60)
+gb.tick(200); check('  outside', song(gb) == 'map', gb)
 
 # ---- boss music + coin countdown (claude finishes the level)
 os.environ['SHOP'] = '0x80'
@@ -67,7 +90,7 @@ boss = lv[-1]
 drive2.CUR_WORLD[0] = w
 gb = gb_with_progress(boss); goto_level(gb, boss)
 gb.tick(60)
-check('boss music in the last level (50 % duty)', duty(gb) == 0x80, gb)
+check('the boss theme in the last level', 'boss' in song(gb), gb)
 while not gb.has('A:tactic'): gb.press('a', 30)
 P = Player(gb); P.level_start()
 P.choose_tactic(gb_avail(boss) + ['claude'], 'claude')
@@ -84,4 +107,5 @@ check('each step moves one coin across', all(a + b == pairs[0][0] + pairs[0][1] 
       all(p2[1] == p1[1] - 1 for p1, p2 in zip(pairs, pairs[1:])), gb)
 check('"+ 0" disappears at the end', '+' not in nums[-1], gb)
 gb.shot('/home/claude/nng2/shots/coins_countdown.png')
+gb.tick(200); check("the world's tune after the victory", song(gb) == 'addition', gb)
 print('ALL OK' if ok else 'SOME FAILED')

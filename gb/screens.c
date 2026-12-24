@@ -28,12 +28,12 @@ void title_screen_b(void) BANKED {
         put(20 - i, 0, b, 0);
     }
     flush();
-    music(M_WORLD);
+    music(M_TITLE);
     wait_release();
     uint8_t t = 0;
     while (1) {
         uint8_t k = getkey();
-        if (k & (J_START | J_A)) { music_stop(); jingle(JG_START); break; }
+        if (k & (J_START | J_A)) { music(M_FILES); jingle(JG_START); break; }
         t++;
         if (t == 30) { put(4, 15, "           ", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); }
         if (t == 60) { put(4, 15, "PRESS START", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); t = 0; }
@@ -59,7 +59,26 @@ uint8_t warn_missing_b(uint8_t li) BANKED {
     wait_release();
     while (1) {
         k = getkey();
-        if (k & J_A) { sfx(SFX_ENTER); return 1; }
+        if (k & J_A) { sfx(SFX_OK); return 1; }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
     }
+}
+
+/* ------------------------------------------------------------ the second file's cheat (CHEAT_SLOT): A B A B wins a level, perfectly */
+#include "save.h"
+extern uint32_t last_feat;
+extern uint8_t proof_steps;
+void cheat_win(uint8_t lvl) BANKED {
+    proof_steps = levels[lvl].par;
+    last_feat = lvl == FLT_LEVEL ? F_SHOP : ~F_SHOP;       /* (Fermat's Last Theorem cannot be perfect) */
+}
+/* in a level: the tactic menu has just been opened with A and left with B. The second time within two seconds: won */
+uint8_t cheat(uint8_t lvl) BANKED {
+    static uint16_t last;
+    uint16_t t = sys_time, d = t - last;
+    last = t;
+    if (cur_slot != CHEAT_SLOT || d > 120) return 0;
+    last = t - 1000;
+    cheat_win(lvl);
+    return 1;
 }

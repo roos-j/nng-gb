@@ -194,3 +194,13 @@ exact wording was not kept; they are summarized.
   - Once a world is complete its person tells an anecdote instead of the hints.
   - No "too few coins" messages anywhere: the coins are on the screen, and A does nothing but make the error sound.
   - The game's original help texts stay as they are.
+- **2026-12-24 13:15** — Build 50: sound, first meetings, a cheat file.
+  - Doors open and close audibly instead of the warp sound, in worlds, house, shop and sandbox.
+  - All music is new. Every place has a tune of its own (title, files, map, eleven worlds, house, library, trophy room, shop, sandbox), slow
+    and long enough to stay in the background, in three voices. The counting motif (1 2 3 5) runs through title, map, house and
+    jingles. In a level its world's tune plays slower and thinner; a world's last level has the dramatic boss theme.
+  - The two who block a road (Sir Bors, Herr K.) are walked up to and speak only when spoken to with A.
+  - The first talk with a world's person is the whole explanation of the world (as with SELECT, which stays); afterwards as before.
+  - The second save file, made ready as "Cheat", starts from the beginning; A B A B wins the level one is in, or on whose
+    circle one stands (at once), with the coins of a perfect proof.
+  - The reversed direction of `rw` is forgotten when a level begins.

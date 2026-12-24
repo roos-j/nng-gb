@@ -59,6 +59,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   locked tactic shows only its name; asked about it, he hints (KS_TEASE). Every talk begins with the speaker's name.
 - Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`).
 - Only the automation from the shop (`SHOP_AUTO`) costs style marks and bonus. Bought tactics are in `shop` and `shop2` (save format NGB7).
+- Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
+  plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
+  again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going. Tunes stay calm: slow, 16 bars, soft; only the boss is dramatic.
+- The person of a world explains it at the first talk (`MET_WORLD`), then gives hints. Those who block a road wait to be spoken to (`near` in `world_map`).
+- The second file (`CHEAT_SLOT`, made as "Cheat") is for development: A B A B wins a level (`cheat` in `gb/screens.c`, `abab` in `gb/world.c`).
+  The third is made as "Dev", with everything open.
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.
 - Error messages belong in `gb/msgs.c` (bank 0), never as literals in a banked file.
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
@@ -76,7 +82,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 
 - `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
-  targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: music and map walks.
+  targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.
+  `gb_cheat.py`: the second file's A B A B, and `rw` forgetting its direction. `gb_record.py DIR [SECONDS]` records every song.
 - `gb_have.py`: the statement builder and proofs with quantified statements.
 - `fuzz/engine/run.sh [N] [SEED]`: random quantified statements through every tactic of `engine.c` and `elab.c` on the host; a step must
   be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.

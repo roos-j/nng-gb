@@ -74,7 +74,9 @@ void snd_init(void);
 void sfx(uint8_t id);
 void jingle(uint8_t id);
 void music(uint8_t id);
-void music_stop(void);
+#define music_stop() music(M_NONE)
+void lcd_off(void);
+void lcd_on(void);
 uint8_t jingle_busy(void);
 #define SFX_MOVE 0
 #define SFX_OK 1
@@ -85,7 +87,7 @@ uint8_t jingle_busy(void);
 #define SFX_UNDO 6
 #define SFX_COIN 7
 #define SFX_REVEAL 8
-#define SFX_ENTER 9
+#define SFX_OPEN 9          /* a door */
 #define SFX_PAGE 10
 #define SFX_TYPE 11
 #define SFX_MAGIC 12
@@ -94,6 +96,7 @@ uint8_t jingle_busy(void);
 #define SFX_TALK 15         /* one letter of someone's voice, at talk_pitch */
 extern uint16_t talk_pitch;
 #define SFX_BARK 16
+#define SFX_CLOSE 17
 #define JG_CLEAR 0
 #define JG_WORLD 1
 #define JG_START 2
@@ -101,13 +104,19 @@ extern uint16_t talk_pitch;
 #define JG_UNLOCK 4
 #define JG_GO 5
 #define JG_MEDAL 6
+/* the songs, in the order of gen_music.py */
 #define M_MAP 0
-#define M_WORLD 1      /* the title theme (title screen) */
+#define M_TITLE 1
 #define M_BOSS 2       /* the last level of every world */
-#define M_LVL 3        /* + world: that world's level map theme */
+#define M_FILES 3
+#define M_HOUSE 4      /* + room */
+#define M_SHOP 7
+#define M_SANDBOX 8
+#define M_LVL 9        /* + world: its level map */
+#define M_PROOF 20     /* + world: a level of it */
+#define M_NONE 255
 #define MUSIC_BANK 12
-#define SONG_BOSS 11   /* songs[]: worlds 0-10, then the boss */
-typedef struct { const uint8_t *m, *b; uint8_t env, duty; } Song;   /* music.c */
+typedef struct { const uint8_t *const *v[4]; uint8_t unit, env, henv, duty, hduty; } Song;   /* music.c; melody, harmony, bass, drums */
 void hero_pose(uint8_t on) BANKED;
 void gfx_font(uint8_t inv) BANKED;
 void gfx_states(void) BANKED;      /* the tiles that every map screen keeps loaded (mapgfx.h) */
