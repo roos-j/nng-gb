@@ -97,6 +97,8 @@ uint8_t jingle_busy(void);
 extern uint16_t talk_pitch;
 #define SFX_BARK 16
 #define SFX_CLOSE 17
+#define SFX_FAIR 18         /* a line of the results: fair, good (19), excellent (20) */
+#define SFX_NEW 21          /* a new theorem or tactic */
 #define JG_CLEAR 0
 #define JG_WORLD 1
 #define JG_START 2

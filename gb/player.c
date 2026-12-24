@@ -12,7 +12,7 @@
 static const uint16_t period[48] = {1046,1102,1155,1205,1253,1297,1339,1379,1417,1452,1486,1517,1547,1575,1602,1627,1650,1673,1694,1714,1732,1750,1767,1783,1797,1812,1825,1837,1849,1860,1871,1881,1890,1899,1907,1915,1923,1930,1936,1943,1949,1954,1959,1964,1969,1974,1978,1982};
 extern const Song songs[], jingles[];
 extern const uint8_t noises[][2];
-extern const uint8_t s_coin[], s_bling[], s_reveal[], s_magic[], s_goal[], n_open[], n_close[];
+extern const uint8_t s_coin[], s_bling[], s_reveal[], s_magic[], s_goal[], s_fair[], s_good[], s_great[], s_new[], n_open[], n_close[];
 
 const Song *sg;                           /* what is playing: a song, or a jingle (jbusy), after which the song begins again */
 const uint8_t *const *ord[NV];            /* the current bar of each voice, 0: silent */
@@ -112,6 +112,10 @@ void p_sfx(uint8_t id) {
         case SFX_WIND: ch4(0x53, 0x55); break;
         case SFX_BLING: tune(s_bling, 0xA1); break;
         case SFX_OPEN: ch1(0x76, 0x37, 700); NR11_REG = 0; nx = n_open; nxcnt = 1; break;        /* the latch, then it swings on creaking hinges */
+        case SFX_FAIR: tune(s_fair, 0x92); break;
+        case SFX_FAIR + 1: tune(s_good, 0xA2); break;
+        case SFX_FAIR + 2: tune(s_great, 0xB2); break;
+        case SFX_NEW: tune(s_new, 0xC3); break;
         case SFX_CLOSE: nx = n_close; nxcnt = 1; break;
     }
 }

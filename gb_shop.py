@@ -37,7 +37,7 @@ gb.shot('/home/claude/nng2/shots/shop_clear.png')
 
 gb, P, avail, Rf = setup(27, 0)
 run(gb, P, avail, 'ring')
-check('ring fails on pow_add (symbolic exponent)', 'ring' in msg(gb) and gb.has('A:tactic'), gb)
+check('ring fails on pow_add (symbolic exponent)', 'sides differ' in msg(gb) and gb.has('A:tactic'), gb)
 
 gb, P, avail, Rf = setup(4, 0)
 run(gb, P, avail, 'ring')

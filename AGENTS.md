@@ -66,7 +66,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The second file (`CHEAT_SLOT`, made as "Cheat") is for development: A B A B wins a level (`cheat` in `gb/screens.c`, `abab` in `gb/world.c`).
   The third is made as "Dev", with everything open.
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.
-- Error messages belong in `gb/msgs.c` (bank 0), never as literals in a banked file.
+- Error messages belong in `gb/msgs.c` (bank 0), never as literals in a banked file; at most 20 letters.
+- Style: what a level's text explicitly asks for must be needed for full style. Most follows from the solution and the text (`gen.py`); what does
+  not is in `RULES`, `MUST` and `FREE` there and checked in `style_features` (`gb/house.c`): `gb_style.py`.
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.
 - `term_builder` (`gb/main.c`) builds numbers and statements from the outside in and offers only what fits the next gap. Players

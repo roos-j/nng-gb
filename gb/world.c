@@ -370,7 +370,9 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t quiet
     const Level *lv = &levels[lvl];
     LevelStyle ls;
     level_style(lvl, &ls);
-    uint32_t miss = ls.style & ~last_feat;
+    uint32_t feat = last_feat;
+    if (ls.rule != R_FIRST) feat ^= F_RULE;                /* the other rules are kept as long as they are not broken */
+    uint32_t miss = ls.style & ~feat;
     uint8_t nreq = popc(ls.style), nok = nreq - popc(miss);
     if (last_feat & F_SHOP) { miss = F_SHOP; if (!nreq) nreq = 1; nok = 0; }   /* automation from the shop: no style marks */
     uint8_t maxc = 10 * lv->diff, coins;
@@ -514,7 +516,7 @@ static void level_map(uint8_t w) {
                 music(cur == n ? M_BOSS : M_PROOF + w);      /* the last level of the world, before the trophy, is special */
                 done_flags = sv.done;
                 ok = play_level(li);
-                music(M_LVL + w);
+                if (!ok) music(M_LVL + w);        /* else once the results are shown */
             }
             if (ok) {
                 if (!sv.done[li]) sv.done[li] = 1;

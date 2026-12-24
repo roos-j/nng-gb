@@ -33,8 +33,12 @@ static uint8_t num2(uint8_t *b, uint8_t v) {
     return n;
 }
 static void right(uint8_t x, const uint8_t *b, uint8_t n) { vw_add(x - vw_width(b, n), b, n); }
+/* the grey badge of a perfect level: a sprite, for proportional text is black only */
+#define BADGE 120                /* the first tile behind the text's bitmap */
+static void badges_off(void) { HIDE_SPRITES; for (uint8_t i = 0; i < 12; i++) move_sprite(i, 0, 0); }
 static void stats_draw(uint8_t w) {
     uint8_t b[48], i, k, n, f = worlds[w].first, c = worlds[w].count, nd = 0, np = 0, shop = 0;
+    badges_off();
     cls(); header(worlds[w].name);
     put(0, 0, "\x07", INV); putc_at(19, 0, C_RTRI | INV);
     vw_begin(2, 12);
@@ -46,7 +50,9 @@ static void stats_draw(uint8_t w) {
         const Level *lv = &levels[f + i];
         uint8_t d = sv.done[f + i], best = sv.best[f + i];
         right(14, b, num2(b, i + 1));
-        if (d) { b[0] = d == 2 ? C_CHECK2 : C_CHECK; vw_add(17, b, 1); nd++; if (d == 2) np++; }
+        if (d == 1) { b[0] = C_CHECK; vw_add(17, b, 1); }
+        if (d) nd++;
+        if (d == 2) { np++; set_sprite_tile(i, BADGE); set_sprite_prop(i, 0); move_sprite(i, 17 + 8, (i + 3) * 8 + 16); }
         for (n = 0; n < 47 && lv->title[n]; n++) b[n] = lv->title[n];
         while (n && vw_width(b, n) > 88) n--;                  /* 28 .. 116 */
         vw_add(28, b, n);
@@ -67,10 +73,13 @@ static void stats_draw(uint8_t w) {
     if (shop) put(1, 15, "': with automation", 0);
     keys(17, "\x07\x03:world  B:back");
     flush();
+    OBP0_REG = 0xE4; SHOW_SPRITES;
 }
 void world_stats(uint8_t w) BANKED {
+    static const uint8_t badge[16] = {0, 0x7E, 0, 0xFD, 0, 0xF9, 0, 0xBB, 0, 0x93, 0, 0xC7, 0, 0xEF, 0, 0x7E};
     uint8_t k;
     text_mode_b();
+    set_sprite_data(BADGE, 1, badge);
     stats_draw(w); wait_release();
     while (1) {
         k = getkey();
@@ -78,7 +87,7 @@ void world_stats(uint8_t w) BANKED {
             do w = k & J_RIGHT ? (w + 1 < NWORLDS ? w + 1 : 0) : (w ? w - 1 : NWORLDS - 1); while (!((sv.revealed >> w) & 1));
             sfx(SFX_PAGE); stats_draw(w);
         }
-        if (k & (J_A | J_B | J_START)) { sfx(SFX_BACK); return; }
+        if (k & (J_A | J_B | J_START)) { sfx(SFX_BACK); badges_off(); return; }
     }
 }
 

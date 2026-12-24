@@ -206,9 +206,13 @@ static void remark(const Level *lv, uint8_t perfect, uint32_t miss) {
     if (last_feat & F_SHOP) { put(0, 9, "Automation from", 0); put(0, 10, "the shop: half coins", 0); return; }
     for (uint8_t t = 0; t < 32; t++) {
         if (!((miss >> t) & 1)) continue;
-        put(1, 9, "For full style, use", 0);
+        put(1, 9, t == 27 ? "For full style:" : "For full style, use", 0);
         b[0] = 0;
-        if (t < NCORE_TAC) strcpy(b, tactic_names[t]);
+        if (t == 27) {
+            static const char *const rule[] = {"no induction", "only rw with \x02", "leave h as it is", "no simp", "add_zero c first"};
+            LevelStyle ls; level_style((uint8_t)(lv - levels), &ls);
+            strcpy(b, rule[ls.rule - 1]);
+        } else if (t < NCORE_TAC) strcpy(b, tactic_names[t]);
         else if (t == 23) strcpy(b, "rw with \x02");
         else if (t == 24) strcpy(b, "rw or apply at");
         else if (t == 25) strcpy(b, "generalizing");
@@ -217,53 +221,79 @@ static void remark(const Level *lv, uint8_t perfect, uint32_t miss) {
         return;
     }
 }
+/* the results come one after the other; a button skips to the end of the counting */
+static uint8_t skip;
+static void pause(uint8_t n) { while (n-- && !skip) if (getkey() & (J_A | J_B | J_START)) skip = 1; }
+static void show_row(uint8_t y) { set_bkg_tiles(0, y, 20, 1, &scr[y][0]); }
+/* a line and what it is worth: 1 fair, 2 good, 3 excellent */
+static void show_line(uint8_t y, uint8_t worth) {
+    show_row(y);
+    if (!skip) sfx(SFX_FAIR + worth - 1);
+    pause(30);
+}
+static void show_new(uint8_t y0, uint8_t y1) {
+    for (; y0 <= y1; y0++) show_row(y0);
+    sfx(SFX_NEW); skip = 0; pause(36);
+}
 void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uint8_t old, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED {
     const Level *lv = &levels[lvl];
     uint8_t shop = (last_feat & F_SHOP) != 0;
     uint8_t perfect = steps <= lv->par && !miss && !shop;
     char b[21];
     text_mode();
-    jingle(JG_CLEAR);
+    music_stop(); jingle(JG_CLEAR);
     cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV);
     title_line(lv);
     CL = nreq && !shop ? 6 : 5;
     frame(0, 3, 19, CL + 1);
+    keys(17, "A:skip");
+    flush();
+    wait_release();
+    skip = 0;
+    while (jingle_busy() && !skip) pause(1);
     put(1, 4, "Steps", 0);
     hnum(b, steps); strcat(b, " (par "); hnum(b + strlen(b), lv->par); strcat(b, ")"); put(19 - strlen(b), 4, b, 0);
-    if (CL == 6) { put(1, 5, "Style", 0); hnum(b, nok); strcat(b, "/"); hnum(b + strlen(b), nreq); put(19 - strlen(b), 5, b, 0); }
-    put(1, CL, "Coins", 0); putc_at(18, CL, C_COIN);
-    remark(lv, perfect, miss);
+    show_line(4, shop || steps > lv->par ? 1 : steps == lv->par ? 2 : 3);
+    if (CL == 6) {
+        put(1, 5, "Style", 0); hnum(b, nok); strcat(b, "/"); hnum(b + strlen(b), nreq); put(19 - strlen(b), 5, b, 0);
+        show_line(5, nok == nreq ? 3 : nok * 2 >= nreq ? 2 : 1);
+    }
+    /* earlier best + what this run adds on top; then one bling per coin, each moving a coin across
+       (9 + 3, 10 + 2, 11 + 1, 12) */
+    {
+        uint8_t gain = coins > old ? coins - old : 0, c = old;
+        put(1, CL, "Coins", 0); putc_at(18, CL, C_COIN);
+        coin_line(c, gain); show_row(CL);
+        pause(16);
+        while (gain) {
+            if (skip) { c += gain; gain = 0; }
+            else { c++; gain--; }
+            coin_line(c, gain); show_row(CL);
+            sfx(gain ? SFX_BLING : SFX_COIN);
+            pause(4);
+        }
+    }
+    skip = 0;
+    remark(lv, perfect, miss); show_row(9); show_row(10);
+    if (perfect) {
+        put(6, 9, "PERFECT!", INV); show_row(9); jingle(JG_PERFECT);
+        while (jingle_busy() && !skip) pause(1);
+    }
     if (first) {
         uint8_t r = lv->thm[0] ? 2 : 0, t;
         for (t = 0; t < NTACTICS; t++)
             if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) r += strlen(tactic_names[t]) > 14 ? 2 : 1;
         r = r > 3 ? 12 : 13;
-        if (lv->thm[0]) { put(1, r++, "New theorem:", 0); put(strlen(lv->thm) > 18 ? 0 : 2, r++, lv->thm, 0); }
+        if (lv->thm[0]) { put(1, r++, "New theorem:", 0); put(strlen(lv->thm) > 18 ? 0 : 2, r++, lv->thm, 0); show_new(r - 2, r - 1); }
         for (t = 0; t < NTACTICS && r < 16; t++)
             if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) {
-                uint8_t l = strlen(tactic_names[t]);
+                uint8_t l = strlen(tactic_names[t]), r0 = r;
                 if (l > 14) { put(1, r++, "New tactic:", 0); put(2, r++, tactic_names[t], 0); }
                 else { put(1, r, l > 7 ? "New:" : "New tactic:", 0); put(l > 7 ? 6 : 13, r, tactic_names[t], 0); r++; }
+                show_new(r0, r - 1);
             }
     }
-    flush();
-    wait_release();
-    while (jingle_busy() && !getkey()) ;      /* a button skips ahead */
-    /* earlier best + what this run adds on top; then one bling per coin, each moving a coin across
-       (9 + 3, 10 + 2, 11 + 1, 12) */
-    {
-        uint8_t gain = coins > old ? coins - old : 0, c = old;
-        coin_line(c, gain); set_bkg_tiles(0, CL, 20, 1, &scr[CL][0]);
-        for (uint8_t j = 0; j < 12; j++) wait_vbl_done();
-        while (gain) {
-            if (getkey()) { c += gain; gain = 0; }          /* ... to the end of the counting too */
-            else { c++; gain--; }
-            coin_line(c, gain); set_bkg_tiles(0, CL, 20, 1, &scr[CL][0]);
-            sfx(SFX_BLING);
-            for (uint8_t j = 0; j < 3; j++) wait_vbl_done();
-        }
-    }
-    if (perfect) { put(6, 9, "PERFECT!", INV); flush(); jingle(JG_PERFECT); }
+    music(M_LVL + lv->world);
     keys(17, text_len(lv->concl) ? "A:map  SEL:read" : "A:map");
     flush();
     wait_release();
@@ -292,18 +322,29 @@ static void smark(uint8_t n, uint16_t *m) {
 uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t gen, uint8_t k, uint8_t lvl) BANKED {
     uint32_t f = ct < NCORE_TAC ? 1UL << ct : (SHOP_AUTO >> (ct - NCORE_TAC)) & 1 ? F_SHOP : 0;     /* F_SHOP: automation, no style marks */
     uint8_t i, j;
+    LevelStyle ls;
+    level_style(lvl, &ls);
     if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;
     if ((ct == TAC_RW || ct == TAC_NTH || ct == TAC_APPLY || ct == TAC_SYMM) && loc) f |= F_AT;
     if (ct == TAC_INDUCTION && gen) f |= F_GEN;
     if (ct == TAC_RW || ct == TAC_NTH || ct == TAC_EXACT || ct == TAC_APPLY || (ct == TAC_HAVE && k)) {
-        LevelStyle ls;
         uint16_t m = 0;
-        level_style(lvl, &ls);
         smark(0, &m);
         for (i = 0; i < MAXTN; i++)
             if ((m & (1U << i)) && TT->tn[i].kind == TK_LEM)
                 for (j = 0; j < 4; j++) if (ls.keylem[j] == TT->tn[i].ref) f |= F_KEY0 << j;
+    }
+    switch (ls.rule) {
+        case R_NOIND: if (ct == TAC_INDUCTION || ct == TAC_STRONG) f |= F_RULE; break;
+        case R_ALLREV: if ((ct == TAC_RW || ct == TAC_NTH) && !rev) f |= F_RULE; break;
+        case R_GOAL: if (loc && (f & F_AT)) f |= F_RULE; break;
+        case R_BYHAND: if (ct == TAC_SIMP || ct == TAC_SIMP_ADD) f |= F_RULE; break;
+        case R_FIRST:
+            if (ct == TAC_RW && !rev && (f & F_KEY0) && !(st.feat & F_KEY0) && TT->tn[0].nargs) {
+                TNode *a = &TT->tn[TT->tn[0].arg[0]];
+                if (a->kind == TK_NAT && TT->numpool[a->ref] == 'c') f |= F_RULE;
+            }
     }
     return f;
 }

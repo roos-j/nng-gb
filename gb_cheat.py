@@ -51,7 +51,7 @@ gb = gb_with_progress(lv); drive2.CUR_WORLD[0] = RP.LEVELS[lv]['world']; goto_le
 while not gb.has('A:tactic'): gb.press('a', 60)
 REV = int(re.search(r'([0-9A-F]{8})\s+_rw_rev\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF
 gb.p.memory[REV] = 1; gb.press('b', 30); check('rw stays reversed within a level', gb.p.memory[REV] == 1, gb)
-gb.press('start', 30); [gb.press('down', 12) for _ in range(4)]; gb.press('a', 300); gb.press('a', 400)
+gb.press('start', 30); [gb.press('down', 12) for _ in range(3)]; gb.press('a', 300); gb.press('a', 400)
 while not gb.has('A:tactic'): gb.press('a', 60)
 check('and is forgotten in the next one', gb.p.memory[REV] == 0, gb)
 print('ALL OK' if ok else 'SOME FAILED')

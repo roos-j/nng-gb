@@ -215,14 +215,15 @@ for w, u in zip(WORLDS, (12, 13, 12, 14, 12, 12, 14, 12, 12, 12, 14)): think(w, 
 # ---- jingles: (note, frames) for melody, harmony and bass; all from the motif
 def j(text, low=3): return [(note(t.split(':')[0], low), int(t.split(':')[1])) for t in text.split()]
 JINGLES = [
- ('clear', 'C5:7 D5:7 E5:7 G5:14 E5:7 G5:7 C6:40', 'E4:21 E4:21 G4:7 E5:40', 'C3:21 G3:21 G3:7 C3:40'),
+ ('clear', 'C5:6 D5:6 E5:6 G5:12 C6:28', 'E4:18 G4:12 E5:28', 'C3:18 G3:12 C3:28'),
  ('world', 'C5:7 D5:7 E5:7 G5:14 A5:7 B5:7 C6:14 B5:7 C6:7 D6:14 C6:54', 'E4:21 E4:14 F4:14 E4:14 G4:14 F4:14 E4:54', 'C3:21 C3:14 F3:14 A3:14 G3:14 G3:14 C3:54'),
  ('start', 'C5:6 D5:6 E5:6 G5:28', 'r:18 E5:28', 'C3:18 C3:28'),
  ('perfect', 'G5:5 A5:5 B5:5 D6:26', 'r:15 B5:26', 'G3:15 G3:26'),
  ('unlock', 'r:6 G4:5 A4:5 B4:5 D5:5 G5:28', 'r:26 B4:28', 'r:6 G3:20 G3:28'),
  ('go', 'G4:6 A4:6 B4:6 D5:24', 'r:18 B4:24', 'G3:18 G3:24'),
  ('medal', 'C5:8 C5:4 D5:4 E5:12 G5:12 F5:8 E5:8 F5:8 A5:12 G5:8 C6:50', 'E4:16 C4:12 E4:12 A4:24 C5:12 B4:8 E5:50', 'C3:16 C3:12 C3:12 F3:24 F3:12 G3:8 C3:50')]
-SFX = {'coin': 'B5:4 E6:12', 'bling': 'E6:2 B6:4', 'reveal': 'C6:3 E6:3 G6:3', 'magic': 'C6:3 G5:3 E6:3 C6:3 G6:3 E6:3 G6:12', 'goal': 'G5:4 C6:8'}
+SFX = {'coin': 'B5:4 E6:12', 'bling': 'E6:2 B6:4', 'reveal': 'C6:3 E6:3 G6:3', 'magic': 'C6:3 G5:3 E6:3 C6:3 G6:3 E6:3 G6:12', 'goal': 'G5:4 C6:8',
+       'fair': 'G5:12', 'good': 'G5:5 C6:14', 'great': 'G5:4 C6:4 E6:16', 'new': 'F5:5 A5:5 C6:5 A5:5 F6:22'}
 # noises: envelope, polynomial counter, and what a sequence of them (noise, frames) sounds like
 NOISES = [(0x91, 0x55), (0x51, 0x32), (0x71, 0x46),     # drums: 1 kick, 2 snare, 3 tom
           (0x81, 0x20), (0x1A, 0x44), (0x32, 0x43), (0xD2, 0x65), (0x61, 0x22)]   # a door: 4 latch, 5 swings (swells), 6 swings on, 7 falls shut, 8 lock

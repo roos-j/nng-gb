@@ -204,3 +204,12 @@ exact wording was not kept; they are summarized.
   - The second save file, made ready as "Cheat", starts from the beginning; A B A B wins the level one is in, or on whose
     circle one stands (at once), with the coins of a perfect proof.
   - The reversed direction of `rw` is forgotten when a level begins.
+- **2026-12-24 13:41** — Build 51: style that follows the text, and a results screen in steps.
+  - All levels were read again for explicit instructions. New rules: Precision rewriting (first `add_zero c`), rewriting backwards
+    (only backwards), add_mul (no induction), Arguing backwards (nothing at the hypothesis), add_left_comm (no simp); induction
+    now counts in succ_add, add_assoc and dvd_fact, decide in "decide again". Nothing is asked where the text leaves the choice.
+  - Every error message fits on one line.
+  - Results: jingle, steps, style, coins, each with a sound that depends on how good it is; then PERFECT, then new theorems and
+    tactics with their own sound. A skips to the end of the counting.
+  - No "Help" in the level's menu (SELECT has it). The badge of a perfect level is grey everywhere.
+  - One line of the request ("after a level is complete") was cut off; nothing was done for it.

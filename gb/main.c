@@ -882,7 +882,7 @@ uint8_t run_tactic(uint8_t t) {
 
 /* ------------------------------------------------------------ proof screen */
 static uint8_t tac_cur;
-static const char *const pause_items[] = {"Resume", "Help", "Tactic help", "Restart level", "Back to map"};
+static const char *const pause_items[] = {"Resume", "Tactic help", "Restart level", "Back to map"};
 static void pause_item(uint8_t i, char *out) { strcpy(out, pause_items[i]); }
 
 void start_level_state(void) {
@@ -1025,11 +1025,10 @@ uint8_t play_level(uint8_t lvl) BANKED {
         else if (k & J_DOWN) { view_scroll++; dirty = 2; }
         else if (k & J_START) {
             sfx(SFX_MOVE);
-            uint8_t c = choose_bottom("menu", 5, pause_item, 0);
-            if (c == 1) help_screen();
-            else if (c == 2) tactic_help();
-            else if (c == 3) { start_level_state(); proof_steps = 0; vl_ok = 0; msg = "Restarted."; }
-            else if (c == 4) return 0;
+            uint8_t c = choose_bottom("menu", 4, pause_item, 0);
+            if (c == 1) tactic_help();
+            else if (c == 2) { start_level_state(); proof_steps = 0; vl_ok = 0; msg = "Restarted."; }
+            else if (c == 3) return 0;
             wait_release();
         }
     }

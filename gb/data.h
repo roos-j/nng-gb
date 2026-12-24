@@ -17,6 +17,12 @@
 #define F_AT (1UL << 24)
 #define F_GEN (1UL << 25)
 #define F_SHOP (1UL << 26)
+#define F_RULE (1UL << 27)      /* the level's rule: broken so far, for R_FIRST kept */
+#define R_NOIND 1               /* no induction */
+#define R_ALLREV 2              /* rw only backwards */
+#define R_GOAL 3                /* nothing at a hypothesis */
+#define R_BYHAND 4              /* no simp */
+#define R_FIRST 5               /* the first rewrite with the key theorem names the variable c */
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC 23
 #define NSHOP 11
@@ -79,7 +85,7 @@ uint8_t lemma_available(uint8_t i, uint8_t lvl);
 extern const uint8_t *done_flags;
 extern uint16_t shop_owned;     /* bit k: shop tactic NCORE_TAC + k was bought */
 uint8_t missing_needed(uint8_t lvl, uint8_t *out) BANKED;
-typedef struct { uint32_t style; uint8_t keylem[4]; } LevelStyle;
+typedef struct { uint32_t style; uint8_t keylem[4], rule; } LevelStyle;      /* rule: R_*, with F_RULE in style */
 void level_style(uint8_t lvl, LevelStyle *out) BANKED;
 uint8_t tactic_available(uint8_t t, uint8_t lvl);
 uint8_t tactic_unlocked(uint8_t t);

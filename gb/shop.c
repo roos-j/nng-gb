@@ -286,7 +286,7 @@ static void put_e(uint8_t *dst, const uint8_t *src, uint8_t n) { memcpy(dst, src
 uint8_t t_constructor(void) BANKED {
     uint8_t *t = G0->t, a, b, i;
     if (t[0] == T_TRUE) { close_goal(); return E_OK; }
-    if (t[0] != T_AND) return fail("constructor: the goal is not an \x10");
+    if (t[0] != T_AND) return fail("goal is not \x10");
     if (st.ng >= MAXG) return fail("too many goals");
     for (i = st.ng; i > 1; i--) memcpy(&st.g[i], &st.g[i - 1], sizeof(Goal));
     memcpy(&st.g[1], &st.g[0], sizeof(Goal));
@@ -549,7 +549,7 @@ uint8_t t_norm_num(uint8_t loc) BANKED {
     for (pass = 0; pass < 16; pass++) {
         on = 0; changed = 0; nfail = 0;
         norm(wk);
-        if (nfail) return fail("norm_num: too long");
+        if (nfail) return fail("too long");
         if (!changed) break;
         any = 1; memcpy(wk, ob, on);
     }
@@ -563,9 +563,9 @@ uint8_t t_norm_num(uint8_t loc) BANKED {
         }
     } else {
         if (wk[0] == T_TRUE) { close_goal(); return E_OK; }
-        if (wk[0] == T_FALSE) return fail("norm_num: the goal is false");
+        if (wk[0] == T_FALSE) return fail("the goal is false");
     }
-    if (!any) return fail("norm_num made no progress");
+    if (!any) return fail("nothing to compute");
     put_e(e, wk, tlen(wk));
     return E_OK;
 }
@@ -608,8 +608,8 @@ static uint8_t pn(const uint8_t *e) {
 uint8_t t_push_neg(uint8_t loc) BANKED {
     uint8_t *e = loc_expr(loc);
     on = 0; changed = 0;
-    if (!pn(e)) return fail("push_neg: too long");
-    if (!changed) return fail("push_neg: no \x14 to push");
+    if (!pn(e)) return fail("too long");
+    if (!changed) return fail("no \x14 to push");
     put_e(e, ob, on);
     return E_OK;
 }
@@ -690,16 +690,16 @@ static void peval(const uint8_t *e, Poly *dst) {
 uint8_t t_ring(void) BANKED {
     uint8_t *t = G0->t, i, j;
     Poly *l, *r;
-    if (t[0] != T_EQ) return fail("ring: the goal is not an =");
+    if (t[0] != T_EQ) return fail("goal is not =");
     psp = 0; natoms = 0; rbad = 0;
     l = palloc(); r = palloc();
     peval(t + 1, l); peval(t + 1 + tlen(t + 1), r);
-    if (rbad == 2) return fail("ring: too many variables");
-    if (rbad) return fail("ring: too big for me");
-    if (l->n != r->n) return fail("ring failed: sides differ");
+    if (rbad == 2) return fail("too many variables");
+    if (rbad) return fail("too big for ring");
+    if (l->n != r->n) return fail("the sides differ");
     for (i = 0; i < l->n; i++) {
         for (j = 0; j < r->n; j++) if (!memcmp(&l->m[i], &r->m[j], sizeof(Mono))) break;
-        if (j == r->n) return fail("ring failed: sides differ");
+        if (j == r->n) return fail("the sides differ");
     }
     close_goal();
     return E_OK;
