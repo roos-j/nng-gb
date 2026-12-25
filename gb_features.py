@@ -40,12 +40,12 @@ for _ in range(20):
     gb.press('down', 8)
 check('Precision rewriting brings the inputs', gb.has('START:inputs'), gb); shot(gb)
 gb.press('start', 30); check('  START asks for the first one at once', gb.has('number input'), gb)
-gb.press('a', 10); gb.press('start', 40); check('  then A runs', gb.has('A:run') and gb.has('add_zero a'), gb); shot(gb)
+gb.press('a', 40); check('  then A runs', gb.has('A:run') and gb.has('add_zero a'), gb); shot(gb)
 gb.press('a', 40); check('  in the Tutorial not at a hypothesis', gb.has('A:tactic'), gb)
 gb = at_level(9); tac(gb, 'induction'); gb.press('down', 10); gb.press('a', 40); check('induction without generalizing', gb.has('A:tactic') and not gb.has('generalizing'), gb)
-gb = at_level(68, 1); tac(gb, 'induction'); gb.press('a', 40); check('and with it where it is needed', gb.has('generalizing?'), gb)
+gb = at_level(71, 1); tac(gb, 'induction'); gb.press('a', 40); check('and with it where it is needed', gb.has('generalizing?'), gb)
 # ---- rwa
-os.environ['SHOP'] = '0x800'; i = 33; drive2.CUR_WORLD[0] = 4; gb = gb_with_progress(i); goto_level(gb, i); av = gb_avail(i) + ['rwa']
+os.environ['SHOP'] = '0x400'; i = 33; drive2.CUR_WORLD[0] = 4; gb = gb_with_progress(i); goto_level(gb, i); av = gb_avail(i) + ['rwa']
 a = RP.run_level(i)[0].actions; P = Player(gb); P.level_start(); P.do(a[0][:-1], av, a[0][-1], None); gb.tick(30)
 P.choose_tactic(av, 'rwa'); _, enc, rev, li, cx = a[1][:-1]; P.term(enc, cx, a[1][-1], rev); P.choose_index(li); gb.tick(60)
 check('rwa: the last rw and exact in one', gb.has('LEVEL CLEAR'), gb); gb.tick(500); shot(gb)
@@ -57,23 +57,23 @@ i = 35; drive2.CUR_WORLD[0] = 4; gb = gb_with_progress(i); goto_level(gb, i); P 
 P.choose_tactic(av, 'exact'); P.cursor_to(1, 99); gb.press('start', 60); t = gb.text()
 check('exact with inputs: term, what it proves, the context, the choices', 'succ_inj' in t[1] and gb.has('proves:') and any(r.startswith('⊢ x=3') for r in t[1:13]) and any(r.startswith('h : ') for r in t[1:13]) and gb.has('a number...'), gb); shot(gb)
 gb.press('a', 40); check('  the number builder shows the context, too', gb.has('number input') and gb.has('⊢ x=3') and gb.has('Next: a number'), gb); shot(gb)
-gb.press('a', 30); gb.press('start', 60); gb.press('start', 60); gb.press('a', 40); gb.press('a', 30); gb.press('start', 60); gb.press('start', 60)
+gb.press('a', 60); gb.press('start', 60); gb.press('a', 40); gb.press('a', 60); gb.press('start', 60)
 check('  a proof: hypotheses, theorems, _', gb.has('a theorem...') and gb.has('►h') and gb.has('(placeholder)') and gb.has('⊢ x=3'), gb); shot(gb)
 gb.press('b', 40); check('  B: back in the builder', gb.has('START:input') and gb.has('⊢ x=3'), gb)
 # ---- the two windows
 i = 30; drive2.CUR_WORLD[0] = 3; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start()
 for x in RP.run_level(i)[0].actions[:11]: P.do(x[:-1], gb_avail(i), x[-1], None); gb.tick(40)
-t = gb.text(); check('the newest steps are in view, the context stays', any(r.startswith('11 ') for r in t) and any('⊢' in r for r in t[1:5]), gb); shot(gb)
-gb.press('up', 30); u = gb.text(); check('  the pad moves the steps when only they move', any('⊢' in r for r in u[1:5]) and not any(r.startswith('11 ') for r in u), gb)
-i = 57; drive2.CUR_WORLD[0] = 6; gb = gb_with_progress(i); goto_level(gb, i)
+t = gb.text(); check('the newest steps are in view, the context stays', '─' in ''.join(t[2:8]) and any('⊢' in r for r in t[1:5]), gb); shot(gb)
+gb.press('up', 30); u = gb.text(); check('  the pad moves the steps when only they move', any('⊢' in r for r in u[1:5]) and u[12] != t[12], gb)
+i = 58; drive2.CUR_WORLD[0] = 6; gb = gb_with_progress(i); goto_level(gb, i)
 for n in range(9):
     tac(gb, 'have'); gb.press('a', 30)                    # a new fact 0 = 0
     enter_term = drive2.enter_term; enter_term(gb, [drive2.EQ, drive2.ZERO, drive2.ZERO], 1, ['x', 'y']); gb.tick(20)
     tac(gb, 'rfl'); gb.tick(30)
-t = gb.text(); check('a long context: seven rows, the goal in view, four rows of steps', '⊢' in t[7] and '─' in t[8] and t[12].startswith('10'), gb); shot(gb)
+t = gb.text(); check('a long context: seven rows, the goal in view, four rows of steps', '⊢' in t[7] and '─' in t[8] and t[12].startswith('rfl'), gb); shot(gb)
 c = lambda: gb.text()[1:8]; s = lambda: gb.text()[9:13]; c0, s0 = c(), s()
 gb.press('up', 30); check('  up and down: the context', c() != c0 and s() == s0, gb); c1 = c()
-gb.press('right', 30); gb.press('up', 30); gb.press('up', 30); check('  after right: the steps', c() == c1 and s() != s0, gb); shot(gb)
+gb.press('right', 30); gb.press('up', 30); check('  after right: the steps', c() == c1 and s() != s0, gb); shot(gb)
 gb.press('left', 30); gb.press('down', 30); check('  after left: the context again', c() == c0, gb)
 # ---- texts, results, panels
 gb = G.boot([1] * N, last_world=2); gb.press('select', 25); a = sum(len(r.strip()) for r in gb.text()[2:16]); gb.tick(60); b = sum(len(r.strip()) for r in gb.text()[2:16])

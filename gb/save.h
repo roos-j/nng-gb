@@ -1,5 +1,5 @@
 /* Save files in cartridge RAM bank 0. The I/O lives in shop.c (bank 14). A file is stored in two parts: everything up
-   to and including shop2 at 0xA010 + 256 * slot, and the rest (since NGB6) at 0xA310 + SAVE_EXT * slot. */
+   to and including hints at 0xA010 + 256 * slot, and the rest at 0xA310 + EXT_STRIDE * slot. */
 #ifndef SAVE_H
 #define SAVE_H
 #include <stdint.h>
@@ -12,12 +12,13 @@ typedef struct {
     uint16_t met;            /* bit 0: Prof. van Zorn has introduced himself; MET_* (earlier builds: something else, bits 0-10) */
     uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
-    uint8_t shop2;           /* the same for NCORE_TAC + 8 + k (since NGB7) */
+    uint8_t shop2;           /* the same for NCORE_TAC + 8 + k */
     uint8_t hints[(NHINTS + 7) / 8];      /* bought hints, one bit each */
     uint8_t best[NLEVELS];   /* fewest steps so far, 0: not recorded; + BEST_SHOP: only with a shop tactic */
 } Save;
 #define BEST_SHOP 0x80
-#define SAVE_EXT ((NHINTS + 7) / 8 + NLEVELS)
+#define SAVE_EXT NLEVELS
+#define EXT_STRIDE 116          /* as up to NGB7, so that writing one file does not touch another that is not converted yet */
 #define SAVE_MAIN (sizeof(Save) - SAVE_EXT)
 #define HINT_PRICE 5
 #define MET_DOG 0x1000          /* the dog has given his coins */

@@ -4,7 +4,7 @@ what = sys.argv[1]; sys.argv = sys.argv[:1]
 import gb_timing as G
 syms = {}
 for a, n in re.findall(r'([0-9A-F]{8})  _(\w+)', open(G.MAP).read()): syms.setdefault(n, int(a, 16))
-done = [1] * G.N; done[59] = 0
+done = [1] * G.N; done[62] = 0
 gb = G.boot(done, 6, 10); log = []; fr = [0]
 def add(n):
     k = n[:8]

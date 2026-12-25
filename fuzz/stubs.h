@@ -25,6 +25,7 @@
 #define T_DVD 18
 #define T_PRIME 19
 #define T_FACT 20
+#define T_LT 22
 #define NUM0 0x80
 #define ISVAR(t) ((t) >= 'a' && (t) <= 'z')
 #define ISNUM(t) ((t) > NUM0)

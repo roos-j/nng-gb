@@ -126,6 +126,11 @@ static const uint8_t *unfold(const uint8_t *e) {
         memcpy(o + n, e + 1 + a, b); n += b; o[n++] = T_ADD; memcpy(o + n, e + 1, a); n += a; o[n++] = bv;
         return o;
     }
+    if (t == T_LT) {
+        uint8_t l = tlen(e);
+        if (!(o = talloc(l + 1))) return 0;
+        o[0] = T_LE; o[1] = T_SUCC; memcpy(o + 2, e + 1, l - 1); return o;
+    }
     if (t == T_DVD) {
         uint8_t a = tlen(e + 1), b = tlen(e + 1 + a), bv = 'c', n = 0;
         while (occurs_tok(e + 1, bv) || occurs_tok(e + 1 + a, bv)) bv++;
@@ -135,17 +140,14 @@ static const uint8_t *unfold(const uint8_t *e) {
         return o;
     }
     if (t == T_PRIME) {
-        /* prime p := 2 ≤ p ∧ ((∃ a, a ∣ p ∧ 2 ≤ a ∧ S a ≤ p) → False) */
+        /* prime p := 2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p */
         const uint8_t *p = e + 1;
         uint8_t l = tlen(p), bv = 'a', n = 0;
         while (occurs_tok(p, bv)) bv++;
-        if (!(o = talloc(17 + 3 * l))) return 0;
+        if (!(o = talloc(13 + 3 * l))) return 0;
         o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; memcpy(o + n, p, l); n += l;
-        o[n++] = T_IMP; o[n++] = T_EX; o[n++] = bv; o[n++] = T_AND; o[n++] = T_DVD; o[n++] = bv;
-        memcpy(o + n, p, l); n += l;
-        o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; o[n++] = bv;
-        o[n++] = T_LE; o[n++] = T_SUCC; o[n++] = bv; memcpy(o + n, p, l); n += l;
-        o[n++] = T_FALSE;
+        o[n++] = T_ALL; o[n++] = bv; o[n++] = T_IMP; o[n++] = T_DVD; o[n++] = bv; memcpy(o + n, p, l); n += l;
+        o[n++] = T_OR; o[n++] = T_EQ; o[n++] = bv; o[n++] = NUM0 + 1; o[n++] = T_EQ; o[n++] = bv; memcpy(o + n, p, l);
         return o;
     }
     if (t == T_PRED) {
@@ -555,6 +557,11 @@ static uint16_t cv(const uint8_t *t) {
     if (x == T_ZERO) return 0;
     if (ISNUM(x)) return x - NUM0;
     if (x == T_SUCC) { u = cv(t + 1); return u == 0xFFFF ? u : u + 1; }
+    if (x == T_FACT) {
+        u = cv(t + 1); if (u == 0xFFFF) return u;
+        for (r = 1; u > 1 && r <= 60000; u--) r *= u;
+        return r > 60000 ? 60000 : (uint16_t)r;
+    }
     if (x == T_ADD || x == T_MUL || x == T_POW) {
         u = cv(t + 1); w = cv(t + 1 + tlen(t + 1));
         if (u == 0xFFFF || w == 0xFFFF) return 0xFFFF;

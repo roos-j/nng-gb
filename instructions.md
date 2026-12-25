@@ -263,3 +263,11 @@ exact wording was not kept; they are summarized.
   - Not in the next build, a plan for later: a root world after the Temple, seriously hard. Final boss: the root of a whole number is whole or
     irrational; the irrationality of √2 is a level of its own. The place is a Greek amphitheater, its person Hippasus, who says that he was
     drowned for this.
+- **2026-12-25 16:53** — Build 55: the decided plan above is built, and with it:
+  - The menu over the map stays in place: the camera does not move, it may cover the hero. The same menu opens inside the worlds and in the house.
+  - `claude` on Fermat's Last Theorem counts as perfect; it is the only intended solution.
+  - The small font was too small: it is bigger now, and the setting holds for every text of the game, not only in the levels.
+  - The shop no longer says "Yours: use anywhere".
+  - The Power medal shows an icon for Claude (a little machine of our own design, not the logo).
+  - No step numbers before the lines of a proof.
+  - The builder is done by itself as soon as no gap is left.

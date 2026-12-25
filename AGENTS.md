@@ -32,8 +32,11 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 
 - `gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `gb/build.sh` builds `gb/nng4.gb`. `gb/sb/` is the Lean sandbox.
 - `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
-  NNG4 Lean sources (an NNG4 checkout outside this repo; `levels_src/` holds the two new worlds);
-  `newworlds/mk.py` writes the Divisibility and Temple of Primes level files.
+  NNG4 Lean sources (an NNG4 checkout outside this repo); `newworlds/mk.py` writes our level files into it: Divisibility, Temple of Primes and
+  what is new or changed in the original worlds; `levels_src/` holds copies of them. All of them must compile in real Lean 4 with the
+  original project. The original's own help texts stay, apart from small additions (`overrides.py`, keys by level number: shift them when levels move).
+- `bosses.py`: the bosses are the levels the original calls so, and our own; only they get the music, the platform and a coin more. The
+  trophy stands at the end of every world.
 - Art: `art/` holds everything the maps are drawn from: `px.py` (canvas and the house style, read it before drawing),
   `props.py` (scenery), `buildings.py` (landmarks), `interiors.py` (each world is the inside of its building: theme, walls, furniture; nothing from outdoors),
   `scenes.py` (the 11 worlds as finished pictures),
@@ -51,14 +54,18 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `gb/common.c`, `hud_draw` and
   `win_slide` in `gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
-- Fermat's Last Theorem counts for the medal and check mark of Power World (`world_done`); nothing
+- `prime p` is 2 ≤ p and: every divisor of p is 1 or p. `a < b` is notation for S a ≤ b. `constructor` and `cases` open definitions, `tauto` does
+  not. `tauto` must never be stronger than the original's: logic, a = a, and that different numerals differ; no arithmetic, nothing about ≤.
+  `decide`: = and ≠ of numbers without variables, with factorials.
+- Fermat's Last Theorem is perfect with `claude`, the only way there is. It counts for the medal and check mark of Power World (`world_done`); nothing
   else may depend on it (`wdone` leaves it out).
 - Everything there is to buy must be payable in any order: run `check_coins.py` after a change of prices, coins or hints.
 - `keeper_say` (`gb/npc.c`): Alfons, the shopkeeper, at the bottom of the shop's screen; his face is made of sprites. A
   price passed to `keeper_say`/`person_say` makes A refuse (error sound only) while the coins do not suffice; no text says so. A
   locked tactic shows only its name; asked about it, he hints (KS_TEASE). Every talk begins with the speaker's name.
 - Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`).
-- Only the automation from the shop (`SHOP_AUTO`) costs style marks and bonus. Bought tactics are in `shop` and `shop2` (save format NGB7).
+- Only the automation from the shop (`SHOP_AUTO`) costs style marks and bonus. Bought tactics are in `shop` and `shop2`. Save format NGB8; older
+  files are converted in `slot_read` (`gb/shop.c`, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
 - Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
   plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
   again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going. Tunes stay calm: slow, 16 bars, soft; only the boss is dramatic.
@@ -78,14 +85,15 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   not is in `RULES`, `MUST` and `FREE` there and checked in `style_features` (`gb/house.c`): `gb_style.py`.
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.
-- `term_builder` (`gb/main.c`) builds numbers and statements from the outside in and offers only what fits the next gap. Players
+- `term_builder` (`gb/builder.c`) builds numbers and statements from the outside in, offers only what fits the next gap, and is done when there
+  is none. SELECT copies a statement of the context or a part of it (`copy_part`); it is one entry for B. Players
   can write any quantified statement, so every tactic must keep bound variables apart (`avoid_capture`, `apart`): run `fuzz/engine`.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
 - `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`). With the small font (`font6.py`,
-  lines of 6 pixels) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` sets whole pages of text with it.
-- START on the world map: `map_menu` (`gb/menu.c`) lays the window over the map and borrows tiles that the visible part of the map does not
-  use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too; they lie at 0xA000 of the cartridge RAM, for all files.
+  lines of 7 pixels; `tile_font` is its companion for everything on the 8 x 8 grid) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` sets whole pages of text with it.
+- START on the world map, in the worlds and in the house: `map_menu` (`gb/menu.c`) lays the window over the picture, which does not move, and
+  borrows tiles that the visible part does not use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too; they lie at 0xA000 of the cartridge RAM, for all files.
 - Every wait or animation must respect `SKIP` (`pause_for()`, fades, walks, panels, typed texts).
 - The shop lists what is for sale and the first batch that is not (`shop_batch` in `gb/shop.c`). A new tactic for sale is announced on the map (`shop_known`).
 - A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
@@ -100,7 +108,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.
   `gb_cheat.py`: the second file's A B A B, and `rw` forgetting its direction. `gb_record.py DIR [SECONDS]` records every song.
 - `gb_menu.py`: the menu over the map (every tile comes back), its screens, the settings, new tactics in the shop, the shop's list.
-- `gb_have.py`: the statement builder and proofs with quantified statements.
+- `gb_have.py`: the statement builder with its copying helper, and proofs with quantified statements.
 - `fuzz/engine/run.sh [N] [SEED]`: random quantified statements through every tactic of `engine.c` and `elab.c` on the host; a step must
   be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.
 - `gb_ends.py`: the screen after a level, and `decide` failing.

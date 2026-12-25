@@ -29,6 +29,7 @@ extern const char M27[];
 extern const char M28[];
 extern const char M29[];
 extern const char M30[];
+extern const char M36[];
 extern const char M31[];
 extern const char M32[];
 extern const char M33[];

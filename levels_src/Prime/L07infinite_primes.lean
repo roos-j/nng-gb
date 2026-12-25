@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L07exists_prime_factor
+import Game.Levels.Prime.L06exists_prime_factor
 
 World "Prime"
-Level 8
+Level 7
 Title "Euclid's theorem"
 
 TheoremTab "prime"
@@ -14,23 +14,26 @@ TheoremDoc MyNat.infinite_primes as "infinite_primes" in "prime"
 
 Introduction
 "
-The final boss: Euclid's theorem. For every `n` there is a prime `p ≥ n`.
+The final boss: Euclid's theorem. There are infinitely many primes: for every `n` there is
+a prime `p ≥ n`.
 
 Euclid's proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`
 then `p ∣ n !` by `dvd_fact`, so `p ∣ 1` by `dvd_add_right`, so `p = 1`,
 which is not prime. So `n ≤ p`.
 
+(Remember `n !` from Divisibility World?)
+
 First you will need `2 ≤ n ! + 1`.
 "
 
 Statement infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ prime p := by
-  Hint "Start with `have h1 := fact_ne_zero n`."
-  have h1 := fact_ne_zero n
-  apply one_le_of_ne_zero at h1
-  cases h1 with c hc
-  Hint "Now `have h2 : 2 ≤ n ! + 1`."
+  Hint "Start with `have h2 : 2 ≤ n ! + 1`."
   have h2 : 2 ≤ n ! + 1
-  · use c
+  · Hint "Use `have h1 := fact_ne_zero n`."
+    have h1 := fact_ne_zero n
+    apply one_le_of_ne_zero at h1
+    cases h1 with c hc
+    use c
     Hint (hidden := true) "`rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]`"
     rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]
     rfl
@@ -46,14 +49,15 @@ Statement infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ prime p := by
     cases h5 with h5 h5
     · tauto
     · Hint "Now `p ≤ n`. Show that `p ∣ 1`."
-      have h6 := prime_two_le p hp
-      Hint (hidden := true) "`apply le_trans 1 2 p (le_succ_self 1) at h6` gives `1 ≤ p`."
-      apply le_trans 1 2 p (le_succ_self 1) at h6
-      apply dvd_fact p n h6 at h5
+      cases hp with h6 h7
+      Hint (hidden := true) "`have h8 := le_trans 1 2 {p} (le_succ_self 1) {h6}` gives `1 ≤ {p}`, which `dvd_fact` needs."
+      have h8 := le_trans 1 2 p (le_succ_self 1) h6
+      apply dvd_fact p n h8 at h5
       apply dvd_add_right p (n !) 1 h5 at h3
       apply dvd_one at h3
-      rw [h3] at hp
-      Hint "`1` is not prime."
+      Hint "`{p} = 1`, but a prime is at least `2`."
+      rw [h3] at h6
+      apply le_one at h6
       tauto
 
 Conclusion "

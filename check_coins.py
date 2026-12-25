@@ -9,4 +9,4 @@ shop = [int(x) for x in re.search(r'shop_price\[NSHOP\] = \{(.*?)\}', open('gb/s
 earn = d('START_COINS') + sum(10 * x + d('PERFECT_COINS') for i, x in enumerate(diff) if i != flt)
 cost = sum(shop) + d('SB_PRICE') + nh * d('HINT_PRICE')
 print(f'perfect proofs earn {earn}, everything costs {cost} (shop {sum(shop)}, sandbox {d("SB_PRICE")}, hints {nh * d("HINT_PRICE")})')
-assert len(diff) == 97 and cost <= earn
+assert len(diff) == 102 and cost <= earn

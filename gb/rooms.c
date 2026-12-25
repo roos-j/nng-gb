@@ -9,6 +9,7 @@
 #include "save.h"
 #include "mapgfx.h"
 #include "modemem.h"
+#include "menu.h"
 
 extern const uint8_t *const room_px[4], room_nt[4], *const room_cells[4];       /* roomdata.c */
 extern const char *const room_code[4];
@@ -310,6 +311,7 @@ void house_rooms(void) BANKED {
             if (!room) { sfx(SFX_OPEN); wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; split_set(0); for (i = 4; i < 9; i++) move_sprite(i, 0, 0); return; }
             sfx(SFX_OPEN); go(0, room == 1 ? 32 : 112, 26, 0); continue;
         }
+        if (k & J_START) { if (map_menu(M_HOUSE + room)) { enter(); wait_release(); } way = was = 0; }
         if ((k & J_A) && c == DOG) dog_pet();
         else if ((k & J_A) && c) {
             sfx(SFX_OK);

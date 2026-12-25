@@ -10,7 +10,7 @@ def boot(done, last_world=255, last_level=0):
     gb = GB.__new__(GB)
     gb.p = PyBoy(ROM, window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'TIME'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, last_world, last_level, 0, 0, 0, 0, 0]
+    data = [ord(c) for c in 'NGB8'] + [ord(c) for c in 'TIME'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, last_world, last_level, 0, 0, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     return gb
 def until(gb, cond, lim=2000):
@@ -24,15 +24,15 @@ def go(gb, name, key, cond, pre=None):
     if pre: until(gb, pre)
     print(f'{until(gb, cond):5}  {name}'); gb.tick(60)
 def main():
-    done = [1] * N; done[59] = 0
+    done = [1] * N; done[62] = 0
     gb = boot(done, 6, 10)
     print(f'{until(gb, lambda: gb.has("PRESS START")):5}  power on -> title'); gb.tick(60)
     go(gb, 'title -> file select', 'start', lambda: gb.has('PICK A FILE'))
     go(gb, 'file -> world map', 'a', lambda: on_map(gb))
     gb.tick(600)
     go(gb, 'world map -> level map', 'a', lambda: on_map(gb), lambda: off_map(gb))
-    go(gb, 'level map -> menu', 'start', lambda: gb.has('World intro'))
-    go(gb, 'menu -> level map', 'b', lambda: on_map(gb))
+    go(gb, 'level map -> menu', 'start', lambda: gb.p.memory[drive2.sym('map_wx')] == 71)
+    go(gb, 'menu -> level map', 'b', lambda: gb.p.memory[drive2.sym('map_wx')] == 7)
     go(gb, 'level map -> world intro', 'select', lambda: gb.has('A:back') or gb.has('B:back'))
     go(gb, 'text page -> next page or map', 'b', lambda: on_map(gb))
     for _ in range(11): gb.press('right', 8); gb.press('right', 70)

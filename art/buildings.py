@@ -250,19 +250,19 @@ FLAME = sprite('''
   #--+# 
   ##### 
 '''.replace('3', '+'))
-def podium(front):
-    """the last level of a world: its disc lies on a platform with braziers, before the trophy one can win. 56 x 48, the
+def podium(front, platform=True, trophy=True):
+    """a boss: its disc lies on a platform with braziers; and at a world's last level the trophy one can win. 56 x 48, the
     middle of the disc at (28, 36). front: the spiked ring around the disc, drawn after the roads"""
     c = Cv(56, 48)
     if front:
         q = [(round(27.5 + (8 if k % 2 else 12) * math.sin(k * math.pi / 8)), round(35.5 - (8 if k % 2 else 12) * math.cos(k * math.pi / 8))) for k in range(16)]
         c.poly(q, 2, 3); return c
-    c.poly([(9, 25), (47, 25), (52, 31), (52, 42), (47, 47), (9, 47), (4, 42), (4, 31)], 1, 3)          # two steps
-    c.poly([(11, 25), (45, 25), (49, 30), (49, 39), (45, 43), (11, 43), (7, 39), (7, 30)], 0, 3)
-    c.rect(25, 24, 31, 33, 2, None); c.vl(24, 24, 33, 3); c.vl(32, 24, 33, 3)                          # the carpet
-    c.rect(21, 17, 35, 25, 0, 3); c.rect(19, 15, 37, 18, 0, 3); c.vl(34, 19, 24, 1); c.hl(23, 33, 24, 1)  # the pedestal
-    c.blit(CUP, 19, 0)
-    c.blit(FLAME, 7, 10); c.blit(FLAME, 41, 10)
+    if platform: c.poly([(9, 25), (47, 25), (52, 31), (52, 42), (47, 47), (9, 47), (4, 42), (4, 31)], 1, 3)          # two steps
+    if platform: c.poly([(11, 25), (45, 25), (49, 30), (49, 39), (45, 43), (11, 43), (7, 39), (7, 30)], 0, 3)
+    if trophy: c.rect(25, 24, 31, 33, 2, None); c.vl(24, 24, 33, 3); c.vl(32, 24, 33, 3)                          # the carpet
+    if trophy: c.rect(21, 17, 35, 25, 0, 3); c.rect(19, 15, 37, 18, 0, 3); c.vl(34, 19, 24, 1); c.hl(23, 33, 24, 1)  # the pedestal
+    if trophy: c.blit(CUP, 19, 0)
+    if platform: c.blit(FLAME, 7, 10); c.blit(FLAME, 41, 10)
     return c
 def sandbox():
     c = Cv(); shadow(c, 3, 52)

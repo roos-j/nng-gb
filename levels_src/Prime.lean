@@ -1,11 +1,10 @@
-import Game.Levels.Prime.L01fact_ne_zero
-import Game.Levels.Prime.L02dvd_fact
-import Game.Levels.Prime.L03prime_two_le
-import Game.Levels.Prime.L04dvd_of_not_prime
-import Game.Levels.Prime.L05prime_two
-import Game.Levels.Prime.L06factor_of_dvd
-import Game.Levels.Prime.L07exists_prime_factor
-import Game.Levels.Prime.L08infinite_primes
+import Game.Levels.Prime.L01not_prime_57
+import Game.Levels.Prime.L02eq_of_prime_dvd
+import Game.Levels.Prime.L03prime_two
+import Game.Levels.Prime.L04not_prime_mul
+import Game.Levels.Prime.L05prime_or_dvd
+import Game.Levels.Prime.L06exists_prime_factor
+import Game.Levels.Prime.L07infinite_primes
 
 World "Prime"
 Title "Temple of Primes"

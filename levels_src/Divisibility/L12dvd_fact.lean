@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L01fact_ne_zero
+import Game.Levels.Divisibility.L11fact_ne_zero
 
-World "Prime"
-Level 2
+World "Divisibility"
+Level 12
 Title "dvd_fact"
 
 TheoremTab "!"
@@ -45,6 +45,8 @@ Statement dvd_fact (a n : ℕ) (h1 : 1 ≤ a) (h2 : a ≤ n) : a ∣ n ! := by
         exact dvd_mul_right (d !) (succ d)
 
 Conclusion "
-So `n !` is divisible by `1`, `2`, ..., `n`. Euclid's trick: `n ! + 1` is
-divisible by *none* of them except `1`.
+So `n !` is divisible by `1`, `2`, ..., `n`. Remember it: in the Temple of Primes
+we will look at the number right after it, `n ! + 1`.
+
+You have finished Divisibility World.
 "

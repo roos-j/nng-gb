@@ -116,7 +116,7 @@ extern uint16_t talk_pitch;
 /* the songs, in the order of gen_music.py */
 #define M_MAP 0
 #define M_TITLE 1
-#define M_BOSS 2       /* the last level of every world */
+#define M_BOSS 2       /* the bosses (bosses.py) */
 #define M_FILES 3
 #define M_HOUSE 4      /* + room */
 #define M_SHOP 7
@@ -156,6 +156,7 @@ void vw_add(uint8_t x, const uint8_t *s, uint8_t n) BANKED;                  /* 
 void vw_row(uint8_t row) BANKED;
 uint8_t vw_width(const uint8_t *s, uint8_t n) BANKED;
 uint8_t vw_wrap(uint8_t row, uint8_t last, const uint8_t *s, uint8_t n) BANKED;     /* returns the row after the text */
+void vw_text(const uint8_t *s, uint8_t n, uint8_t *line) BANKED;
 void vw_forget(void) BANKED;                           /* the tiles at 0x8000 were overwritten */
 void far_copy(void *dst, const void *src, uint16_t n, uint8_t bank);
 void split_init(void);

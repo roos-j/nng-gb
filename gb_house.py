@@ -8,10 +8,10 @@ def check(name, c, gb):
     if not c: ok = False; print('\n'.join(gb.text())); print(gb.hud())
 N = len(RP.LEVELS)
 NH = int(__import__('re').search(r'NHINTS (\d+)', open('/home/claude/nng2/gb/data.h').read()).group(1))
-MAIN, EXT = 0xA010, 0xA310; HB = (NH + 7) // 8; ESZ = HB + N
+MAIN, EXT = 0xA010, 0xA310; HB = (NH + 7) // 8; HM = MAIN + 13 + 2 * N + 10
 def spent(gb): m = gb.p.memory; o = MAIN + 13 + 2 * N + 6; return m[0, o] + 256 * m[0, o + 1]
-def bits(gb): return sum(bin(gb.p.memory[0, EXT + k]).count('1') for k in range(HB))
-def best(gb, i): return gb.p.memory[0, EXT + HB + i]
+def bits(gb): return sum(bin(gb.p.memory[0, HM + k]).count('1') for k in range(HB))
+def best(gb, i): return gb.p.memory[0, EXT + i]
 
 # ---- hints
 drive2.CUR_WORLD[0] = 0
@@ -26,13 +26,13 @@ while not gb.has('A:tactic'): gb.press('b', 40)
 gb.press('select', 40); gb.press('select', 40); gb.settle()
 check('the hint stays bought', gb.has('First execute') and spent(gb) == 5, gb)
 
-def boot(done, coins=5, magic='NGB5'):
+def boot(done, coins=5, magic='NGB8'):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in magic] + [ord(c) for c in 'ABCDEFGH'] + [0] + done + [coins] * N + [0xFF, 0x0F, 255, 0, 0, 0, 0, 0, 0]
+    data = [ord(c) for c in magic] + [ord(c) for c in 'ABCDEFGH'] + [0] + done + [coins] * N + [0xFF, 0x0F, 255, 0, 0, 0, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, MAIN + i] = b
-    for i in range(3 * ESZ): m[0, EXT + i] = 0xFF                 # rubbish in the second part must not count for NGB5
+    for i in range(3 * 116): m[0, EXT + i] = 0
     gb.tick(90)
     for _ in range(10):
         if gb.has('PICK A FILE'): break
@@ -53,7 +53,7 @@ check('...and back in the level', gb.has('A:tactic') and spent(gb) == 8, gb)
 # ---- medal and best steps
 w = 1; lv = [i for i, l in enumerate(RP.LEVELS) if l['world'] == w]; boss = lv[-1]
 drive2.CUR_WORLD[0] = w
-os.environ['SHOP'] = '0x80'
+os.environ['SHOP'] = '0x40'
 gb = gb_with_progress(boss); goto_level(gb, boss)
 P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(boss) + ['claude'], 'claude'); gb.tick(500)
 check('best steps saved, marked as with a shop tactic', best(gb, boss) == 0x81, gb)

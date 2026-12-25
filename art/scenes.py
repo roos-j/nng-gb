@@ -4,13 +4,14 @@ import math, random
 from art.px import Cv, sprite
 import art.props as P, art.buildings as B
 from art.interiors import THEMES, base
+from bosses import BOSS
 START = (3, 9)                                                   # the first stop, inside the door
 
-LVL_Y = [[5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [7, 4, 7, 10, 7, 4, 7, 10, 7, 4, 7], [4, 7, 10, 4, 7, 10, 4, 7, 10, 4, 7],
-         [11, 9, 7, 5, 11, 9, 7, 5, 7, 11, 9], [4, 11, 4, 11, 4, 11, 4, 11, 4, 11, 5], [6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6],
-         [12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5], [5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [4, 4, 10, 10, 4, 4, 10, 10, 5, 4, 10],
-         [9, 6, 9, 6, 9, 6, 9, 6, 9, 6, 9], [9, 8, 6, 9, 6, 5, 9, 6, 4, 4, 7]]
-COUNT = [8, 5, 9, 10, 11, 6, 11, 10, 9, 10, 8]
+LVL_Y = [[5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5, 5, 9], [7, 4, 7, 10, 7, 4, 7, 10, 7, 4, 7, 4, 7], [4, 7, 10, 4, 7, 10, 4, 7, 10, 4, 7, 10, 4],
+         [11, 9, 7, 5, 11, 9, 7, 5, 7, 11, 9, 7, 5], [4, 11, 4, 11, 4, 11, 4, 11, 4, 11, 5, 11, 4], [6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6],
+         [12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 6], [5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5], [4, 4, 10, 10, 4, 4, 10, 10, 5, 4, 10, 4, 10],
+         [9, 6, 9, 6, 9, 6, 9, 6, 9, 6, 9, 6, 9], [9, 8, 6, 9, 6, 5, 9, 6, 4, 4, 7, 9, 6]]          # 13 for every world, as many as the longest has
+COUNT = [8, 5, 9, 10, 11, 7, 13, 11, 9, 12, 7]
 
 class Scene(Cv):
     def __init__(s, tw, th, ground, seed=1, edge=2):
@@ -134,26 +135,33 @@ def level_scene(w, th, seed):
     s.nodes = nd; x, y = nd[-1]
     s.take(0, 0, s.tw, 3); s.take(0, 14, s.tw, 1); s.take(0, 0, 1, 15); s.take(s.tw - 1, 0, 1, 15)
     s.take(1, 4, 6, 10)                                          # the entrance; someone stands there (gb/npc.h)
-    s.take(x - 3, y - 4, 7, 6); s.reserve_roads()
+    s.take(x - 3, y - 4, 7, 6)
+    for k in bosses(w): s.take(nd[k][0] - 3, nd[k][1] - 4, 7, 6)
+    s.reserve_roads()
     return s
+def bosses(w): return [k - 1 for v, k in sorted(BOSS) if v == w]
 def finish(s, w, th):
-    x, y = s.nodes[-1]; at = (x * 8 - 24, y * 8 - 32); kw = dict(fill=th['road'][0], spot=th['road'][0])
+    """the platforms of the bosses, with a spiked ring around the disc; the trophy at the end, on the platform if the last level is a boss.
+    Two bosses in a row: the platform is the last one's"""
+    at = lambda k: (s.nodes[k][0] * 8 - 24, s.nodes[k][1] * 8 - 32); last = len(s.nodes) - 1; bs = bosses(w); plat = [k for k in bs if k + 1 not in bs]; kw = dict(fill=th['road'][0], spot=th['road'][0])
     front_wall(s)
     pads = s.pads; s.pads = []; s.draw_roads(**kw)
-    s.blit(B.podium(False), *at)
-    s.roads = [[(x - 3, y), (x, y)]]; s.draw_roads(**kw)        # the road goes on over the platform
-    s.blit(B.podium(True), *at); s.roads = []; s.pads = pads; s.draw_roads(**kw)
+    for k in sorted(set(plat + [last])): s.blit(B.podium(False, k in plat, k == last), *at(k))
+    s.roads = [[(s.nodes[k][0] - 3, s.nodes[k][1]), (s.nodes[k][0] + (0 if k == last else 3), s.nodes[k][1])] for k in plat]; s.draw_roads(**kw)   # the road goes on over the platform
+    for k in bs: s.blit(B.podium(True), *at(k))
+    s.roads = []; s.pads = pads; s.draw_roads(**kw)
     return s
-def hang(s, th):
-    """things on the back wall, evenly spaced; none behind the trophy"""
-    x = 1; bx = s.nodes[-1][0]
+def hang(s, w, th):
+    """things on the back wall, evenly spaced; none behind the trophy and the fires"""
+    x = 1; tall = [s.nodes[-1]] + [s.nodes[k] for k in bosses(w)]
     for k in range(200):
         c = th['hang'][k % len(th['hang'])]
         if c is None: x += 2; continue
-        w = (c.w + 7) // 8
-        if x + w > s.tw - 1: continue
-        if s.nodes[-1][1] < 8 and x + w > bx - 3 and x <= bx + 3: x = bx + 4; continue
-        low = th.get('low', 2); s.blit(c, x * 8, low + max((19 - low - c.h) // 2, 0) if c.h < 19 else 20 - c.h if c.h < 21 else 2); x += w + 1
+        n = (c.w + 7) // 8
+        if x + n > s.tw - 1: continue
+        hit = [bx for bx, by in tall if by < 8 and x + n > bx - 3 and x <= bx + 3]
+        if hit: x = max(hit) + 4; continue
+        low = th.get('low', 2); s.blit(c, x * 8, low + max((19 - low - c.h) // 2, 0) if c.h < 19 else 20 - c.h if c.h < 21 else 2); x += n + 1
 def stand(s, th, tries=120):
     """furniture where there is room, with a free tile around it"""
     for c, n in th['stand']:
@@ -176,7 +184,7 @@ def traces(s):
         for a, b in cells: s.occ[b][a] = 1
 def interior(w):
     def f():
-        th = THEMES[w]; s = level_scene(w, th, 3 + 2 * w); hang(s, th)
+        th = THEMES[w]; s = level_scene(w, th, 3 + 2 * w); hang(s, w, th)
         if w == 8: traces(s)
         stand(s, th)
         return finish(s, w, th)

@@ -1,5 +1,5 @@
 #pragma bank 51
-/* The menu over the world map (START), the settings, and the overview of a file. */
+/* The menu over the world map, the worlds and the house (START), the settings, and the overview of a file. */
 #include <gb/gb.h>
 #include <gb/hardware.h>
 #include <string.h>
@@ -12,11 +12,13 @@
 void house_list(uint8_t tab) BANKED;            /* house.c */
 void border_tile(uint8_t k, uint8_t *t) BANKED; /* gfxload.c */
 void hud_draw(void) BANKED;                     /* npc.c */
+void text_mode_b(void) BANKED;                  /* world.c */
 
 /* ------------------------------------------------------------ the menu
    The window layer covers the right of the screen, down to the bottom lines, which are the window, too: at line 120 it jumps back to the
    left (map_wx, common.c). Above that line it can only show tiles of the map's half of the tile memory. The part of the map that stays
-   in sight leaves at least a hundred of those alone: they are saved, hold the menu (proportional letters), and are put back. */
+   in sight is 9 x 16 cells at most, so it leaves at least 64 of the 208 tiles of a map alone: they are saved, hold the menu
+   (proportional letters), and are put back. The map does not move; the menu may cover the hero. */
 #define MX 64                    /* its left edge in pixels */
 #define MW 12
 #define MROWS 15
@@ -32,48 +34,50 @@ static void put_tile(uint8_t k, const uint8_t *g) {      /* one bit per pixel */
     for (i = 0; i < 16; i += 2) t[i] = t[i + 1] = *g++;
     set_sprite_data(slot[k], 1, t);
 }
-static void find_slots(uint8_t row) {
-    uint8_t used[32], x, y, c, n = 0;
+static void find_slots(void) {
+    uint8_t used[32], cells[MX / 8 + 1], x, y, c, n = 0;
     memset(used, 0, 32);
-    used[0] = used[1] = used[2] = 0xFF; used[29] = used[30] = used[31] = 0xFF;       /* the hero; whoever stands on the map */
-    for (y = row; y < row + 16 && y < ISLAND_H; y++) for (x = 0; x < MX / 8 + 1; x++) {
-        c = MM.raw[(uint16_t)y * 32 + (((map_scx >> 3) + x) & 31)];
-        used[c >> 3] |= 1 << (c & 7);
+    used[0] = used[1] = used[2] = 0xFF; used[29] = used[30] = used[31] = 0xFF; used[27] = 0xC0; used[28] = 0xFF;   /* the hero; people; the dog */
+    used[MT_BORDER >> 3] |= 1 << (MT_BORDER & 7);    /* the line above the text */
+    for (y = 0; y < 16; y++) {                       /* from the screen itself: every map keeps its cells in its own way */
+        for (x = 0; x < MX / 8 + 1; x++) {
+            get_bkg_tiles(((map_scx >> 3) + x) & 31, ((map_scy >> 3) + y) & 31, 1, 1, &c);
+            used[c >> 3] |= 1 << (c & 7);
+        }
     }
-    for (c = 24; n < NT; c++) if (!((used[c >> 3] >> (c & 7)) & 1)) slot[n++] = c;
+    for (c = 24; n < NT && c; c++) if (!((used[c >> 3] >> (c & 7)) & 1)) slot[n++] = c;
 }
 static const char *label(uint8_t i) {
     static const char *const it[MENU_N] = {"Resume", "Library", "About", 0, "Settings", "Save    quit"};
     return it[i] ? it[i] : sv.name;
 }
 static void text_tiles(uint8_t i) {
-    uint8_t x[13], n = 0, w = 0, k;
+    uint8_t w, k;
     char s[14];                 /* (banked code cannot read this bank's texts) */
     strcpy(s, label(i));
     memset(LINE, 0, (TW + 1) * 8);
-    for (; s[n]; n++) { x[n] = w; w += vw_width((const uint8_t *)s + n, 1); }
-    vw_glyphs((const uint8_t *)s, x, n, LINE);
+    vw_text((const uint8_t *)s, strlen(s), LINE);
     if (i == MENU_QUIT) {           /* the font has no &: it is a button there */
         static const uint8_t amp[7] = {0x30, 0x48, 0x50, 0x20, 0x54, 0x48, 0x34};
-        w = x[5];
+        w = vw_width((const uint8_t *)s, 5);
         for (k = 0; k < 7; k++) {
             uint16_t v = (uint16_t)amp[k] << (8 - (w & 7));
-            uint8_t *p = LINE + (w & 0xF8) + k;
+            uint8_t *p = LINE + (w & 0xF8) + k + (opts & OPT_SMALL ? 1 : 0);
             p[0] |= v >> 8; p[8] |= (uint8_t)v;
         }
     }
     for (k = 0; k < TW; k++) put_tile(10 + i * TW + k, LINE + k * 8);
 }
 static void cursor(uint8_t cur, uint8_t on) { set_win_tile_xy(1, 2 + cur * 2, on ? CURSOR : WHITE); }
-uint8_t map_menu(uint8_t row) BANKED {
-    uint8_t i, y, cur = 0, k, b[20], blank[MW];
-    find_slots(row);
+static uint8_t choose(void) {
+    uint8_t i, y, cur = 0, k, b[20], blank[MW], ox[12];
+    find_slots();
     for (i = 0; i < NT; i++) get_sprite_data(slot[i], 1, KEEP + (uint16_t)i * 16);
     /* first a white window; its upper rows are still the bottom lines on the screen, so they come last, between two pictures */
     memset(blank, WHITE, MW);
     for (y = 0; y < 3; y++) { get_win_tiles(0, y, 20, 1, b); set_win_tiles(0, MROWS + y, 20, 1, b); }
     for (y = 3; y < MROWS; y++) set_win_tiles(0, y, MW, 1, blank);
-    for (i = 0; i < 12; i++) if (shadow_OAM[i].x > MX) move_sprite(i, 0, 0);
+    for (i = 0; i < 12; i++) { ox[i] = shadow_OAM[i].x; if (ox[i] > MX) shadow_OAM[i].x = 0; }
     memset(LINE, 0, 8);
     snd_lock = 1;
     wait_vbl_done();
@@ -113,6 +117,7 @@ uint8_t map_menu(uint8_t row) BANKED {
     map_wx = 7; WX_REG = 7; WY_REG = 120;
     set_sprite_data(WHITE, 1, KEEP);
     snd_lock = 0;
+    for (i = 0; i < 12; i++) shadow_OAM[i].x = ox[i];
     hud_draw();
     return MENU_RESUME;
 }
@@ -129,7 +134,7 @@ static void opts_save(void) {
     SET[0] = 'O'; SET[1] = 'P'; SET[2] = opts; SET[3] = ~opts;
     DISABLE_RAM;
 }
-static void settings(void) {
+static void settings(uint8_t song) {
     static const char *const name[3] = {"Music", "Font size", "Animations"};
     static const char *const val[3][2] = {{"on", "off"}, {"normal", "small"}, {"normal", "skip"}};
     static const uint8_t sample[] = {'S', 'a', 'm', 'p', 'l', 'e', ':', ' ', C_ALL, ' ', 'a', ' ', 'b', ' ', ':', ' ', C_NAT, ',', ' ', 'a', ' ', '+', ' ', 'b', ' ', '=', ' ', 'b', ' ', '+', ' ', 'a'};
@@ -157,7 +162,8 @@ static void settings(void) {
         if (k & J_DOWN) { cur = cur < 2 ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
         if (k & (J_LEFT | J_RIGHT | J_A)) {
             opts ^= 1 << cur; opts_save();
-            if (!cur) { music_stop(); music(M_MAP); }
+            if (cur == 1) text_mode_b();            /* the other font */
+            if (!cur) { music_stop(); music(song); }
             sfx(SFX_OK); dirty = 1;
         }
         if (k & (J_B | J_START)) { sfx(SFX_BACK); return; }
@@ -186,7 +192,7 @@ static void overview(void) {
     for (i = 0; i < NLEMMAS; i++) if (lemmas[i].strict && lemmas[i].intro != 255) { nth++; if (sv.done[lemmas[i].intro]) th++; }
     frame(0, 2, 19, 15);
     row(4, "Levels", n, NLEVELS);
-    row(5, "Perfect", p, NLEVELS - 1);           /* (Fermat's Last Theorem cannot be) */
+    row(5, "Perfect", p, NLEVELS);
     row(7, "Medals", m, NWORLDS);
     row(8, "Coins", wallet_of(&sv), 0);
     row(10, "Tactics", t, nt);
@@ -199,11 +205,18 @@ static void overview(void) {
     sfx(SFX_BACK);
 }
 
-void menu_screen(uint8_t which) BANKED {
+/* the menu over the map on the screen, whose song goes on. Returns 0 if the map is as it was; else a screen has taken its place */
+uint8_t map_menu(uint8_t song) BANKED {
     static char back[8], title[8];
+    uint8_t which = choose();
+    if (which == MENU_RESUME) { wait_release(); return 0; }
+    text_mode_b();
+    done_flags = sv.done;
     strcpy(back, "A:back"); strcpy(title, "About");      /* (show_text_id copies them) */
     if (which == MENU_LIBRARY) house_list(0);
     else if (which == MENU_ABOUT) show_text_id(TEXT_GAME, title, back);
     else if (which == MENU_FILE) overview();
-    else if (which == MENU_SETTINGS) settings();
+    else if (which == MENU_SETTINGS) settings(song);
+    else { slot_write(); HIDE_SPRITES; reset(); }
+    return 1;
 }

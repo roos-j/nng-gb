@@ -48,9 +48,13 @@ def multiplication(d):                      # a flower of eight equal petals
     for r, c in ((5.6, W3), (3.8, W1)):
         for i in range(8): d.disc(CX + 11 * math.cos(i * math.pi / 4), CY + 11 * math.sin(i * math.pi / 4), r, c)
     d.disc(CX, CY, 10.6, W3); d.disc(CX, CY, 9.2, W0); times(d, 4.4, 3.4)
-def power(d):                               # an answer in a speech bubble: the box that ends a proof
-    round_medal(d); d.rect(14, 22, 34, 36, W3); d.poly([(17, 35), (25, 35), (17, 42)], W3); d.rect(16, 24, 32, 34, W1); d.poly([(18.4, 33), (22, 33), (18.4, 37.6)], W1)
-    d.rect(20.5, 25.5, 27.5, 32.5, W3)
+def power(d):                               # Claude, who proves Fermat: a small friendly machine of our own design
+    round_medal(d)
+    d.line([(24, 23), (24, 18.5)], 1.8, W3); d.disc(24, 17.6, 2.2, W3)                                          # antenna
+    d.rect(12.6, 28, 15.6, 34, W3); d.rect(32.4, 28, 35.4, 34, W3)                                              # ears
+    d.rect(15.5, 22, 32.5, 39, W3); d.rect(14.5, 23.5, 33.5, 37.5, W3); d.rect(16.6, 24.2, 31.4, 36.8, W0)      # head
+    d.rect(18.8, 26.6, 21.8, 31, W3); d.rect(26.2, 26.6, 29.2, 31, W3)                                          # eyes
+    d.line([(20, 33), (22, 34.6), (26, 34.6), (28, 33)], 1.5, W3)                                               # a smile
 def implication(d): shaped(d, lambda r: ngon(6, r, 0)); d.line([(17.5, CY), (29, CY)], 3.4, W3); d.poly([(26, CY - 6), (33, CY), (26, CY + 6)], W3)
 def advadd(d): shaped(d, shield, face=W1); plus(d, 7, 4.4); plus(d, 5.2, 1.3, W0)
 def ineq(d):                                # the night sky: a crescent, stars, and ≤

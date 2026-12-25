@@ -25,9 +25,9 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
     while not gb.has('A:tactic'): gb.press('b', 40)
     before = gb.text(); gb.press('select', 60)
     want = sq(bytes(c for c in gen.TEXTS[gen.level_rows[i]['intro']] if 32 <= c < 127).decode('latin1')) if gen.level_rows[i]['intro'] is not None else ''
-    if i in (0, 8, 23, 24, 60, 95): shot(gb)
+    if i in (0, 8, 23, 24, 63, 100): shot(gb)
     gb.settle(); named = sq(' '.join(gb.text()[2:6])).startswith(sq(nm)) and face(gb); t = read(gb); got = sq(t)
-    check(f'.{i}: {nm} begins with {ls[i % 3]!r}', named and (got.startswith(sq(nm) + sq(ls[i % 3])) or len(want) > 150), gb)     # (left out if it would cost a second page)
+    check(f'.{i}: {nm} begins with {ls[i % 3]!r}', named and (got.startswith(sq(nm) + sq(ls[i % 3])) or len(want) > 100), gb)     # (left out if it would cost a second page)
     body = got.removeprefix(sq(nm)).removeprefix(sq(ls[i % 3])); body = body.replace(sq(nm), '') if len(want) else body
     check(f'.{i}: the whole text', not want or body == want.replace(sq(nm), ''), gb)
     if want and body != want.replace(sq(nm), ''): k = next((k for k in range(min(len(body), len(want))) if body[k] != want[k]), -1); print(k, len(body), len(want), body[k - 20:k + 40], '//', want[k - 20:k + 40])

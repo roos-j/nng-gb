@@ -1,7 +1,7 @@
-import Game.Levels.Divisibility.L02one_dvd
+import Game.Levels.Divisibility.L01dvd_refl
 
 World "Divisibility"
-Level 3
+Level 2
 Title "dvd_zero"
 
 TheoremTab "∣"
@@ -25,6 +25,6 @@ Statement dvd_zero (a : ℕ) : a ∣ 0 := by
   rfl
 
 Conclusion "
-Note that `a ∣ b` does not mean "`b` divided by `a`". It is a *proposition*,
+Note that `a ∣ b` does not mean \"`b` divided by `a`\". It is a *proposition*,
 not a number: it is either true or false.
 "

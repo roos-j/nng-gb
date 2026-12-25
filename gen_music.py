@@ -2,8 +2,8 @@
 
 Every place has a tune of its own, 16 bars in the form A A' B B', slow enough to stay in the background for a long time. The game's
 motif is counting, four steps up the scale (1 2 3 5): it opens the title, the world map, the house and the jingles. In
-a level one hears its world's tune again, slower and thinner (think()), so that there is room to think; only the last level of
-a world has the dramatic boss theme.
+a level one hears its world's tune again, slower and thinner (think()), so that there is room to think; only the bosses
+(bosses.py) have the dramatic theme.
 
 A tune is written as a melody and one chord (or two) per bar; the harmony (square 1) and the bass (wave) follow from the chords in
 a style. Lengths are in eighths: 'C5' 'C5:2' 'r'. A song's unit is the length of a sixteenth in frames. Identical bars are

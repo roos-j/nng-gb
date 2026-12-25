@@ -11,7 +11,7 @@
 uint8_t play_level(uint8_t lvl) BANKED;
 void house_rooms(void) BANKED;          /* rooms.c */
 void medal_award(uint8_t w) BANKED;
-void world_stats(uint8_t w) BANKED;
+#include "menu.h"
 void sb_enter(void) NONBANKED;
 extern uint8_t proof_steps;
 uint16_t text_len(uint16_t id);
@@ -77,7 +77,7 @@ static void text_mode(void) {
 
 /* ------------------------------------------------------------ scrolling maps */
 #define MH 15
-#define MAXW 80
+#define MAXW 96
 #define MAXN 22
 typedef struct { uint8_t a, b, n, da, db; uint8_t px[4], py[4]; } Edge;
 static uint8_t mw, mh = MH, map_theme;
@@ -352,30 +352,6 @@ static void map_enter(uint16_t px, uint16_t py) {
 uint8_t warn_missing_b(uint8_t li) BANKED;   /* house.c */
 static uint8_t warn_missing(uint8_t li) { done_flags = sv.done; return warn_missing_b(li); }
 
-static uint8_t menu(const char *title, const char *const *items, uint8_t n) {
-    uint8_t cur = 0, dirty = 1;
-    text_mode();
-    wait_release();
-    while (1) {
-        if (dirty) {
-            cls(); header(title);
-            frame(1, 2, 18, 4 + 2 * n);
-            for (uint8_t i = 0; i < n; i++) {
-                uint8_t y = 4 + i * 2;
-                if (i == cur) { for (uint8_t x = 2; x < 18; x++) scr[y][x] = ' ' | INV; putc_at(2, y, C_RTRI | INV); }
-                put(4, y, items[i], i == cur ? INV : 0);
-            }
-            keys(17, "A:ok  B:back");
-            flush(); dirty = 0;
-        }
-        uint8_t k = getkey();
-        if (k & J_UP) { cur = cur ? cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_DOWN) { cur = cur + 1 < n ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
-        if (k & (J_B | J_START)) { sfx(SFX_BACK); return 255; }
-        if (k & J_A) { sfx(SFX_OK); return cur; }
-    }
-}
-
 /* ------------------------------------------------------------ coin screen */
 extern uint32_t last_feat;     /* main.c: style features of the winning proof */
 static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 1); m >>= 1; } return n; }
@@ -411,7 +387,7 @@ static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t quiet
 /* ------------------------------------------------------------ level map */
 static uint8_t lm_world;
 /* road shape inside each world (row of each level) */
-extern const uint8_t lvl_y[NWORLDS][11];   /* worldtab.c */
+extern const uint8_t lvl_y[NWORLDS][13];   /* worldtab.c */
 static void lm_build(uint8_t w) {
     uint8_t n = worlds[w].count, f = worlds[w].first, i;
     lm_world = w; map_theme = w;
@@ -489,12 +465,7 @@ static void level_map(uint8_t w) {
             map_enter(hx, hy); lm_hud(cur); wait_release();
         }
         if (k & J_START) {
-            static const char *const it[] = {"Continue", "Level stats", "World intro", "Save and quit"};
-            uint8_t c = menu("Menu", it, 4);
-            if (c == 1) world_stats(w);
-            if (c == 2) world_intro(w);
-            if (c == 3) { slot_write(); HIDE_SPRITES; reset(); }
-            map_enter(hx, hy); lm_hud(cur); wait_release();
+            if (map_menu(M_LVL + w)) { map_enter(hx, hy); lm_hud(cur); wait_release(); }
         }
         if ((k & J_A) && cur == 0) {
             hdir = 1; hero_show();
@@ -525,7 +496,7 @@ static void level_map(uint8_t w) {
                 }
                 sv.last_world = w; sv.last_level = cur - 1; slot_write();
                 text_mode();
-                music(cur == n ? M_BOSS : M_PROOF + w);      /* the last level of the world, before the trophy, is special */
+                music(boss_level(li) ? M_BOSS : M_PROOF + w);
                 done_flags = sv.done;
                 ok = play_level(li);
                 if (!ok) music(M_LVL + w);        /* else once the results are shown */
@@ -661,7 +632,7 @@ static void wm_build(void) {
     nperf = 0;
     for (w = 0; w < NWORLDS; w++) {
         nk[wnode[w]] = world_kind(w);
-        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && (sv.done[i] == 2 || (i == FLT_LEVEL && sv.done[i])); i++) ;      /* (that one cannot be perfect) */
+        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && sv.done[i] == 2; i++) ;
         if (i == worlds[w].first + worlds[w].count) nperf |= 1UL << wnode[w];
     }
 }
@@ -791,15 +762,6 @@ static uint8_t sandbox_man(uint8_t cur) {
 /* in front of somebody who blocks the road: who it is, and that one can talk to him */
 static void guard_hud(void) { char b[20]; npc_name(b, guard); hud(b, "\tA:talk"); }
 static uint8_t start_sandbox;
-#include "menu.h"
-static void cam_glide(uint16_t to) {
-    int16_t d;
-    while ((d = to - cam) != 0) {           /* (left of the island there is its right edge again: sea) */
-        if (!SKIP) { if (d > 6) d = 6; else if (d < -6) d = -6; }
-        cam += d;
-        cam_regs(); hero_show(); wait_vbl_done();
-    }
-}
 /* into a building; coming out again is in world_map */
 static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_OPEN); music_stop(); fade_out(); }
 static void world_map(void) {
@@ -884,20 +846,7 @@ static void world_map(void) {
                 sfx(SFX_MOVE); text_mode(); world_intro(node_world(cur));
                 leave = 1;
             }
-            if (k & J_START) {
-                uint8_t c;
-                uint16_t was = cam;
-                cam_glide(hx - 36);                  /* the hero stays in sight left of the menu */
-                c = map_menu(camy >> 3);
-                if (c == MENU_RESUME) { cam_glide(was); wait_release(); }
-                else {
-                    text_mode();
-                    done_flags = sv.done;
-                    menu_screen(c);
-                    if (c == MENU_QUIT) { slot_write(); HIDE_SPRITES; reset(); }
-                    leave = 1;
-                }
-            }
+            if ((k & J_START) && map_menu(M_MAP)) leave = 1;
         }
         wm_build();
     }
@@ -914,7 +863,7 @@ static void make_dev_save(void) {
 #define tmp (*tmpp)
     if (slot_read(2, &tmp)) return;      /* never touch a file that is there, whatever its name */
     memset(&tmp, 0, sizeof(tmp));
-    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '7';
+    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '8';
     strcpy(tmp.name, "Dev");
     /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
     for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 1; tmp.coins[i] = 10 * levels[i].diff; tmp.best[i] = levels[i].par; }
@@ -926,7 +875,7 @@ static void make_cheat_save(void) {
     Save *t = (Save *)MM.p.scratch;
     if (slot_read(CHEAT_SLOT, t)) return;
     memset(t, 0, sizeof(*t));
-    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = '7';
+    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = '8';
     strcpy(t->name, "Cheat");
     t->revealed = 1; t->last_world = 255;
     slot_write_to(CHEAT_SLOT, t);

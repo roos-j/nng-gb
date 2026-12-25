@@ -9,5 +9,5 @@ i = s.index('/* ------------------------------------------------------------ sho
 open(sys.argv[2] + '/shopf.c', 'w').write('#include <string.h>\n#include "engine.h"\n#include "data.h"\n#include "elab.h"\n' + s[i:j] + s[k:e])
 P
 SRC="$G/engine.c $G/elab.c $G/util.c $G/msgs.c $G/data.c"; F="-funsigned-char -w -I. -I$G"
-if [ "$1" = shorter ]; then gcc $F -O3 -o $T/shorter shorter.c $SRC && exec $T/shorter 0 97 ${2:-10}; fi
+if [ "$1" = shorter ]; then gcc $F -O3 -o $T/shorter shorter.c $SRC && exec $T/shorter 0 102 ${2:-10}; fi
 gcc $F -O2 -fsanitize=address,undefined -fno-sanitize=alignment -o $T/fuzz fuzz.c $SRC $T/shopf.c && exec $T/fuzz ${1:-1000000} ${2:-7}

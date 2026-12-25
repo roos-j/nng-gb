@@ -1746,7 +1746,7 @@
      "file": "L08ne",
      "level": 8,
      "title": "≠",
-     "introduction": "We still can't prove `2 + 2 ≠ 5` because we have not talked about the\ndefinition of `≠`. In Lean, `a ≠ b` is *notation* for `a = b → False`.\nHere `False` is a generic false proposition, and `→` is Lean's notation\nfor \"implies\". In logic we learn\nthat `True → False` is false, but `False → False` is true. Hence\n`X → False` is the logical opposite of `X`.\n\nEven though `a ≠ b` does not look like an implication,\nyou should treat it as an implication. The next two levels will show you how.\n\n`False` is a goal which you cannot deduce from a consistent set of assumptions!\nSo if your goal is `False` then you had better hope that your hypotheses\nare contradictory, which they are in this level.\n",
+     "introduction": "We still can't prove `2 + 2 ≠ 5` because we have not talked about the\ndefinition of `≠`. In Lean, `a ≠ b` is *notation* for `a = b → False`.\nHere `False` is a generic false proposition, and `→` is Lean's notation\nfor \"implies\". In logic we learn\nthat `True → False` is false, but `False → False` is true. Hence\n`X → False` is the logical opposite of `X`. This opposite is also written `¬ X`,\nso `a ≠ b` is the same as `¬ (a = b)`.\n\nEven though `a ≠ b` does not look like an implication,\nyou should treat it as an implication. The next two levels will show you how.\n\n`False` is a goal which you cannot deduce from a consistent set of assumptions!\nSo if your goal is `False` then you had better hope that your hypotheses\nare contradictory, which they are in this level.\n",
      "conclusion": "Remember, `x ≠ y` is *notation* for `x = y → False`.",
      "statement": "(x y : ℕ) (h1 : x = y) (h2 : x ≠ y) : False",
      "items": [
@@ -2134,7 +2134,7 @@
      "level": 6,
      "title": "add_left_eq_zero",
      "introduction": "You can just mimic the previous proof to do this one -- or you can figure out a way\nof using it.\n",
-     "conclusion": "How about this for a proof:\n\n```\nrw [add_comm]\nexact add_right_eq_zero b a\n```\n\nThat's the end of Advanced Addition World! You'll need these theorems\nfor the next world, `≤` World. Click on \"Home\" to access it.\n",
+     "conclusion": "How about this for a proof:\n\n```\nrw [add_comm]\nexact add_right_eq_zero b a\n```\n",
      "statement": "add_left_eq_zero (a b : ℕ) : a + b = 0 → b = 0",
      "items": [
       [
@@ -2152,6 +2152,59 @@
      "disabled": [],
      "disabledtac": [],
      "name": "add_left_eq_zero"
+    },
+    {
+     "file": "L07add_eq_zero",
+     "level": 7,
+     "title": "add_eq_zero",
+     "introduction": "\nLet's put the last two levels together: if `a + b = 0` then `a = 0` *and* `b = 0`.\n\n`P ∧ Q` means \"`P` and `Q`\". To prove it you have to prove both. The new tactic\n`constructor` makes two goals of it.\n",
+     "conclusion": "\nThat's the end of Advanced Addition World! You'll need these theorems\nfor the next world, `≤` World. Click on \"Home\" to access it.\n",
+     "statement": "add_eq_zero (a b : ℕ) (h : a + b = 0) : a = 0 ∧ b = 0",
+     "items": [
+      [
+       "hint",
+       false,
+       "Start with `constructor`."
+      ],
+      [
+       "tac",
+       "constructor"
+      ],
+      [
+       "hint",
+       true,
+       "`apply add_right_eq_zero at {h}`"
+      ],
+      [
+       "tac",
+       "apply add_right_eq_zero at h"
+      ],
+      [
+       "tac",
+       "exact h"
+      ],
+      [
+       "hint",
+       true,
+       "And now the other one: `add_left_eq_zero`."
+      ],
+      [
+       "tac",
+       "apply add_left_eq_zero at h"
+      ],
+      [
+       "tac",
+       "exact h"
+      ]
+     ],
+     "newtactic": [
+      "constructor"
+     ],
+     "newtheorem": [],
+     "newdef": [],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "add_eq_zero"
     }
    ]
   },
@@ -2669,7 +2722,7 @@
      "level": 11,
      "title": "le_two",
      "introduction": "\nWe'll need this lemma to prove that two is prime!\n\nYou'll need to know that `∨` is right associative. This means that\n`x = 0 ∨ x = 1 ∨ x = 2` actually means `x = 0 ∨ (x = 1 ∨ x = 2)`.\nThis affects how `left` and `right` work.\n",
-     "conclusion": "\nNice!\n\nThe next step in the development of order theory is to develop\nthe theory of the interplay between `≤` and multiplication.\nIf you've already done Multiplication World, you're now ready for\nAdvanced Multiplication World. Click on \"Home\" to access it.\n",
+     "conclusion": "\nNice!\n",
      "statement": "le_two (x : ℕ) (hx : x ≤ 2) : x = 0 ∨ x = 1 ∨ x = 2",
      "items": [
       [
@@ -2743,6 +2796,109 @@
      "disabled": [],
      "disabledtac": [],
      "name": "le_two"
+    },
+    {
+     "file": "L12lt_succ_self",
+     "level": 12,
+     "title": "<",
+     "introduction": "\nOne symbol is still missing: `<`. We don't need anything new for it, because `a < b` says\nthat `a + 1` is at most `b`. So in this game `a < b` is *notation* for `succ a ≤ b`.\n\nProve that every number is smaller than the next one.\n",
+     "conclusion": "\nFor Lean, `a < succ a` and `succ a ≤ succ a` are the same statement.\n",
+     "statement": "lt_succ_self (a : ℕ) : a < succ a",
+     "items": [
+      [
+       "hint",
+       false,
+       "The goal means `succ {a} ≤ succ {a}`."
+      ],
+      [
+       "hint",
+       true,
+       "`exact le_refl (succ {a})`"
+      ],
+      [
+       "tac",
+       "exact le_refl (succ a)"
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [
+      "LT"
+     ],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "lt_succ_self"
+    },
+    {
+     "file": "L13lt_or_eq_of_le",
+     "level": 13,
+     "title": "lt_or_eq_of_le",
+     "introduction": "\n\"Less than or equal\" is what `≤` is called. Time to prove that it deserves the name.\n",
+     "conclusion": "\nNice!\n\nThe next step in the development of order theory is to develop\nthe theory of the interplay between `≤` and multiplication.\nIf you've already done Multiplication World, you're now ready for\nAdvanced Multiplication World. Click on \"Home\" to access it.\n",
+     "statement": "lt_or_eq_of_le (a b : ℕ) (h : a ≤ b) : a < b ∨ a = b",
+     "items": [
+      [
+       "hint",
+       false,
+       "`{b}` is `{a}` plus something: `cases {h} with c hc`."
+      ],
+      [
+       "tac",
+       "cases h with c hc"
+      ],
+      [
+       "hint",
+       true,
+       "Is `{c}` zero or not? `cases {c} with d`."
+      ],
+      [
+       "tac",
+       "cases c with d"
+      ],
+      [
+       "tac",
+       "· right"
+      ],
+      [
+       "tac",
+       "rw [add_zero] at hc"
+      ],
+      [
+       "tac",
+       "symm"
+      ],
+      [
+       "tac",
+       "exact hc"
+      ],
+      [
+       "tac",
+       "· left"
+      ],
+      [
+       "hint",
+       true,
+       "`use {d}`"
+      ],
+      [
+       "tac",
+       "use d"
+      ],
+      [
+       "tac",
+       "rw [hc, add_succ, succ_add]"
+      ],
+      [
+       "tac",
+       "rfl"
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "lt_or_eq_of_le"
     }
    ]
   },
@@ -3243,8 +3399,80 @@
      "name": "mul_left_cancel"
     },
     {
-     "file": "L10mul_right_eq_self",
+     "file": "L10mul_le_left_cancel",
      "level": 10,
+     "title": "mul_le_left_cancel",
+     "introduction": "\nIf `a ≠ 0` you can cancel it in `a * b = a * c`. You can do the same with `≤`,\nand the last level will help you.\n",
+     "conclusion": "\nIn Lean's library this theorem is called `le_of_mul_le_mul_left`.\n",
+     "statement": "mul_le_left_cancel (a b c : ℕ) (ha : a ≠ 0) (h : a * b ≤ a * c) : b ≤ c",
+     "items": [
+      [
+       "hint",
+       false,
+       "Either `{b} ≤ {c}` or `{c} ≤ {b}`: `have k := le_total {b} {c}`."
+      ],
+      [
+       "tac",
+       "have k := le_total b c"
+      ],
+      [
+       "tac",
+       "cases k with k k"
+      ],
+      [
+       "tac",
+       "· exact k"
+      ],
+      [
+       "hint",
+       false,
+       "In this case the two products are less than or equal to each other. So they are equal."
+      ],
+      [
+       "hint",
+       true,
+       "`apply mul_le_mul_right {c} {b} {a} at {k}`"
+      ],
+      [
+       "tac",
+       "apply mul_le_mul_right c b a at k"
+      ],
+      [
+       "tac",
+       "rw [mul_comm c a, mul_comm b a] at k"
+      ],
+      [
+       "hint",
+       true,
+       "`have h2 := le_antisymm ({a} * {b}) ({a} * {c}) {h} {k}`"
+      ],
+      [
+       "tac",
+       "have h2 := le_antisymm (a * b) (a * c) h k"
+      ],
+      [
+       "tac",
+       "apply mul_left_cancel a b c ha at h2"
+      ],
+      [
+       "tac",
+       "rw [h2]"
+      ],
+      [
+       "tac",
+       "exact le_refl c"
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "mul_le_left_cancel"
+    },
+    {
+     "file": "L11mul_right_eq_self",
+     "level": 11,
      "title": "mul_right_eq_self",
      "introduction": "The lemma proved in the final level of this world will be helpful\nin Divisibility World.\n",
      "conclusion": "\nA two-line proof is\n\n```\nnth_rewrite 2 [← mul_one a] at h\nexact mul_left_cancel a b 1 ha h\n```\n\nWe now have all the tools necessary to set up the basic theory of divisibility of naturals.\n",
@@ -3601,7 +3829,7 @@
   {
    "world": "Divisibility",
    "title": "Divisibility World",
-   "intro": "\nIn this world we define what it means for one number to divide another,\nand prove the basic facts about divisibility.\n\n`a ∣ b` (read ",
+   "intro": "\nIn this world we define what it means for one number to divide another,\nand prove the basic facts about divisibility.\n\n`a ∣ b` (read \"`a` divides `b`\") means `∃ c, b = a * c`.\nThe symbol is a tall thin bar, not the letter `l`.\n",
    "levels": [
     {
      "file": "L01dvd_refl",
@@ -3644,44 +3872,11 @@
      "name": "dvd_refl"
     },
     {
-     "file": "L02one_dvd",
+     "file": "L02dvd_zero",
      "level": 2,
-     "title": "one_dvd",
-     "introduction": "\nOne divides every number.\n",
-     "conclusion": "\nThe quotient here is `a` itself.\n",
-     "statement": "one_dvd (a : ℕ) : 1 ∣ a",
-     "items": [
-      [
-       "hint",
-       true,
-       "What do you need to multiply `1` by to get `{a}`?"
-      ],
-      [
-       "tac",
-       "use a"
-      ],
-      [
-       "tac",
-       "rw [one_mul]"
-      ],
-      [
-       "tac",
-       "rfl"
-      ]
-     ],
-     "newtactic": [],
-     "newtheorem": [],
-     "newdef": [],
-     "disabled": [],
-     "disabledtac": [],
-     "name": "one_dvd"
-    },
-    {
-     "file": "L03dvd_zero",
-     "level": 3,
      "title": "dvd_zero",
      "introduction": "\nEvery number divides zero. This surprises some people:\n`0 ∣ 0` is true!\n",
-     "conclusion": "\nNote that `a ∣ b` does not mean ",
+     "conclusion": "\nNote that `a ∣ b` does not mean \"`b` divided by `a`\". It is a *proposition*,\nnot a number: it is either true or false.\n",
      "statement": "dvd_zero (a : ℕ) : a ∣ 0",
      "items": [
       [
@@ -3710,8 +3905,8 @@
      "name": "dvd_zero"
     },
     {
-     "file": "L04dvd_mul_right",
-     "level": 4,
+     "file": "L03dvd_mul_right",
+     "level": 3,
      "title": "dvd_mul_right",
      "introduction": "\nA number divides any multiple of itself.\n",
      "conclusion": "\nWe will often need this one later.\n",
@@ -3739,10 +3934,43 @@
      "name": "dvd_mul_right"
     },
     {
+     "file": "L04eq_zero_of_zero_dvd",
+     "level": 4,
+     "title": "eq_zero_of_zero_dvd",
+     "introduction": "\nEverything divides zero. What does zero divide? Only itself.\n\nThis time you *have* a proof `h : 0 ∣ a`. Take it apart with `cases h with c hc`.\n",
+     "conclusion": "\n`a ∣ 0` is always true, `0 ∣ a` almost never.\n",
+     "statement": "eq_zero_of_zero_dvd (a : ℕ) (h : 0 ∣ a) : a = 0",
+     "items": [
+      [
+       "hint",
+       false,
+       "`cases h with c hc` gives you the quotient."
+      ],
+      [
+       "tac",
+       "cases h with c hc"
+      ],
+      [
+       "tac",
+       "rw [zero_mul] at hc"
+      ],
+      [
+       "tac",
+       "exact hc"
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "eq_zero_of_zero_dvd"
+    },
+    {
      "file": "L05dvd_trans",
      "level": 5,
      "title": "dvd_trans",
-     "introduction": "\nDivisibility is transitive: if `a ∣ b` and `b ∣ c` then `a ∣ c`.\n\nStart by taking both hypotheses apart with `cases`.\n",
+     "introduction": "\nDivisibility is transitive: if `a ∣ b` and `b ∣ c` then `a ∣ c`.\n\nTake both hypotheses apart with `cases`.\n",
      "conclusion": "\nIf `b = a * d` and `c = b * e` then `c = a * (d * e)`.\n",
      "statement": "dvd_trans (a b c : ℕ) (h1 : a ∣ b) (h2 : b ∣ c) : a ∣ c",
      "items": [
@@ -3868,21 +4096,50 @@
      "name": "dvd_one"
     },
     {
-     "file": "L08le_of_dvd",
+     "file": "L08dvd_bounds",
      "level": 8,
-     "title": "le_of_dvd",
-     "introduction": "\nA divisor of a nonzero number is at most that number.\nNote that we really do need `b ≠ 0` here, because every number divides `0`.\n",
-     "conclusion": "\n`le_mul_right` from Advanced Multiplication World was exactly what we needed.\n",
-     "statement": "le_of_dvd (a b : ℕ) (h1 : a ∣ b) (h2 : b ≠ 0) : a ≤ b",
+     "title": "dvd_bounds",
+     "introduction": "\nThe divisors of a nonzero number lie between `1` and that number.\nNote that we really do need `b ≠ 0` here, because every number divides `0`.\n\nThe goal is an \"and\", so start with `constructor`.\n",
+     "conclusion": "\nSo a number has only finitely many divisors: to know them all, we only have to look at the\nnumbers from `1` to `b`.\n\nIn Lean the second half is called `Nat.le_of_dvd`.\n",
+     "statement": "dvd_bounds (a b : ℕ) (h1 : a ∣ b) (h2 : b ≠ 0) : 1 ≤ a ∧ a ≤ b",
      "items": [
       [
        "tac",
-       "cases h1 with c hc"
+       "constructor"
       ],
       [
        "hint",
        true,
-       "Rewrite `hc` everywhere, then look for a lemma from Advanced Multiplication World."
+       "`one_le_of_ne_zero` changes the goal to `{a} ≠ 0`. And if `{a}` was `0`?"
+      ],
+      [
+       "tac",
+       "apply one_le_of_ne_zero"
+      ],
+      [
+       "tac",
+       "intro h"
+      ],
+      [
+       "tac",
+       "rw [h] at h1"
+      ],
+      [
+       "tac",
+       "apply eq_zero_of_zero_dvd at h1"
+      ],
+      [
+       "tac",
+       "tauto"
+      ],
+      [
+       "tac",
+       "· cases h1 with c hc"
+      ],
+      [
+       "hint",
+       true,
+       "Rewrite `{hc}` everywhere, then look for a lemma from Advanced Multiplication World."
       ],
       [
        "tac",
@@ -3902,7 +4159,7 @@
      "newdef": [],
      "disabled": [],
      "disabledtac": [],
-     "name": "le_of_dvd"
+     "name": "dvd_bounds"
     },
     {
      "file": "L09dvd_antisymm",
@@ -4010,7 +4267,7 @@
      "level": 10,
      "title": "dvd_add_right",
      "introduction": "\nThe boss level of Divisibility World: if `a ∣ b` and `a ∣ b + c`\nthen `a ∣ c`.\n\nThis would be easy with subtraction, but there is no subtraction in this game!\nAfter unpacking you have `a * d + c = a * e`. Compare `d` and `e` with `le_total`:\neither `e = d + k`, and then `c = a * k`; or `d = e + k`, and then `c` must be zero.\n",
-     "conclusion": "\nCongratulations! This lemma is the key to Euclid's proof that there are\ninfinitely many primes, which awaits you in the Temple of Primes.\n",
+     "conclusion": "\nCongratulations! This lemma is the key to Euclid's proof that there are\ninfinitely many primes, which awaits you in the Temple of Primes.\n\nThe last two levels in this world are easier. We will need them in the Temple of Primes, too.\n",
      "statement": "dvd_add_right (a b c : ℕ) (h1 : a ∣ b) (h2 : a ∣ b + c) : a ∣ c",
      "items": [
       [
@@ -4103,19 +4360,12 @@
      "disabled": [],
      "disabledtac": [],
      "name": "dvd_add_right"
-    }
-   ]
-  },
-  {
-   "world": "Prime",
-   "title": "Temple of Primes",
-   "intro": "\nIn the Temple of Primes we prove Euclid's theorem: there are infinitely many primes.\n",
-   "levels": [
+    },
     {
-     "file": "L01fact_ne_zero",
-     "level": 1,
+     "file": "L11fact_ne_zero",
+     "level": 11,
      "title": "Factorials",
-     "introduction": "\nWelcome to the Temple of Primes! The goal here is Euclid's theorem:\nthere are infinitely many prime numbers.\n\nEuclid's idea uses the number `n ! + 1`, where `n !` (the *factorial*\nof `n`) is `1 * 2 * ... * n`. In this game factorial is defined by recursion,\njust like addition:\n\n* `fact_zero : 0 ! = 1`\n* `fact_succ n : (succ n)! = succ n * n !`\n\nWarm up by proving that a factorial is never zero.\n",
+     "introduction": "\nWhat number is divisible by *every* number from `1` to `n`? The product of all of them:\n`1 * 2 * ... * n`. It is called the *factorial* of `n` and written `n !`.\nIn this game it is defined by recursion, just like addition:\n\n* `fact_zero : 0 ! = 1`\n* `fact_succ n : (succ n)! = succ n * n !`\n\nWarm up by proving that a factorial is never zero.\n",
      "conclusion": "\nA product of nonzero numbers is nonzero.\n",
      "statement": "fact_ne_zero (n : ℕ) : n ! ≠ 0",
      "items": [
@@ -4180,11 +4430,11 @@
      "name": "fact_ne_zero"
     },
     {
-     "file": "L02dvd_fact",
-     "level": 2,
+     "file": "L12dvd_fact",
+     "level": 12,
      "title": "dvd_fact",
      "introduction": "\nEvery number from `1` to `n` divides `n !`. Induct on `n`.\n\nIn the inductive step you know `a ≤ succ d`. Take it apart with\n`cases`: either `a = succ d`, or `a ≤ d` and the inductive hypothesis applies.\n",
-     "conclusion": "\nSo `n !` is divisible by `1`, `2`, ..., `n`. Euclid's trick: `n ! + 1` is\ndivisible by *none* of them except `1`.\n",
+     "conclusion": "\nSo `n !` is divisible by `1`, `2`, ..., `n`. Remember it: in the Temple of Primes\nwe will look at the number right after it, `n ! + 1`.\n\nYou have finished Divisibility World.\n",
      "statement": "dvd_fact (a n : ℕ) (h1 : 1 ≤ a) (h2 : a ≤ n) : a ∣ n !",
      "items": [
       [
@@ -4285,27 +4535,84 @@
      "disabled": [],
      "disabledtac": [],
      "name": "dvd_fact"
-    },
+    }
+   ]
+  },
+  {
+   "world": "Prime",
+   "title": "Temple of Primes",
+   "intro": "\nIn the Temple of Primes we prove Euclid's theorem: there are infinitely many primes.\n",
+   "levels": [
     {
-     "file": "L03prime_two_le",
-     "level": 3,
-     "title": "Prime numbers",
-     "introduction": "\nHere is the definition of a prime number in this game:\n\n`prime p` means `2 ≤ p ∧ ¬ ∃ a, a ∣ p ∧ 2 ≤ a ∧ succ a ≤ p`.\n\nIn words: `p` is at least `2`, and there is no divisor `a` of `p`\nwith `2 ≤ a < p`. (`¬ P` means `P → False`.)\n\nA hypothesis `hp : prime p` is an ",
-     "conclusion": "\nEvery prime is at least `2`.\n",
-     "statement": "prime_two_le (p : ℕ) (hp : prime p) : 2 ≤ p",
+     "file": "L01not_prime_57",
+     "level": 1,
+     "title": "Not prime",
+     "introduction": "\nWelcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the\nnumber itself divide. In this game:\n\n`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.\n\nA famous mathematician was once asked for an example of a prime number. He took `57`.\nShow him that it is not one.\n\nYou have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.\n",
+     "conclusion": "\n`57 = 3 * 19`. It has been called a prime ever since, but only as a joke.\n",
+     "statement": ": ¬ prime 57",
      "items": [
       [
        "hint",
        false,
-       "Start with `cases hp with h1 h2`."
+       "Assume that `57` is prime: `intro h`."
       ],
       [
        "tac",
-       "cases hp with h1 h2"
+       "intro h"
+      ],
+      [
+       "hint",
+       false,
+       "`cases {h} with h1 h2` takes the definition apart."
       ],
       [
        "tac",
-       "exact h1"
+       "cases h with h1 h2"
+      ],
+      [
+       "hint",
+       false,
+       "`{h2}` says that every divisor of `57` is `1` or `57`. So you only need one divisor for which this is wrong. Prove with `have` that it divides `57`."
+      ],
+      [
+       "hint",
+       true,
+       "`have h3 : 3 ∣ 57`"
+      ],
+      [
+       "tac",
+       "have h3 : 3 ∣ 57"
+      ],
+      [
+       "hint",
+       true,
+       "`57 = 3 * 19`. You can write `19` as `9 + 9 + 1`."
+      ],
+      [
+       "tac",
+       "use 9 + 9 + 1"
+      ],
+      [
+       "hint",
+       true,
+       "`decide` can calculate."
+      ],
+      [
+       "tac",
+       "decide"
+      ],
+      [
+       "hint",
+       true,
+       "`apply {h2} at {h3}`"
+      ],
+      [
+       "tac",
+       "apply h2 at h3"
+      ],
+      [
+       "tac",
+       "tauto"
       ]
      ],
      "newtactic": [],
@@ -4315,20 +4622,249 @@
      ],
      "disabled": [],
      "disabledtac": [],
-     "name": "prime_two_le"
+     "name": null
     },
     {
-     "file": "L04dvd_of_not_prime",
-     "level": 4,
-     "title": "Not prime",
-     "introduction": "\nIf `n ≥ 2` is not prime then `n` has a divisor strictly between `1` and `n`.\n\nThis is pure logic once you unfold the definition of `prime`, and\n`tauto` knows the definition.\n",
-     "conclusion": "\n`tauto` reasons *classically*: it knows that `¬ ¬ P` implies `P`. That is\nwhat made this work.\n",
-     "statement": "dvd_of_not_prime (n : ℕ) (h1 : 2 ≤ n) (h2 : ¬ prime n) : ∃ a, a ∣ n ∧ 2 ≤ a ∧ succ a ≤ n",
+     "file": "L02eq_of_prime_dvd",
+     "level": 2,
+     "title": "Two primes",
+     "introduction": "\nCan one prime number divide another? No, unless they are the same.\n",
+     "conclusion": "\nEvery prime number stands alone.\n",
+     "statement": "eq_of_prime_dvd (p q : ℕ) (hp : prime p) (hq : prime q) (h : p ∣ q) : p = q",
      "items": [
       [
        "hint",
        false,
-       "`tauto` can do this."
+       "What do we know about the divisors of `{q}`? `cases {hq} with h1 h2`."
+      ],
+      [
+       "tac",
+       "cases hq with h1 h2"
+      ],
+      [
+       "hint",
+       true,
+       "`apply {h2} at {h}`"
+      ],
+      [
+       "tac",
+       "apply h2 at h"
+      ],
+      [
+       "tac",
+       "cases h with h h"
+      ],
+      [
+       "hint",
+       false,
+       "`{p} = 1` is impossible, since `{p}` is prime."
+      ],
+      [
+       "tac",
+       "rw [h] at hp"
+      ],
+      [
+       "tac",
+       "cases hp with h3 h4"
+      ],
+      [
+       "hint",
+       true,
+       "`2 ≤ 1`: what does `le_one` make of it?"
+      ],
+      [
+       "tac",
+       "apply le_one at h3"
+      ],
+      [
+       "tac",
+       "tauto"
+      ],
+      [
+       "tac",
+       "· exact h"
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "eq_of_prime_dvd"
+    },
+    {
+     "file": "L03prime_two",
+     "level": 3,
+     "title": "Two is prime",
+     "introduction": "\nNow let's prove that a number *is* prime. `2`, for example.\n\nIt has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they\nare too big: remember `dvd_bounds`.\n",
+     "conclusion": "\nTwo is the only even prime number. Which makes it the oddest of them all.\n",
+     "statement": "prime_two : prime 2",
+     "items": [
+      [
+       "hint",
+       false,
+       "`constructor` splits the definition in two."
+      ],
+      [
+       "tac",
+       "constructor"
+      ],
+      [
+       "tac",
+       "· exact le_refl 2"
+      ],
+      [
+       "tac",
+       "· intro a"
+      ],
+      [
+       "tac",
+       "intro ha"
+      ],
+      [
+       "hint",
+       false,
+       "`dvd_bounds` needs to know that `2 ≠ 0`. Start with `have h2 : 2 ≠ 0`."
+      ],
+      [
+       "tac",
+       "have h2 : 2 ≠ 0"
+      ],
+      [
+       "tac",
+       "· tauto"
+      ],
+      [
+       "hint",
+       true,
+       "`have k := dvd_bounds {a} 2 {ha} {h2}`"
+      ],
+      [
+       "tac",
+       "have k := dvd_bounds a 2 ha h2"
+      ],
+      [
+       "tac",
+       "cases k with k1 k2"
+      ],
+      [
+       "hint",
+       false,
+       "Which numbers are at most `2`? There was a lemma for that in ≤ World."
+      ],
+      [
+       "hint",
+       true,
+       "`apply le_two at {k2}`"
+      ],
+      [
+       "tac",
+       "apply le_two at k2"
+      ],
+      [
+       "tac",
+       "cases k2 with k2 k2"
+      ],
+      [
+       "tac",
+       "· rw [k2] at ha"
+      ],
+      [
+       "hint",
+       true,
+       "What does `0` divide? `apply eq_zero_of_zero_dvd at {ha}`."
+      ],
+      [
+       "tac",
+       "apply eq_zero_of_zero_dvd at ha"
+      ],
+      [
+       "tac",
+       "tauto"
+      ],
+      [
+       "tac",
+       "· exact k2"
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "prime_two"
+    },
+    {
+     "file": "L04not_prime_mul",
+     "level": 4,
+     "title": "Products",
+     "introduction": "\n`57 = 3 * 19` is not prime. In general, a product is never a prime number, unless one of its factors is `1`.\n",
+     "conclusion": "\nIn Lean this is `Nat.not_prime_mul`.\n",
+     "statement": "not_prime_mul (a b : ℕ) (ha : a ≠ 1) (hb : b ≠ 1) : ¬ prime (a * b)",
+     "items": [
+      [
+       "tac",
+       "intro h"
+      ],
+      [
+       "tac",
+       "cases h with h1 h2"
+      ],
+      [
+       "hint",
+       false,
+       "`{a}` divides `{a} * {b}`, by `dvd_mul_right`. What does `{h2}` say about it?"
+      ],
+      [
+       "hint",
+       true,
+       "`have h3 := {h2} {a} (dvd_mul_right {a} {b})`"
+      ],
+      [
+       "tac",
+       "have h3 := h2 a (dvd_mul_right a b)"
+      ],
+      [
+       "tac",
+       "cases h3 with h3 h3"
+      ],
+      [
+       "tac",
+       "· tauto"
+      ],
+      [
+       "hint",
+       false,
+       "Remember the last lemma of Advanced Multiplication World."
+      ],
+      [
+       "tac",
+       "symm at h3"
+      ],
+      [
+       "tac",
+       "apply mul_right_eq_self at h3"
+      ],
+      [
+       "tac",
+       "· tauto"
+      ],
+      [
+       "hint",
+       false,
+       "Can `{a}` be `0`? Then the product is, too."
+      ],
+      [
+       "tac",
+       "intro h4"
+      ],
+      [
+       "tac",
+       "rw [h4, zero_mul] at h1"
+      ],
+      [
+       "tac",
+       "apply le_zero at h1"
       ],
       [
        "tac",
@@ -4340,71 +4876,153 @@
      "newdef": [],
      "disabled": [],
      "disabledtac": [],
-     "name": "dvd_of_not_prime"
+     "name": "not_prime_mul"
     },
     {
-     "file": "L05prime_two",
+     "file": "L05prime_or_dvd",
      "level": 5,
-     "title": "by_cases",
-     "introduction": "\nLet's prove that `2` is prime. Here is a new tactic, `by_cases`.\nEvery proposition is either true or false, and `by_cases h : P` splits\nthe proof into the two cases.\n\nTry `by_cases h : prime 2`. The first case is easy. In the second case\n`dvd_of_not_prime` gives you a divisor `a` with `2 ≤ a` and `succ a ≤ 2`,\nwhich is impossible.\n",
-     "conclusion": "\nThat was a proof by contradiction: we assumed `2` is not prime and derived\nsomething false.\n",
-     "statement": "prime_two : prime 2",
+     "title": "Prime or composite",
+     "introduction": "\nA number from `2` on is prime, or it is *composite*: something strictly between `1` and the number divides it.\nThere is nothing else.\n\nHere is a new tactic for \"either or\", `by_cases`. Every statement is true or false, and `by_cases h : P` splits\nthe proof into these two cases.\n\nEither there is such a divisor, or there is none. In the second case show that `n` is prime. This is a long proof, but a\nstraight one: every divisor `a` satisfies `1 ≤ a` and `a ≤ n`. When both are strict, `a` lies in between, and there is\nnothing in between. When one of them is an equality, `a` is `1` or `n`.\n",
+     "conclusion": "\nPrime or composite: you have just shown that there is no third kind.\n",
+     "statement": "prime_or_dvd (n : ℕ) (h1 : 2 ≤ n) : prime n ∨ ∃ a, a ∣ n ∧ 1 < a ∧ a < n",
      "items": [
       [
        "hint",
        false,
-       "Start with `by_cases h : prime 2`."
+       "Start with `by_cases h : ∃ a, a ∣ {n} ∧ 1 < a ∧ a < {n}`. You can copy that from the goal."
       ],
       [
        "tac",
-       "by_cases h : prime 2"
+       "by_cases h : ∃ a, a ∣ n ∧ 1 < a ∧ a < n"
       ],
       [
        "tac",
-       "· exact h"
-      ],
-      [
-       "hint",
-       true,
-       "`apply dvd_of_not_prime 2 (le_refl 2) at h`."
+       "· right"
       ],
       [
        "tac",
-       "apply dvd_of_not_prime 2 (le_refl 2) at h"
+       "exact h"
       ],
       [
        "tac",
-       "cases h with a ha"
+       "· left"
       ],
       [
        "tac",
-       "cases ha with h1 h2"
+       "constructor"
       ],
       [
        "tac",
-       "cases h2 with h2 h3"
-      ],
-      [
-       "hint",
-       true,
-       "`le_of_succ_le_succ` turns `succ a ≤ 2` into `a ≤ 1`."
+       "· exact h1"
       ],
       [
        "tac",
-       "apply le_of_succ_le_succ at h3"
+       "· intro a"
       ],
       [
        "tac",
-       "have h4 := le_trans 2 a 1 h2 h3"
+       "intro ha"
       ],
       [
        "hint",
        false,
-       "`2 ≤ 1` is false, and `tauto` knows it."
+       "Which numbers can divide `{n}`? `dvd_bounds` knows: `have hh : 1 ≤ {a} ∧ {a} ≤ {n}`."
+      ],
+      [
+       "tac",
+       "have hh : 1 ≤ a ∧ a ≤ n"
+      ],
+      [
+       "hint",
+       true,
+       "`apply dvd_bounds a {n} {ha}` leaves `{n} ≠ 0`."
+      ],
+      [
+       "tac",
+       "apply dvd_bounds a n ha"
+      ],
+      [
+       "tac",
+       "intro h0"
+      ],
+      [
+       "tac",
+       "rw [h0] at h1"
+      ],
+      [
+       "tac",
+       "apply le_zero at h1"
       ],
       [
        "tac",
        "tauto"
+      ],
+      [
+       "tac",
+       "cases hh with h4 h3"
+      ],
+      [
+       "hint",
+       false,
+       "`lt_or_eq_of_le` makes two cases of a `≤`. Use it at `{h4}` and at `{h3}`."
+      ],
+      [
+       "tac",
+       "apply lt_or_eq_of_le at h3"
+      ],
+      [
+       "tac",
+       "apply lt_or_eq_of_le at h4"
+      ],
+      [
+       "tac",
+       "cases h3 with h3 h3"
+      ],
+      [
+       "hint",
+       false,
+       "Now `{a} < {n}`. But `{h}` says that nothing lies strictly between `1` and `{n}`: `have h5 : ¬ 1 < {a}`."
+      ],
+      [
+       "tac",
+       "have h5 : ¬ 1 < a"
+      ],
+      [
+       "tac",
+       "· intro h6"
+      ],
+      [
+       "hint",
+       true,
+       "`apply {h}`"
+      ],
+      [
+       "tac",
+       "apply h"
+      ],
+      [
+       "tac",
+       "use a"
+      ],
+      [
+       "tac",
+       "tauto"
+      ],
+      [
+       "tac",
+       "cases h4 with h4 h4"
+      ],
+      [
+       "tac",
+       "· tauto"
+      ],
+      [
+       "tac",
+       "· tauto"
+      ],
+      [
+       "tac",
+       "· tauto"
       ]
      ],
      "newtactic": [
@@ -4414,54 +5032,13 @@
      "newdef": [],
      "disabled": [],
      "disabledtac": [],
-     "name": "prime_two"
+     "name": "prime_or_dvd"
     },
     {
-     "file": "L06factor_of_dvd",
+     "file": "L06exists_prime_factor",
      "level": 6,
-     "title": "factor_of_dvd",
-     "introduction": "\nIf `a ∣ n` and `p` is a prime factor of `a`, then `p` is a prime factor of `n`.\n\nWhen the goal is an ",
-     "conclusion": "\nA divisor of a divisor is a divisor.\n",
-     "statement": "factor_of_dvd (a n : ℕ) (h1 : a ∣ n) (h2 : ∃ p, prime p ∧ p ∣ a) : ∃ p, prime p ∧ p ∣ n",
-     "items": [
-      [
-       "tac",
-       "cases h2 with p hp"
-      ],
-      [
-       "tac",
-       "cases hp with hp h3"
-      ],
-      [
-       "tac",
-       "use p"
-      ],
-      [
-       "hint",
-       true,
-       "Make a proof of `{p} ∣ {n}` with `have h4 := dvd_trans p a n h3 h1`."
-      ],
-      [
-       "tac",
-       "have h4 := dvd_trans p a n h3 h1"
-      ],
-      [
-       "tac",
-       "tauto"
-      ]
-     ],
-     "newtactic": [],
-     "newtheorem": [],
-     "newdef": [],
-     "disabled": [],
-     "disabledtac": [],
-     "name": "factor_of_dvd"
-    },
-    {
-     "file": "L07exists_prime_factor",
-     "level": 7,
      "title": "Strong induction",
-     "introduction": "\nEvery number `n ≥ 2` has a prime factor. If `n` is prime we are done;\nif not, it has a smaller divisor `a ≥ 2`, and *its* prime factor works.\n\nPlain induction on `n` doesn't help, because `a` is not `n - 1`.\nWe need to assume the result for *every* number smaller than `n`.\nThat is what the new tactic `strong_induction` does.\nStart with `strong_induction n with n ih`.\n",
+     "introduction": "\nEvery number from `2` on has a prime factor. By the last level it is prime itself, or it\nhas a smaller divisor `a`; and then a prime factor of `a` will do.\n\nPlain induction on `n` doesn't help, because `a` is not `n - 1`.\nWe need to assume the result for *every* number smaller than `n`.\nThat is what the new tactic `strong_induction` does.\nStart with `strong_induction n with n ih`.\n",
      "conclusion": "\nIn this game `strong_induction` is a built-in tactic, but you could have done\nwithout it: induct on a bound `b ≥ n`, generalizing `n`.\n",
      "statement": "exists_prime_factor (n : ℕ) (h : 2 ≤ n) : ∃ p, prime p ∧ p ∣ n",
      "items": [
@@ -4477,11 +5054,15 @@
       [
        "hint",
        false,
-       "`ih` says every smaller number at least `2` has a prime factor. Now `by_cases hp : prime n`."
+       "`ih` says that every smaller number from `2` on has a prime factor. Is `{n}` prime itself? `have k := prime_or_dvd {n} {h}`."
       ],
       [
        "tac",
-       "by_cases hp : prime n"
+       "have k := prime_or_dvd n h"
+      ],
+      [
+       "tac",
+       "cases k with k k"
       ],
       [
        "tac",
@@ -4489,45 +5070,65 @@
       ],
       [
        "tac",
-       "have h3 := dvd_refl n"
+       "constructor"
       ],
       [
        "tac",
-       "tauto"
-      ],
-      [
-       "hint",
-       true,
-       "`apply dvd_of_not_prime n h at hp`."
+       "· exact k"
       ],
       [
        "tac",
-       "apply dvd_of_not_prime n h at hp"
+       "· exact dvd_refl n"
       ],
       [
        "tac",
-       "cases hp with a ha"
+       "· cases k with a k"
       ],
       [
        "tac",
-       "cases ha with h3 h4"
+       "cases k with k1 k2"
       ],
       [
        "tac",
-       "cases h4 with h4 h5"
+       "cases k2 with k2 k3"
       ],
       [
        "hint",
        false,
-       "`a` is smaller than `{n}`, so `ih` applies to it: `apply ih a h5 at h4`."
+       "`{a}` is smaller than `{n}`, so `ih` applies to it: `apply ih {a} {k3} at {k2}`."
       ],
       [
        "tac",
-       "apply ih a h5 at h4"
+       "apply ih a k3 at k2"
       ],
       [
        "tac",
-       "exact factor_of_dvd a n h3 h4"
+       "cases k2 with p k2"
+      ],
+      [
+       "tac",
+       "cases k2 with k4 k5"
+      ],
+      [
+       "tac",
+       "use p"
+      ],
+      [
+       "tac",
+       "constructor"
+      ],
+      [
+       "tac",
+       "· exact k4"
+      ],
+      [
+       "hint",
+       true,
+       "A divisor of a divisor is a divisor: `dvd_trans`."
+      ],
+      [
+       "tac",
+       "exact dvd_trans p a n k5 k1"
       ]
      ],
      "newtactic": [
@@ -4540,17 +5141,26 @@
      "name": "exists_prime_factor"
     },
     {
-     "file": "L08infinite_primes",
-     "level": 8,
+     "file": "L07infinite_primes",
+     "level": 7,
      "title": "Euclid's theorem",
-     "introduction": "\nThe final boss: Euclid's theorem. For every `n` there is a prime `p ≥ n`.\n\nEuclid's proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`\nthen `p ∣ n !` by `dvd_fact`, so `p ∣ 1` by `dvd_add_right`, so `p = 1`,\nwhich is not prime. So `n ≤ p`.\n\nFirst you will need `2 ≤ n ! + 1`.\n",
+     "introduction": "\nThe final boss: Euclid's theorem. There are infinitely many primes: for every `n` there is\na prime `p ≥ n`.\n\nEuclid's proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`\nthen `p ∣ n !` by `dvd_fact`, so `p ∣ 1` by `dvd_add_right`, so `p = 1`,\nwhich is not prime. So `n ≤ p`.\n\n(Remember `n !` from Divisibility World?)\n\nFirst you will need `2 ≤ n ! + 1`.\n",
      "conclusion": "\nCongratulations! You have proved Euclid's theorem, one of the oldest and\nmost beautiful results in mathematics, from the axioms of the natural numbers.\n\nEverything you used (addition, multiplication, `≤`, divisibility, factorials, primes)\nwas built from `0` and `succ` in this game.\n",
      "statement": "infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ prime p",
      "items": [
       [
        "hint",
        false,
-       "Start with `have h1 := fact_ne_zero n`."
+       "Start with `have h2 : 2 ≤ n ! + 1`."
+      ],
+      [
+       "tac",
+       "have h2 : 2 ≤ n ! + 1"
+      ],
+      [
+       "hint",
+       false,
+       "Use `have h1 := fact_ne_zero n`."
       ],
       [
        "tac",
@@ -4565,17 +5175,8 @@
        "cases h1 with c hc"
       ],
       [
-       "hint",
-       false,
-       "Now `have h2 : 2 ≤ n ! + 1`."
-      ],
-      [
        "tac",
-       "have h2 : 2 ≤ n ! + 1"
-      ],
-      [
-       "tac",
-       "· use c"
+       "use c"
       ],
       [
        "hint",
@@ -4643,20 +5244,20 @@
       ],
       [
        "tac",
-       "have h6 := prime_two_le p hp"
+       "cases hp with h6 h7"
       ],
       [
        "hint",
        true,
-       "`apply le_trans 1 2 p (le_succ_self 1) at h6` gives `1 ≤ p`."
+       "`have h8 := le_trans 1 2 {p} (le_succ_self 1) {h6}` gives `1 ≤ {p}`, which `dvd_fact` needs."
       ],
       [
        "tac",
-       "apply le_trans 1 2 p (le_succ_self 1) at h6"
+       "have h8 := le_trans 1 2 p (le_succ_self 1) h6"
       ],
       [
        "tac",
-       "apply dvd_fact p n h6 at h5"
+       "apply dvd_fact p n h8 at h5"
       ],
       [
        "tac",
@@ -4667,13 +5268,17 @@
        "apply dvd_one at h3"
       ],
       [
-       "tac",
-       "rw [h3] at hp"
-      ],
-      [
        "hint",
        false,
-       "`1` is not prime."
+       "`{p} = 1`, but a prime is at least `2`."
+      ],
+      [
+       "tac",
+       "rw [h3] at h6"
+      ],
+      [
+       "tac",
+       "apply le_one at h6"
       ],
       [
        "tac",
@@ -4699,6 +5304,16 @@
   "TheoremDoc:add_left_eq_zero": {
    "text": "A proof that $a+b=0 \\implies b=0$.",
    "as": "add_left_eq_zero",
+   "tab": "+"
+  },
+  "TacticDoc:constructor": {
+   "text": "## Summary\n\n`constructor` splits a goal `P ∧ Q` (\"`P` and `Q`\") into two goals, `P` and `Q`.\n\nIf you *have* a hypothesis `h : P ∧ Q`, take it apart with `cases h with h1 h2`.",
+   "as": null,
+   "tab": null
+  },
+  "TheoremDoc:add_eq_zero": {
+   "text": "`add_eq_zero a b` is a proof that if `a + b = 0` then `a = 0 ∧ b = 0`.",
+   "as": "add_eq_zero",
    "tab": "+"
   },
   "TheoremDoc:add_right_cancel": {
@@ -4822,7 +5437,7 @@
    "tab": null
   },
   "DefinitionDoc:Ne": {
-   "text": "`a ≠ b` is *notation* for `(a = b) → False`.\n\nThe reason this is mathematically\nvalid is that if `P` is a true-false statement then `P → False`\nis the logical opposite of `P`. Indeed `True → False` is false,\nand `False → False` is true!\n\nThe upshot of this is that you can treat `a ≠ b` in exactly\nthe same way as you treat any implication `P → Q`. For example,\nif your *goal* is of the form `a ≠ b` then you can make progress\nwith `intro h`, and if you have a hypothesis `h` of the\nform `a ≠ b` then you can `apply h at h1` if `h1` is a proof\nof `a = b`.",
+   "text": "`a ≠ b` is *notation* for `(a = b) → False`. It is the same as `¬ (a = b)`:\nfor any statement `P`, `¬ P` means `P → False`.\n\nThe reason this is mathematically\nvalid is that if `P` is a true-false statement then `P → False`\nis the logical opposite of `P`. Indeed `True → False` is false,\nand `False → False` is true!\n\nThe upshot of this is that you can treat `a ≠ b` in exactly\nthe same way as you treat any implication `P → Q`. For example,\nif your *goal* is of the form `a ≠ b` then you can make progress\nwith `intro h`, and if you have a hypothesis `h` of the\nform `a ≠ b` then you can `apply h at h1` if `h1` is a proof\nof `a = b`.",
    "as": "≠",
    "tab": null
   },
@@ -5026,6 +5641,21 @@
    "as": "le_total",
    "tab": "≤"
   },
+  "DefinitionDoc:LT": {
+   "text": "`a < b` is *notation* for `succ a ≤ b`.\n\nSo everything that works with `≤` works with `<`. If your goal is `a < b` then you can `use` a number,\nand if `h : a < b` then `cases h with c hc` gives you `hc : b = succ a + c`.",
+   "as": "<",
+   "tab": null
+  },
+  "TheoremDoc:lt_succ_self": {
+   "text": "`lt_succ_self a` is a proof that `a < succ a`.",
+   "as": "lt_succ_self",
+   "tab": "≤"
+  },
+  "TheoremDoc:lt_or_eq_of_le": {
+   "text": "`lt_or_eq_of_le a b` is a proof that if `a ≤ b` then `a < b ∨ a = b`.",
+   "as": "lt_or_eq_of_le",
+   "tab": "≤"
+  },
   "TacticDoc:have": {
    "text": "# Summary\n\nThe `have` tactic can be used to add new hypotheses to a level, but of course\nyou have to prove them.\n\n\n## Example\n\nThe simplest usage is like this. If you have `a` in your context and you execute\n\n`have ha : a = 0`\n\nthen you will get a new goal `a = 0` to prove, and after you've proved\nit you will have a new hypothesis `ha : a = 0` in your original goal.\n\n## Example\n\nIf you already have a proof of what you want to `have`, you\ncan just create it immediately. For example, if you have `a` and `b`\nnumber objects, then\n\n`have h2 : succ a = succ b → a = b := succ_inj a b`\n\nwill directly add a new hypothesis `h2 : succ a = succ b → a = b`\nto the context, because you just supplied the proof of it (`succ_inj a b`).\n\n## Example\n\nIf you have a proof to hand, then you don't even need to state what you\nare proving. For example\n\n`have h2 := succ_inj a b`\n\nwill add `h2 : succ a = succ b → a = b` as a hypothesis.",
    "as": null,
@@ -5066,20 +5696,25 @@
    "as": "eq_succ_of_ne_zero",
    "tab": "≤"
   },
+  "TheoremDoc:mul_le_left_cancel": {
+   "text": "`mul_le_left_cancel a b c` is a proof that if `a ≠ 0` and `a * b ≤ a * c` then `b ≤ c`.",
+   "as": "mul_le_left_cancel",
+   "tab": "≤"
+  },
   "TheoremDoc:le_mul_right": {
    "text": "`le_mul_right a b` is a proof that `a * b ≠ 0 → a ≤ a * b`.\n\nIt's one way of saying that a divisor of a positive number\nhas to be at most that number.",
    "as": "le_mul_right",
-   "tab": "≤"
-  },
-  "TheoremDoc:one_le_of_ne_zero": {
-   "text": "`one_le_of_ne_zero a` is a proof that `a ≠ 0 → 1 ≤ a`.",
-   "as": "one_le_of_ne_zero",
    "tab": "≤"
   },
   "TheoremDoc:mul_right_eq_self": {
    "text": "`mul_right_eq_self a b` is a proof that if `a ≠ 0` and `a * b = a` then `b = 1`.",
    "as": "mul_right_eq_self",
    "tab": "*"
+  },
+  "TheoremDoc:one_le_of_ne_zero": {
+   "text": "`one_le_of_ne_zero a` is a proof that `a ≠ 0 → 1 ≤ a`.",
+   "as": "one_le_of_ne_zero",
+   "tab": "≤"
   },
   "TheoremDoc:mul_le_mul_right": {
    "text": "`mul_le_mul_right a b t` is a proof that `a ≤ b → a * t ≤ b * t`.",
@@ -5146,8 +5781,13 @@
    "as": "two_mul",
    "tab": "*"
   },
+  "TheoremDoc:infinite_primes": {
+   "text": "`infinite_primes n` is a proof that there is a prime `p` with `n ≤ p`.",
+   "as": "infinite_primes",
+   "tab": "prime"
+  },
   "TacticDoc:strong_induction": {
-   "text": "## Summary\n\n`strong_induction n with n ih` proves a goal about `n` assuming it already\nholds for every *smaller* number.\n\n## Details\n\nAfter `strong_induction n with n ih` the goal is unchanged, and you get a new\nhypothesis `ih : ∀ m, succ m ≤ n → P m` (`succ m ≤ n` means `m < n`).\nHypotheses that mention `n` become premises of `ih`, so for a goal with\n`h : 2 ≤ n` you get `ih : ∀ m, succ m ≤ n → 2 ≤ m → P m`.\n\nThere is no base case: for small `n` the hypothesis `ih` is simply useless.",
+   "text": "## Summary\n\n`strong_induction n with n ih` proves a goal about `n` assuming it already\nholds for every *smaller* number.\n\n## Details\n\nAfter `strong_induction n with n ih` the goal is unchanged, and you get a new\nhypothesis `ih : ∀ m, m < n → P m`.\nHypotheses that mention `n` become premises of `ih`, so for a goal with\n`h : 2 ≤ n` you get `ih : ∀ m, m < n → 2 ≤ m → P m`.\n\nThere is no base case: for small `n` the hypothesis `ih` is simply useless.",
    "as": null,
    "tab": null
   },
@@ -5156,9 +5796,14 @@
    "as": "exists_prime_factor",
    "tab": "prime"
   },
-  "TheoremDoc:dvd_of_not_prime": {
-   "text": "`dvd_of_not_prime n` is a proof that if `2 ≤ n` and `n` is not prime then `n` has a divisor `a` with `2 ≤ a` and `succ a ≤ n`.",
-   "as": "dvd_of_not_prime",
+  "TheoremDoc:eq_of_prime_dvd": {
+   "text": "`eq_of_prime_dvd p q` is a proof that if `p` and `q` are prime and `p ∣ q` then `p = q`.",
+   "as": "eq_of_prime_dvd",
+   "tab": "prime"
+  },
+  "TheoremDoc:not_prime_mul": {
+   "text": "`not_prime_mul a b` is a proof that if `a ≠ 1` and `b ≠ 1` then `a * b` is not prime.",
+   "as": "not_prime_mul",
    "tab": "prime"
   },
   "TacticDoc:by_cases": {
@@ -5166,35 +5811,75 @@
    "as": null,
    "tab": null
   },
+  "TheoremDoc:prime_or_dvd": {
+   "text": "`prime_or_dvd n` is a proof that if `2 ≤ n` then `n` is prime or has a divisor `a` with `1 < a` and `a < n`.",
+   "as": "prime_or_dvd",
+   "tab": "prime"
+  },
+  "DefinitionDoc:prime": {
+   "text": "`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`:\n`p` is at least `2`, and nothing divides it except `1` and `p` itself.\n\n* If you have `hp : prime p`, take it apart with `cases hp with h1 h2`.\n* If `prime p` is your goal, split it with `constructor`.\n\n(In Lean with Mathlib this is the theorem `Nat.prime_def`.)",
+   "as": "prime",
+   "tab": null
+  },
   "TheoremDoc:prime_two": {
    "text": "`prime_two` is a proof that `2` is prime.",
    "as": "prime_two",
    "tab": "prime"
   },
-  "DefinitionDoc:prime": {
-   "text": "`prime p` means `2 ≤ p ∧ ¬ ∃ a, a ∣ p ∧ 2 ≤ a ∧ succ a ≤ p`:\n`p` is at least `2`, and no number between `2` and `p - 1` divides `p`.\n\nHere `¬ P` means `P → False`.\n\nTake a hypothesis `hp : prime p` apart with `cases hp with h1 h2`.\n`tauto` knows this definition.",
-   "as": "prime",
+  "TheoremDoc:dvd_bounds": {
+   "text": "`dvd_bounds a b` is a proof that if `a ∣ b` and `b ≠ 0` then `1 ≤ a ∧ a ≤ b`.",
+   "as": "dvd_bounds",
+   "tab": "∣"
+  },
+  "TheoremDoc:eq_zero_of_zero_dvd": {
+   "text": "`eq_zero_of_zero_dvd a` is a proof that if `0 ∣ a` then `a = 0`.",
+   "as": "eq_zero_of_zero_dvd",
+   "tab": "∣"
+  },
+  "DefinitionDoc:Dvd": {
+   "text": "`a ∣ b` is *notation* for `∃ c, b = a * c`. Read it as \"`a` divides `b`\".\n\nThe symbol is not the ordinary vertical bar: on a computer keyboard it is typed as `\\dvd`.\n\nIf your goal is `a ∣ b` you can make progress with `use`, and if you have a hypothesis\n`h : a ∣ b` you can take it apart with `cases h with c hc`, which gives you `hc : b = a * c`.",
+   "as": "∣",
    "tab": null
   },
-  "TheoremDoc:prime_two_le": {
-   "text": "`prime_two_le p` is a proof that if `prime p` then `2 ≤ p`.",
-   "as": "prime_two_le",
-   "tab": "prime"
+  "TheoremDoc:dvd_refl": {
+   "text": "`dvd_refl a` is a proof that `a ∣ a`.",
+   "as": "dvd_refl",
+   "tab": "∣"
   },
-  "TheoremDoc:infinite_primes": {
-   "text": "`infinite_primes n` is a proof that there is a prime `p` with `n ≤ p`.",
-   "as": "infinite_primes",
-   "tab": "prime"
+  "TheoremDoc:dvd_add": {
+   "text": "`dvd_add a b c` is a proof that if `a ∣ b` and `a ∣ c` then `a ∣ b + c`.",
+   "as": "dvd_add",
+   "tab": "∣"
   },
-  "TheoremDoc:factor_of_dvd": {
-   "text": "`factor_of_dvd a n` is a proof that if `a ∣ n` and `a` has a prime factor then `n` has a prime factor.",
-   "as": "factor_of_dvd",
-   "tab": "prime"
+  "TheoremDoc:dvd_trans": {
+   "text": "`dvd_trans a b c` is a proof that if `a ∣ b` and `b ∣ c` then `a ∣ c`.",
+   "as": "dvd_trans",
+   "tab": "∣"
   },
-  "TheoremDoc:dvd_fact": {
-   "text": "`dvd_fact a n` is a proof that if `1 ≤ a` and `a ≤ n` then `a ∣ n !`.",
-   "as": "dvd_fact",
-   "tab": "!"
+  "TheoremDoc:dvd_antisymm": {
+   "text": "`dvd_antisymm a b` is a proof that if `a ∣ b` and `b ∣ a` then `a = b`.",
+   "as": "dvd_antisymm",
+   "tab": "∣"
+  },
+  "TheoremDoc:dvd_mul_right": {
+   "text": "`dvd_mul_right a b` is a proof that `a ∣ a * b`.",
+   "as": "dvd_mul_right",
+   "tab": "∣"
+  },
+  "TheoremDoc:dvd_zero": {
+   "text": "`dvd_zero a` is a proof that `a ∣ 0`.",
+   "as": "dvd_zero",
+   "tab": "∣"
+  },
+  "TheoremDoc:dvd_add_right": {
+   "text": "`dvd_add_right a b c` is a proof that if `a ∣ b` and `a ∣ b + c` then `a ∣ c`.",
+   "as": "dvd_add_right",
+   "tab": "∣"
+  },
+  "TheoremDoc:dvd_one": {
+   "text": "`dvd_one a` is a proof that if `a ∣ 1` then `a = 1`.",
+   "as": "dvd_one",
+   "tab": "∣"
   },
   "DefinitionDoc:factorial": {
    "text": "`n !` is the factorial of `n`, the product `1 * 2 * ... * n`.\n\nIt is defined by recursion: `0 ! = 1` and `(succ n)! = succ n * n !`.",
@@ -5216,60 +5901,10 @@
    "as": "fact_ne_zero",
    "tab": "!"
   },
-  "TheoremDoc:le_of_dvd": {
-   "text": "`le_of_dvd a b` is a proof that if `a ∣ b` and `b ≠ 0` then `a ≤ b`.",
-   "as": "le_of_dvd",
-   "tab": "∣"
-  },
-  "TheoremDoc:dvd_mul_right": {
-   "text": "`dvd_mul_right a b` is a proof that `a ∣ a * b`.",
-   "as": "dvd_mul_right",
-   "tab": "∣"
-  },
-  "DefinitionDoc:Dvd": {
-   "text": "`a ∣ b` is *notation* for `∃ c, b = a * c`. Read it as \"`a` divides `b`\".\n\nThe symbol is not the ordinary vertical bar: on a computer keyboard it is typed as `\\dvd`.\n\nIf your goal is `a ∣ b` you can make progress with `use`, and if you have a hypothesis\n`h : a ∣ b` you can take it apart with `cases h with c hc`, which gives you `hc : b = a * c`.",
-   "as": "∣",
-   "tab": null
-  },
-  "TheoremDoc:dvd_refl": {
-   "text": "`dvd_refl a` is a proof that `a ∣ a`.",
-   "as": "dvd_refl",
-   "tab": "∣"
-  },
-  "TheoremDoc:dvd_add": {
-   "text": "`dvd_add a b c` is a proof that if `a ∣ b` and `a ∣ c` then `a ∣ b + c`.",
-   "as": "dvd_add",
-   "tab": "∣"
-  },
-  "TheoremDoc:dvd_zero": {
-   "text": "`dvd_zero a` is a proof that `a ∣ 0`.",
-   "as": "dvd_zero",
-   "tab": "∣"
-  },
-  "TheoremDoc:dvd_trans": {
-   "text": "`dvd_trans a b c` is a proof that if `a ∣ b` and `b ∣ c` then `a ∣ c`.",
-   "as": "dvd_trans",
-   "tab": "∣"
-  },
-  "TheoremDoc:dvd_antisymm": {
-   "text": "`dvd_antisymm a b` is a proof that if `a ∣ b` and `b ∣ a` then `a = b`.",
-   "as": "dvd_antisymm",
-   "tab": "∣"
-  },
-  "TheoremDoc:dvd_add_right": {
-   "text": "`dvd_add_right a b c` is a proof that if `a ∣ b` and `a ∣ b + c` then `a ∣ c`.",
-   "as": "dvd_add_right",
-   "tab": "∣"
-  },
-  "TheoremDoc:dvd_one": {
-   "text": "`dvd_one a` is a proof that if `a ∣ 1` then `a = 1`.",
-   "as": "dvd_one",
-   "tab": "∣"
-  },
-  "TheoremDoc:one_dvd": {
-   "text": "`one_dvd a` is a proof that `1 ∣ a`.",
-   "as": "one_dvd",
-   "tab": "∣"
+  "TheoremDoc:dvd_fact": {
+   "text": "`dvd_fact a n` is a proof that if `1 ≤ a` and `a ≤ n` then `a ∣ n !`.",
+   "as": "dvd_fact",
+   "tab": "!"
   },
   "TheoremDoc:add_comm": {
    "text": "`add_comm a b` is a proof of `a + b = b + a`.",

@@ -329,6 +329,7 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
     uint8_t i, j;
     LevelStyle ls;
     level_style(lvl, &ls);
+    if (ct == TAC_CLAUDE && lvl == FLT_LEVEL) f = 0;                  /* the only way there is: a perfect proof */
     if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
     if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;

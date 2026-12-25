@@ -116,7 +116,6 @@ static const char *const kline[] = {
     "Welcome. You have surely heard of me.|I sell tactics. The best there are, of course.|What do you want to buy?",
     "Back again? A wise decision.|What do you want to buy?",
     "You own all my tactics now. My talent is not for sale.",
-    "constructor.|Two easy goals instead of a hard one. I approve.",
     "exfalso.|From False follows everything. Used well, it is elegant.",
     "norm_num.|It calculates almost as fast as I do.",
     "push_neg.|It puts every \x14 in its place. A fine choice.",
@@ -129,7 +128,6 @@ static const char *const kline[] = {
     "obtain.|It opens everything. Nothing stays hidden now.|From me it never did.",
     "rwa.|It rewrites and is done at once.|I work like that, too.",
     /* what he says about each one while it is not for sale */
-    "Two at once? You are not ready for that.",
     "That one leads into the absurd. Only a few come back. I did.",
     "Numbers are afraid of it. More I will not say.",
     "Nobody says no as well as this one. Except me.",

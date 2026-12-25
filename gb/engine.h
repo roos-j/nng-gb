@@ -24,6 +24,7 @@
 #define T_PRIME 19
 #define T_FACT 20
 #define T_NOT 21     /* only while a statement is being entered (main.c) */
+#define T_LT 22      /* a < b, notation for S a ≤ b */
 #define NUM0 0x80
 #define ISVAR(t) ((t) >= 'a' && (t) <= 'z')
 #define ISMETA(t) ((t) >= 'A' && (t) <= 'Z')

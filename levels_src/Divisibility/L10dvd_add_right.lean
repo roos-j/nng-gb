@@ -47,4 +47,6 @@ Statement dvd_add_right (a b c : ℕ) (h1 : a ∣ b) (h2 : a ∣ b + c) : a ∣ 
 Conclusion "
 Congratulations! This lemma is the key to Euclid's proof that there are
 infinitely many primes, which awaits you in the Temple of Primes.
+
+The last two levels in this world are easier. We will need them in the Temple of Primes, too.
 "

@@ -1,7 +1,7 @@
-import Game.Levels.Divisibility.L03dvd_zero
+import Game.Levels.Divisibility.L02dvd_zero
 
 World "Divisibility"
-Level 4
+Level 3
 Title "dvd_mul_right"
 
 TheoremTab "∣"

@@ -117,7 +117,7 @@ def available(level_idx):
 
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases',
               'use', 'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose',
-              'decide', 'xyzzy', 'by_cases', 'strong_induction']
+              'decide', 'xyzzy', 'by_cases', 'strong_induction', 'constructor']
 TAC_UNLOCK_NAME = {'left': 'left', 'right': 'right', 'have': 'have', 'nth_rewrite': 'nth_rewrite'}
 
 # ---------------------------------------------------------------- replay
@@ -260,9 +260,13 @@ class Replay:
     def t_simp_add(self, g, line): self.replace_goal(tac_simp_add(g)); self.actions.append(('simp_add',))
     def t_xyzzy(self, g, line): self.replace_goal(tac_xyzzy(g)); self.actions.append(('xyzzy',))
     def t_left(self, g, line): self.replace_goal(tac_left(g)); self.actions.append(('left',))
+    def t_constructor(self, g, line): self.replace_goal(tac_constructor(g)); self.actions.append(('constructor',))
     def t_right(self, g, line): self.replace_goal(tac_left(g, True)); self.actions.append(('right',))
 
     def t_intro(self, g, line):
+        if g.target[0] == ALL:
+            new, _ = tac_intro(g); self.names[line.split()[1]] = new[0].vars[-1]
+            self.replace_goal(new); self.actions.append(('intro',)); return
         new, name = tac_intro(g)
         parts = line.split()
         if len(parts) > 1: self.names[parts[1]] = name
@@ -310,7 +314,7 @@ class Replay:
         if x in [h[0] for h in g.hyps]:
             new, names = tac_cases_hyp(g, x)
             p = g.hyp(x)[1]
-            if p[0] in (EX, LE, DVD, AND, PRIME) and withn:
+            if p[0] in (EX, LE, LT, DVD, AND, PRIME) and withn:
                 self.names[withn[0]] = names[0]
                 if len(withn) > 1: self.names[withn[1]] = names[1]
             if p[0] == OR and withn:

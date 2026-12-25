@@ -1,11 +1,11 @@
 import sys, random, subprocess, itertools
 sys.path.insert(0, '/home/claude/nng2')
 from eng import show
-ZERO, SUCC, ADD, MUL, POW, PRED, EQ, NE, LE, OR, AND, IMP, FALSE, TRUE, ISZERO, EX, ALL, DVD, PRIME, FACT = range(1, 21)
+ZERO, SUCC, ADD, MUL, POW, PRED, EQ, NE, LE, OR, AND, IMP, FALSE, TRUE, ISZERO, EX, ALL, DVD, PRIME, FACT = range(1, 21); LT = 22
 NUM0 = 0x80
 def arity(t):
     if t in (SUCC, PRED, ISZERO, PRIME, FACT): return 1
-    if t in (ADD, MUL, POW, EQ, NE, LE, OR, AND, IMP, DVD): return 2
+    if t in (ADD, MUL, POW, EQ, NE, LE, OR, AND, IMP, DVD, LT): return 2
     return 0
 def parse(e, i=0):
     t = e[i]
@@ -40,6 +40,7 @@ def pv(n, env):
     if t == EQ: return ev(n[1], env) == ev(n[2], env)
     if t == NE: return ev(n[1], env) != ev(n[2], env)
     if t == LE: return ev(n[1], env) <= ev(n[2], env)
+    if t == LT: return ev(n[1], env) < ev(n[2], env)
     if t == DVD:
         a, b = ev(n[1], env), ev(n[2], env); return b == 0 if a == 0 else b % a == 0
     if t == PRIME: return isprime(ev(n[1], env))
@@ -66,7 +67,7 @@ def rterm(d, bound):
 def rprop(d, bound=[]):
     r = random.random()
     if d <= 0 or r < 0.45:
-        op = random.choice([EQ, EQ, NE, LE, LE, DVD, PRIME, TRUE, FALSE, ISZERO])
+        op = random.choice([EQ, EQ, NE, LE, LE, LT, DVD, PRIME, TRUE, FALSE, ISZERO])
         if op in (TRUE, FALSE): return [op]
         if op in (PRIME, ISZERO): return [op] + rterm(1, bound)
         return [op] + rterm(2, bound) + rterm(2, bound)

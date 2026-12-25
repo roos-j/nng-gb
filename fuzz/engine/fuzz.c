@@ -7,7 +7,7 @@
 #include "engine.h"
 #include "elab.h"
 #include "data.h"
-uint8_t *done_flags_; ModeMem MM; uint8_t cur_level=96; 
+uint8_t *done_flags_; ModeMem MM; uint8_t cur_level=101; 
 extern uint8_t ebuf_[];
 uint8_t x_exact(void),x_have(void),x_apply(uint8_t),x_rw(uint8_t,uint8_t,uint8_t),x_trivial(void);
 extern ElabState es_work;
@@ -29,7 +29,7 @@ static void prop(int d){
   int k=R(d>0?10:3);
   if(bl_>30)k=0;
   if(k<2){E(R(3)?T_EQ:T_NE);term(1);term(1);return;}
-  if(k==2){int j=R(6); if(j==0)E(T_FALSE); else {E(j<4?T_LE:T_DVD);term(1);term(1);} return;}
+  if(k==2){int j=R(7); if(j==0)E(T_FALSE); else {E(j<3?T_LE:j<5?T_LT:T_DVD);term(1);term(1);} return;}
   if(k<5){E(T_IMP);prop(d-1);prop(d-1);return;}
   if(k==5){E(T_IMP);prop(d-1);E(T_FALSE);return;}
   if(k==6){E(R(2)?T_AND:T_OR);prop(d-1);prop(d-1);return;}
@@ -44,7 +44,7 @@ static int tv(const uint8_t**p){uint8_t t=*(*p)++; int a,b; if(t==T_ZERO)return 
 static int pv(const uint8_t*p){ uint8_t t=*p; const uint8_t*q=p+1; int a,b,i,r;
  switch(t){case T_TRUE:return 1;case T_FALSE:return 0;
  case T_EQ:a=tv(&q);b=tv(&q);return a==b; case T_NE:a=tv(&q);b=tv(&q);return a!=b;
- case T_LE:return 1; case T_DVD:a=tv(&q);b=tv(&q);for(i=0;i<M;i++)if(a*i%M==b)return 1;return 0;
+ case T_LE:case T_LT:return 1; case T_DVD:a=tv(&q);b=tv(&q);for(i=0;i<M;i++)if(a*i%M==b)return 1;return 0;
  case T_IMP:return !pv(q)||pv(q+tlen(q)); case T_AND:return pv(q)&&pv(q+tlen(q)); case T_OR:return pv(q)||pv(q+tlen(q));
  case T_EX:case T_ALL: a=env[*q]; r=t==T_ALL; for(i=0;i<M;i++){env[*q]=i; if(pv(q+1)!=(t==T_ALL)){r=!r;break;}} env[*q]=a; return r;}
  printf("bad prop %d\n",t);abort();}
@@ -52,7 +52,7 @@ static int valid(Goal*g){ int n=1,i,k,x; for(i=0;i<g->nv;i++)n*=M; for(i='a';i<=
  for(k=0;k<n;k++){x=k;for(i=0;i<g->nv;i++){env[(uint8_t)g->v[i]]=x%M;x/=M;} int h=1; for(i=0;i<g->nh&&h;i++)h=pv(g->h[i].e); if(h&&!pv(g->t))return 0;} return 1;}
 /* free variables must be known */
 static int closedp(const uint8_t*e,Goal*g){ uint8_t sc[20],en[20];int n=0,l=tlen(e),i,j; for(i=0;i<l;i++){while(n&&i>=en[n-1])n--; if(e[i]==T_EX||e[i]==T_ALL){sc[n]=e[i+1];en[n++]=i+tlen(e+i);i++;continue;} if(ISMETA(e[i])||e[i]==HOLE_TOK||e[i]>=BTOK&&e[i]<BTOK+5&&!ISVAR(e[i]))return 0; if(ISVAR(e[i])){for(j=0;j<n&&sc[j]!=e[i];j++);if(j<n)continue;for(j=0;j<g->nv&&g->v[j]!=e[i];j++);if(j==g->nv)return 0;}} return 1;}
-static void show(const uint8_t*e){int l=tlen(e);for(int i=0;i<l;i++){uint8_t t=e[i];static const char*n[]={"?","0","S","+","*","^","pred","=","!=","<=","or","and","->","False","True","iz","EX","ALL","|","prime","!"};if(ISVAR(t)||ISMETA(t)||t==HOLE_TOK)printf("%c ",t);else if(ISNUM(t))printf("%d ",t-NUM0);else printf("%s ",t<21?n[t]:"#");}}
+static void show(const uint8_t*e){int l=tlen(e);for(int i=0;i<l;i++){uint8_t t=e[i];static const char*n[]={"?","0","S","+","*","^","pred","=","!=","<=","or","and","->","False","True","iz","EX","ALL","|","prime","!","not","<"};if(ISVAR(t)||ISMETA(t)||t==HOLE_TOK)printf("%c ",t);else if(ISNUM(t))printf("%d ",t-NUM0);else printf("%s ",t<23?n[t]:"#");}}
 static void sg(Goal*g){printf(" [%.*s] ",g->nv,g->v);for(int i=0;i<g->nh;i++){printf("%s: ",g->h[i].name);show(g->h[i].e);printf("; ");}printf("|- ");show(g->t);printf("\n");}
 static void ss(State*s){for(int i=0;i<s->ng;i++)sg(&s->g[i]);}
 /* canonical text: binders de Bruijn, free variables by position */

@@ -1,7 +1,7 @@
-import Game.Levels.Divisibility
+import Game.Levels.Divisibility.L10dvd_add_right
 
-World "Prime"
-Level 1
+World "Divisibility"
+Level 11
 Title "Factorials"
 
 TheoremTab "!"
@@ -22,8 +22,8 @@ def factorial : ℕ → ℕ
 
 notation:10000 n "!" => factorial n
 
-theorem fact_zero : (0 : ℕ) ! = 1 := rfl
-theorem fact_succ (n : ℕ) : (succ n) ! = succ n * n ! := rfl
+theorem fact_zero : (0 : ℕ) ! = 1 := _root_.rfl
+theorem fact_succ (n : ℕ) : (succ n) ! = succ n * n ! := _root_.rfl
 
 NewDefinition factorial
 
@@ -41,12 +41,9 @@ TheoremDoc MyNat.fact_ne_zero as "fact_ne_zero" in "!"
 
 Introduction
 "
-Welcome to the Temple of Primes! The goal here is Euclid's theorem:
-there are infinitely many prime numbers.
-
-Euclid's idea uses the number `n ! + 1`, where `n !` (the *factorial*
-of `n`) is `1 * 2 * ... * n`. In this game factorial is defined by recursion,
-just like addition:
+What number is divisible by *every* number from `1` to `n`? The product of all of them:
+`1 * 2 * ... * n`. It is called the *factorial* of `n` and written `n !`.
+In this game it is defined by recursion, just like addition:
 
 * `fact_zero : 0 ! = 1`
 * `fact_succ n : (succ n)! = succ n * n !`

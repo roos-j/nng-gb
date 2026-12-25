@@ -36,3 +36,4 @@ const char M32[] = "pattern not found";
 const char M33[] = "that is no equation";
 const char M34[] = "no such hypothesis";
 const char M35[] = "no contradiction";
+const char M36[] = "goal is not \x10";

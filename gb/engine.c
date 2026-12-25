@@ -100,26 +100,24 @@ static uint8_t pick_bv(const uint8_t *e, uint8_t start) {
     for (uint8_t k = 0; k < 26; k++) { if (!occurs(e, c)) return c; c = (c == 'z') ? 'a' : c + 1; }
     return start;
 }
-/* a ≤ b / a ∣ b (e points at the relation) -> ∃ c, b = a + c / ∃ c, b = a * c ; returns length, 0 if too long */
+/* a ≤ b / a < b / a ∣ b (e points at the relation) -> ∃ c, b = a + c / ∃ c, b = S a + c / ∃ c, b = a * c ; returns length, 0 if too long */
 static uint8_t unfold_rel(const uint8_t *e, uint8_t *o) {
     uint8_t a = tlen(e + 1), b = tlen(e + 1 + a), bv = pick_bv(e, 'c'), n = 0;
-    if (5 + a + b > ML) return 0;
+    if (6 + a + b > ML) return 0;
     o[n++] = T_EX; o[n++] = bv; o[n++] = T_EQ;
-    memcpy(o + n, e + 1 + a, b); n += b; o[n++] = e[0] == T_LE ? T_ADD : T_MUL;
+    memcpy(o + n, e + 1 + a, b); n += b; o[n++] = e[0] == T_DVD ? T_MUL : T_ADD;
+    if (e[0] == T_LT) o[n++] = T_SUCC;
     memcpy(o + n, e + 1, a); n += a; o[n++] = bv;
     return n;
 }
-/* prime p (e points at T_PRIME) -> 2 ≤ p ∧ ((∃ a, a ∣ p ∧ 2 ≤ a ∧ S a ≤ p) → False); 0 if longer than lim */
+/* prime p (e points at T_PRIME) -> 2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p; 0 if longer than lim */
 static uint8_t unfold_prime(const uint8_t *e, uint8_t *o, uint8_t lim) {
     const uint8_t *p = e + 1;
     uint8_t l = tlen(p), bv = pick_bv(p, 'a'), n = 0;
-    if (17 + 3 * (uint16_t)l > lim) return 0;
+    if (13 + 3 * (uint16_t)l > lim) return 0;
     o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; memcpy(o + n, p, l); n += l;
-    o[n++] = T_IMP; o[n++] = T_EX; o[n++] = bv; o[n++] = T_AND; o[n++] = T_DVD; o[n++] = bv;
-    memcpy(o + n, p, l); n += l;
-    o[n++] = T_AND; o[n++] = T_LE; o[n++] = NUM0 + 2; o[n++] = bv;
-    o[n++] = T_LE; o[n++] = T_SUCC; o[n++] = bv; memcpy(o + n, p, l); n += l;
-    o[n++] = T_FALSE;
+    o[n++] = T_ALL; o[n++] = bv; o[n++] = T_IMP; o[n++] = T_DVD; o[n++] = bv; memcpy(o + n, p, l); n += l;
+    o[n++] = T_OR; o[n++] = T_EQ; o[n++] = bv; o[n++] = NUM0 + 1; o[n++] = T_EQ; o[n++] = bv; memcpy(o + n, p, l); n += l;
     return n;
 }
 
@@ -274,11 +272,12 @@ uint8_t t_contrapose(uint8_t hi) BANKED {
 uint8_t t_use(const uint8_t *term) BANKED {
     uint8_t *t = G()->t;
     uint8_t tl = tlen(term), n;
-    if (t[0] == T_LE || t[0] == T_DVD) {
+    if (t[0] == T_LE || t[0] == T_LT || t[0] == T_DVD) {
         uint8_t a = tlen(t + 1), b = tlen(t + 1 + a);
-        if (2 + a + b + tl > ML) { err_msg = M1; return E_LONG; }
+        if (3 + a + b + tl > ML) { err_msg = M1; return E_LONG; }
         tmp[0] = T_EQ; memcpy(tmp + 1, t + 1 + a, b);
-        n = 1 + b; tmp[n++] = t[0] == T_LE ? T_ADD : T_MUL; memcpy(tmp + n, t + 1, a); n += a;
+        n = 1 + b; tmp[n++] = t[0] == T_DVD ? T_MUL : T_ADD; if (t[0] == T_LT) tmp[n++] = T_SUCC;
+        memcpy(tmp + n, t + 1, a); n += a;
         memcpy(tmp + n, term, tl); n += tl;
         return set_expr(t, tmp, n) ? E_OK : E_LONG;
     }
@@ -409,12 +408,12 @@ uint8_t t_strong(char v) BANKED {
         if (!subst(mbuf, v, b1, 1)) return E_LONG;
     }
     n = tlen(mbuf);
-    if (n + 7 > ML) { err_msg = M1; return E_LONG; }
+    if (n + 6 > ML) { err_msg = M1; return E_LONG; }
     {
         Hyp *h = &g->h[g->nh];
         uint8_t *e = h->e;
-        e[0] = T_ALL; e[1] = bv; e[2] = T_IMP; e[3] = T_LE; e[4] = T_SUCC; e[5] = bv; e[6] = v;
-        memcpy(e + 7, mbuf, n); if (n + 7 < ML) e[n + 7] = 0;
+        e[0] = T_ALL; e[1] = bv; e[2] = T_IMP; e[3] = T_LT; e[4] = bv; e[5] = v;
+        memcpy(e + 6, mbuf, n); if (n + 6 < ML) e[n + 6] = 0;
         fresh_hyp(g, "ih", h->name, 1);
         g->nh++;
     }
@@ -462,7 +461,7 @@ uint8_t t_cases(uint8_t target) BANKED {
         memcpy(tmp, p + 1 + a, l - 1 - a); set_expr(p1, tmp, l - 1 - a);
         return E_OK;
     }
-    if (p[0] == T_LE || p[0] == T_DVD) {
+    if (p[0] == T_LE || p[0] == T_LT || p[0] == T_DVD) {
         if (!unfold_rel(p, mbuf)) { err_msg = M1; return E_LONG; }
         p = mbuf;
     }
@@ -518,7 +517,7 @@ uint8_t t_obtain(uint8_t k) BANKED {
     uint8_t whole = k ? 1 << (k - 1) : 0xFF, parts = 0, i, b, h, some = 0;
     for (i = 0; i < g->nh; ) {
         h = g->h[i].e[0]; b = 1 << i;
-        if (((whole | parts) & b) && (h == T_EX || h == T_AND || ((whole & b) && (h == T_LE || h == T_DVD || (k && h == T_PRIME))))) {
+        if (((whole | parts) & b) && (h == T_EX || h == T_AND || ((whole & b) && (h == T_LE || h == T_LT || h == T_DVD || (k && h == T_PRIME))))) {
             uint8_t n = g->nh;
             if (t_cases(i) != E_OK) { if (some) break; return E_FAIL; }
             some = 1; whole &= ~b; parts |= b;
@@ -598,6 +597,7 @@ static void canon(const uint8_t *p, uint8_t *out) {
             out[0] = T_EQ; memcpy(out + 1, y, b); memcpy(out + 1 + b, x, a);
         } else out[0] = T_EQ;
     }
+    if (p[0] == T_LT) { out[0] = T_LE; out[1] = T_SUCC; memcpy(out + 2, p + 1, l - 1); }
 }
 static int8_t atom_id(const uint8_t *p) {
     uint8_t cbuf[ML + 2];
@@ -607,13 +607,9 @@ static int8_t atom_id(const uint8_t *p) {
 }
 static uint8_t collect(const uint8_t *p);
 static uint8_t ev(const uint8_t *p);
-/* separate functions so that only frames that meet a 'prime' carry the unfolding buffer */
-static uint8_t collect_prime(const uint8_t *p) { uint8_t ub[ML + 8]; return unfold_prime(p, ub, ML + 8) && collect(ub); }
-static uint8_t ev_prime(const uint8_t *p) { uint8_t ub[ML + 8]; unfold_prime(p, ub, ML + 8); return ev(ub); }
 static uint8_t collect(const uint8_t *p) {
     uint8_t t = p[0];
     if (t == T_IMP || t == T_OR || t == T_AND) return collect(p + 1) && collect(p + 1 + tlen(p + 1));
-    if (t == T_PRIME) return collect_prime(p);
     if (t == T_TRUE || t == T_FALSE) return 1;
     if (atom_id(p) >= 0) return 1;
     if (nat >= MAXAT) return 0;
@@ -628,12 +624,23 @@ static uint8_t ev(const uint8_t *p) {
     if (t == T_AND) return ev(p + 1) && ev(p + 1 + tlen(p + 1));
     if (t == T_TRUE) return 1;
     if (t == T_FALSE) return 0;
-    if (t == T_PRIME) return ev_prime(p);
     {
         int8_t id = atom_id(p);
         uint8_t v = (aval >> id) & 1;
         return t == T_NE ? !v : v;
     }
+}
+/* constructor: a goal "P and Q" (or a definition that is one) becomes two */
+uint8_t t_constructor(void) BANKED {
+    uint8_t *t = G()->t, a, b;
+    if (t[0] == T_TRUE) { close_goal(); return E_OK; }
+    if (t[0] == T_PRIME) { if (!unfold_prime(t, mbuf, ML)) { err_msg = M1; return E_LONG; } }
+    else if (t[0] == T_AND) memcpy(mbuf, t, ML);
+    else { err_msg = M36; return E_FAIL; }
+    if (!insert_goal_after_first()) return E_FULL;
+    a = tlen(mbuf + 1); b = tlen(mbuf + 1 + a);
+    set_expr(st.g[0].t, mbuf + 1, a); set_expr(st.g[1].t, mbuf + 1 + a, b);
+    return E_OK;
 }
 uint8_t t_tauto(void) BANKED {
     Goal *g = G();
@@ -648,13 +655,12 @@ uint8_t t_tauto(void) BANKED {
             uint8_t l = tlen(a + 1);
             if (same(a + 1, a + 1 + l)) forced[i] = 1;
             else {
-                uint16_t x = cval(a + 1), y = cval(a + 1 + l);
-                if (x != 0xFFFF && y != 0xFFFF) forced[i] = (x == y);
+                /* all it knows about numbers, as in the original: which numerals are different. It does not calculate, and it
+                   knows nothing about <= */
+                uint8_t j, e = tlen(a);
+                for (j = 1; j < e && (ISNUM(a[j]) || a[j] == T_ZERO || a[j] == T_SUCC); j++) ;
+                if (j == e) forced[i] = cval(a + 1) == cval(a + 1 + l);
             }
-        } else if (a[0] == T_LE) {
-            uint8_t l = tlen(a + 1);
-            uint16_t x = cval(a + 1), y = cval(a + 1 + l);
-            if (x != 0xFFFF && y != 0xFFFF) forced[i] = (x <= y);
         }
         if (forced[i] < 0) freeidx[nf++] = i;
     }

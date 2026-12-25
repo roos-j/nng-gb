@@ -72,7 +72,7 @@ void cheat_win(uint8_t lvl) BANKED {
     proof_steps = levels[lvl].par;
     LevelStyle ls;
     level_style(lvl, &ls);
-    last_feat = lvl == FLT_LEVEL ? F_SHOP : ls.rule == R_FIRST ? ~F_SHOP : ~(F_SHOP | F_RULE);       /* (Fermat's Last Theorem cannot be perfect) */
+    last_feat = ls.rule == R_FIRST ? ~F_SHOP : ~(F_SHOP | F_RULE);
 }
 /* in a level: the tactic menu has just been opened with A and left with B. The second time within two seconds: won */
 uint8_t cheat(uint8_t lvl) BANKED {

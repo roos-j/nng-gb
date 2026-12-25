@@ -5,9 +5,9 @@ ok = True
 def check(name, c, gb):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, flush=True)
     if not c: print('\n'.join(gb.text()))
-SHOPT = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude']
+SHOPT = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude']
 def play(i, k=None, last=None):
-    os.environ['SHOP'] = '0xFF'; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
+    os.environ['SHOP'] = '0x7F'; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
     gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); av = gb_avail(i) + SHOPT
     R, _ = RP.run_level(i)
     for a in R.actions[:k]: P.do(a[:-1], av, a[-1], None); gb.tick(40)
@@ -23,11 +23,11 @@ check('style missed: one tip', 'For full style, use' in t and 'PERFECT' not in t
 check('no total, no difficulty', 'Total' not in t and 'Diff' not in t, gb)
 gb, P, av = play(8, 0); s0 = gb.text(); P.choose_tactic(av, 'decide'); gb.tick(60)
 check('decide on 0 + n = n: fails, no step', gb.has('decide failed') and not gb.has('1 decide'), gb); gb.shot('/tmp/end_decide.png')
-gb, P, av = play(78, 0, 'decide'); t = end(gb, 'decide_ok'); check('decide where it can', 'LEVEL CLEAR' in t, gb)
+gb, P, av = play(82, 0, 'decide'); t = end(gb, 'decide_ok'); check('decide where it can', 'LEVEL CLEAR' in t, gb)
 # the last level before Fermat's Last Theorem: no medal yet; with Fermat: the medal
 F = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
 for i in (F - 1, F):
-    os.environ['SHOP'] = '0xFF'; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
+    os.environ['SHOP'] = '0x7F'; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
     gb = gb_with_progress(i); gb.p.memory[0, 0xA010 + 13 + F] = 0
     goto_level(gb, i); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(i) + SHOPT, 'claude'); gb.tick(500); gb.press('a', 300)
     check('Fermat proved: the Power medal' if i == F else 'Fermat still open: no medal, on to the last level', gb.has('Power medal') if i == F else 'FLT' in gb.hud()[0] or 'Fermat' in gb.hud()[0], gb)

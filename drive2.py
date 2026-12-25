@@ -109,7 +109,7 @@ sys.path.insert(0, '/home/claude/nng2')
 import replay as RP
 from eng import *
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
-              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'xyzzy', 'by_cases', 'strong_induction']
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'constructor', 'by_cases', 'strong_induction', 'xyzzy']
 HOLE = 95
 NOT = 21
 
@@ -127,12 +127,45 @@ def move(gb, cur, target, up='up', down='down'):
     return target
 
 CUR_WORLD = [0]
-GAPS = {EQ: 'nn', NE: 'nn', LE: 'nn', DVD: 'nn', PRIME: 'n', FALSE: '', IMP: 'ss', AND: 'ss', OR: 'ss', NOT: 's', ALL: 's', EX: 's'}
+FACT_THERE = [False]       # the last two levels of Divisibility World have !
+LT_THERE = [False]         # the last two levels of Inequality World have <, too
+GAPS = {EQ: 'nn', NE: 'nn', LE: 'nn', LT: 'nn', DVD: 'nn', PRIME: 'n', FALSE: '', IMP: 'ss', AND: 'ss', OR: 'ss', NOT: 's', ALL: 's', EX: 's'}
 def palette(kind, nvars_sorted, bound, hole):
     """what the builder offers for a gap: 's' a statement, 'n' a number"""
     w = CUR_WORLD[0]
-    if kind == 's': return [EQ, NE, LE, IMP, AND, OR, NOT, ALL, EX, FALSE] + ([DVD, PRIME] if w >= 9 else [])
-    return bound[::-1] + [ord(v) for v in nvars_sorted] + [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC] + ([FACT] if w > 9 else []) + ([HOLE] if hole else [])
+    if kind == 's': return [EQ, NE, LE] + ([LT] if w >= 7 or LT_THERE[0] else []) + [IMP, AND, OR, NOT, ALL, EX, FALSE] + ([DVD, PRIME] if w >= 9 else [])
+    return bound[::-1] + [ord(v) for v in nvars_sorted] + [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC] + ([FACT] if w > 9 or FACT_THERE[0] else []) + ([HOLE] if hole else [])
+def goal_state(gb):
+    """the statements the copying helper offers: the goal, then the hypotheses, as token lists (read from the game's memory)"""
+    import re
+    a = int(re.search(r'(\w{8})\s+_MM\s', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) + 1280 + 1; m = gb.p.memory
+    ex = lambda p: (lambda b: b[:tlen(b)])([m[p + i] for i in range(48)] + [0] * 48)
+    return [ex(a)] + [ex(a + 60 + 52 * i + 4) for i in range(m[a + 59])]
+def pieces(e, i=0, keys=()):
+    """every part of e: (its place, the buttons that lead there from the whole)"""
+    yield i, keys
+    t = e[i]
+    if t in (ALL, EX): yield from pieces(e, i + 2, keys + ('down',)); return
+    if arity(t) == 0: return
+    if arity(t) == 1: yield from pieces(e, i + 1, keys + ('down',)); return
+    j = i + 1; j2 = j + tlen(e, j)
+    if t in (ADD, MUL) and e[j] == t:                # down leads to the first piece of a chain, up to the brackets
+        n = 1; k = j
+        while e[k] == t: k += 1; n += 1
+        yield from pieces(e, j, keys + ('down',) + ('up',) * (n - 1))
+    else: yield from pieces(e, j, keys + ('down',))
+    if t in (OR, AND, IMP) and e[j2] == t: yield from pieces(e, j2, keys + ('down', 'right', 'up'))
+    elif t in (ADD, MUL) and e[j] == t: yield from pieces(e, j2, keys + ('down',) + ('up',) * (n - 1) + ('right',))
+    else: yield from pieces(e, j2, keys + ('down', 'right'))
+def copy_piece(gb, want):
+    """in the builder: SELECT, the statement that holds it, the part, A"""
+    for si, e in enumerate(goal_state(gb)):
+        for i, ks in pieces(e):
+            if e[i:i + len(want)] == list(want):
+                gb.press('select', 20); move(gb, 0, si); gb.press('a', 20)
+                for k in ks: gb.press(k, 12)
+                gb.press('a', 30); return
+    raise SystemExit(f'nothing to copy: {want}')
 def enter_term(gb, term, mode, vars_sorted):
     """term: a token list; NOT p may be used for p -> False. The builder picks the letters of quantifiers itself."""
     for _ in range(12):
@@ -142,15 +175,19 @@ def enter_term(gb, term, mode, vars_sorted):
     while gaps:
         kind, bound = gaps.pop(); pal = palette(kind, vars_sorted, [b for _, b in bound], mode == 2)
         if cur[kind] >= len(pal): cur[kind] = 0
+        l = tlen(term, i)
+        if term[i] in (ALL, EX) and not bound and any(e[j:j + l] == list(term[i:i + l]) for e in goal_state(gb) for j, _ in pieces(e)):
+            copy_piece(gb, term[i:i + l]); used += term[i:i + l]; i += l; continue
         t = term[i]; i += 1
         t = next((b for a, b in reversed(bound) if a == t), t)
+        if t not in pal: copy_piece(gb, [t]); used.append(t); continue
         cur[kind] = move(gb, cur[kind], pal.index(t), 'left', 'right'); gb.press('a', 10 if len(used) < 12 else 24)
         used.append(t)
         if t in (ALL, EX):
             v = next(ord(c) for c in 'xyzwnmkabcdpqrst' if c not in vars_sorted and ord(c) not in used)
             used.append(v); gaps.append(('s', bound + [(term[i], v)])); i += 1
         else: gaps += [(k, bound) for k in (GAPS[t] if kind == 's' else 'n' * arity(t))]
-    gb.press('start', 40)
+    gb.tick(30)                                 # the last gap filled: done
 
 class Player:
     def __init__(self, gb):
@@ -240,7 +277,7 @@ class Player:
             for b in ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a']: gb.press(b, 6)
             gb.tick(10); return
         self.choose_tactic(avail, 'have' if k.startswith('have') else k)
-        if k in ('rfl', 'intro', 'left', 'right', 'tauto', 'trivial', 'decide', 'simp', 'simp_add', 'xyzzy'):
+        if k in ('rfl', 'intro', 'left', 'right', 'tauto', 'trivial', 'decide', 'simp', 'simp_add', 'xyzzy', 'constructor'):
             return
         if k in ('rw', 'nth_rewrite'):
             if k == 'rw': _, enc, rev, li, cx = act

@@ -1,4 +1,4 @@
-import Game.Levels.Divisibility.L04dvd_mul_right
+import Game.Levels.Divisibility.L04eq_zero_of_zero_dvd
 
 World "Divisibility"
 Level 5
@@ -16,7 +16,7 @@ Introduction
 "
 Divisibility is transitive: if `a ∣ b` and `b ∣ c` then `a ∣ c`.
 
-Start by taking both hypotheses apart with `cases`.
+Take both hypotheses apart with `cases`.
 "
 
 Statement dvd_trans (a b c : ℕ) (h1 : a ∣ b) (h2 : b ∣ c) : a ∣ c := by

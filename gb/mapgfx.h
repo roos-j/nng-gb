@@ -3,7 +3,7 @@
 #define MAPGFX_H
 #include <stdint.h>
 /* a map picture: tiles, and per line the tile stretches that begin (a) or end (e) there, as (slot, the stretch's other end,
-   tile number low, high); ao/eo: where each line's entries start; cells: worlds 80 x 15, the island 32 x ISLAND_H */
+   tile number low, high); ao/eo: where each line's entries start; cells: worlds 96 x 15, the island 32 x ISLAND_H */
 typedef struct { uint8_t bank, tbank, cbank; const uint8_t *tiles; const uint16_t *ao; const uint8_t *a; const uint16_t *eo; const uint8_t *e; const uint8_t *cells; } MapGfx;
 extern const MapGfx mapgfx[26];       /* worlds 0-10, then the stages of the island */
 #define ISLAND 11

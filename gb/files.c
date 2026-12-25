@@ -121,7 +121,7 @@ uint8_t file_select_b(void) BANKED {
         if (valid[cur]) { slot_read(cur, &sv); return cur; }
         memset(&sv, 0, sizeof(sv));
         name_entry(sv.name);
-        sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '6';
+        sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '8';
         sv.revealed = 1; sv.last_world = 255;
         slot_write();
         return cur;

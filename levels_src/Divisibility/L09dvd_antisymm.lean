@@ -1,4 +1,4 @@
-import Game.Levels.Divisibility.L08le_of_dvd
+import Game.Levels.Divisibility.L08dvd_bounds
 
 World "Divisibility"
 Level 9

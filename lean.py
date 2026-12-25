@@ -59,6 +59,9 @@ class Elab:
             used = free_vars(l) | free_vars(r)
             bv = next(c for c in range(ord('c'), ord('z') + 1) if c not in used)
             return [EX, bv, EQ] + r + [ADD] + l + [bv]
+        if t == LT:
+            a, b = children(e, i)
+            return [LE, SUCC] + sub(e, a) + sub(e, b)
         if t == DVD:
             a, b = children(e, i)
             return unfold_dvd(sub(e, a), sub(e, b))
@@ -308,6 +311,7 @@ def t_have_term(ctx, term):
     ty = E.elab(term, ctx)
     if E.proof_holes: raise LeanError("don't know how to synthesize placeholder")
     check_nat_metas(E, ty)
+    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
     name = have_name(g)
     g.hyps.append([name, E.inst(ty)])
     return [g], name

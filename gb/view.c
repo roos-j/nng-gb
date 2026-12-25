@@ -24,7 +24,7 @@ static uint8_t nc;
 static uint16_t rowsum[17];                 /* what each row shows (a checksum; 0: unknown) */
 static uint32_t drawn;                      /* rows drawn since vw_begin */
 uint8_t vw_last, vw_big;
-/* the font: the normal one on lines of 8 pixels, or the small one on lines of 6 */
+/* the font: the normal one on lines of 8 pixels, or the small one on lines of 7 */
 static uint8_t small;
 static const uint8_t *adv = vw_adv;
 static void pick_font(void) {
@@ -39,7 +39,7 @@ void vw_begin(uint8_t row, uint8_t rows) BANKED {
     uint8_t r, c, t = 0;
     if (rows > 12) rows = 12;
     pick_font(); vw_big = 0;
-    vw_last = (small ? (uint8_t)(rows * 8 - 2) / 6 : rows) - 1;
+    vw_last = (small ? (uint8_t)(rows * 8 - 2) / 7 : rows) - 1;
     vw_a = row; vw_n = rows; vw_want = 1; drawn = 0; nc = 0;
     vw_hide();                                      /* if the region moves: blank until the next flush */
     for (r = 0; r < rows; r++) {
@@ -51,6 +51,13 @@ uint8_t vw_width(const uint8_t *s, uint8_t n) BANKED {
     uint8_t w = 0;
     while (n--) w += adv[*s++ & 0x7F];
     return w;
+}
+/* n characters (13 at most) drawn anywhere: into columns of 8 bytes at line, in the font of the settings */
+void vw_text(const uint8_t *s, uint8_t n, uint8_t *line) BANKED {
+    uint8_t x[13], i, w = 0;
+    pick_font();
+    for (i = 0; i < n; i++) { x[i] = w; w += adv[s[i] & 0x7F]; }
+    if (small) vw_glyphs6(s, x, n, line + 1); else vw_glyphs(s, x, n, line);
 }
 void vw_add(uint8_t x, const uint8_t *s, uint8_t n) BANKED {
     while (n-- && nc < MAXC) {
@@ -134,11 +141,11 @@ void vw_row(uint8_t row) BANKED {
                 uint8_t *p = LB + (x & 0xF8), m = 0x80 >> (x & 7);
                 uint8_t b = 0;
                 while (a && m) { b |= m; m >>= 1; a--; x++; }
-                for (j = small ? 6 : 8; j; j--) *p++ ^= b;
+                for (j = small ? 7 : 8; j; j--) *p++ ^= b;
             }
         }
         /* small lines begin two pixels down; what is left below the last one is a blank line that ends in these two */
-        if (small) for (j = 0, x = row * 6 + 2; j < 6; j++, x++) {
+        if (small) for (j = 0, x = row * 7 + 2; j < (row > vw_last ? 8 : 7); j++, x++) {
             if (x == vw_n * 8) x = 0;
             if (row > vw_last && x == 2) break;
             uint8_t y = x < 48 ? x : x - 48;
@@ -216,10 +223,7 @@ static void steps_view(void) {
     for (; i < last && nvl < VL; i++) {
         p = SLOG + (uint16_t)(i % SL_N) * SL_W;
         n = 0;
-        if (i + 1 >= 100) b[n++] = '0' + (i + 1) / 100;
-        if (i + 1 >= 10) b[n++] = '0' + (i + 1) / 10 % 10;
-        b[n++] = '0' + (i + 1) % 10; b[n++] = ' ';
-        while (*p && n < SL_W + 4) b[n++] = *p++;
+        while (*p && n < SL_W) b[n++] = *p++;
         lines(b, n);
     }
     DISABLE_RAM;
@@ -250,9 +254,9 @@ void build_state_view(void) BANKED {
     steps_view();
 }
 /* The view has two windows, the context (variables, hypotheses, goal) and below a line the steps. If they do not fit together, up to
-   seven rows of context (nine small ones) are shown whole and the steps get the rest, but at least four (six) */
+   seven rows of context (eight small ones) are shown whole and the steps get the rest, but at least four */
 static void layout(void) {
-    uint8_t s = nvl - nctx, n = small ? 15 : 12, few = small ? 6 : 4;
+    uint8_t s = nvl - nctx, n = small ? 13 : 12, few = 4;
     step_r = 0; ctx_r = nctx < n ? nctx : n;
     if (!s) return;
     if (nctx + s >= n && nctx > n - 1 - few) ctx_r = s < few ? n - 1 - s : n - 1 - few;

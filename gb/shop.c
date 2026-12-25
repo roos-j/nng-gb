@@ -1,6 +1,6 @@
 #pragma bank 14
 /* Save files, the tactic shop in the house, and the shop tactics
-   (constructor, exfalso, norm_num, push_neg, ring). exact? and apply? live in main.c. */
+   (exfalso, norm_num, push_neg, ring). exact? and apply? live in main.c. */
 #include <gb/gb.h>
 #include <string.h>
 #include "common.h"
@@ -17,23 +17,23 @@
 Save sv;
 uint8_t cur_slot;
 static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
-static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * SAVE_EXT; }
+static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * EXT_STRIDE; }
 uint16_t wallet_of(const Save *s) BANKED {
-    uint16_t c = (s->met & MET_DOG ? DOG_COINS : 0) + START_COINS;
+    int16_t c = (s->met & MET_DOG ? DOG_COINS : 0) + START_COINS;
     for (uint8_t i = 0; i < NLEVELS; i++) { c += s->coins[i]; if (s->done[i] == 2) c += PERFECT_COINS; }
-    return c > s->spent ? c - s->spent : 0;
+    c -= s->spent;                    /* (spent may be below zero after a conversion) */
+    return c > 0 ? c : 0;
 }
 
 /* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
    it would make trivial are complete. */
-static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400, 999, 20, 40, 80, 40};   /* automation (norm_num, ring, exact?, apply?) costs double */
+static const uint16_t shop_price[NSHOP] = {40, 160, 100, 400, 500, 400, 999, 20, 40, 80, 40};   /* automation (norm_num, ring, exact?, apply?) costs double */
 /* the order of the list */
-static const uint8_t shop_order[NSHOP] = {8, 11, 0, 1, 9, 2, 10, 3, 4, 5, 6, 7};
+static const uint8_t shop_order[NSHOP] = {7, 10, 0, 8, 1, 9, 2, 3, 4, 5, 6};
 /* the tactics come on sale in batches, in this order as one goes through the worlds */
-static const uint8_t shop_batch[NSHOP] = {0, 0, 1, 2, 3, 3, 3, 4, 0, 0, 2, 0};
+static const uint8_t shop_batch[NSHOP] = {0, 1, 2, 3, 3, 3, 4, 0, 0, 2, 0};
 static const uint16_t shop_needs[NSHOP] = {
-    0x010,      /* constructor: Implication */
     0x010,      /* exfalso: Implication */
     0x11F,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Tutorial, Addition, Multiplication, Power, Implication, Algorithm */
     0x140,      /* push_neg: Inequality, Algorithm */
@@ -47,46 +47,67 @@ static const uint16_t shop_needs[NSHOP] = {
     0x010,      /* rwa: Implication */
 };
 
-/* older layouts are converted on load:
-   NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where it now has one
-   strong-induction level: old 96 (exists_prime_factor) becomes 95, old 97 becomes 96)
-   NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps) */
+/* older layouts are converted on load (levels and hints: oldsave.h):
+   NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where NGB4 has one
+   strong-induction level: 96 (exists_prime_factor) became 95, 97 became 96);  NGB4 to NGB7: 97 levels
+   NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps)
+   Up to NGB7 "constructor" was for sale: the first bit of the shop. It is taught in a level now, and its price comes back */
+#include "oldsave.h"
+#define OLD_PRICE 40
+#define OLD_EXT (OLD_HB + OLD_LEVELS)
+static void convert(uint8_t s, const uint8_t *r, Save *out) {
+    uint8_t v = r[3] - '0', n_old = v == 3 ? 98 : v == 2 ? 79 : 97, i, j, k;
+    const uint8_t *d = r + 13, *c = d + n_old, *t = c + n_old;
+    memcpy(out, r, 13);
+    memcpy(&out->revealed, t, 6);                         /* revealed, last_world, last_level, met */
+    if (v > 4) memcpy(&out->spent, t + 6, 2);             /* before, worlds were bought: only the shop tactics stay paid for */
+    if (v > 3) {
+        uint16_t b = t[8];
+        if (v == 7) b |= (uint16_t)t[9] << 8;
+        if (v > 4 && (b & 1)) out->spent -= OLD_PRICE;
+        b >>= 1;
+        out->shop = b; out->shop2 = b >> 8;
+        if (v == 4) for (k = 0; k < NSHOP; k++, b >>= 1) if (b & 1) out->spent += shop_price[k];
+    }
+    for (i = 0; i < n_old; i++) {
+        j = i;
+        if (v == 3) { if (i == 95) continue; if (i > 95) j--; }
+        k = old_level[j];
+        if (k != 255) { out->done[k] = d[i]; out->coins[k] = c[i]; }
+        else out->spent -= c[i] + (d[i] == 2 ? PERFECT_COINS : 0);            /* the level is gone, its coins are not */
+    }
+    if (out->done[FLT_LEVEL]) {                           /* claude's proof was not perfect before */
+        out->done[FLT_LEVEL] = 2; out->coins[FLT_LEVEL] = 10 * levels[FLT_LEVEL].diff;
+    }
+    if (out->last_world < 11) {
+        k = old_level[old_first[out->last_world] + out->last_level];
+        i = worlds[out->last_world].first;
+        out->last_level = k == 255 || k < i ? 0 : k - i;
+    }
+    if (v > 5) {
+        const uint8_t *e = SRAM + 0x310 + (uint16_t)s * OLD_EXT;
+        for (i = 0; i < OLD_HINTS; i++) if ((e[i >> 3] >> (i & 7)) & 1) { k = old_hint[i]; if (k != 255) out->hints[k >> 3] |= 1 << (k & 7); }
+        e += OLD_HB;
+        for (i = 0; i < OLD_LEVELS; i++) if (old_level[i] != 255) out->best[old_level[i]] = e[i];
+        if (out->best[FLT_LEVEL]) out->best[FLT_LEVEL] &= ~BEST_SHOP;
+    }
+}
 uint8_t slot_read(uint8_t s, Save *out) BANKED {
-    uint8_t *r, n_old, i, j, ok = 1;
+    uint8_t *r, ok = 1;
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
-    memset(out->hints, 0, SAVE_EXT);
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B') ok = 0;
-    else if (r[3] == '7' || r[3] == '6') { memcpy(out, r, SAVE_MAIN); memcpy(out->hints, slot_ext(s), SAVE_EXT); }
-    else if (r[3] == '5') memcpy(out, r, SAVE_MAIN);
-    else if (r[3] == '4') {
-        /* worlds are no longer bought: only the shop tactics stay paid for */
-        uint8_t k;
-        memcpy(out, r, SAVE_MAIN);
-        out->spent = 0;
-        for (k = 0; k < 8; k++) if ((out->shop >> k) & 1) out->spent += shop_price[k];
-    }
-    else if (r[3] == '3' || r[3] == '2') {
-        n_old = r[3] == '3' ? 98 : 79;
-        memcpy(out, r, 13);
-        memset(out->done, 0, 2 * NLEVELS);
-        for (i = 0; i < n_old; i++) {
-            j = i;
-            if (n_old == 98) { if (i == 95) continue; if (i > 95) j = i - 1; }
-            if (j < NLEVELS) { out->done[j] = r[13 + i]; out->coins[j] = r[13 + n_old + i]; }
-        }
-        memcpy(&out->revealed, r + 13 + 2 * (uint16_t)n_old, 8);
-        out->shop = 0; out->spent = 0;       /* coins spent on worlds come back: worlds open by themselves now */
-    } else ok = 0;
+    memset(out, 0, sizeof(Save));
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || r[3] > '8') ok = 0;
+    else if (r[3] == '8') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
+    else convert(s, r, out);
     DISABLE_RAM;
-    if (out->magic[3] != '7') out->shop2 = 0;
-    out->magic[3] = '7';
+    out->magic[3] = '8';
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
 void slot_write_to(uint8_t s, const Save *in) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
-    memcpy(slot_ext(s), in->hints, SAVE_EXT);          /* first: the main part's version byte makes it count */
+    memcpy(slot_ext(s), in->best, SAVE_EXT);          /* first: the main part's version byte makes it count */
     memcpy(slot_addr(s), in, SAVE_MAIN);
     DISABLE_RAM;
 }
@@ -99,7 +120,6 @@ void slot_erase(uint8_t s) BANKED {
 
 /* ------------------------------------------------------------ the shop */
 static const char *const shop_blurb[NSHOP] = {
-    "Splits a goal P \x10 Q into two goals.",
     "Turns any goal into False.",
     "Simplifies with simp lemmas and computes with numbers.",
     "Pushes \x14 inwards: \x14\x11 becomes \x12\x14, and so on.",
@@ -185,7 +205,6 @@ uint8_t shop_screen(void) BANKED {
                 keys(17, "A:ask  B:out");
             } else {
                 wrap_here(shop_blurb[k], 11, 13);
-                if (OWNED(k)) put(0, 15, "Yours: use anywhere.", 0);
                 keys(17, OWNED(k) ? "SEL:doc  B:out" : "A:buy SEL:doc B:out");
             }
             flush(); dirty = 0;
@@ -303,20 +322,6 @@ uint8_t x_search(uint8_t exact) BANKED {
 #define G0 (&st.g[0])
 static uint8_t *loc_expr(uint8_t loc) { return loc ? G0->h[loc - 1].e : G0->t; }
 static void put_e(uint8_t *dst, const uint8_t *src, uint8_t n) { memcpy(dst, src, n); if (n < ML) dst[n] = 0; }
-
-uint8_t t_constructor(void) BANKED {
-    uint8_t *t = G0->t, a, b, i;
-    if (t[0] == T_TRUE) { close_goal(); return E_OK; }
-    if (t[0] != T_AND) return fail("goal is not \x10");
-    if (st.ng >= MAXG) return fail("too many goals");
-    for (i = st.ng; i > 1; i--) memcpy(&st.g[i], &st.g[i - 1], sizeof(Goal));
-    memcpy(&st.g[1], &st.g[0], sizeof(Goal));
-    st.ng++;
-    a = tlen(t + 1); b = tlen(t + 1 + a);
-    put_e(st.g[1].t, st.g[0].t + 1 + a, b);
-    memmove(st.g[0].t, st.g[0].t + 1, a); if (a < ML) st.g[0].t[a] = 0;
-    return E_OK;
-}
 
 /* claude: the whole level, in one step */
 uint8_t t_claude(void) BANKED { st.ng = 0; return E_OK; }
@@ -450,6 +455,7 @@ static uint8_t rw_node(uint8_t start) {
         v = cv(A);
         if (v != 0xFFFF) return X(emit(v ? T_FALSE : T_TRUE));
         break;
+    case T_LT: return X(emit(T_LE) && emit(T_ADD) && emit_e(A) && emit(NUM0 + 1) && emit_e(B));       /* a < b is a + 1 <= b */
     case T_EQ: case T_LE: case T_DVD:
         va = cv(A); vb = cv(B);
         if (va != 0xFFFF && vb != 0xFFFF)                                         /* decide numerals */
@@ -606,7 +612,8 @@ static uint8_t ng(const uint8_t *e) {      /* writes ¬e with the negation pushe
                 return emit(T_AND) && pn(a) && ng(b);
     case T_EQ: return emit(T_NE) && emit_e(a) && emit_e(b);
     case T_NE: return emit(T_EQ) && emit_e(a) && emit_e(b);
-    case T_LE: return emit(T_LE) && emit(T_SUCC) && emit_e(b) && emit_e(a);
+    case T_LE: return emit(T_LT) && emit_e(b) && emit_e(a);
+    case T_LT: return emit(T_LE) && emit_e(b) && emit_e(a);
     case T_FALSE: return emit(T_TRUE);
     case T_TRUE: return emit(T_FALSE);
     }

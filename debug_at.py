@@ -9,12 +9,13 @@ def gb_with_progress(upto):
     gb.p = PyBoy(__import__('os').environ.get('NNG_ROM','/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False)
     gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    w = RP.LEVELS[upto]['world']
+    w = RP.LEVELS[upto]['world']; k = RP.LEVELS[upto]['wkey'], RP.LEVELS[upto]['num']
+    drive2.CUR_WORLD[0] = w; drive2.LT_THERE[0] = k[0] == 'LessOrEqual' and k[1] >= 12; drive2.FACT_THERE[0] = k[0] == 'Divisibility' and k[1] >= 11
     first = [i for i, l in enumerate(RP.LEVELS) if l['world'] == w][0]
     name = [ord(c) for c in 'TEST'] + [0] * 5
     N = len(RP.LEVELS)
     done = [0 if i == upto else 1 for i in range(N)]
-    data = [ord(c) for c in ('NGB4' if int(os.environ.get('SHOP', '0'), 0) < 256 else 'NGB7')] + name + done + [5] * N + [0xFF, 0x0F] + [w, upto - first] + [0xFF, 0x07, 0, 0] + [int(os.environ.get('SHOP', '0'), 0) & 255, int(os.environ.get('SHOP', '0'), 0) >> 8]
+    data = [ord(c) for c in 'NGB8'] + name + done + [5] * N + [0xFF, 0x0F] + [w, upto - first] + [0xFF, 0x07, 0, 0] + [int(os.environ.get('SHOP', '0'), 0) & 255, int(os.environ.get('SHOP', '0'), 0) >> 8] + [0] * 23
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     o = int(os.environ.get('OPTS', '0'))           # the settings: 1 no music, 2 small font (the driver cannot read it), 4 no animations
     for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b
@@ -70,7 +71,7 @@ def truncated(got, exp):
 
 def test_level(idx, shot=None):
     flt = RP.LEVELS[idx]['title'] == "Fermat's Last Theorem"
-    if flt: os.environ['SHOP'] = '0x80'       # FLT: only the claude tactic proves it
+    if flt: os.environ['SHOP'] = '0x40'       # FLT: only the claude tactic proves it
     gb = gb_with_progress(idx)
     if flt: os.environ['SHOP'] = '0'
     drive2.CUR_WORLD[0] = RP.LEVELS[idx]['world']

@@ -1,6 +1,6 @@
 """norm_num on injected goals: compare the GB result with the expected expression."""
 import os, re, sys; sys.path.insert(0, '/home/claude/nng2')
-os.environ['SHOP'] = '0x7F'
+os.environ['SHOP'] = '0x3F'
 from debug_at import *
 from eng import parse_prop, show
 
@@ -10,7 +10,7 @@ GOAL = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
 ST = MM + 1280
 drive2.CUR_WORLD[0] = 0
 gb = gb_with_progress(0); goto_level(gb, 0)
-avail = gb_avail(0) + ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?']
+avail = gb_avail(0) + ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?']
 P = Player(gb); P.level_start()
 m = gb.p.memory
 

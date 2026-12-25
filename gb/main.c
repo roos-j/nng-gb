@@ -57,6 +57,7 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
             uint16_t pr = pre;
             npc_name(tbuf, who); pre = strlen(tbuf) + 2;
             if (off + used + pr - pre - 4 >= total) { narr_line = 255; goto shorter; }
+            tbuf[pre - 2] = ':';        /* (the name was written again) */
         }
         uint8_t more = off + used < total;
         bar(17);
@@ -100,72 +101,9 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
 void show_text_b(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }   /* via show_text_id (common.c) */
 
 
-/* ------------------------------------------------------------ expression printer */
 #define pb (MM.p.pb)
-static uint8_t pbl;
-static uint8_t pr_metaq;
-static void pch(uint8_t c) { if (pbl < sizeof(pb)) pb[pbl++] = c; }
-static void pstr(const char *s) { while (*s) pch(*s++); }
-/* right: bit 0: the right operand; bit 1: more follows without a bracket (a quantifier then needs one) */
-static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
-    uint8_t t = *e, par = 0, prec = 0, assoc = 0, sym = 0;
-    const uint8_t *r;
-    if (t == T_ZERO) { pch('0'); r = e + 1; }
-    else if (t == C_HOLE) { pch(C_HOLE); r = e + 1; }
-    else if (t == HOLE_TOK) { pch('_'); r = e + 1; }
-    else if (ISNUM(t)) {
-        uint8_t n = t - NUM0;
-        if (n >= 100) pch('0' + n / 100);
-        if (n >= 10) pch('0' + (n / 10) % 10);
-        pch('0' + n % 10); r = e + 1;
-    }
-    else if (ISVAR(t)) { pch(t); r = e + 1; }
-    else if (ISMETA(t)) { if (pr_metaq) pch('?'); pch(t + 32); r = e + 1; }
-    else if (t >= BTOK && t < BTOK + 5) { pch('a' + t - BTOK); r = e + 1; }
-    else if (t == T_TRUE) { pstr("True"); r = e + 1; }
-    else if (t == T_FALSE) { pstr("False"); r = e + 1; }
-    else if (t == T_FACT) { r = pr(e + 1, 100, 1); pch('!'); }
-    else if (t == T_SUCC || t == T_PRED || t == T_ISZERO || t == T_PRIME) {
-        par = ctx > 90;
-        if (par) pch('(');
-        pstr(t == T_SUCC ? "S " : t == T_PRED ? "pred " : t == T_PRIME ? "prime " : "is_zero ");
-        r = pr(e + 1, 100, 1);
-        if (par) pch(')');
-    }
-    else if (t == T_EX || t == T_ALL) {
-        par = ctx > 0 && right != 1;
-        if (par) pch('(');
-        pch(t == T_EX ? C_EX : C_ALL); pr(e + 1, 0, 0); pch(','); pch(' ');
-        r = pr(e + 2, 0, 1);
-        if (par) pch(')');
-    }
-    else {
-        switch (t) {
-            case T_ADD: prec = 65; sym = '+'; assoc = 1; break;
-            case T_MUL: prec = 70; sym = '*'; assoc = 1; break;
-            case T_POW: prec = 75; sym = '^'; assoc = 2; break;
-            case T_EQ: prec = 50; sym = '='; break;
-            case T_NE: prec = 50; sym = C_NE; break;
-            case T_LE: prec = 50; sym = C_LE; break;
-            case T_DVD: prec = 50; sym = '|'; break;
-            case T_AND: prec = 35; sym = C_AND; assoc = 2; break;
-            case T_OR: prec = 30; sym = C_OR; assoc = 2; break;
-            default: prec = 25; sym = C_RARR; assoc = 2; break;
-        }
-        if (assoc == 1) par = ctx > prec || (ctx == prec && (right & 1));
-        else if (assoc == 2) par = ctx > prec || (ctx == prec && !(right & 1));
-        else par = ctx >= prec;
-        if (par) pch('(');
-        r = pr(e + 1, prec, 2);
-        /* + = ≠ ≤ have built-in side margins: no space cells, so more fits on a line */
-        if (t == T_MUL || t == T_POW || t == T_ADD || t == T_EQ || t == T_NE || t == T_LE || t == T_DVD) pch(sym);
-        else { pch(' '); pch(sym); pch(' '); }
-        r = pr(r, prec, par ? 1 : 1 | (right & 2));
-        if (par) pch(')');
-    }
-    return r;
-}
-void render_expr(const uint8_t *e) { pbl = 0; pr(e, 0, 0); }
+extern uint8_t pbl, pr_metaq;
+void render_expr(const uint8_t *e) BANKED;       /* builder.c: into pb, pbl characters */
 
 static const char *msg;
 
@@ -322,164 +260,7 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
     }
 }
 
-/* ------------------------------------------------------------ term builder */
-/* Formulas are entered from the outside in: first the symbol, then its parts. The palette shows what can stand in the
-   next gap: symbols of statements where a statement belongs, else numbers and variables. */
-static uint8_t tb_tok[ML];
-static uint8_t tb_n;
-#define PAL_MAX 40
-#define W_DIV 9      /* first world with ∣ and prime; factorial from W_DIV + 1 */
-#define C_NOT 20
-#define MAXGAPS 12
-#define GAP_STMT 0x80
-static uint8_t pal[PAL_MAX];
-static uint8_t npal;
-/* open gaps, the next one last: GAP_STMT, and how many quantifiers it is under; bvar: their variables */
-static uint8_t gap[MAXGAPS + 2], ngap, bvar[8];
-static const char *pal_label(uint8_t t, char *b) {
-    b[1] = 0;
-    if (ISVAR(t)) { b[0] = t; return b; }
-    if (t == T_ZERO) { b[0] = '0'; return b; }
-    if (ISNUM(t)) { b[0] = '0' + (t - NUM0); return b; }
-    if (t == HOLE_TOK) return "_";
-    switch (t) {
-        case T_ADD: return "+"; case T_MUL: return "*"; case T_POW: return "^";
-        case T_SUCC: return "S";
-        case T_EQ: return "=";
-        case T_NE: b[0] = C_NE; return b;
-        case T_LE: b[0] = C_LE; return b;
-        case T_DVD: return "|";
-        case T_PRIME: return "prime";
-        case T_FACT: return "!";
-        case T_IMP: b[0] = C_RARR; return b;
-        case T_AND: b[0] = C_AND; return b;
-        case T_OR: b[0] = C_OR; return b;
-        case T_NOT: b[0] = C_NOT; return b;
-        case T_ALL: b[0] = C_ALL; return b;
-        case T_EX: b[0] = C_EX; return b;
-        case T_FALSE: return "False";
-    }
-    return "?";
-}
-#define IS_REL(t) ((t) == T_EQ || (t) == T_NE || (t) == T_LE || (t) == T_DVD)
-#define IS_QUANT(t) ((t) == T_ALL || (t) == T_EX)
-/* the gaps left by the symbols entered so far */
-static void tb_scan(uint8_t mode) {
-    uint8_t i, t, d, g;
-    ngap = 1; gap[0] = mode == 1 ? GAP_STMT : 0;
-    for (i = 0; i < tb_n; i++) {
-        t = tb_tok[i]; g = gap[--ngap]; d = g & 0x7F;
-        if (IS_QUANT(t)) { bvar[d] = tb_tok[++i]; gap[ngap++] = g + 1; }
-        else if (IS_REL(t)) { gap[ngap++] = d; gap[ngap++] = d; }
-        else if (t == T_PRIME) gap[ngap++] = d;
-        else for (t = arity(t); t; t--) gap[ngap++] = g;
-    }
-}
-static void tb_palette(uint8_t mode, const char *vs, uint8_t nv) {
-    uint8_t i, wl = levels[cur_level].world, g = gap[ngap - 1];
-    npal = 0;
-    if (g & GAP_STMT) {
-        static const uint8_t s[] = {T_EQ, T_NE, T_LE, T_IMP, T_AND, T_OR, T_NOT, T_ALL, T_EX, T_FALSE};
-        for (; npal < sizeof(s); npal++) pal[npal] = s[npal];
-        if (wl >= W_DIV) { pal[npal++] = T_DVD; pal[npal++] = T_PRIME; }
-        return;
-    }
-    for (i = g; i; i--) pal[npal++] = bvar[i - 1];                /* the quantifiers' variables, the nearest first */
-    for (i = 0; i < nv; i++) pal[npal++] = vs[i];
-    pal[npal++] = T_ZERO;
-    for (i = 1; i <= 9; i++) pal[npal++] = NUM0 + i;
-    pal[npal++] = T_ADD; pal[npal++] = T_MUL; pal[npal++] = T_POW; pal[npal++] = T_SUCC;
-    if (wl > W_DIV) pal[npal++] = T_FACT;
-    if (mode == 2) pal[npal++] = HOLE_TOK;
-}
-/* a letter for a new quantifier: not a variable of the goal, and not used in this statement */
-static uint8_t tb_letter(const char *vs, uint8_t nv) {
-    static const char pref[] = "xyzwnmkabcdpqrst";
-    const char *c;
-    uint8_t i;
-    for (c = pref; *c; c++) {
-        for (i = 0; i < nv && vs[i] != *c; i++) ;
-        if (i < nv) continue;
-        for (i = 0; i < tb_n && tb_tok[i] != *c; i++) ;
-        if (i == tb_n) return *c;
-    }
-    return 0;
-}
-/* what was entered, with ¬ P written out as P → False; gaps shown as boxes. Returns the length */
-static uint8_t tb_write(uint8_t *out) {
-    uint8_t n = tb_n, i, h;
-    memcpy(out, tb_tok, tb_n);
-    for (h = 0; h < ngap; h++) out[n++] = C_HOLE;
-    for (i = n; i--;) if (out[i] == T_NOT) {
-        h = i + 1 + tlen(out + i + 1);
-        memmove(out + h + 1, out + h, n - h);
-        out[h] = T_FALSE; out[i] = T_IMP; n++;
-    }
-    return n;
-}
-
-/* mode 0: term, mode 1: statement, mode 2: term with _ allowed */
-uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
-    uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4, built = 0;
-    char vs[MAXV], lb[3];
-    uint8_t nv = goal_sorted_vars(vs), show[ML + MAXGAPS + 4];
-    cur[0] = cur[1] = 0;
-    tb_n = 0;
-    wait_release();
-    while (1) {
-        if (dirty) {
-            if (dirty == 2) {
-                tb_scan(mode);
-                if (ngap) { tb_palette(mode, vs, nv); stmt = gap[ngap - 1] >> 7; }
-                n = tb_write(show);
-                if (cur[stmt] >= npal) cur[stmt] = 0;
-                cls(); header(prompt);
-                render_expr(show);
-                vw_begin(1, 6); view_ctx(vw_wrap(0, vw_last - 1, pb, pbl), built); vw_end();
-                built = CTX_BUILT;
-                hline(7);
-            } else memset(scr[8], ' ', 8 * 20);         /* the cursor moved: only the palette again */
-            cols = stmt ? 3 : 4;
-            for (i = 0; i < npal && ngap; i++) {
-                uint8_t x = i % cols * (stmt ? 7 : 5), y = 8 + i / cols;
-                const char *l = pal_label(pal[i], lb);
-                if (i == cur[stmt]) { putc_at(x, y, C_RTRI); }
-                put(x + 1, y, l, i == cur[stmt] ? INV : 0);
-            }
-            keys(16, !ngap ? "B:delete" : tb_n ? "A:add  B:delete" : "A:add  B:cancel");
-            keys(17, ngap ? stmt ? "Next: a statement" : "Next: a number" : "START:done");
-            flush(); dirty = 0;
-        }
-        uint8_t k = getkey();
-        if (ngap && (k & (J_LEFT | J_RIGHT | J_UP | J_DOWN))) {
-            uint8_t c = cur[stmt];
-            if (k & J_LEFT) c = c ? c - 1 : npal - 1;
-            if (k & J_RIGHT) c = c + 1 < npal ? c + 1 : 0;
-            if (k & J_UP) c = c >= cols ? c - cols : c;
-            if (k & J_DOWN) c = c + cols < npal ? c + cols : c;
-            cur[stmt] = c;
-            sfx(SFX_MOVE); dirty = 1;
-        }
-        if (k & J_A) {
-            uint8_t t = pal[cur[stmt]], v = 0, ok = ngap && ngap < MAXGAPS && n + 4 < ML;     /* (closing the gaps never makes it longer than that) */
-            if (ngap && arity(t) == 0) ok = 1;
-            if (ok && IS_QUANT(t)) { v = tb_letter(vs, nv); if (!v || (gap[ngap - 1] & 0x7F) >= 8) ok = 0; }
-            if (ok) { tb_tok[tb_n++] = t; if (v) tb_tok[tb_n++] = v; sfx(SFX_MOVE); dirty = 2; }
-            else sfx(SFX_ERR);
-        }
-        if (k & J_B) {
-            sfx(SFX_MOVE);
-            if (!tb_n) return 0;
-            tb_n--;
-            if (tb_n && IS_QUANT(tb_tok[tb_n - 1])) tb_n--;      /* a quantifier goes together with its variable */
-            dirty = 2;
-        }
-        if (k & J_START) {
-            if (!ngap) { memcpy(out, show, n); sfx(SFX_OK); return 1; }
-            sfx(SFX_ERR);
-        }
-    }
-}
+#include "builder.h"
 
 /* ------------------------------------------------------------ term editor (Lean application terms) */
 #define TBIT(n) (1U << (n))
@@ -679,7 +460,7 @@ uint8_t term_editor(const char *verb) {
             }
             if (kind == 1) {
                 uint8_t *num = EB->num;
-                if (!term_builder("number input", 2, num)) continue;
+                if (!term_builder(TB_NUM, num)) continue;
                 if (num[0] == HOLE_TOK) TT->tn[n].kind = TK_HOLE;
                 else if (!store_num(n, num)) { sfx(SFX_ERR); continue; }
             } else {
@@ -813,7 +594,7 @@ static uint8_t configure(uint8_t t) {
         if (k == 255) return 0;
         cf.k = k; return 1;
     case TAC_USE:
-        return term_builder("use", 0, cf.term);
+        return term_builder(TB_USE, cf.term);
     case TAC_CONTRAPOSE:
         if (!st.g[0].nh) { err_msg = "no hypothesis"; return 2; }
         k = choose_bottom("contrapose which?", st.g[0].nh, hyp_item, 0);
@@ -823,10 +604,10 @@ static uint8_t configure(uint8_t t) {
         k = choose_bottom("have", 2, have_item, 0);
         if (k == 255) return 0;
         cf.k = k;
-        if (k == 0) return term_builder("have h :", 1, cf.term);
+        if (k == 0) return term_builder(TB_HAVE, cf.term);
         return get_term("have h :=", CH_ARGS, &cf.rev);
     case TAC_BY_CASES:
-        return term_builder("by_cases h :", 1, cf.term);
+        return term_builder(TB_CASES, cf.term);
     case TAC_STRONG:
         nilist = goal_sorted_vars(ilist);
         if (!nilist) { err_msg = "no variables"; return 2; }
@@ -1086,10 +867,3 @@ uint8_t play_level(uint8_t lvl) BANKED {
     }
 }
 
-/* render an expression into a caller buffer (used by other banks); returns its length */
-uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED {
-    render_expr(e);
-    if (pbl < max) max = pbl;
-    memcpy(out, pb, max);
-    return max;
-}

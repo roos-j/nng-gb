@@ -8,12 +8,13 @@ import re
 ZERO, SUCC, ADD, MUL, POW, PRED = 1, 2, 3, 4, 5, 6
 EQ, NE, LE, OR, AND, IMP, FALSE, TRUE, ISZERO, EX, ALL = 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 DVD, PRIME, FACT = 18, 19, 20
+LT = 22             # a < b, notation for succ a ≤ b (21 is ¬ while typing)
 NUM0 = 0x80
 ML = 64            # max expression length (C must match)
 MAXG = 3           # max goals
 MAXH = 6           # max hypotheses per goal
 UNARY = {SUCC, PRED, ISZERO, PRIME, FACT}
-BINARY = {ADD, MUL, POW, EQ, NE, LE, OR, AND, IMP, EX, ALL, DVD}
+BINARY = {ADD, MUL, POW, EQ, NE, LE, OR, AND, IMP, EX, ALL, DVD, LT}
 TERM_HEADS = {ZERO, SUCC, ADD, MUL, POW, PRED, FACT}
 
 def isvar(t): return 0x61 <= t <= 0x7A
@@ -41,7 +42,7 @@ def children(b, i):
     return out
 
 # ---------------------------------------------------------------- parser
-TOK = re.compile(r"\s*(succ|pred|is_zero|prime|True|False|ℕ|[a-z]\w*|\d+|[-+*^=()≠≤∨∧→∃∀,:_∣!¬]|←|⊢)")
+TOK = re.compile(r"\s*(succ|pred|is_zero|prime|True|False|ℕ|[a-z]\w*|\d+|[-+*^=()≠≤<∨∧→∃∀,:_∣!¬]|←|⊢)")
 def tokenize(s):
     out = []; i = 0
     while i < len(s):
@@ -85,9 +86,9 @@ class Parser:
             self.eat(); return [PRIME] + self.app()
         l = self.add()
         op = self.peek()
-        if op in ('=', '≠', '≤', '∣'):
+        if op in ('=', '≠', '≤', '<', '∣'):
             self.eat(); r = self.add()
-            return [{'=': EQ, '≠': NE, '≤': LE, '∣': DVD}[op]] + l + r
+            return [{'=': EQ, '≠': NE, '≤': LE, '<': LT, '∣': DVD}[op]] + l + r
         return l
     def add(self):
         e = self.mul()
@@ -191,7 +192,7 @@ def show(e, i=0, hl=None):
             if par: out.append(')')
         else:
             prec, sym, assoc = {ADD: (65, '+', 'l'), MUL: (70, '*', 'l'), POW: (75, '^', 'r'),
-                                EQ: (50, '=', 'n'), NE: (50, '≠', 'n'), LE: (50, '≤', 'n'), DVD: (50, '∣', 'n'),
+                                EQ: (50, '=', 'n'), NE: (50, '≠', 'n'), LE: (50, '≤', 'n'), LT: (50, '<', 'n'), DVD: (50, '∣', 'n'),
                                 AND: (35, '∧', 'r'), OR: (30, '∨', 'r'), IMP: (25, '→', 'r')}[t]
             if assoc == 'l': par = ctx > prec or (ctx == prec and right & 1)
             elif assoc == 'r': par = ctx > prec or (ctx == prec and not right & 1)
@@ -331,10 +332,9 @@ def unfold_dvd(a, b, bv=None):
     return [EX, bv, EQ] + b + [MUL] + a + [bv]
 
 def unfold_prime(p):
-    """prime p  :=  2 ≤ p ∧ ¬ ∃ a, a ∣ p ∧ 2 ≤ a ∧ succ a ≤ p"""
+    """prime p  :=  2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p"""
     bv = pick_bv(free_vars(p), 'a')
-    ex = [EX, bv, AND, DVD, bv] + p + [AND, LE, NUM0 + 2, bv, LE, SUCC, bv] + p
-    return [AND, LE, NUM0 + 2] + p + [IMP] + ex + [FALSE]
+    return [AND, LE, NUM0 + 2] + p + [ALL, bv, IMP, DVD, bv] + p + [OR, EQ, bv, NUM0 + 1, EQ, bv] + p
 
 # ---------------------------------------------------------------- state
 class Goal:
@@ -564,7 +564,7 @@ def tac_induction(g, v, gen=None):
     return [base, step], (d, hd)
 
 def tac_strong_induction(g, v):
-    """strong_induction n with n ih: one goal, ih : ∀ m, succ m ≤ n → (hyps about n →) P m"""
+    """strong_induction n with n ih: one goal, ih : ∀ m, m < n → (hyps about n →) P m"""
     vt = ord(v)
     if v not in g.vars: raise TacticError('not a variable')
     if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
@@ -572,7 +572,7 @@ def tac_strong_induction(g, v):
     for n, p in reversed([h for h in g.hyps if vt in free_vars(h[1])]): motive = [IMP] + p + motive
     used = set(motive) | {vt}
     bv = pick_bv(used, 'm')
-    ih = [ALL, bv, IMP, LE, SUCC, bv, vt] + subst(motive, vt, [bv])
+    ih = [ALL, bv, IMP, LT, bv, vt] + subst(motive, vt, [bv])
     if len(ih) > ML: raise TacticError('too long')
     name = g.fresh_hyp('ih')
     g.hyps.append([name, ih])
@@ -595,10 +595,11 @@ def tac_cases_hyp(g, hname):
         g1 = g.copy(); g1.hyps[idx][1] = a
         g2 = g.copy(); g2.hyps[idx][1] = b
         return [g1, g2], ()
-    if p[0] in (LE, DVD):
+    if p[0] in (LE, LT, DVD):
         l, r = eq_sides(p)
+        if p[0] == LT: l = [SUCC] + l
         bv = pick_bv(free_vars(p), 'c')       # the witness name must not capture a variable of p
-        p = [EX, bv, EQ] + r + [ADD if p[0] == LE else MUL] + l + [bv]
+        p = [EX, bv, EQ] + r + [MUL if p[0] == DVD else ADD] + l + [bv]
     if p[0] == PRIME:
         p = unfold_prime(p[1:])
     if len(p) > ML: raise TacticError('too long')
@@ -627,15 +628,22 @@ def tac_cases_hyp(g, hname):
 
 def tac_use(g, term):
     t = g.target
-    if t[0] == LE:
-        l, r = eq_sides(t); g.target = [EQ] + r + [ADD] + l + term
+    if t[0] in (LE, LT):
+        l, r = eq_sides(t); g.target = [EQ] + r + [ADD] + ([SUCC] if t[0] == LT else []) + l + term
     elif t[0] == DVD:
         l, r = eq_sides(t); g.target = [EQ] + r + [MUL] + l + term
     elif t[0] == EX:
         g.target = subst(t[2:], t[1], term)
-    else: raise TacticError('use needs ∃, ≤ or ∣')
+    else: raise TacticError('use needs ∃, ≤, < or ∣')
     if len(g.target) > ML: raise TacticError('too long')
     return [g]
+
+def tac_constructor(g):
+    t = g.target
+    if t[0] == PRIME: t = unfold_prime(t[1:])
+    if t[0] != AND: raise TacticError('goal is not ∧')
+    a = sub(t, 1); g1, g2 = g.copy(), g.copy(); g1.target = a; g2.target = t[1 + len(a):]
+    return [g1, g2]
 
 def tac_left(g, right=False):
     t = g.target
@@ -661,6 +669,7 @@ def have_name(g):
     raise TacticError('too many hyps')
 
 def tac_have_prop(g, prop):
+    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
     name = have_name(g)
     g1 = g.copy(); g1.target = list(prop)
     g2 = g.copy(); g2.hyps.append([name, list(prop)])
@@ -671,6 +680,7 @@ def tac_have_lemma(g, rule, vals):
     b = {m: vals[m] for m in vals}
     inst = instantiate(prop, b, metas)
     if inst is None: raise TacticError('unbound')
+    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
     name = have_name(g)
     g.hyps.append([name, inst])
     return [g], name
@@ -681,6 +691,7 @@ def atom_key(p):
         l, r = eq_sides(p)
         a, b = sorted([tuple(l), tuple(r)])
         return (EQ,) + a + (255,) + b
+    if p[0] == LT: return (LE, SUCC) + tuple(p[1:])
     return tuple(p)
 
 def closed_val(t, i=0):
@@ -693,6 +704,8 @@ def closed_val(t, i=0):
         v = closed_val(t, i + 1); return None if v is None else v + 1
     if x == PRED:
         v = closed_val(t, i + 1); return None if v is None else max(v - 1, 0)
+    if x == FACT:
+        v = closed_val(t, i + 1); return None if v is None else min(__import__('math').factorial(min(v, 9)), 60000)
     if x in (ADD, MUL, POW):
         a, b = children(t, i)
         u, w = closed_val(t, a), closed_val(t, b)
@@ -709,15 +722,12 @@ def head_kind(t):
     return None
 
 def atom_forced(p):
+    """all that tauto knows about numbers, as in the original: a = a, and which numerals are different. It does not calculate,
+    and it knows nothing about ≤"""
     if p[0] == EQ:
         l, r = eq_sides(p)
         if l == r: return True
-        vl, vr = closed_val(l), closed_val(r)
-        if vl is not None and vr is not None: return vl == vr
-    if p[0] == LE:
-        l, r = eq_sides(p)
-        vl, vr = closed_val(l), closed_val(r)
-        if vl is not None and vr is not None: return vl <= vr
+        if all(isnum(x) or x in (ZERO, SUCC) for x in l + r): return closed_val(l) == closed_val(r)
     if p[0] == TRUE: return True
     if p[0] == FALSE: return False
     return None
@@ -727,7 +737,6 @@ def collect_atoms(p, out):
     if t in (IMP, OR, AND):
         a = sub(p, 1); collect_atoms(a, out); collect_atoms(p[1 + len(a):], out)
     elif t == NE: collect_atoms([EQ] + p[1:], out)
-    elif t == PRIME: collect_atoms(unfold_prime(p[1:]), out)
     elif t in (TRUE, FALSE): pass
     else:
         k = atom_key(p)
@@ -742,7 +751,6 @@ def evalp(p, val):
     if t == AND:
         a = sub(p, 1); return evalp(a, val) and evalp(p[1 + len(a):], val)
     if t == NE: return not evalp([EQ] + p[1:], val)
-    if t == PRIME: return evalp(unfold_prime(p[1:]), val)
     if t == TRUE: return True
     if t == FALSE: return False
     return val[atom_key(p)]

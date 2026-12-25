@@ -195,13 +195,13 @@ void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line) NON
     }
     SWITCH_ROM(save);
 }
-/* the same for the small font: one column of six bytes, or two */
+/* the same for the small font: one column of seven bytes, or two */
 static void vw_or6(uint8_t *dst, const uint8_t *src) NAKED {
     dst; src;
 __asm
     ld h, d
     ld l, e
-    .rept 6
+    .rept 7
     ld a, (bc)
     inc bc
     or a, (hl)
@@ -216,12 +216,12 @@ void vw_glyphs6(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line) NO
     SWITCH_ROM(VW6_BANK);
     while (n--) {
         uint8_t xx = *x++, s = xx & 7;
-        uint16_t k = (uint16_t)(*c++ & 0x7F) * 6;
+        uint16_t k = (uint16_t)(*c++ & 0x7F) * 7;
         line += xx & 0xF8;
-        if (s < 4) vw_or6(line, vwf6 + (uint16_t)s * 768 + k);
+        if (s < 4) vw_or6(line, vwf6 + (uint16_t)s * 896 + k);
         else {
-            const uint8_t *g = vwf6 + 3072 + (uint16_t)(s - 4) * 1536 + k + k;
-            vw_or6(line, g); vw_or6(line + 8, g + 6);
+            const uint8_t *g = vwf6 + 3584 + (uint16_t)(s - 4) * 1792 + k + k;
+            vw_or6(line, g); vw_or6(line + 8, g + 7);
         }
         line -= xx & 0xF8;
     }

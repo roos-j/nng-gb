@@ -9,7 +9,7 @@ gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False
 m = gb.p.memory
 N = len(RP.LEVELS)
 done = [0 if l['world'] == 4 else 1 for l in RP.LEVELS]          # Implication not finished
-data = [ord(c) for c in 'NGB5'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0]
+data = [ord(c) for c in 'NGB8'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):
@@ -24,7 +24,7 @@ def check(name, c):
     if not c: ok = False; print('\n'.join(gb.text()))
 import gen_npcs as T, re
 LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open('/home/claude/nng2/gb/npc.c').read(), re.S)[1], re.M)
-NT = 12; ORDER = [8, 0, 1, 9, 2, 10, 3, 4, 5, 6, 7]; SOLD, TEASE = 3, 3 + NT
+NT = 11; SOLD, TEASE = 3, 3 + NT
 assert len(LINES) == 3 + 2 * NT
 def panel(): return ' '.join(r[5:].strip() for r in gb.text()[12:17]).split()
 def wrapped(t):
@@ -34,7 +34,7 @@ def wrapped(t):
         if x and x + 1 + len(w) > 15: y += 1; x = 0
         x += len(w) + bool(x); assert len(w) <= 15, w
     return y < 5
-check('every line fits', all(wrapped(p) for l in LINES for p in ('Alfons: ' + l).split('|')) and all(wrapped(f'Alfons: {n}? That is 100 coins. Do you want it?') for n in ('constructor', 'norm_num')))
+check('every line fits', all(wrapped(p) for l in LINES for p in ('Alfons: ' + l).split('|')) and all(wrapped(f'Alfons: {n}? That is 100 coins. Do you want it?') for n in ('contradiction', 'norm_num')))
 def joined(t):
     """the pages: the next part of a talk comes on the same one while there is room"""
     ps = t.split('|'); out = [ps[0]]
@@ -55,23 +55,23 @@ def to(k):
         r = [r for r in gb.text()[2:10] if '►' in r]
         if r and names[k] in r[0]: return
         gb.press('down', 20)
-names = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa']
+names = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa']
 for k in range(NT):
-    if k in (3, 4, 10): continue
-    if k in (2, 5, 6, 7): check(f'{names[k]}: not on the list yet', not gb.has(names[k])); continue
+    if k in (2, 3, 9): continue
+    if k in (1, 4, 5, 6): check(f'{names[k]}: not on the list yet', not gb.has(names[k])); continue
     to(k)
     t = ' '.join(gb.text()[11:18]); check(f'{names[k]}: locked, only the name', t.split() == ['?', 'A:ask', 'B:out'])
     if k == 0: gb.shot('/tmp/allock.png')
     gb.press('select', 60); check('  no doc', gb.has('Tactic shop')); gb.press('a', 20); says('  he hints at it', TEASE + k)
-to(3); check('push_neg for sale', gb.has('A:buy') and gb.has('Pushes'))
+to(2); check('push_neg for sale', gb.has('A:buy') and gb.has('Pushes'))
 gb.press('a', 200); check('he names the price', panel() == 'Alfons: push_neg? That is 100 coins. Do you want it?'.split() and gb.has('B:no')); gb.shot('/tmp/alask.png')
 gb.press('b', 40); check('B: nothing bought', gb.has('A:buy SEL'))
-gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 3)
-check('paid', gb.has(str(10 + 5 * N - 100)) and gb.has('Yours'))
-to(10); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 10); check('paid', gb.has(str(10 + 5 * N - 180)))
-to(4); gb.press('a', 200); gb.press('a', 100); check('ring (400) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL'))
+gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 2)
+check('paid', gb.has(str(10 + 5 * N - 100)) and not gb.has('A:buy') and not gb.has('Yours'))
+to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(10 + 5 * N - 180)))
+to(3); gb.press('a', 200); gb.press('a', 100); check('ring (400) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL'))
 off = 0xA000 + 16 + 13 + 2 * N + 8
-check('saved: both shop bytes and spent', m[0, off] == 0x08 and m[0, off + 1] == 4 and m[0, off - 2] + 256 * m[0, off - 1] == 180 and m[0, 0xA013] == ord('7'))
+check('saved: both shop bytes and spent', m[0, off] == 0x04 and m[0, off + 1] == 2 and m[0, off - 2] + 256 * m[0, off - 1] == 180 and m[0, 0xA013] == ord('8'))
 gb.press('b', 250); check('out on the map', 'Tactic shop' in gb.hud()[0])
 gb.press('a', 160); says('second visit', 1)
 gb.shot('/tmp/allist.png')
@@ -79,7 +79,7 @@ gb.shot('/tmp/allist.png')
 from check_coins import diff, flt, earn, cost
 gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
 spent = cost - 999
-data = [ord(c) for c in 'NGB7'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 2 for i in range(N)] + [0 if i == flt else 10 * x for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0x7F, 0xF]
+data = [ord(c) for c in 'NGB8'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 2 for i in range(N)] + [0 if i == flt else 10 * x for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0xBF, 0x7] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):
@@ -87,7 +87,7 @@ for _ in range(10):
     gb.press('start', 40)
 gb.tick(60); gb.press('a', 40); gb.tick(720); gb.press('right', 200); gb.press('up', 200); gb.press('left', 200); gb.press('a', 160)
 says('he knows us', 1); check('everything but claude is bought, enough is left', gb.has(str(earn - spent)))
-gb.press('up', 20); gb.press('a', 200); gb.shot('/tmp/alend.png'); check('the offer', 'claude?' in panel()); gb.press('a', 20); says('claude', SOLD + 7)
+gb.press('up', 20); gb.press('a', 200); gb.shot('/tmp/alend.png'); check('the offer', 'claude?' in panel()); gb.press('a', 20); says('claude', SOLD + 6)
 check('all bought', gb.has(str(earn - cost)) and m[0, off] == 0xFF)
 gb.press('b', 250); gb.press('a', 160); says('all owned', 2)
 print('ALL OK' if ok else 'SOME FAILED')
