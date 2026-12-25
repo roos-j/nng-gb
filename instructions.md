@@ -244,7 +244,7 @@ exact wording was not kept; they are summarized.
     hypotheses, a theorem, or _. The number builder shows the context, too.
 - **2026-12-25 14:55-16:34** — Plan for the next build (decided, not built yet):
   - Prime: `prime p` is 2 ≤ p and every divisor of p is 1 or p. `constructor` and `cases` open a definition, `tauto` does not.
-  - Temple of Primes, 7 levels: 0 and 1 are not prime; p ∣ q makes p = q for primes; 2 is prime; a·b is not prime for a, b ≠ 1; prime or
+  - Temple of Primes, 7 levels: 57 is not prime; p ∣ q makes p = q for primes; 2 is prime; a·b is not prime for a, b ≠ 1; prime or
     composite (sub-boss); every n ≥ 2 has a prime factor (strong induction); Euclid's theorem (boss).
   - Divisibility World, 12 levels: without 1 ∣ a; new 0 ∣ a → a = 0; `dvd_bounds` (1 ≤ a ∧ a ≤ b) in place of `le_of_dvd`; the two
     factorial levels move here, to the end.
@@ -259,4 +259,7 @@ exact wording was not kept; they are summarized.
     (down: into it, first the leftmost part, later the one we came from; up: the real parent; left, right: all parts of a chain). The whole
     expression stays, the selection is inverted. A takes it, or says briefly why it does not fit; B goes back to the list, then out; SELECT
     is a short help.
-  - Later, perhaps: a root world, seriously hard.
+  - `tauto` must not be stronger than the original's: logic, and that different numerals are different; no arithmetic, nothing about ≤.
+  - Not in the next build, a plan for later: a root world after the Temple, seriously hard. Final boss: the root of a whole number is whole or
+    irrational; the irrationality of √2 is a level of its own. The place is a Greek amphitheater, its person Hippasus, who says that he was
+    drowned for this.
