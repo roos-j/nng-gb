@@ -1,5 +1,5 @@
 """The furniture and walls of the worlds' interiors. Every world is a room of one kind: a school, a hospital, a mill, a
-dojo, a railway station, a castle, an observatory, a laboratory, a computer room, a bakery, a temple.
+dojo, a palace, a castle, an observatory, a laboratory, a computer room, a bakery, a temple.
 THEMES[w] = dict(floor, wall: draw them; hang: things on the back wall (24 high at most); stand: things on the floor)."""
 import math
 from art.px import Cv, sprite, FONT3
@@ -147,20 +147,49 @@ def screen():
     for k in range(3):
         x = k * 8; c.rect(x, 1 - k % 2 + 0, x + 7, 14 - k % 2, 0, 3); 
     c.line(3, 10, 12, 4, 2); c.line(12, 4, 20, 9, 2); c.disc(18, 4, 1.6, 3); c.hl(2, 21, 11, 1); return c
-def depart():
-    c = new(48, 18); c.rect(0, 0, 47, 17, 3, 3); c.rect(1, 1, 46, 16, None, 1)
-    for i, (n, a) in enumerate(((4, 9), (10, 6), (7, 11))): c.hl(24, 24 + n, 4 + i * 4, 0); c.hl(32, 32 + a, 4 + i * 4, 0)
-    c.text(4, 6, 'P', 0); c.hl(9, 15, 8, 0); c.px(14, 7, 0); c.px(14, 9, 0); c.px(13, 6, 0); c.px(13, 10, 0); c.text(18, 6, 'Q', 0); return c
-def ticket():
-    c = new(24, 20); c.rect(0, 0, 23, 19, 1, 3); c.rect(3, 3, 20, 12, 0, 3); c.rect(8, 5, 15, 12, 2, 3); c.disc(11.5, 6, 2.4, 0, 3); c.hl(0, 23, 14, 3); c.rect(8, 13, 15, 15, 0, 3); return c
-def bench():
-    c = new(24, 16); c.rect(0, 2, 23, 5, 1, 3); c.rect(0, 5, 23, 8, 1, 3); c.rect(1, 9, 22, 11, 0, 3); legs(c, (2, 3, 20, 21), 12, 14); drop(c, 3, 22, 15); return c
-def bags():
-    c = new(16, 16); c.rect(1, 7, 10, 14, 2, 3); c.hl(4, 7, 5, 3); c.px(4, 6, 3); c.px(7, 6, 3); c.vl(3, 8, 13, 1); c.vl(8, 8, 13, 1); c.rect(8, 9, 15, 15, 0, 3); c.hl(10, 13, 8, 3); c.vl(11, 10, 14, 2); return c
-def signal():
-    c = new(8, 24); c.rect(3, 9, 4, 23, 3, None); c.rect(0, 0, 7, 12, 3, 3); c.disc(3.5, 3.5, 2, 0); c.disc(3.5, 8.5, 2, 2); c.rect(1, 21, 6, 23, 2, 3); return c
-def poster():
-    c = new(16, 18); c.rect(0, 0, 15, 17, 0, 3); c.rect(3, 6, 12, 11, 2, 3); c.rect(9, 3, 11, 6, 3, None); c.disc(5, 12, 1.6, 3); c.disc(10, 12, 1.6, 3); c.hl(3, 12, 15, 2); c.hl(4, 7, 3, 1); return c
+def f_parquet(x, y):                                              # large lozenges
+    x, y = x % 32, y % 32; d = abs(x - 16) + abs(y - 16)
+    return 2 if d == 16 else 0 if d < 5 else 1
+def w_stucco(x, y):                                             # panels in thin gold mouldings above a wainscot
+    if y == 2 or y == 16: return 2
+    if y > 16: return 1
+    k = x % 40
+    return 1 if (k in (2, 37) and 4 <= y <= 14) or (y in (4, 14) and 2 <= k <= 37) else 0
+def coat():                                                     # the family's arms: P -> Q
+    c = new(40, 18); c.poly([(3, 1), (36, 1), (36, 10), (20, 17), (19, 17), (3, 10)], 3, 3); c.poly([(5, 2), (34, 2), (34, 9), (20, 15), (19, 15), (5, 9)], None, 0)
+    c.text(9, 5, 'P', 0); c.hl(15, 23, 7, 0); c.px(22, 6, 0); c.px(22, 8, 0); c.px(21, 5, 0); c.px(21, 9, 0); c.text(27, 5, 'Q', 0); return c
+def chandelier():
+    c = new(32, 18); c.vl(15, 0, 6, 3); c.vl(16, 0, 6, 3); c.poly([(2, 9), (29, 9), (22, 14), (9, 14)], 1, 3); c.rect(13, 5, 18, 9, 0, 3); c.disc(15.5, 15.5, 1.8, 0, 3)
+    for x in (2, 8, 22, 28): c.rect(x, 5, x + 1, 9, 0, 3); c.vl(x, 3, 4, 2); c.vl(x + 1, 2, 4, 3)
+    for x in range(5, 28, 4): c.px(x, 11, 0); c.px(x + 1, 12, 3)
+    return c
+def mirror():
+    c = new(16, 20); c.disc(7.5, 9.5, 7, 2, 3, 9); c.disc(7.5, 9.5, 4.6, 0, 3, 6.6); c.line(5, 11, 9, 6, 1); c.line(6, 13, 10, 8, 1); return c
+def portrait():                                                 # an ancestor, in a heavy frame
+    c = new(16, 20); c.rect(0, 0, 15, 19, 2, 3); c.rect(2, 2, 13, 17, 1, 3); c.disc(7.5, 7.5, 2.6, 0, 3); c.poly([(4, 17), (4, 13), (6, 11), (9, 11), (11, 13), (11, 17)], 3, 3); c.hl(5, 10, 4, 3); c.px(7, 13, 0); c.px(8, 14, 0); return c
+def grand_window():
+    c = new(32, 20); c.rect(0, 0, 31, 2, 2, 3); c.rect(9, 2, 22, 19, 1, 3); c.vl(15, 3, 18, 3); c.vl(16, 3, 18, 3); c.hl(10, 21, 9, 3)
+    for k in (0, 1): c.line(11, 7 - k, 13, 5 - k, 0); c.line(18, 16 - k, 20, 14 - k, 0)
+    c.poly([(1, 2), (11, 2), (9, 8), (5, 12), (5, 19), (1, 19)], 2, 3); c.poly([(30, 2), (20, 2), (22, 8), (26, 12), (26, 19), (30, 19)], 2, 3)
+    c.line(5, 4, 3, 17, 3); c.line(26, 4, 28, 17, 3); c.hl(1, 5, 12, 0); c.hl(26, 30, 12, 0); return c
+def armchair():
+    c = new(16, 24); c.poly([(3, 3), (7, 0), (8, 0), (12, 3), (12, 14), (3, 14)], 2, 3); c.rect(5, 4, 10, 12, 1, 3); c.rect(1, 10, 3, 18, 0, 3); c.rect(12, 10, 14, 18, 0, 3); c.rect(3, 13, 12, 17, 1, 3); c.hl(4, 11, 14, 0)
+    c.rect(1, 18, 14, 20, 0, 3); legs(c, (2, 13), 21, 23); c.px(1, 23, 3); c.px(14, 23, 3); return c
+def settee():
+    c = new(32, 16); c.poly([(2, 8), (4, 2), (11, 1), (16, 0), (20, 1), (27, 2), (29, 8)], 2, 3); c.rect(4, 7, 27, 10, 1, 3); c.hl(5, 26, 8, 0); c.rect(1, 5, 4, 11, 0, 3); c.rect(27, 5, 30, 11, 0, 3)
+    for x in (9, 15, 21): c.px(x, 4, 0); c.px(x + 1, 4, 3)
+    legs(c, (2, 3, 15, 16, 28, 29), 11, 14); drop(c, 4, 28, 15); return c
+def piano():
+    c = new(32, 24); c.poly([(2, 9), (8, 0), (27, 3), (29, 9)], 3, 3); c.line(9, 2, 25, 5, 1); c.rect(1, 9, 30, 14, 3, 3); c.hl(3, 28, 9, 1); c.rect(3, 11, 21, 14, 0, 3)
+    for x in range(5, 21, 2): c.vl(x, 11, 12, 3)
+    legs(c, (3, 4, 27, 28), 15, 22); c.vl(15, 15, 20, 3); c.hl(13, 17, 20, 3); drop(c, 3, 29, 23); return c
+def candelabrum():
+    c = new(16, 24); c.vl(7, 5, 20, 3); c.vl(8, 5, 20, 3); c.hl(2, 13, 9, 3); c.hl(4, 11, 12, 3); c.vl(2, 7, 9, 3); c.vl(13, 7, 9, 3); c.rect(3, 20, 12, 22, 1, 3)
+    for x, y in ((2, 3), (7, 1), (12, 3)): c.rect(x, y + 1, x + 1, y + 4, 0, None); c.vl(x - 1, y + 1, y + 4, 3); c.vl(x + 2, y + 1, y + 4, 3); c.hl(x, x + 1, y, 3); c.px(x, y - 1, 2)
+    return c
+def vase():
+    c = new(16, 24); c.rect(5, 0, 10, 2, 0, 3); c.rect(6, 2, 9, 4, 0, 3); c.disc(7.5, 9, 5.4, 0, 3); c.hl(4, 11, 8, 2); c.hl(4, 11, 10, 2); c.px(6, 9, 3); c.px(9, 9, 3); c.rect(5, 13, 10, 15, 0, 3); c.rect(2, 15, 13, 23, 1, 3); c.rect(4, 17, 11, 21, 0, 2); return c
+
 def banner(sym='+'):
     c = new(16, 20); c.hl(0, 15, 0, 3); c.poly([(1, 1), (14, 1), (14, 18), (8, 14), (1, 18)], 2, 3)
     if sym == '+': c.rect(7, 3, 8, 11, 0, None); c.rect(4, 6, 11, 7, 0, None)
@@ -267,7 +296,7 @@ THEMES = [
  dict(name='hospital', floor=f_check(0, 1), wall=w_tile, road=(0, 3), hang=[cross(), eyechart(), win(), cabinet(), clock(), win()], stand=[(bed(), 5), (drip(), 3), (monitor(), 2), (curtain(), 2)]),
  dict(name='mill', floor=f_planks(1, 2), wall=w_board, road=(0, 3), hang=[cog(), win(), rope()], stand=[(sack(), 6), (stone(), 2), (barrel(), 3), (crate(), 2)]),
  dict(name='dojo', floor=f_tatami, wall=w_shoji, road=(0, 3), hang=[scroll(), None, lantern(), None], stand=[(table_low(), 3), (drum(), 2), (cushion(), 6), (screen(), 3)]),
- dict(name='station', floor=f_tiles(1, 2), wall=w_tile, road=(0, 3), hang=[depart(), clock(), ticket(), poster(), win(), clock()], stand=[(bench(), 6), (bags(), 5), (signal(), 3)]),
+ dict(name='palace', floor=f_parquet, wall=w_stucco, road=(0, 3), hang=[coat(), grand_window(), portrait(), chandelier(), mirror(), grand_window(), portrait()], stand=[(settee(), 3), (armchair(), 3), (piano(), 0.6), (candelabrum(), 4), (vase(), 3)]),
  dict(name='castle', floor=f_flags(1, 2), wall=w_brick(1, 2), road=(0, 3), hang=[banner(), torch(), shield(), torch(), banner(), slit(), torch()], stand=[(armour(), 4), (chest(), 2), (barrel(), 2), (rack(), 3)]),
  dict(name='observatory', floor=f_planks(2, 3), wall=w_panel, road=(0, 3), hang=[win(True, 32, 16), chart(), moons(), shelf_books(), win(True, 32, 16), clock()], stand=[(telescope(), 5), (armillary(), 3), (desk_big(), 3), (books(), 3)]),
  dict(name='laboratory', floor=f_flags(2, 3), wall=w_brick(2, 3), road=(0, 3), hang=[flasks(), torch(), furnace(), rose(), shelf_books(), torch()], stand=[(cauldron(), 3), (lab_table(), 4), (candles(), 4), (barrel(), 2), (books(), 2)]),

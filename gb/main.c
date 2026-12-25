@@ -203,13 +203,14 @@ void show_hints(void) BANKED;        /* hints.c */
 /* ------------------------------------------------------------ generic list chooser (bottom area) */
 /* items via callback; returns index or 255 */
 typedef void (*item_fn)(uint8_t i, char *out);
+static uint8_t in_editor;
 uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
     uint8_t cur = start < n ? start : 0, top = 0, dirty = 2;
     char buf[21];
     wait_release();
     while (1) {
         if (dirty) {
-            if (dirty == 2) draw_proof();           /* the proof once; cursor moves redraw only the list */
+            if (dirty == 2 && !in_editor) draw_proof();     /* (over the term editor, that stays) */  /* the proof once; cursor moves redraw only the list */
             memset(scr[13], ' ', 5 * 20);
             view_rule();
             put(0, 13, title, INV);
@@ -419,7 +420,7 @@ static uint8_t tb_write(uint8_t *out) {
 
 /* mode 0: term, mode 1: statement, mode 2: term with _ allowed */
 uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
-    uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4;
+    uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4, built = 0;
     char vs[MAXV], lb[3];
     uint8_t nv = goal_sorted_vars(vs), show[ML + MAXGAPS + 4];
     cur[0] = cur[1] = 0;
@@ -432,14 +433,15 @@ uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
                 if (ngap) { tb_palette(mode, vs, nv); stmt = gap[ngap - 1] >> 7; }
                 n = tb_write(show);
                 if (cur[stmt] >= npal) cur[stmt] = 0;
-            }
-            cls(); header(prompt);
-            render_expr(show);
-            vw_begin(2, 4); vw_wrap(0, vw_last, pb, pbl); vw_end();
-            hline(6);
+                cls(); header(prompt);
+                render_expr(show);
+                vw_begin(1, 6); view_ctx(vw_wrap(0, vw_last - 1, pb, pbl), built); vw_end();
+                built = CTX_BUILT;
+                hline(7);
+            } else memset(scr[8], ' ', 8 * 20);         /* the cursor moved: only the palette again */
             cols = stmt ? 3 : 4;
             for (i = 0; i < npal && ngap; i++) {
-                uint8_t x = i % cols * (stmt ? 7 : 5), y = 7 + i / cols;
+                uint8_t x = i % cols * (stmt ? 7 : 5), y = 8 + i / cols;
                 const char *l = pal_label(pal[i], lb);
                 if (i == cur[stmt]) { putc_at(x, y, C_RTRI); }
                 put(x + 1, y, l, i == cur[stmt] ? INV : 0);
@@ -590,9 +592,9 @@ static uint8_t parent_of(uint8_t n, uint8_t *idx) {
 }
 
 /* edit TT (root already set). Returns 1 to run, 0 cancelled. */
-static void numhyp_item(uint8_t i, char *out);
+static void input_item(uint8_t i, char *out);
 uint8_t term_editor(const char *verb) {
-    uint8_t dirty = 1, cur = 0, i, k, first = 1;      /* first: the first input is asked for at once */
+    uint8_t dirty = 1, cur = 0, i, k = 0, built = 0, first = 1;      /* first: the first input is asked for at once */
     ed_node = 0; ed_slot = 0;
     wait_release();
     while (1) {
@@ -604,6 +606,8 @@ uint8_t term_editor(const char *verb) {
             ed_ok = elab_preview(ed_node, ed_slot, &ed_kind, ed_slot_ty, ed_res);
             /* result of the whole term */
             { uint8_t kk, tmp[ML + 8]; ed_ok = elab_preview(0, 0, &kk, tmp, ed_res); }
+            dirty = 0;
+            if (first && !st.g[0].nh) { k = J_START; goto start; }          /* the number builder comes at once: nothing to see here yet */
             cls(); header(verb);
             pr_metaq = 1;
             rbl = 0; rnode(0);
@@ -611,39 +615,49 @@ uint8_t term_editor(const char *verb) {
             i = vw_wrap(0, vw_last - 7, rb, rbl);
             memset(rb, C_HLINE, 20); vw_put(i, 0, rb, 20);
             i = labelled(i + 1, vw_last - 3, "input: ", npos ? (ed_kind == 1 ? "a number" : ed_kind == 2 ? 0 : "") : "none", ed_slot_ty);
-            labelled(i, vw_last, "proves: ", ed_ok ? 0 : err_msg ? err_msg : "?", ed_res);
+            i = labelled(i, vw_last, "proves: ", ed_ok ? 0 : err_msg ? err_msg : "?", ed_res);
+            view_ctx(i, (k & (J_UP | J_DOWN)) | built);
+            built = CTX_BUILT;
             vw_end();
             pr_metaq = 0;
             keys(16, "A:run  START:input");
             keys(17, "\x07\x03:move B:del SEL:doc");
             if (!first) flush();
-            dirty = 0;
         }
-        k = first ? J_START : getkey(); first = 0;
+        k = first ? J_START : getkey();
+    start:
+        first = 0;
         if (!k) continue;
         if (k & J_LEFT) { if (npos) { cur = cur ? cur - 1 : npos - 1; ed_node = pos_n[cur]; ed_slot = pos_s[cur]; } sfx(SFX_MOVE); dirty = 1; }
         if (k & J_RIGHT) { if (npos) { cur = cur + 1 < npos ? cur + 1 : 0; ed_node = pos_n[cur]; ed_slot = pos_s[cur]; } sfx(SFX_MOVE); dirty = 1; }
+        if (k & (J_UP | J_DOWN)) dirty = 1;
         if (k & J_A) { sfx(SFX_MOVE); return 1; }
         if (k & J_SELECT) {
             TNode *t = &TT->tn[ed_node];
             if (t->kind == TK_LEM && lemmas[t->ref].doc != 0xFFFF) { show_text_id(lemmas[t->ref].doc, lemmas[t->ref].name, "A:back"); wait_release(); }
             else sfx(SFX_ERR);
-            dirty = 1;
+            dirty = 1; built = 0;
         }
         if (k & J_START) {
             TNode *t = &TT->tn[ed_node];
             uint8_t n, kind = ed_kind;
-            dirty = 1;
+            dirty = 1; built = 0;
             if (!npos || !kind) { sfx(SFX_ERR); continue; }
             if (ed_slot == t->nargs) {
                 if (t->nargs >= MAXARG || (n = node_alloc()) == 255) { sfx(SFX_ERR); continue; }
             } else n = t->arg[ed_slot];
-            if (kind == 1 && ed_slot == t->nargs && st.g[0].nh) {
-                /* a number input: hypotheses are offered too. Choosing one fills this and the following
-                   number inputs with _ and puts the hypothesis into the next proof input (succ_inj _ _ h) */
-                uint8_t c = choose_bottom("input", st.g[0].nh + 1, numhyp_item, 0), node = ed_node;
+            if ((kind == 2 || ed_slot == t->nargs) && st.g[0].nh) {
+                /* the hypotheses, with the term and the context still in view. For a number input choosing one fills this and the
+                   following number inputs with _ and puts the hypothesis into the next proof input (succ_inj _ _ h) */
+                uint8_t c, node = ed_node;
+                in_editor = 1; c = choose_bottom("input", st.g[0].nh + kind, input_item, kind - 1); in_editor = 0;
                 if (c == 255) continue;
-                if (c > 0) {
+                if (kind == 2) {
+                    if (c) {
+                        TT->tn[n].kind = c > st.g[0].nh ? TK_HOLE : TK_HYP; TT->tn[n].ref = c - 1; TT->tn[n].nargs = 0;
+                        goto put_in;
+                    }
+                } else if (c > 0) {
                     uint8_t kk, ok2 = 0;
                     while (TT->tn[node].nargs < MAXARG) {
                         elab_preview(node, TT->tn[node].nargs, &kk, ed_slot_ty, ed_res);
@@ -677,6 +691,7 @@ uint8_t term_editor(const char *verb) {
                     TT->tn[n].ref = rule_idx[ri]; TT->tn[n].nargs = 0;
                 }
             }
+        put_in:
             if (ed_slot == t->nargs) { t->arg[t->nargs++] = n; }
             /* move on to the next position */
             npos = 0; collect(0);
@@ -694,8 +709,9 @@ uint8_t term_editor(const char *verb) {
     }
 }
 
-static void numhyp_item(uint8_t i, char *out) {
-    if (i == 0) strcpy(out, "a number...");
+static void input_item(uint8_t i, char *out) {
+    if (i == 0) strcpy(out, ed_kind == 2 ? "a theorem..." : "a number...");
+    else if (i > st.g[0].nh) strcpy(out, "_ (placeholder)");
     else strcpy(out, st.g[0].h[i - 1].name);
 }
 /* choose the head and edit; returns 1 to run */

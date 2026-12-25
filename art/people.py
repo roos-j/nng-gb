@@ -2,18 +2,18 @@
 In a sprite white is transparent and light grey shows as white, so in the figures '-' is white, '+' dark grey, '#' black."""
 from art.px import Cv, sprite
 FIG = [
-# 0 Prof. van Zorn: neat grey hair, glasses, a short beard, a dark suit with a tie
+# 0 Prof. van Zorn: neat grey hair, clean-shaven, a dark suit with a tie
 '''
      ######     
     #++++++#    
    #+++++-++#   
    #++-----+#   
    #+------+#   
-   ####--####   
-   ##-####-##   
-   ####--####   
-   #+------+#   
-    #++##++#    
+   #--------#   
+   #-#----#-#   
+   #--------#   
+   #---##---#   
+    #------#    
     ##++++##    
   ####-##-####  
   #+##-##-##+#  
@@ -40,18 +40,18 @@ FIG = [
     #---#--#    
     ###  ###    
 ''',
-# 2 Der Müller: a flat cap, a beard and an apron
+# 2 Der Müller: a flat cap, clean-shaven, an apron
 '''
                 
      #######    
    ##+++++++#   
   ############  
    #--------#   
-   #-#-  -#-#   
+   #-#----#-#   
+   #---++---#   
    #--####--#   
-   #++++++++#   
-  ##+++##+++##  
- #++#++++++#++# 
+  ##--------##  
+ #+###----###+# 
  #++##++++##++# 
  #-#--####--#-# 
   ##--------##  
@@ -78,7 +78,7 @@ FIG = [
    #---##---#   
    ####  ####   
 ''',
-# 4 The Count: grey hair, a moustache, a tailcoat, a cravat
+# 4 The Count: grey hair, a moustache, a long cloak with an ermine collar, a star on his chest
 '''
      ######     
     #++++++#    
@@ -87,15 +87,15 @@ FIG = [
    #--------#   
    #-#---##-#   
    #-----##-#   
-   #-######-#   
+   #--####--#   
     #------#    
-    ##----##    
-  ####-##-####  
-  #+##----##+#  
-  #+##-##-##+#  
-  #-########-#  
-   ##++##++##   
-    ###  ###    
+  ###-####-###  
+ #--#-----#---# 
+ #-#--#-#--#--# 
+ #+##--#---##+# 
+ #++##----##++# 
+ #+++######+++# 
+  ############  
 ''',
 # 5 Lionheart: a crown, a mane, a cloak
 '''
@@ -417,12 +417,11 @@ def eyes(c, y, l=12, r=19, big=False):
 def shoulders(c, f=2, y=26, x0=5, x1=26): c.poly([(x0, 31), (x0, y + 2), (x0 + 4, y), (x1 - 4, y), (x1, y + 2), (x1, 31)], f, 3)
 def zorn():
     c = frame(1); shoulders(c, 3, 26, 3, 28); c.poly([(11, 25), (21, 25), (16, 31)], 0, 3); c.poly([(15, 26), (17, 26), (18, 31), (14, 31)], 2, 3)
-    oval(c, 16, 14.5, 8, 11, 0)
+    oval(c, 16, 15, 8, 11, 0)
     c.poly([(8, 16), (7, 9), (9, 4), (14, 1), (21, 2), (25, 6), (25, 10), (24, 16), (23, 10), (20, 7), (12, 6), (10, 9)], 1, 3)
     c.line(12, 5, 20, 5, 2); c.line(13, 3, 21, 4, 2)
-    c.poly([(9, 18), (11, 19), (13, 18), (19, 18), (21, 19), (23, 18), (22, 23), (18, 26), (14, 26), (10, 23)], 1, 3); c.hl(13, 19, 21, 3); c.hl(14, 18, 20, 1)
-    for x in (12, 20): c.rect(x - 3, 11, x + 2, 15, 0, 3); c.px(x, 13, 3); c.px(x - 1, 13, 3)
-    c.hl(15, 16, 12, 3); c.hl(10, 13, 9, 2); c.hl(18, 21, 9, 2); c.vl(16, 14, 17, 2); return close(c)
+    eyes(c, 13); c.hl(10, 13, 11, 2); c.hl(19, 22, 11, 2); c.vl(16, 14, 18, 2); c.px(15, 18, 2)
+    c.hl(13, 19, 21, 3); c.px(12, 20, 3); c.px(20, 20, 3); c.hl(15, 17, 23, 1); c.px(10, 18, 1); c.px(22, 18, 1); return close(c)
 def rieux():
     """the head of the hospital: shoulder-length dark hair, a white coat with a stethoscope, a friendly look"""
     c = frame(1); oval(c, 16, 15, 10.5, 12.5, 3); c.poly([(6, 14), (26, 14), (27, 26), (5, 26)], 3, 3)
@@ -430,11 +429,12 @@ def rieux():
     oval(c, 16, 16, 7.5, 9.5, 0); c.poly([(8, 14), (9, 7), (16, 5), (23, 7), (24, 14), (21, 9), (14, 9), (10, 12)], 3, 3); c.line(12, 4, 19, 4, 2); c.line(9, 8, 11, 5, 2)
     eyes(c, 15); c.hl(11, 13, 13, 3); c.hl(19, 21, 13, 3); c.vl(16, 17, 19, 2); c.hl(13, 18, 22, 3); c.px(12, 21, 3); c.px(19, 21, 3); return close(c)
 def mueller():
-    c = frame(1); shoulders(c, 0, 26, 2, 29)
-    oval(c, 16, 16, 10, 10, 0); c.poly([(5, 11), (7, 5), (13, 2), (22, 2), (27, 6), (28, 11)], 2, 3); c.poly([(4, 11), (29, 11), (31, 13), (3, 13)], 3, 3)
-    c.line(9, 6, 24, 5, 1); eyes(c, 15)
-    c.poly([(6, 18), (10, 20), (22, 20), (26, 18), (24, 26), (16, 30), (8, 26)], 2, 3)
-    oval(c, 16, 18, 2.6, 2.2, 0); c.hl(14, 18, 23, 3); return close(c)
+    c = frame(1); shoulders(c, 0, 26, 2, 29); c.vl(9, 27, 30, 2); c.vl(23, 27, 30, 2)
+    oval(c, 16, 17, 10, 10.5, 0); c.poly([(5, 11), (7, 5), (13, 2), (22, 2), (27, 6), (28, 11)], 2, 3); c.poly([(4, 11), (29, 11), (31, 13), (3, 13)], 3, 3)
+    c.line(9, 6, 24, 5, 1); eyes(c, 15); c.vl(6, 14, 17, 2); c.vl(26, 14, 17, 2)
+    oval(c, 16, 19, 2.6, 2.2, 0); c.hl(12, 20, 23, 3); c.px(11, 22, 3); c.px(21, 22, 3); c.hl(14, 18, 25, 1)
+    for x in (9, 10, 22, 23): c.px(x, 20, 1)
+    return close(c)
 def sensei():
     c = frame(1); shoulders(c, 0, 25, 1, 30); c.poly([(12, 25), (20, 25), (16, 31)], 0, 3)
     c.disc(16, 3, 3, 3, 3); c.rect(14, 5, 18, 7, 3, None); oval(c, 16, 16, 10, 10.5, 0)
@@ -444,11 +444,15 @@ def sensei():
     c.hl(10, 13, 15, 3); c.hl(19, 22, 15, 3); c.px(9, 14, 3); c.px(23, 14, 3); c.hl(9, 13, 12, 3); c.hl(19, 23, 12, 3)
     c.hl(15, 17, 19, 2); c.hl(14, 18, 23, 3); c.px(9, 21, 1); c.px(8, 20, 1); c.px(23, 21, 1); c.px(24, 20, 1); return close(c)
 def count():
-    """a gentleman: grey hair, a trimmed moustache, a monocle, a high white collar with a cravat"""
-    c = frame(2); shoulders(c, 3, 26, 3, 28); c.poly([(10, 24), (22, 24), (20, 31), (12, 31)], 0, 3); c.poly([(13, 26), (19, 26), (18, 31), (14, 31)], 1, 3); c.px(16, 28, 3)
+    """a nobleman: grey hair, a trimmed moustache, a monocle, a cloak with an ermine collar, the star of an order"""
+    c = frame(2); shoulders(c, 3, 26, 1, 30); c.poly([(12, 24), (20, 24), (19, 31), (13, 31)], 0, 3)
+    for k in (-1, 1):                                                                    # ermine: white with black tails
+        c.poly([(16 + k * 4, 23), (16 + k * 9, 22), (16 + k * 14, 27), (16 + k * 14, 31), (16 + k * 5, 31), (16 + k * 3, 27)], 0, 3)
+        for x, y in ((8, 25), (11, 28), (7, 29)): c.px(16 + k * x, y, 3); c.px(16 + k * x, y + 1, 3)
+    c.disc(16, 28.5, 2.2, 1, 3); c.px(16, 28, 0)
     oval(c, 16, 14.5, 8, 11, 0)
     c.poly([(7, 16), (6, 9), (9, 3), (15, 1), (23, 3), (26, 9), (25, 16), (23, 10), (19, 6), (13, 6), (9, 10)], 1, 3); c.line(11, 5, 14, 3, 0); c.line(18, 3, 22, 5, 0)
-    c.disc(20, 14, 3.6, 0, 3); c.rect(20, 13, 20, 15, 3, None); c.line(23, 16, 25, 24, 3); c.rect(12, 13, 12, 15, 3, None)
+    c.disc(20, 14, 3.6, 0, 3); c.rect(20, 13, 20, 15, 3, None); c.line(23, 16, 25, 23, 3); c.rect(12, 13, 12, 15, 3, None)
     c.hl(10, 13, 10, 3); c.hl(18, 22, 9, 3); c.vl(16, 14, 17, 2)
     c.poly([(11, 21), (15, 19), (17, 19), (21, 21), (17, 21), (15, 21)], 2, 3); c.hl(14, 18, 23, 3); return close(c)
 def lionheart():

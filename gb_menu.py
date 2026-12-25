@@ -58,6 +58,14 @@ def main():
             if not open_ or not same or (a != b).sum() > 100 or tiles(bytes(gb.p.memory[0x8000:0x9000])) != tiles(v) or gb.hud() != hud:
                 bad += 1; print('  ', [k for k in range(256) if bytes(gb.p.memory[0x8000 + k * 16:0x8010 + k * 16]) != v[k * 16:k * 16 + 16]], upto, open_, same, (a != b).sum(), gb.hud()); shots.append(Image.fromarray(a).convert('RGB')); shot(gb)
     check(f'menu and back, {n} places: nothing is changed', n > 20 and not bad, gb)
+    # ---- the hero walks on the spot in the file screen's card
+    gb = gb_with_progress(30)
+    for _ in range(10):
+        if gb.has('PICK A FILE'): break
+        gb.press('start', 40)
+    gb.tick(30); pics = set()
+    for _ in range(40): gb.tick(1); pics.add(screen(gb)[44:62, 112:136].tobytes())
+    check('the hero walks in the file screen', len(pics) == 3 and not gb.has('FILE 1') and all(len(set(p)) > 2 for p in pics), gb); shot(gb)
     # ---- its screens
     gb = boot([2 if k < 42 else 0 for k in range(N)], last_world=4)
     gb.press('start', 60); shot(gb); gb.press('b', 60)

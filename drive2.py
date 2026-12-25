@@ -197,9 +197,17 @@ class Player:
                     gb.press('start', 10)
                 first = False
                 for _ in range(10):                                # the chooser draws the proof first
-                    if gb.has('a number...') or gb.has('number input') or gb.has('choose'): break
+                    if gb.has('a number...') or gb.has('a theorem...') or gb.has('number input') or gb.has('choose'): break
                     gb.tick(5)
                 if gb.has('a number...'): gb.press('a', 10)      # number input: hypotheses are offered first
+                if gb.has('a theorem...'):                         # a proof input: the hypotheses, a theorem, _
+                    nh = cx['nh']; hyp = a[0] != '_' and a[1][0] < nh
+                    move(gb, 1, nh + 1 if a[0] == '_' else a[1][0] + 1 if hyp else 0); gb.press('a', 40)
+                    if a[0] == '_': continue
+                    if hyp:
+                        fill(a[1][1])
+                        if nbind(rules[a[1][0]]) > len(a[1][1]): gb.press('right', 40)
+                        continue
                 if a[0] == 'n': enter_term(gb, a[1], 2, vars_sorted)
                 elif a[0] == '_':
                     for _ in range(10):

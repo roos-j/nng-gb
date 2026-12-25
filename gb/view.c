@@ -180,6 +180,7 @@ uint8_t vw_wrap(uint8_t row, uint8_t last, const uint8_t *s, uint8_t n) BANKED {
 /* ------------------------------------------------------------ the proof view */
 #define V ((ViewText *)MM.p.vlines)
 uint8_t nvl, view_scroll, step_scroll, view_foc;      /* lines; the first one shown of the context, and of the steps; 1: the pad scrolls the steps */
+static uint8_t ctx_only, ctx_top;                       /* a builder shows the context alone; its first line there */
 static uint8_t goal_row, nctx, ctx_r, step_r;           /* lines of the context, and how many rows each window has */
 
 /* add n characters as lines; the second and later lines start with two spaces */
@@ -283,6 +284,7 @@ void draw_state_area(void) BANKED {
     }
     if (view_scroll > nctx - ctx_r) view_scroll = nctx - ctx_r;
     if (step_scroll > s - step_r) step_scroll = s - step_r;
+    ctx_only = 0;
     vw_begin(1, VIEW_ROWS);
     rows(0, ctx_r, view_scroll);
     if (step_r) {
@@ -295,9 +297,29 @@ void draw_state_area(void) BANKED {
     }
     vw_end();
 }
+/* under what a builder shows: a line and the context, from row r of its region on. k: UP or DOWN scroll it, CTX_BUILT: its lines
+   are there already */
+void view_ctx(uint8_t r, uint8_t k) BANKED {
+    uint8_t b[20], n, m = vw_last - r;
+    if (r >= vw_last) return;
+    if (!(k & CTX_BUILT)) build_state_view();
+    n = nctx < m ? nctx : m;
+    ctx_only = 1;
+    if (k & J_UP) { if (ctx_top) ctx_top--; }
+    else if (k & J_DOWN) ctx_top++;
+    else { ctx_top = nctx - n; if (ctx_top > goal_row) ctx_top = goal_row; }         /* the goal in view */
+    if (ctx_top > nctx - n) ctx_top = nctx - n;
+    memset(b, C_HLINE, 20);
+    vw_add(0, b, 17);
+    b[1] = ctx_top ? C_UP : C_HLINE; b[2] = ctx_top + n < nctx ? C_DOWN : C_HLINE;
+    for (m = 0; m < 3; m++) vw_add(136 + m * 8, b + m, 1);
+    vw_row(r);
+    rows(r + 1, n, ctx_top);
+}
 /* the dividing line under the view, with the marks of the lower window */
 void view_rule(void) BANKED {
     hline(13);
+    if (ctx_only) return;
     marks(&scr[13][17], step_r != 0);
 }
 /* the pad: up and down scroll the context, or the steps if only they move; left and right change windows if both do */

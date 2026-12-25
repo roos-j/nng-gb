@@ -41,10 +41,13 @@ static void banner(const char *t) {
     frame(3, 0, 16, 2);
     put(3 + (14 - l) / 2, 1, t, 0);
 }
-static void hero_sprite(uint8_t on, uint8_t frame) {
+void gfx_hero(uint8_t n) BANKED;
+/* the hero walks on the spot in the middle of the card's top: left foot, stand, right foot (the left one mirrored), stand */
+static void hero_sprite(uint8_t on, uint8_t step) {
+    uint8_t mirror = step == 3;
     for (uint8_t k = 0; k < 4; k++) {
-        set_sprite_tile(k, frame * 4 + k); set_sprite_prop(k, 0);
-        move_sprite(k, on ? (PX + 1) * 8 + 8 + (k & 1) * 8 : 0, on ? (PY + 1) * 8 + 16 + (k >> 1) * 8 : 0);
+        set_sprite_tile(k, (step & 1) * 4 + (mirror ? k ^ 1 : k)); set_sprite_prop(k, mirror ? S_FLIPX : 0);
+        move_sprite(k, on ? PX * 8 + 28 + 8 + (k & 1) * 8 : 0, on ? (PY + 1) * 8 + 2 + 16 + (k >> 1) * 8 : 0);
     }
 }
 static void num_at(uint8_t x, uint8_t y, uint16_t n, const char *tail) {
@@ -67,7 +70,6 @@ static void draw(uint8_t cur, uint8_t *valid) {
     }
     /* the card shows the file under the cursor */
     slot_read(cur, t);
-    put(PX + 4, PY + 1, "FILE", 0); putc_at(PX + 6, PY + 2, ('1' + cur) | INV);
     if (valid[cur]) {
         putc_at(PX + 1, PY + 4, C_CHECK); num_at(PX + 3, PY + 4, total_done(t), "/" NLEVELS_STR);
         putc_at(PX + 1, PY + 6, C_COIN); num_at(PX + 3, PY + 6, wallet_of(t), "");
@@ -97,11 +99,12 @@ static uint8_t confirm_erase(uint8_t s) {
 uint8_t file_select_b(void) BANKED {
     uint8_t cur = 0, dirty = 1, tick = 0, frame_no = 0, valid[3];
     text_mode_b();
+    gfx_hero(8); OBP0_REG = 0xE0;           /* (proportional text overwrites his tiles, a fade his palette) */
     SHOW_SPRITES;
     wait_release();
     while (1) {
         if (dirty) { draw(cur, valid); dirty = 0; }
-        if (++tick == 24) { tick = 0; frame_no ^= 1; }       /* the hero marks time */
+        if (++tick == 9) { tick = 0; frame_no = (frame_no + 1) & 3; }
         hero_sprite(1, frame_no);
         uint8_t k = getkey();
         if (k & J_UP) { cur = cur ? cur - 1 : 2; sfx(SFX_MOVE); dirty = 1; }

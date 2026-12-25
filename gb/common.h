@@ -144,6 +144,8 @@ extern uint8_t vw_last, vw_big;
    characters it holds; draw 0: only that. page_key: the button that cut the telling short */
 uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED;
 extern uint8_t page_key;
+#define CTX_BUILT J_A
+void view_ctx(uint8_t r, uint8_t k) BANKED;       /* in a region: a line and the context of the goal, from row r on */
 #define PAGE_MAX 700
 void vw_hide(void);
 void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line);

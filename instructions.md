@@ -235,3 +235,10 @@ exact wording was not kept; they are summarized.
   - More tactics in the shop: the camera goes there, "New tactics available for purchase".
   - The shop shows what is for sale and the next batch of locked tactics only.
   - About begins with what the game is an adaptation of and ends with the credits of the original. "How to play" is gone.
+- **2026-12-25 05:41** — Build 54: a palace, new faces, inputs with the context in view.
+  - The hero walks again on the file screen (his picture and palette were not loaded there), in the middle of the card, without "FILE 1".
+  - Implication World is the Count's palace, outside and inside; its tune lost the wheels on the rails. The Count is a nobleman: new lines, an
+    ermine collar and the star of an order.
+  - Prof. van Zorn has neither beard nor glasses, Der Müller no beard.
+  - Choosing inputs (exact, apply, rw): the builder stays in view with the context below what the term proves; the list at the bottom offers the
+    hypotheses, a theorem, or _. The number builder shows the context, too.

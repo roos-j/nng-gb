@@ -177,12 +177,12 @@ song('power', 11, 8, 'Am F Am E5 Am F E5 A5 F C F E5 Am F E5 A5', '''
   A4:2 B4 C5 E5:2 A5:2 | F5 E5 C5:2 A4:4 | B4:2 C5:2 E5:2 B4:2 | A4:6 r:2 |
   A5:3 F5 E5:4 | E5:3 C5 B4:4 | A5:3 F5 E5:2 C5:2 | B4:6 r:2 |
   C5:2 E5:2 F5:2 E5:2 | A5:4 F5:2 E5:2 | B4:2 C5 B4 E5:2 B4:2 | A4:6 r:2''', 'pluck', 'long', 0xA3, 0x53, 0x40, 0x40)
-# the station: wheels on the rails, and a tune that calls and answers
+# the palace: a stately dance, one couple calls and the other answers
 song('implication', 9, 8, 'Bb Gm Eb F Bb Gm Cm,F Bb Eb Bb Cm Dm Eb Bb Cm,F Bb', '''
   F5:2 D5:2 F5:4 | G5:2 F5:2 D5:4 | G5:2 Eb5:2 G5:2 Bb5:2 | A5:6 r:2 |
   F5:2 D5:2 F5:4 | Bb5:2 A5:2 G5:4 | Eb5:2 G5:2 F5:2 C5:2 | Bb4:6 r:2 |
   G5:3 F5 Eb5:2 G5:2 | F5:3 Eb5 D5:4 | Eb5:3 D5 C5:2 Eb5:2 | D5:4 A4:4 |
-  G5:3 F5 Eb5:2 G5:2 | D5:2 F5:2 Bb5:4 | G5:2 Eb5:2 C5:2 A4:2 | Bb4:6 r:2''', 'chug', 'root5', 0x95, 0x42)
+  G5:3 F5 Eb5:2 G5:2 | D5:2 F5:2 Bb5:4 | G5:2 Eb5:2 C5:2 A4:2 | Bb4:6 r:2''', 'arp', 'root5', 0x95, 0x42)
 # the castle: an old song of knights, dorian
 song('advadd', 9, 6, 'Dm C Dm Am Dm G C Dm F C Dm Am F G Am Dm', '''
   D5:3 E5 F5:2 | E5:2 C5:2 G4:2 | A4:2 D5:2 F5:2 | E5:5 r | D5:3 E5 F5:2 | G5:2 B5:2 G5:2 | E5:3 D5 C5:2 | D5:5 r |

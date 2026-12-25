@@ -52,6 +52,14 @@ check('rwa: the last rw and exact in one', gb.has('LEVEL CLEAR'), gb); gb.tick(5
 gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); before = gb.text()[1:5]
 P.choose_tactic(av, 'rwa'); _, enc, rev, li, cx = a[0][:-1]; P.term(enc, cx, a[0][-1], rev); P.choose_index(li); gb.tick(60)
 check('  nothing changes if no hypothesis fits', gb.text()[1:5] == before and gb.has('no such hypothesis'), gb); os.environ['SHOP'] = '0'
+# ---- the inputs: the builder with the context below, the hypotheses to choose from
+i = 35; drive2.CUR_WORLD[0] = 4; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); av = gb_avail(i)
+P.choose_tactic(av, 'exact'); P.cursor_to(1, 99); gb.press('start', 60); t = gb.text()
+check('exact with inputs: term, what it proves, the context, the choices', 'succ_inj' in t[1] and gb.has('proves:') and any(r.startswith('⊢ x=3') for r in t[1:13]) and any(r.startswith('h : ') for r in t[1:13]) and gb.has('a number...'), gb); shot(gb)
+gb.press('a', 40); check('  the number builder shows the context, too', gb.has('number input') and gb.has('⊢ x=3') and gb.has('Next: a number'), gb); shot(gb)
+gb.press('a', 30); gb.press('start', 60); gb.press('start', 60); gb.press('a', 40); gb.press('a', 30); gb.press('start', 60); gb.press('start', 60)
+check('  a proof: hypotheses, theorems, _', gb.has('a theorem...') and gb.has('►h') and gb.has('(placeholder)') and gb.has('⊢ x=3'), gb); shot(gb)
+gb.press('b', 40); check('  B: back in the builder', gb.has('START:input') and gb.has('⊢ x=3'), gb)
 # ---- the two windows
 i = 30; drive2.CUR_WORLD[0] = 3; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start()
 for x in RP.run_level(i)[0].actions[:11]: P.do(x[:-1], gb_avail(i), x[-1], None); gb.tick(40)

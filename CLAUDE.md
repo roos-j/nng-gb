@@ -68,6 +68,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The region of proportional text (`vw_a`, `vw_n`) belongs to the screen being made; what is on the screen is `vs_a`, `vs_n`, taken over
   by the interrupts between two pictures. `flush()` blanks the old and the new place while the region moves. Interrupts must not wait: the
   music's tick lets the raster interrupt in (`snd_lock`), so do not wrap long work in CRITICAL.
+- The builders show the context of the goal below the term (`view_ctx` in `gb/view.c`); inputs are chosen in the list below it, the hypotheses first (`input_item`).
 - In the tactic builders A runs what is there and START adds inputs. `rw` grows with the Tutorial (`RW_*_LEVEL`, `knows` in `gb/main.c`), and
   induction asks for "generalizing" from `GEN_LEVEL` on.
 - One always enters a world by the door; the direction pressed twice makes the hero run (`fast`).
