@@ -7,6 +7,7 @@
 #include "mapgfx.h"
 #include "npc.h"
 #include "save.h"
+#include "modemem.h"
 
 /* n tiles of the people's pictures (bank 15) */
 static void load(uint8_t slot, uint8_t n, const uint8_t *src) {
@@ -123,6 +124,7 @@ static const char *const kline[] = {
     "assumption.|The answer was there all along. I saw it at once, of course.",
     "contradiction.|If two facts clash, you win. I like to win.",
     "obtain.|It opens everything. Nothing stays hidden now.|From me it never did.",
+    "rwa.|It rewrites and is done at once.|I work like that, too.",
     /* what he says about each one while it is not for sale */
     "Two at once? You are not ready for that.",
     "That one leads into the absurd. Only a few come back. I did.",
@@ -134,7 +136,8 @@ static const char *const kline[] = {
     "Ah. My old partner. We did something big together. Later, perhaps.",
     "Sometimes the answer is in front of you. I always see it.",
     "Not everything can be true at once.|I rarely have that problem.",
-    "There is more inside than you think. That is true of me as well."
+    "There is more inside than you think. That is true of me as well.",
+    "One letter more, one step less.|You will understand it one day."
 };
 void vw_forget(void) BANKED;
 void face_show(uint8_t who, uint8_t row) BANKED {
@@ -149,6 +152,27 @@ void face_hide(void) BANKED {
     HIDE_SPRITES;
     for (uint8_t i = 0; i < 16; i++) move_sprite(i, 0, 0);
     vw_forget();                /* its tiles were in the same place */
+}
+#define PAGE (MM.p.vlines[0] + 440)        /* behind the pager's text */
+uint8_t type_page(uint8_t who, uint8_t first) BANKED {
+    uint8_t x, y, c, t = 0, fast = 0, *p = PAGE;
+    memcpy(p, scr[2], 15 * 20);
+    memset(scr[2], ' ', 15 * 20);
+    flush();
+    if (first) face_show(who, 2);
+    held = 0xFF;
+    for (y = 2; y < 17 && !fast; y++) for (x = 0; x < 20; x++) {
+        c = p[(uint16_t)(y - 2) * 20 + x];
+        if (c == ' ') continue;
+        set_bkg_tile_xy(x, y, c);
+        if (!(t++ & 1)) { talk_pitch = npcs[who].pitch + ((c & 7) << 3); sfx(SFX_TALK); }
+        wait_vbl_done();
+        fast = pressed() & (J_A | J_B | J_START | J_SELECT | J_DOWN);
+        if (fast) break;
+    }
+    memcpy(scr[2], p, 15 * 20);
+    flush();
+    return fast;
 }
 uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED {
     char name[20];

@@ -19,6 +19,11 @@ def gb_with_progress(upto):
     gb.tick(90)
     return gb
 
+def walk_to(gb, n):
+    """inside a world: from the door to level n, running (the direction twice)"""
+    for _ in range(3 * n + 3):
+        if gb.hud()[0].startswith(f'{n} '): return
+        gb.press('right', 8); gb.press('right', 70)
 def goto_level(gb, idx):
     for _ in range(10):
         if gb.has('PICK A FILE'): break
@@ -26,8 +31,9 @@ def goto_level(gb, idx):
     gb.tick(60)
     gb.press('a', 40)          # file 1 -> world map
     gb.tick(420)
-    gb.press('a', 60)          # enter world -> level map, hero on target level
+    gb.press('a', 60)          # enter world -> level map, by the door
     gb.tick(300)
+    walk_to(gb, idx - [i for i, l in enumerate(RP.LEVELS) if l['world'] == RP.LEVELS[idx]['world']][0] + 1)
     gb.press('a', 40)          # play ("let's go!" pose, then the level)
     gb.tick(120)
 

@@ -32,6 +32,13 @@ class GB:
         for _ in range(n): self.p.tick()
     def press(self, b, wait=10):
         self.p.button(b, delay=3); self.tick(wait)
+    def settle(self, most=900):
+        """until nothing changes any more: texts appear letter by letter"""
+        old = None
+        for _ in range(most // 5):
+            t = self.text()
+            if t == old: return
+            old = t; self.tick(5)
     def text(self):
         rows = []
         for y in range(18):
@@ -179,17 +186,25 @@ class Player:
         if rev is not None and rev != self.rw_rev:
             gb.press('left'); self.rw_rev = rev
         if not args:
-            gb.press('start', 10); return
-        gb.press('a', 40)
-        def fill(args):
+            gb.press('a', 10); return
+        gb.press('start', 40)                                      # the first input is asked for at once
+        def fill(args, first=False):
             for a in args:
-                gb.press('a', 10)
+                if not first:
+                    for _ in range(40):                            # back in the editor (it checks the term first)
+                        if gb.has('START:input') or gb.has(':input'): break
+                        gb.tick(5)
+                    gb.press('start', 10)
+                first = False
                 for _ in range(10):                                # the chooser draws the proof first
                     if gb.has('a number...') or gb.has('number input') or gb.has('choose'): break
                     gb.tick(5)
                 if gb.has('a number...'): gb.press('a', 10)      # number input: hypotheses are offered first
                 if a[0] == 'n': enter_term(gb, a[1], 2, vars_sorted)
                 elif a[0] == '_':
+                    for _ in range(10):
+                        if gb.has('number input') or gb.has('(placeholder)'): break
+                        gb.tick(5)
                     if gb.has('number input'): enter_term(gb, [HOLE], 2, vars_sorted)
                     else: self.cursor_to(0, nr + 1); gb.press('a', 40)
                 else:
@@ -197,8 +212,11 @@ class Player:
                     self.cursor_to(sidx + 1, nr + 1); gb.press('a', 40)
                     fill(sargs)
                     if nbind(rules[sidx]) > len(sargs): gb.press('right', 40)
-        fill(args)
-        gb.press('start', 20)
+        fill(args, True)
+        for _ in range(40):
+            if gb.has(':input') and not gb.has('A:ok'): break
+            gb.tick(5)
+        gb.press('a', 20)
 
     def choose_index(self, i):
         gb = self.gb

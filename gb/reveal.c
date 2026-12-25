@@ -78,10 +78,10 @@ void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED {
     if (!o) strcpy(t, "Tactics for coins");
     else if (o == 11) strcpy(t, "Prove what you like");
     else if (o == 12) strcpy(t, "on the map.");
-    else { i = worlds[o].count; t[0] = '0' + i / 10; t[1] = '0' + i % 10; strcpy(t + 2, " levels"); }
-    centre(buf + (o == 12 ? 100 : 120), t + (t[0] == '0'));
+    else t[0] = 0;
+    centre(buf + (o == 12 ? 100 : 120), t);
     sfx(SFX_MAGIC);
-    if (o != 12) for (i = 0; i < 28; i++) { sparkles(sx, sy, i); wait_vbl_done(); }
+    if (o != 12) for (i = 0; i < 28; i++) { sparkles(sx, sy, i); wait_vbl_done(); }      /* once */
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
     if (shadow_OAM[2].y > WIN_TOP + 8) for (i = 0; i < 4; i++) move_sprite(i, 0, 0);     /* the hero would stand on the text */
     jingle(o == 11 ? JG_MEDAL : o ? JG_WORLD : JG_UNLOCK);
@@ -90,11 +90,9 @@ void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED {
     {
         uint8_t held = 1;
         for (uint16_t j = 0; j < 300; j++) {
-            if (o != 12) sparkles(sx, sy, j < 128 ? (uint8_t)j & 31 : 31);
             wait_vbl_done();
             if (!key_down()) held = 0; else if (!held && j > 40) break;
         }
-        sparkles(sx, sy, 31);
     }
     win_slide(0);
     wait_release();

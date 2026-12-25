@@ -12,6 +12,7 @@ extern uint8_t nvl, view_scroll, proof_steps;
 void build_state_view(void) BANKED;
 void draw_state_area(void) BANKED;
 void view_rule(void) BANKED;
+void view_keys(uint8_t k) BANKED;
 /* the steps of the current proof as Lean-like text, in cartridge RAM bank 0 (SL_N entries of SL_W chars), between the
    save files (up to 0xA470) and the elaborator's work space (0xA800) */
 #define SLOG ((char *)0xA470)

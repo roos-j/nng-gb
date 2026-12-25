@@ -37,7 +37,7 @@ def seen(gb, frames, press=None):
         if f == press: gb.p.button_press('a')
         if press is not None and f == press + 4: gb.p.button_release('a')
         gb.p.tick(1, False); t = ' '.join(''.join(chr(c & 127) for c in (gb.p.memory[0x9800 + 32 * y + x] for x in range(20))) for y in range(18))
-        for w in ('CLEAR!', 'Steps', 'Style', 'Coins', 'PERFECT', 'New theorem', 'A', ' + '):
+        for w in ('CLEAR!', 'Steps', 'Style', 'Coins', 'PERFECT', 'New:', 'A', ' + '):
             if w == ' + ':
                 if w in t: first['counting'] = f
             elif w in t and w not in first: first[w] = f
@@ -47,7 +47,7 @@ def last(a): return a[:-1]
 for press in (None, 80):
     gb = play(i, last); a = RP.run_level(i)[0].actions[-1]; gb.P.do(a[:-1], gb.av, a[-1], None)
     f = seen(gb, 700, press); print(press, f)
-    order = [f.get(k, -1) for k in ('CLEAR!', 'Steps', 'Style', 'Coins', 'counting', 'PERFECT', 'New theorem')]
+    order = [f.get(k, -1) for k in ('CLEAR!', 'Steps', 'Style', 'Coins', 'counting', 'PERFECT', 'New:')]
     check('the results one after the other' if press is None else 'A skips to after the counting', -1 not in order and order == sorted(order) and (press is None or f['counting'] <= press + 12), gb)
 gb.shot('/tmp/st2.png'); gb.press('a', 200); check('  then A leads to the map', gb.p.memory[0xFF4A] == 120 or gb.hud()[0], gb)
 i = idx('succ_add'); gb = play(i, lambda a: []); gb.press('start', 40); gb.shot('/tmp/st3.png'); check('the menu without help', gb.has('Tactic help') and not any(r.strip('► ') == 'Help' for r in gb.text()), gb)

@@ -65,6 +65,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The person of a world explains it at the first talk (`MET_WORLD`), then gives hints. Those who block a road wait to be spoken to (`near` in `world_map`).
 - The second file (`CHEAT_SLOT`, made as "Cheat") is for development: A B A B wins a level (`cheat` in `gb/screens.c`, `abab` in `gb/world.c`).
   The third is made as "Dev", with everything open.
+- The region of proportional text (`vw_a`, `vw_n`) belongs to the screen being made; what is on the screen is `vs_a`, `vs_n`, taken over
+  by the interrupts between two pictures. `flush()` blanks the old and the new place while the region moves. Interrupts must not wait: the
+  music's tick lets the raster interrupt in (`snd_lock`), so do not wrap long work in CRITICAL.
+- In the tactic builders A runs what is there and START adds inputs. `rw` grows with the Tutorial (`RW_*_LEVEL`, `knows` in `gb/main.c`), and
+  induction asks for "generalizing" from `GEN_LEVEL` on.
+- One always enters a world by the door; the direction pressed twice makes the hero run (`fast`).
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.
 - Error messages belong in `gb/msgs.c` (bank 0), never as literals in a banked file; at most 20 letters.
 - Style: what a level's text explicitly asks for must be needed for full style. Most follows from the solution and the text (`gen.py`); what does
@@ -90,7 +96,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `fuzz/engine/run.sh [N] [SEED]`: random quantified statements through every tactic of `engine.c` and `elab.c` on the host; a step must
   be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.
 - `gb_ends.py`: the screen after a level, and `decide` failing.
-- `gb_glitch.py`: no flashes when the screen changes. `gb_basic.py`: assumption, contradiction, obtain.
+- `gb_glitch.py`: no flashes when the screen changes. `gb_flicker.py`: every scan line of every frame inside a level. `gb_features.py`: what the
+  Tutorial unlocks of `rw`, the buttons of the builders, `rwa`, the two windows of the proof view, running. `gb_basic.py`: assumption, contradiction, obtain.
 - `gb_help.py [LEVEL ...]`: the help of every level, told completely by the right person, and buying a hint.
 - `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.

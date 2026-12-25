@@ -128,6 +128,7 @@ void gfx_states(void) BANKED;      /* the tiles that every map screen keeps load
 extern volatile uint8_t map_scx, map_scy;
 extern volatile uint8_t vw_on;
 extern uint8_t vw_want, vw_a, vw_n;
+void vw_hide(void);
 void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line);
 void vw_begin(uint8_t row, uint8_t rows) BANKED;       /* screen rows row.. (up to 12) will show proportional text */
 void vw_end(void) BANKED;                              /* blank the rows of the region that were not drawn */

@@ -24,7 +24,7 @@ def check(name, c):
     if not c: ok = False; print('\n'.join(gb.text()))
 import gen_npcs as T, re
 LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open('/home/claude/nng2/gb/npc.c').read(), re.S)[1], re.M)
-NT = 11; ORDER = [8, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7]; SOLD, TEASE = 3, 3 + NT
+NT = 12; ORDER = [8, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7]; SOLD, TEASE = 3, 3 + NT
 assert len(LINES) == 3 + 2 * NT
 def panel(): return ' '.join(r[5:].strip() for r in gb.text()[12:17]).split()
 def wrapped(t):
@@ -44,11 +44,11 @@ def says(what, i, key='a'):
 says('first visit', 0)
 check('the shop building opens the shop', gb.has('Tactic shop') and gb.has('assumption'))
 def to(k):
-    for _ in range(11):
+    for _ in range(NT):
         r = [r for r in gb.text()[2:10] if '►' in r]
         if r and names[k] in r[0]: return
         gb.press('down', 20)
-names = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain']
+names = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa']
 for k in range(NT):
     to(k); locked = k not in (3, 4, 10)
     if not locked: continue
@@ -71,7 +71,7 @@ gb.shot('/tmp/allist.png')
 from check_coins import diff, flt, earn, cost
 gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
 spent = cost - 999
-data = [ord(c) for c in 'NGB7'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 2 for i in range(N)] + [0 if i == flt else 10 * x for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0x7F, 7]
+data = [ord(c) for c in 'NGB7'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 2 for i in range(N)] + [0 if i == flt else 10 * x for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0x7F, 0xF]
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):

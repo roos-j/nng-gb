@@ -38,20 +38,27 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
         cls(); header(title);
         pre = 0;
         if (who != 255) {                /* the portrait, the name, and what the person begins with */
-            npc_name(tbuf, who); if (strlen(tbuf) < 15) strcat(tbuf, ":"); put(5, 2, tbuf, 0);
-            if (!off && narr_line != 255) { npc_line(tbuf, who, narr_line); pre = strlen(tbuf); tbuf[pre++] = C_NL; }
+            if (!off) {                  /* (only on the first page) */
+                npc_name(tbuf, who); strcat(tbuf, ": "); pre = strlen(tbuf);
+                if (narr_line != 255) { npc_line(tbuf + pre, who, narr_line); pre = strlen(tbuf); tbuf[pre++] = C_NL; }
+            }
             wrap_in = 6;
         }
         n = pre + text_copy(id, off, tbuf + pre, 419 - pre);
-        used = wrap_buf(tbuf, n, who == 255 ? 2 : 3, 16) - pre;
+        used = wrap_buf(tbuf, n, 2, 16) - pre;
         wrap_in = 0;
         uint8_t more = off + used < total;
         bar(17);
         put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A:more  B:back") : footer, INV);
         if (np) putc_at(18, 17, C_UP | INV);
         if (more) putc_at(19, 17, C_DOWN | INV);
-        flush();
-        if (narrator != 255) { face_show(who, 2); narrator = 255; }
+        if (who == 255) flush();
+        else {
+            uint8_t k = type_page(who, narrator != 255);
+            narrator = 255;
+            if (k & J_B) { sfx(SFX_BACK); return 0; }
+            if ((k & J_SELECT) && allow_sel) { sfx(SFX_MOVE); return 1; }
+        }
         wait_release();
         while (1) {
             uint8_t k = getkey();
@@ -235,10 +242,16 @@ static void hyp_item(uint8_t i, char *out) { strcpy(out, st.g[0].h[i].name); }
 
 /* ------------------------------------------------------------ rule chooser (full screen) */
 static uint8_t rw_cur, rw_top;
-/* head/argument chooser. with_hole: item 0 is "_" (returns 254). START returns 0x80|index (use without inputs). */
+/* what rw can do grows with the Tutorial: each of these comes with the level that explains it */
+static uint8_t knows(uint8_t lvl) { return cur_level >= lvl || done_flags[lvl]; }
+/* head/argument chooser. with_hole: item 0 is "_" (returns 254). A takes it as it is, START (returns 0x80 | index) adds inputs,
+   which flags & CH_ARGS allows; CH_FLIP: left and right turn the direction */
+#define CH_FLIP 1
+#define CH_ARGS 2
 static const uint8_t hole_stmt[1] = {0};
-uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t with_hole) {
-    uint8_t dirty = 1, n, i;
+uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_hole) {
+    uint8_t dirty = 1, n, i, args = 0;
+    const uint8_t can_flip = flags & CH_FLIP;
     build_rules();
     n = nrules + with_hole;
     if (rw_cur >= n) { rw_cur = 0; rw_top = 0; }
@@ -267,11 +280,14 @@ uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t wi
             if (rw_top > 0) putc_at(19, 1, C_UP);
             if (rw_top + 10 < n) putc_at(19, 10, C_DOWN);
             hline(11);
+            args = 0;
             if (!ishole) {
-                render_expr(rule_stmt(ri));
+                const uint8_t *e = rule_stmt(ri);
+                args = (flags & CH_ARGS) && (*e == T_IMP || *e == T_ALL || *e == T_NE || (rule_is_lemma[ri] && lemmas[rule_idx[ri]].nvars));
+                render_expr(e);
                 vw_begin(12, 4); vw_wrap(0, 3, pb, pbl); vw_end();
             }
-            keys(16, with_hole ? "A:ok" : "A:edit  START:run");
+            keys(16, with_hole ? "A:ok" : args ? "A:run  START:inputs" : "A:run");
             keys(17, can_flip ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
             flush(); dirty = 0;
         }
@@ -289,7 +305,7 @@ uint8_t choose_rule(const char *verb, uint8_t can_flip, uint8_t *rev, uint8_t wi
         }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
         if (k & J_A) { sfx(SFX_MOVE); return (with_hole && rw_cur == 0) ? 254 : rw_cur - with_hole; }
-        if ((k & J_START) && !with_hole) { sfx(SFX_MOVE); return 0x80 | rw_cur; }
+        if ((k & J_START) && !with_hole) { if (args) { sfx(SFX_MOVE); return 0x80 | rw_cur; } sfx(SFX_ERR); }
     }
 }
 
@@ -564,7 +580,7 @@ static uint8_t parent_of(uint8_t n, uint8_t *idx) {
 /* edit TT (root already set). Returns 1 to run, 0 cancelled. */
 static void numhyp_item(uint8_t i, char *out);
 uint8_t term_editor(const char *verb) {
-    uint8_t dirty = 1, cur = 0, i, k;
+    uint8_t dirty = 1, cur = 0, i, k, first = 1;      /* first: the first input is asked for at once */
     ed_node = 0; ed_slot = 0;
     wait_release();
     while (1) {
@@ -586,22 +602,23 @@ uint8_t term_editor(const char *verb) {
             labelled(i, 11, "proves: ", ed_ok ? 0 : err_msg ? err_msg : "?", ed_res);
             vw_end();
             pr_metaq = 0;
-            keys(16, "\x07\x03:move A:set B:del");
-            keys(17, "START:run  SEL:doc");
-            flush(); dirty = 0;
+            keys(16, "A:run  START:input");
+            keys(17, "\x07\x03:move B:del SEL:doc");
+            if (!first) flush();
+            dirty = 0;
         }
-        k = getkey();
+        k = first ? J_START : getkey(); first = 0;
         if (!k) continue;
         if (k & J_LEFT) { if (npos) { cur = cur ? cur - 1 : npos - 1; ed_node = pos_n[cur]; ed_slot = pos_s[cur]; } sfx(SFX_MOVE); dirty = 1; }
         if (k & J_RIGHT) { if (npos) { cur = cur + 1 < npos ? cur + 1 : 0; ed_node = pos_n[cur]; ed_slot = pos_s[cur]; } sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_START) { sfx(SFX_MOVE); return 1; }
+        if (k & J_A) { sfx(SFX_MOVE); return 1; }
         if (k & J_SELECT) {
             TNode *t = &TT->tn[ed_node];
             if (t->kind == TK_LEM && lemmas[t->ref].doc != 0xFFFF) { show_text_id(lemmas[t->ref].doc, lemmas[t->ref].name, "A:back"); wait_release(); }
             else sfx(SFX_ERR);
             dirty = 1;
         }
-        if (k & J_A) {
+        if (k & J_START) {
             TNode *t = &TT->tn[ed_node];
             uint8_t n, kind = ed_kind;
             dirty = 1;
@@ -671,9 +688,9 @@ static void numhyp_item(uint8_t i, char *out) {
 }
 /* choose the head and edit; returns 1 to run */
 static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
-    uint8_t ri = choose_rule(verb, can_flip, rev, 0), go = 0;
+    uint8_t ri = choose_rule(verb, can_flip, rev, 0), go = 1;
     if (ri == 255) return 0;
-    if (ri & 0x80) { ri &= 0x7F; go = 1; }
+    if (ri & 0x80) { ri &= 0x7F; go = 0; }
     TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP;
     TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
     if (go) return 1;
@@ -686,7 +703,7 @@ static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
     {
         char vb[16];
         strcpy(vb, verb);
-        if (can_flip && *rev) { uint8_t l = strlen(vb); vb[l] = ' '; vb[l + 1] = C_LARR; vb[l + 2] = 0; }
+        if (*rev) { uint8_t l = strlen(vb); vb[l] = ' '; vb[l + 1] = C_LARR; vb[l + 2] = 0; }
         return term_editor(vb);
     }
 }
@@ -726,21 +743,21 @@ static uint8_t configure(uint8_t t) {
     uint8_t k;
     cf.t = t; cf.loc = 0; cf.rev = 0;
     switch (t) {
-    case TAC_RW: case TAC_NTH:
+    case TAC_RW: case TAC_NTH: case TAC_RWA:
         if (t == TAC_NTH) {
             k = choose_bottom("nth_rewrite n: n=?", 9, nth_item, 0);
             if (k == 255) return 0;
             cf.nth = k + 1;
         } else cf.nth = 0;
         cf.rev = rw_rev;
-        if (!get_term(name, 1, &cf.rev)) return 0;
+        if (!get_term(name, (knows(RW_REV_LEVEL) ? CH_FLIP : 0) | (knows(RW_ARG_LEVEL) ? CH_ARGS : 0), &cf.rev)) return 0;
         rw_rev = cf.rev;
-        if ((cf.loc = choose_loc()) == 255) return 0;
+        if (knows(RW_AT_LEVEL) && (cf.loc = choose_loc()) == 255) return 0;
         return 1;
     case TAC_EXACT:
-        return get_term(name, 0, &cf.rev);
+        return get_term(name, CH_ARGS, &cf.rev);
     case TAC_APPLY:
-        if (!get_term(name, 0, &cf.rev)) return 0;
+        if (!get_term(name, CH_ARGS, &cf.rev)) return 0;
         return (cf.loc = choose_loc()) != 255;
     case TAC_SYMM:
         return (cf.loc = choose_loc()) != 255;
@@ -750,6 +767,7 @@ static uint8_t configure(uint8_t t) {
         k = choose_bottom("induction on?", nilist, char_item, 0);
         if (k == 255) return 0;
         cf.v = ilist[k]; cf.gen = 0;
+        if (cur_level != GEN_LEVEL && !done_flags[GEN_LEVEL]) return 1;        /* "generalizing" comes with the level that needs it */
         {
             uint8_t j = 0;
             char all[MAXV]; uint8_t na = goal_sorted_vars(all);
@@ -778,7 +796,7 @@ static uint8_t configure(uint8_t t) {
         if (k == 255) return 0;
         cf.k = k;
         if (k == 0) return term_builder("have h :", 1, cf.term);
-        return get_term("have h :=", 0, &cf.rev);
+        return get_term("have h :=", CH_ARGS, &cf.rev);
     case TAC_BY_CASES:
         return term_builder("by_cases h :", 1, cf.term);
     case TAC_STRONG:
@@ -822,6 +840,13 @@ static uint8_t execute(void) {
     case TAC_SIMP: case TAC_SIMP_ADD: return t_simp();
     case TAC_XYZZY: return t_xyzzy();
     case TAC_RW: case TAC_NTH: return x_rw(cf.rev, cf.loc, cf.nth);
+    case TAC_RWA: {       /* rw, then assumption; both or nothing */
+        uint8_t r = x_rw(cf.rev, cf.loc, 0);
+        if (r != E_OK) return r;
+        r = x_assumption();
+        if (r != E_OK) { pop_undo(); push_undo(); }
+        return r;
+    }
     case TAC_EXACT: return x_exact();
     case TAC_APPLY: return x_apply(cf.loc);
     case TAC_SYMM: return t_symm(cf.loc);
@@ -902,7 +927,7 @@ void start_level_state(void) {
         if (*hn == ' ') hn++;
         memcpy(g->h[i].e, hp, tlen(hp)); hp += tlen(hp);
     }
-    undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; rw_rev = 0; view_scroll = 0;
+    undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; rw_rev = 0; view_scroll = AUTO_SCROLL;
 }
 
 static uint8_t def_avail[NDEFS], ndef;
@@ -1021,8 +1046,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             else { msg = "Nothing to undo"; sfx(SFX_ERR); }
         } else if (k & J_SELECT) {
             sfx(SFX_MOVE); help_screen(); wait_release();
-        } else if (k & J_UP) { if (view_scroll) view_scroll--; dirty = 2; }
-        else if (k & J_DOWN) { view_scroll++; dirty = 2; }
+        } else if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) { view_keys(k); dirty = 2; }
         else if (k & J_START) {
             sfx(SFX_MOVE);
             uint8_t c = choose_bottom("menu", 4, pause_item, 0);

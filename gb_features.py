@@ -1,0 +1,86 @@
+"""Build 52: rw grows with the Tutorial, generalizing comes with its level, A runs and START adds inputs, rwa, the two windows of
+the proof view, coming in by the door, running."""
+import sys; sys.path.insert(0, '/home/claude/nng2')
+from debug_at import *
+from PIL import Image
+import gb_maps as G
+ok = True; N = len(RP.LEVELS); shots = []
+def check(name, c, gb):
+    global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, flush=True)
+    if not c: print('\n'.join(gb.text())); print(gb.hud())
+def shot(gb): gb.shot('/tmp/x.png'); shots.append(Image.open('/tmp/x.png').convert('RGB'))
+def at_level(i, others=0):
+    """level i with the ones before it done (others: the later ones, too)"""
+    w = RP.LEVELS[i]['world']; drive2.CUR_WORLD[0] = w
+    gb = G.boot([1 if k < i or (others and k != i) else 0 for k in range(N)], last_world=w); f = [k for k in range(N) if RP.LEVELS[k]['world'] == w][0]
+    gb.press('a', 60); gb.tick(300)
+    for _ in range(12):
+        if gb.p.memory[0xFF4A] == 120: break
+        gb.press('b', 60)
+    check(f'  into world {w} by the door', 'A:talk' in gb.hud()[1], gb)
+    walk_to(gb, i - f + 1); gb.press('a', 40)
+    for _ in range(20):
+        if gb.has('A:tactic'): break
+        gb.tick(20)
+    return gb
+def tac(gb, name):
+    gb.press('a', 24)
+    for _ in range(30):
+        if any(r.startswith('►' + name) and r.split()[0] == '►' + name for r in gb.text()[14:]): break
+        gb.press('down', 8)
+    gb.press('a', 30)
+gb = at_level(1); tac(gb, 'rw'); t = gb.text()
+check('rw at first: no arrow, no inputs', gb.has('A:run') and not gb.has('START:inputs') and '[' not in t[0] and not gb.has(':←'), gb)
+gb.press('left', 10); gb.press('start', 10); check('  the pad and START do nothing', gb.has('A:run') and '←' not in gb.text()[0], gb)
+gb.press('a', 30); check('  A runs it, without asking where', gb.has('A:tactic') and any('7' in r and '⊢' in r for r in gb.text()), gb)
+gb = at_level(3); tac(gb, 'rw'); check('rewriting backwards brings the arrow', gb.has(':←') and not gb.has('START:inputs'), gb)
+gb = at_level(5); tac(gb, 'rw')
+for _ in range(20):
+    if 'add_zero' in gb.text()[0]: break
+    gb.press('down', 8)
+check('Precision rewriting brings the inputs', gb.has('START:inputs'), gb); shot(gb)
+gb.press('start', 30); check('  START asks for the first one at once', gb.has('number input'), gb)
+gb.press('a', 10); gb.press('start', 40); check('  then A runs', gb.has('A:run') and gb.has('add_zero a'), gb); shot(gb)
+gb.press('a', 40); check('  in the Tutorial not at a hypothesis', gb.has('A:tactic'), gb)
+gb = at_level(9); tac(gb, 'induction'); gb.press('down', 10); gb.press('a', 40); check('induction without generalizing', gb.has('A:tactic') and not gb.has('generalizing'), gb)
+gb = at_level(68, 1); tac(gb, 'induction'); gb.press('a', 40); check('and with it where it is needed', gb.has('generalizing?'), gb)
+# ---- rwa
+os.environ['SHOP'] = '0x800'; i = 33; drive2.CUR_WORLD[0] = 4; gb = gb_with_progress(i); goto_level(gb, i); av = gb_avail(i) + ['rwa']
+a = RP.run_level(i)[0].actions; P = Player(gb); P.level_start(); P.do(a[0][:-1], av, a[0][-1], None); gb.tick(30)
+P.choose_tactic(av, 'rwa'); _, enc, rev, li, cx = a[1][:-1]; P.term(enc, cx, a[1][-1], rev); P.choose_index(li); gb.tick(60)
+check('rwa: the last rw and exact in one', gb.has('LEVEL CLEAR'), gb); gb.tick(500); shot(gb)
+gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); before = gb.text()[1:5]
+P.choose_tactic(av, 'rwa'); _, enc, rev, li, cx = a[0][:-1]; P.term(enc, cx, a[0][-1], rev); P.choose_index(li); gb.tick(60)
+check('  nothing changes if no hypothesis fits', gb.text()[1:5] == before and gb.has('no such hypothesis'), gb); os.environ['SHOP'] = '0'
+# ---- the two windows
+i = 30; drive2.CUR_WORLD[0] = 3; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start()
+for x in RP.run_level(i)[0].actions[:11]: P.do(x[:-1], gb_avail(i), x[-1], None); gb.tick(20)
+t = gb.text(); check('the newest steps are in view, the context stays', any(r.startswith('11 ') for r in t) and any('⊢' in r for r in t[1:5]), gb); shot(gb)
+gb.press('up', 30); u = gb.text(); check('  the pad moves the steps when only they move', any('⊢' in r for r in u[1:5]) and not any(r.startswith('11 ') for r in u), gb)
+i = 57; drive2.CUR_WORLD[0] = 6; gb = gb_with_progress(i); goto_level(gb, i)
+for n in range(9):
+    tac(gb, 'have'); gb.press('a', 30)                    # a new fact 0 = 0
+    enter_term = drive2.enter_term; enter_term(gb, [drive2.EQ, drive2.ZERO, drive2.ZERO], 1, ['x', 'y']); gb.tick(20)
+    tac(gb, 'rfl'); gb.tick(30)
+t = gb.text(); check('a long context: seven rows, the goal in view, four rows of steps', '⊢' in t[7] and '─' in t[8] and t[12].startswith('10'), gb); shot(gb)
+c = lambda: gb.text()[1:8]; s = lambda: gb.text()[9:13]; c0, s0 = c(), s()
+gb.press('up', 30); check('  up and down: the context', c() != c0 and s() == s0, gb); c1 = c()
+gb.press('right', 30); gb.press('up', 30); gb.press('up', 30); check('  after right: the steps', c() == c1 and s() != s0, gb); shot(gb)
+gb.press('left', 30); gb.press('down', 30); check('  after left: the context again', c() == c0, gb)
+# ---- texts, results, panels
+gb = G.boot([1] * N, last_world=2); gb.press('select', 25); a = sum(len(r.strip()) for r in gb.text()[2:16]); gb.tick(60); b = sum(len(r.strip()) for r in gb.text()[2:16])
+check('the explanation appears letter by letter', 20 < b and a < b, gb); gb.press('a', 20); d = gb.text(); check('  A shows the rest', sum(len(r.strip()) for r in d[2:17]) > b + 40 and 'Der' in ''.join(d[2:4]), gb); shot(gb)
+if gb.has('A:more'): gb.press('a', 30); gb.press('a', 30); check('  the name only on the first page', not any('ller:' in r for r in gb.text()), gb); shot(gb)
+gb = G.boot([2 if k % 3 else 1 for k in range(N)], last_world=1); gb.press('a', 400); walk_to(gb, 2); check('coins, best and par on a circle', '/' in gb.hud()[1] and 'A:play' in gb.hud()[1], gb); print(gb.hud()); shot(gb)
+# ---- running: as many frames as it takes to get along
+def frames(gb, keys):
+    n = 0; h = gb.hud()[0]
+    for k, t in keys: gb.p.button_press(k); gb.tick(t[0]); gb.p.button_release(k); gb.tick(t[1]); n += sum(t)
+    while gb.hud()[0] == h and n < 400: gb.tick(); n += 1
+    return n
+gb.press('right', 200); a = frames(gb, [('right', (4, 4))]); gb.tick(30); b = frames(gb, [('right', (4, 4)), ('right', (4, 0))]); print('walk', a, 'run', b); check('the direction twice: running', b < a / 2, gb)
+gb.press('b', 300); gb.press('a', 400); gb.p.button_press('right'); gb.tick(4); gb.p.button_release('right'); gb.tick(4); gb.p.button_press('right'); gb.tick(160); gb.p.button_release('right'); gb.tick(30)
+check('  held down: on to the last level', gb.hud()[0].startswith('5 '), gb); shot(gb)
+W = Image.new('RGB', (4 * 325, 295 * ((len(shots) + 3) // 4)), 'red')
+for k, m in enumerate(shots): W.paste(m, (k % 4 * 325, k // 4 * 295))
+W.save('/tmp/features.png'); print('ALL OK' if ok else 'SOME FAILED')

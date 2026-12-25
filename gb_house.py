@@ -20,10 +20,10 @@ gb.press('select', 40); gb.press('select', 40)
 buy = lambda: ([gb.press('a', 260) for _ in range(3) if gb.has('A:next')], gb.press('a', 60))
 gb.tick(250); check('a hint has to be bought: he offers it', gb.has('Prof. van Zorn') and gb.has('gladly'), gb)
 gb.press('b', 40); check('declined: nothing paid', spent(gb) == 0 and gb.has('A:tactic'), gb)
-gb.press('select', 40); gb.press('select', 300); buy()
+gb.press('select', 40); gb.press('select', 300); buy(); gb.settle()
 check('bought: 5 coins, one hint bit, saved', spent(gb) == 5 and bits(gb) == 1 and gb.has('First execute'), gb)
 while not gb.has('A:tactic'): gb.press('b', 40)
-gb.press('select', 40); gb.press('select', 40)
+gb.press('select', 40); gb.press('select', 40); gb.settle()
 check('the hint stays bought', gb.has('First execute') and spent(gb) == 5, gb)
 
 def boot(done, coins=5, magic='NGB5'):

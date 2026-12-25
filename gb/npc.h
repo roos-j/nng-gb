@@ -33,6 +33,9 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED;
    is drawn anew afterwards) */
 void face_show(uint8_t who, uint8_t row) BANKED;
 void face_hide(void) BANKED;
+/* a page of text beside the portrait (rows 2-16 of scr) appears letter by letter, first: with the portrait. A button shows the
+   rest at once; returns that button */
+uint8_t type_page(uint8_t who, uint8_t first) BANKED;
 /* somebody speaks on a text screen, from the given row down (cleared first): '|' is the next page. price: "A:buy B:no" at the
    end (0: a plain talk); returns 1 for A, which only answers with a sound while there are not enough coins. The text is in RAM (or in bank 8) */
 uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED;

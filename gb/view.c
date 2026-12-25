@@ -28,8 +28,8 @@ void vw_forget(void) BANKED { memset(rowsum, 0, sizeof(rowsum)); }
 void vw_begin(uint8_t row, uint8_t rows) BANKED {
     uint8_t r, c, t = 0;
     if (rows > 12) rows = 12;
-    if (vw_on == 1 && (row != vw_a || rows != vw_n)) vw_on = 2;     /* the region moves: blank until the next flush */
     vw_a = row; vw_n = rows; vw_want = 1; drawn = 0; nc = 0;
+    vw_hide();                                      /* if the region moves: blank until the next flush */
     for (r = 0; r < rows; r++) {
         if (r == 6) t = 0;
         for (c = 0; c < 20; c++) scr[row + r][c] = t++;
@@ -128,8 +128,8 @@ uint8_t vw_wrap(uint8_t row, uint8_t last, const uint8_t *s, uint8_t n) BANKED {
 
 /* ------------------------------------------------------------ the proof view */
 #define V ((ViewText *)MM.p.vlines)
-uint8_t nvl, view_scroll;
-static uint8_t goal_row;
+uint8_t nvl, view_scroll, step_scroll, view_foc;      /* lines; the first one shown of the context, and of the steps; 1: the pad scrolls the steps */
+static uint8_t goal_row, nctx, ctx_r, step_r;           /* lines of the context, and how many rows each window has */
 
 /* add n characters as lines; the second and later lines start with two spaces */
 static void lines(const uint8_t *s, uint8_t n) {
@@ -146,13 +146,12 @@ static void lines(const uint8_t *s, uint8_t n) {
         x = X1; cont = 1;
     }
 }
-/* the steps so far, below the context: as many of the latest ones as fit */
+/* the steps so far, after the context: as many of the latest ones as fit */
 static void steps_view(void) {
     uint8_t *b = LB, n, i, last = proof_steps, first;
     uint16_t room;
     const char *p;
     if (!last || nvl + 2 > VL) return;
-    memset(b, C_HLINE, 20); lines(b, 20);
     room = sizeof(V->t) - V->off[nvl];
     first = last > SL_N ? last - SL_N : 0;
     if (last - first > VL - nvl) first = last - (VL - nvl);
@@ -194,28 +193,67 @@ void build_state_view(void) BANKED {
     n = 2 + render_to(g->t, b + 2, 160);
     goal_row = nvl;
     lines(b, n);
+    nctx = nvl;
     steps_view();
 }
-void draw_state_area(void) BANKED {
-    uint8_t r, top;
-    if (view_scroll == AUTO_SCROLL) {      /* after a step: the newest step at the bottom, but keep the goal in view */
-        view_scroll = nvl > VIEW_ROWS ? nvl - VIEW_ROWS : 0;
-        if (view_scroll > goal_row) view_scroll = goal_row;
+/* The view has two windows, the context (variables, hypotheses, goal) and below a line the steps. If they do not fit together, up to
+   seven rows of context are shown whole and the steps get the rest, but at least four */
+static void layout(void) {
+    uint8_t s = nvl - nctx;
+    step_r = 0; ctx_r = nctx < VIEW_ROWS ? nctx : VIEW_ROWS;
+    if (!s) return;
+    if (nctx + s >= VIEW_ROWS && nctx > 7) ctx_r = s < 4 ? VIEW_ROWS - 1 - s : 7;
+    step_r = VIEW_ROWS - 1 - ctx_r;
+    if (step_r > s) step_r = s;
+}
+#define CTX_MOVES (nctx > ctx_r)
+#define STEPS_MOVE (nvl - nctx > step_r)
+static void rows(uint8_t r, uint8_t n, uint8_t from) {
+    for (; n; n--, r++, from++) {
+        uint16_t o = V->off[from];
+        uint8_t c = V->off[from + 1] - o, *p = V->t + o;
+        if (c > 1 && p[0] == ' ' && p[1] == ' ') vw_put(r, X1, p + 2, c - 2);
+        else vw_put(r, X0, p, c);
     }
-    if (view_scroll + VIEW_ROWS > nvl) view_scroll = nvl > VIEW_ROWS ? nvl - VIEW_ROWS : 0;
-    top = view_scroll;
+}
+/* the ends of the rule under a window: arrows where there is more, and, if both windows move, which one the pad moves */
+static void marks(uint8_t *m, uint8_t steps) {
+    uint8_t up = steps ? step_scroll : view_scroll, more = steps ? nvl - nctx > step_scroll + step_r : nctx > view_scroll + ctx_r;
+    m[0] = CTX_MOVES && STEPS_MOVE && view_foc == steps ? C_RTRI : C_HLINE;
+    m[1] = up ? C_UP : C_HLINE; m[2] = more ? C_DOWN : C_HLINE;
+}
+void draw_state_area(void) BANKED {
+    uint8_t s = nvl - nctx;
+    layout();
+    if (view_scroll == AUTO_SCROLL) {      /* after a step: the goal, and the newest steps */
+        view_scroll = nctx - ctx_r; if (view_scroll > goal_row) view_scroll = goal_row;
+        step_scroll = s - step_r; view_foc = 0;
+    }
+    if (view_scroll > nctx - ctx_r) view_scroll = nctx - ctx_r;
+    if (step_scroll > s - step_r) step_scroll = s - step_r;
     vw_begin(1, VIEW_ROWS);
-    for (r = 0; r < VIEW_ROWS && top + r < nvl; r++) {
-        uint16_t o = V->off[top + r];
-        uint8_t n = V->off[top + r + 1] - o, *p = V->t + o;
-        if (n > 1 && p[0] == ' ' && p[1] == ' ') vw_put(r, X1, p + 2, n - 2);
-        else vw_put(r, p[0] == C_HLINE ? 0 : X0, p, n);
+    rows(0, ctx_r, view_scroll);
+    if (step_r) {
+        uint8_t b[20], m[3], i;
+        memset(b, C_HLINE, 20); marks(m, 0);
+        vw_add(0, b, 17);
+        for (i = 0; i < 3; i++) vw_add(136 + i * 8, m + i, 1);
+        vw_row(ctx_r);
+        rows(ctx_r + 1, step_r, nctx + step_scroll);
     }
     vw_end();
 }
-/* the dividing line under the view, with arrows at its right end when there is more above or below */
+/* the dividing line under the view, with the marks of the lower window */
 void view_rule(void) BANKED {
     hline(13);
-    if (view_scroll) scr[13][17] = C_UP;
-    if (view_scroll + VIEW_ROWS < nvl) scr[13][18] = C_DOWN;
+    marks(&scr[13][17], step_r != 0);
+}
+/* the pad: up and down scroll the context, or the steps if only they move; left and right change windows if both do */
+void view_keys(uint8_t k) BANKED {
+    uint8_t *p = &view_scroll, n = nctx - ctx_r;
+    if (!CTX_MOVES || !STEPS_MOVE) view_foc = !CTX_MOVES;
+    else if (k & (J_LEFT | J_RIGHT)) { view_foc ^= 1; sfx(SFX_MOVE); }
+    if (view_foc) { p = &step_scroll; n = nvl - nctx - step_r; }
+    if ((k & J_UP) && *p) (*p)--;
+    if ((k & J_DOWN) && *p < n) (*p)++;
 }

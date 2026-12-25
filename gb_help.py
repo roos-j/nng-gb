@@ -14,7 +14,7 @@ def read(gb):
     """all pages of a text -> the letters"""
     out = ''
     for _ in range(40):
-        t = gb.text(); out += ' '.join(t[1:17]) + ' '
+        gb.settle(); t = gb.text(); out += ' '.join(t[1:17]) + ' '
         if not any('A:more' in r for r in t): return out
         check('.face on every page', face(gb), gb); gb.press('down', 45)
 def shot(gb): gb.shot('/tmp/x.png'); ims.append(Image.open('/tmp/x.png').convert('RGB'))
@@ -26,7 +26,7 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
     before = gb.text(); gb.press('select', 60)
     want = sq(bytes(c for c in gen.TEXTS[gen.level_rows[i]['intro']] if 32 <= c < 127).decode('latin1')) if gen.level_rows[i]['intro'] is not None else ''
     if i in (0, 8, 23, 24, 60, 95): shot(gb)
-    named = col in gb.text()[2] and face(gb); t = read(gb); got = sq(t)
+    gb.settle(); named = sq(' '.join(gb.text()[2:6])).startswith(sq(nm)) and face(gb); t = read(gb); got = sq(t)
     check(f'.{i}: {nm} begins with {ls[i % 3]!r}', named and got.startswith(sq(nm) + sq(ls[i % 3])), gb)
     body = got[len(sq(nm) + sq(ls[i % 3])):]; body = body.replace(sq(nm), '') if len(want) else body
     check(f'.{i}: the whole text', not want or body == want.replace(sq(nm), ''), gb)
@@ -42,7 +42,7 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
         while not (gb.has('A:buy') or gb.has('Hint') or gb.has('More help')): gb.press('select', 200)
         gb.tick(200)
         while gb.has('A:next'): gb.press('a', 260)
-        gb.press('a', 60); check(f'.{i}: bought, told by the same person', col in gb.text()[2] and sq(' '.join(gb.text()[3:17])).startswith(sq(ls[5])) and face(gb), gb)
+        gb.press('a', 60); gb.settle(); check(f'.{i}: bought, told by the same person', sq(' '.join(gb.text()[2:17])).startswith(sq(nm + ls[5])) and face(gb), gb)
         if i in (8, 23): shot(gb)
         while not gb.has('A:tactic'): gb.press('b', 60)
     elif gb.has('Hint') or gb.has('More help'):

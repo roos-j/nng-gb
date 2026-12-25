@@ -45,8 +45,9 @@ check('back on the map', 'Tactic shop' in gb.hud()[0], gb)
 # back down the avenue, to the Tutorial
 gb.press('right', 200); gb.press('down', 200); gb.press('right', 200)
 gb.shot('/home/claude/nng2/shots/map_tut_perfect.png')
-gb.press('a', 160)
+gb.press('a', 400)
 gb.shot('/home/claude/nng2/shots/lm_tut_perfect.png')
+while gb.p.memory[0xFF4A] != 120: gb.press('b', 60)      # the greeting
 gb.press('right', 300)
 check('level HUD shows the badge of a perfect level', gb.hud()[1][0] == chr(29), gb)
 # all levels but FLT done -> claude for sale

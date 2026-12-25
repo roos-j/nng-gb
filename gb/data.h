@@ -7,8 +7,14 @@
 #define NLEVELS 97
 #define NLEVELS_STR "97"
 #define FLT_LEVEL 31
+/* the levels that explain what rw can do besides rewriting with a theorem as it is: backwards, with inputs, and (after the Tutorial) at a
+   hypothesis; and the first one that needs induction ... generalizing */
+#define RW_REV_LEVEL 3
+#define RW_ARG_LEVEL 5
+#define RW_AT_LEVEL 8
+#define GEN_LEVEL 68
 #define NWORLDS 11
-#define NTACTICS 34
+#define NTACTICS 35
 #define NHINTS 150
 #define TEXT_GAME 0
 #define TEXT_HOWTO 1
@@ -25,7 +31,7 @@
 #define R_FIRST 5               /* the first rewrite with the key theorem names the variable c */
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC 23
-#define NSHOP 11
+#define NSHOP 12
 #define SHOP_AUTO 0xf4      /* the automation: no style marks, no bonus */
 #define TAC_RFL 0
 #define TAC_RW 1
@@ -61,6 +67,7 @@
 #define TAC_ASSUMPTION 31
 #define TAC_CONTRADICTION 32
 #define TAC_OBTAIN 33
+#define TAC_RWA 34
 
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;

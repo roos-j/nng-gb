@@ -93,6 +93,7 @@ void mg_full(uint8_t lo, uint8_t hi);
 #include "modemem.h"
 #define MB(y,x) MM.raw[(uint16_t)(y)*mstride+(x)]   /* the world map uses more than the scratch area */
 static uint16_t cam, camy;
+static uint8_t fast;             /* the hero runs, four pixels a frame */
 static uint8_t col_lo, col_hi;   /* drawn columns (horizontal maps) or rows (the world map) */
 
 static uint8_t add_node(uint8_t x, uint8_t y, uint8_t k) { nx[nn] = x; ny[nn] = y; nk[nn] = k; return nn++; }
@@ -179,7 +180,7 @@ static void cam_to(uint16_t px, uint16_t py) {
     while (tl_hi < hi - 1) fetch(tl_hi + 1, 0, 255);
     while (tl_lo > lo) fetch(tl_lo - 1, 1, 255);
     /* (not before the line it replaces has left the screen for good) */
-    if (now > was) { if (tl_hi == hi - 1 && hi < lim && (now & 7) > 1) fetch(hi, 0, TL_CHUNK); }
+    if (now > was) { if (tl_hi == hi - 1 && hi < lim && (now & 7) >= (fast ? 4 : 2)) fetch(hi, 0, TL_CHUNK); }
     else if (now < was) { if (tl_lo == lo && lo) fetch(lo - 1, 1, TL_CHUNK); }
     while (col_hi < hi) { draw_line(col_hi); col_hi++; }
     while (col_lo > lo) { col_lo--; draw_line(col_lo); }
@@ -241,8 +242,9 @@ static void stroll(uint8_t d, uint8_t n) {
 }
 static void stand(void) { hdir = 0; hanim = 0; hflip = 0; hero_show(); }
 static void hero_at(uint8_t i) { hx = nx[i] * 8 + 4; hy = ny[i] * 8 + 4; hdir = 0; hanim = 0; hflip = 0; }
+/* walking: the direction pressed once more makes him run (fast: until he arrives); B held, a little */
 static void walk_edge(const Edge *e, uint8_t forward) {
-    uint8_t s, n = e->n, steps = 0;
+    uint8_t s, n = e->n, steps = 0, up = 0, k;
     for (s = 0; s + 1 < n; s++) {
         uint8_t i1 = forward ? s + 1 : n - 2 - s;
         uint16_t x1 = e->px[i1] * 8 + 4, y1 = e->py[i1] * 8 + 4;
@@ -252,7 +254,12 @@ static void walk_edge(const Edge *e, uint8_t forward) {
             steps++;
             if ((steps & 7) == 0) hanim ^= 1;
             if ((steps & 15) == 0) sfx(SFX_STEP);
-            if ((steps & 1) && (key_down() & J_B)) continue;      /* hold B to run: two pixels a frame */
+            if (steps & (fast ? 3 : 1)) {
+                if (fast) continue;
+                k = key_down();
+                if (k & J_B) continue;
+                if (!(k & (J_UP | J_DOWN | J_LEFT | J_RIGHT))) up = 1; else if (up) fast = 1;
+            }
             cam_to(hx, hy); hero_show();
             wait_vbl_done();
         }
@@ -275,8 +282,11 @@ static uint8_t try_move(uint8_t cur, uint8_t d) {
             if ((e->a == cur && e->da == d) || (e->b == cur && e->db == d)) blocked = 1;
             continue;
         }
-        if (e->a == cur && e->da == d) { walk_edge(e, 1); return e->b; }
-        if (e->b == cur && e->db == d) { walk_edge(e, 0); return e->a; }
+        if ((e->a == cur && e->da == d) || (e->b == cur && e->db == d)) {
+            uint8_t fwd = e->a == cur && e->da == d;
+            walk_edge(e, fwd);
+            return fwd ? e->b : e->a;
+        }
     }
     return cur;
 }
@@ -439,23 +449,15 @@ static void world_intro(uint8_t w) { narrate(w, 255); show_text_id(worlds[w].int
 static void level_map(uint8_t w) {
     uint8_t cur, f = worlds[w].first, n = worlds[w].count;
     lm_build(w);
-    if (sv.last_world == w && sv.last_level < n && level_unlocked(f + sv.last_level)) cur = sv.last_level + 1;
-    else { cur = 1; for (uint8_t k = 0; k < n; k++) if (!sv.done[f + k]) { cur = k + 1; break; } }
-    {   /* where nothing is done yet one comes in by the door */
-        uint8_t k = 0;
-        while (k < n && !sv.done[f + k]) k++;
-        if (k == n) cur = 0;
-    }
-    hero_at(cur);
-    if (!cur) hy += DOOR_WAY;
+    cur = 0;                 /* one always comes in by the door */
+    hero_at(0);
+    hy += DOOR_WAY;
     map_enter(hx, hy); lm_hud(cur);
     music(M_LVL + w); sfx(SFX_CLOSE);
     fade_in();
-    if (!cur) {
-        stroll(J_UP, DOOR_WAY);
-        if (!w && !(sv.met & 1)) { npc_talk(0, TALK_GREET); sv.met |= 1; slot_write(); lm_hud(0); }
-        else hero_show();
-    }
+    stroll(J_UP, DOOR_WAY);
+    if (!w && !(sv.met & 1)) { npc_talk(0, TALK_GREET); sv.met |= 1; slot_write(); lm_hud(0); }
+    else hero_show();
     wait_release();
     while (1) {
         uint8_t k = getkey();
@@ -467,7 +469,13 @@ static void level_map(uint8_t w) {
                 hdir = 0;
             }
             n2 = try_move(cur, d);
-            if (n2 != cur) { cur = n2; lm_hud(cur); } else if (blocked) bump(d, 20); else { sfx(SFX_ERR); hero_show(); }
+            if (n2 != cur) {
+                cur = n2;
+                /* running, with the button still down: on past the next levels */
+                while (fast && (key_down() & k) && (n2 = try_move(cur, d)) != cur) cur = n2;
+                fast = 0;
+                lm_hud(cur);
+            } else if (blocked) bump(d, 20); else { sfx(SFX_ERR); hero_show(); }
             wait_release();
         }
         if (k & J_B) { sfx(SFX_OPEN); fade_out(); return; }
@@ -809,7 +817,7 @@ static void world_map(void) {
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;
-                n2 = try_move(cur, d);
+                n2 = try_move(cur, d); fast = 0;
                 if (n2 != cur) {
                     cur = n2; wm_hud(cur);
                     if (node_world(cur) != 255) sv.last_world = node_world(cur);

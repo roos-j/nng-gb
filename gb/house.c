@@ -235,6 +235,14 @@ static void show_new(uint8_t y0, uint8_t y1) {
     for (; y0 <= y1; y0++) show_row(y0);
     sfx(SFX_NEW); skip = 0; pause(36);
 }
+/* a new theorem or tactic, in the next row or, if the name is long, in the next two */
+static uint8_t new_line(uint8_t r, const char *name) {
+    uint8_t l = strlen(name), r0 = r;
+    put(1, r, "New:", 0);
+    if (l > 14) { r++; put(l > 18 ? 0 : 2, r, name, 0); } else put(6, r, name, 0);
+    show_new(r0, r);
+    return r + 1;
+}
 void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uint8_t old, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED {
     const Level *lv = &levels[lvl];
     uint8_t shop = (last_feat & F_SHOP) != 0;
@@ -284,13 +292,10 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uin
         for (t = 0; t < NTACTICS; t++)
             if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) r += strlen(tactic_names[t]) > 14 ? 2 : 1;
         r = r > 3 ? 12 : 13;
-        if (lv->thm[0]) { put(1, r++, "New theorem:", 0); put(strlen(lv->thm) > 18 ? 0 : 2, r++, lv->thm, 0); show_new(r - 2, r - 1); }
+        if (lv->thm[0]) { r = new_line(r, lv->thm); }
         for (t = 0; t < NTACTICS && r < 16; t++)
             if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) {
-                uint8_t l = strlen(tactic_names[t]), r0 = r;
-                if (l > 14) { put(1, r++, "New tactic:", 0); put(2, r++, tactic_names[t], 0); }
-                else { put(1, r, l > 7 ? "New:" : "New tactic:", 0); put(l > 7 ? 6 : 13, r, tactic_names[t], 0); r++; }
-                show_new(r0, r - 1);
+                r = new_line(r, tactic_names[t]);
             }
     }
     music(M_LVL + lv->world);
@@ -325,6 +330,7 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
     LevelStyle ls;
     level_style(lvl, &ls);
     if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
+    if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;
     if ((ct == TAC_RW || ct == TAC_NTH || ct == TAC_APPLY || ct == TAC_SYMM) && loc) f |= F_AT;
     if (ct == TAC_INDUCTION && gen) f |= F_GEN;

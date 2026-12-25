@@ -27,9 +27,9 @@ uint16_t wallet_of(const Save *s) BANKED {
 /* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
    it would make trivial are complete. */
-static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400, 999, 20, 40, 80};   /* automation (norm_num, ring, exact?, apply?) costs double */
+static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400, 999, 20, 40, 80, 40};   /* automation (norm_num, ring, exact?, apply?) costs double */
 /* the order of the list */
-static const uint8_t shop_order[NSHOP] = {8, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7};
+static const uint8_t shop_order[NSHOP] = {8, 11, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7};
 static const uint16_t shop_needs[NSHOP] = {
     0x010,      /* constructor: Implication */
     0x010,      /* exfalso: Implication */
@@ -42,6 +42,7 @@ static const uint16_t shop_needs[NSHOP] = {
     0x010,      /* assumption: Implication */
     0x010,      /* contradiction: Implication */
     0x040,      /* obtain: Inequality */
+    0x010,      /* rwa: Implication */
 };
 
 /* older layouts are converted on load:
@@ -107,6 +108,7 @@ static const char *const shop_blurb[NSHOP] = {
     "Finds the hypothesis that is the goal.",
     "Proves anything if two hypotheses clash.",
     "Takes hypotheses apart in one step.",
+    "Rewrites, then closes the goal with a hypothesis.",
 };
 static uint8_t world_complete(uint8_t w) {
     for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) return 0;
@@ -723,7 +725,7 @@ void step_text(uint8_t repeat) BANKED {
     b[0] = ' '; b[2] = 0;
     switch (t) {
     case TAC_NTH: b[1] = '0' + cf.nth; sadd(b);   /* fall through */
-    case TAC_RW: sadd(" ["); if (cf.rev) { b[0] = C_LARR; b[1] = ' '; sadd(b); } sterm(); sadd("]"); break;
+    case TAC_RW: case TAC_RWA: sadd(" ["); if (cf.rev) { b[0] = C_LARR; b[1] = ' '; sadd(b); } sterm(); sadd("]"); break;
     case TAC_EXACT: case TAC_APPLY: sadd(" "); sterm(); break;
     case TAC_INDUCTION: case TAC_STRONG:
         b[1] = cf.v; sadd(b);
@@ -742,7 +744,7 @@ void step_text(uint8_t repeat) BANKED {
         else { sadd(" h : "); sexpr(cf.term); }
         break;
     }
-    if (cf.loc && (t == TAC_RW || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM || t == TAC_PUSH_NEG)) {
+    if (cf.loc && (t == TAC_RW || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM || t == TAC_PUSH_NEG)) {
         sadd(" at "); sadd(G0->h[cf.loc - 1].name);
     }
 }
@@ -756,6 +758,13 @@ void log_step(uint8_t xyzzy) BANKED {
 }
 /* the level map's bottom line (world.c) */
 #include "npc.h"
+static uint8_t num2(char *b, uint8_t v) {
+    uint8_t n = 0;
+    if (v >= 100) b[n++] = '0' + v / 100;
+    if (v >= 10) b[n++] = '0' + v / 10 % 10;
+    b[n++] = '0' + v % 10;
+    return n;
+}
 void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     char a[48], b[40];
     uint8_t li, n = 0;
@@ -778,8 +787,11 @@ void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
         b[n++] = C_COIN;
         if (c >= 100) b[n++] = '0' + c / 100;
         if (c >= 10) b[n++] = '0' + c / 10 % 10;
-        b[n++] = '0' + c % 10;
+        b[n++] = '0' + c % 10; b[n++] = ' ';
+        c = sv.best[li] & ~BEST_SHOP;                       /* the best number of steps and par */
+        if (c) n += num2(b + n, c); else b[n++] = '-';
+        b[n++] = '/'; n += num2(b + n, levels[li].par);
     }
-    strcpy(b + n, "\tA:play B:map");
+    strcpy(b + n, n ? "\tA:play" : "\tA:play B:map");
     hud(a, b);
 }

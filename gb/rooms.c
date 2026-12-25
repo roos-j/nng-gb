@@ -109,7 +109,9 @@ void medal_award(uint8_t w) BANKED {
     put(4, 2, "You receive", 0);
     for (y = 0; y < 6; y++) for (x = 0; x < 6; x++) scr[4 + y][7 + x] = BIGSLOT + y * 6 + x;
     medal_name(b, w);
-    x = strlen(b); put((20 - x) / 2, 11, b, 0);
+    x = strlen(b);
+    if (x > 16) { b[x - 6] = 0; put((26 - x) / 2, 10, b, 0); put(7, 11, "medal", 0); }      /* two lines inside the frame */
+    else put((20 - x) / 2, 11, b, 0);
     for (i = 0; i < NWORLDS; i++) n += has_medal(i);
     x = num2((uint8_t *)b, n); strcpy(b + x, " of 11 medals");
     x = strlen(b); put((20 - x) / 2, 13, b, 0);

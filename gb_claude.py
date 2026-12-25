@@ -14,7 +14,7 @@ gb = gb_with_progress(FLT); goto_level(gb, FLT)
 gb.press('select', 60)
 txt = ''
 for _ in range(6):
-    txt += ' '.join(gb.text()[1:17]); gb.press('a', 30)
+    gb.settle(); txt += ' '.join(gb.text()[1:17]); gb.press('a', 30)
     if gb.has('A:tactic'): break
 check('FLT intro mentions Claude', 'Claude' in txt and 'September 2026' in txt.replace('  ', ' ') or 'Claude' in txt, gb)
 check('FLT intro: no "main quest" congratulations', 'main quest' not in txt, gb)

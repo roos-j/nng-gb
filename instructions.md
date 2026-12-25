@@ -213,3 +213,16 @@ exact wording was not kept; they are summarized.
     tactics with their own sound. A skips to the end of the counting.
   - No "Help" in the level's menu (SELECT has it). The badge of a perfect level is grey everywhere.
   - One line of the request ("after a level is complete") was cut off; nothing was done for it.
+- **2026-12-24 19:30** — Build 52: controls, glitches, a new tactic.
+  - `rw` begins plain; going backwards, inputs, and rewriting at a hypothesis come with the levels that explain them, all of it after the
+    Tutorial. Induction asks for "generalizing" only from the level that needs it.
+  - In rw, exact, apply and the like A runs the tactic and START adds inputs (the first one is asked for at once).
+  - No more glitches in the levels: text cells were read through the wrong half of the tile memory while the layout changed, and
+    the music delayed the switch in the middle of the picture.
+  - Shop: `rwa` (40 coins), rw and then assumption, both or nothing.
+  - The proof view has two windows: the context, and the steps, which follow the newest one. The pad scrolls the context, or the steps if only
+    they move; left and right change windows if both do.
+  - Texts told by a person appear letter by letter, with the name at the very beginning only; a button shows the rest.
+  - "New:" in the results; best/par after the coins of a level; a new world without its number of levels, its sparkles once; long
+    medal names on two lines.
+  - One always enters a world by the door. The direction pressed twice makes the hero run; held down, on past the next levels.
