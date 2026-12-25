@@ -17,7 +17,7 @@ for _ in range(10):
 gb.tick(30)
 print('\n'.join(gb.text()[:8]))
 gb.press('a', 40); gb.tick(420)
-gb.press('start', 40); gb.press('up', 10); gb.press('a', 120)   # Save & quit (last item)
+gb.press('start', 80); gb.press('up', 14); gb.press('a', 120)   # Save & quit (last item)
 N = 97
 r = [m[0, 0xA000 + 16 + i] for i in range(13 + 2 * N + 9)]
 print('magic', bytes(r[:4]), 'done 94..96', r[13 + 94:13 + 97], 'coins 94..96', r[13 + N + 94:13 + N + 97],

@@ -41,15 +41,15 @@ void clouds_part(void) BANKED {
             set_bkg_tiles(lo, hi & 31, slot, 1, run);
         }
         if (end) {
-            sfx(SFX_WIND);
-            while ((uint8_t)((uint8_t)sys_time - t0) < STEP_FRAMES) wait_vbl_done();
+            if (!SKIP) sfx(SFX_WIND);
+            while (!SKIP && (uint8_t)((uint8_t)sys_time - t0) < STEP_FRAMES) wait_vbl_done();
             t0 = (uint8_t)sys_time;
         }
     }
 }
 
 /* ------------------------------------------------------------ the panel */
-static const char *const ptitle[] = {"NOW OPEN", "NEW WORLD", "NOW OPEN", "UPDATED"};
+static const char *const ptitle[] = {"NOW OPEN", "NEW WORLD", "NOW OPEN", "UPDATED", "New tactics"};
 /* eight sparkles fly out from (x, y) on the screen */
 static void sparkles(uint8_t x, uint8_t y, uint8_t t) {
     static const int8_t dx[8] = {0, 3, 4, 3, 0, -3, -4, -3}, dy[8] = {-4, -3, 0, 3, 4, 3, 0, -3};
@@ -63,7 +63,7 @@ static void centre(uint8_t *row, const char *s) {
     uint8_t n = strlen(s), x = n < 20 ? (uint8_t)(20 - n) >> 1 : 0;
     while (*s && x < 20) row[x++] = *s++;
 }
-/* o: a world, 0 the shop, 11 the sandbox, 12: many places at once (an old file); (sx, sy): the disc on the screen */
+/* o: a world, 0 the shop, 11 the sandbox, 12: many places at once (an old file), 13: more tactics in the shop; (sx, sy): the disc on the screen */
 void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED {
     uint8_t buf[PANEL_ROWS * 20], i;
     char t[48];
@@ -71,6 +71,7 @@ void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED {
     memset(buf, ' ', sizeof(buf)); memset(buf, MT_BORDER, 20);
     centre(buf + 40, ptitle[!o ? 0 : o < 11 ? 1 : o - 9]);
     if (o == 12) strcpy(t, "New places are open");
+    else if (o == 13) strcpy(t, "available");
     else if (!o) strcpy(t, "Tactic shop");
     else if (o == 11) strcpy(t, "The Lean sandbox");
     else { strcpy(t, worlds[o].name); if (strlen(t) > 20) { strcpy(t, worlds[o].mname); strcat(t, " World"); } }
@@ -78,20 +79,21 @@ void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED {
     if (!o) strcpy(t, "Tactics for coins");
     else if (o == 11) strcpy(t, "Prove what you like");
     else if (o == 12) strcpy(t, "on the map.");
+    else if (o == 13) strcpy(t, "for purchase");
     else t[0] = 0;
     centre(buf + (o == 12 ? 100 : 120), t);
     sfx(SFX_MAGIC);
-    if (o != 12) for (i = 0; i < 28; i++) { sparkles(sx, sy, i); wait_vbl_done(); }      /* once */
+    if (o != 12 && !SKIP) for (i = 0; i < 28; i++) { sparkles(sx, sy, i); wait_vbl_done(); }      /* once */
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
     if (shadow_OAM[2].y > WIN_TOP + 8) for (i = 0; i < 4; i++) move_sprite(i, 0, 0);     /* the hero would stand on the text */
-    jingle(o == 11 ? JG_MEDAL : o ? JG_WORLD : JG_UNLOCK);
+    jingle(o == 11 ? JG_MEDAL : o && o != 13 ? JG_WORLD : JG_UNLOCK);
     win_slide(1);
     /* stays until a button is pressed (not at once: one may still be down), or for five seconds */
     {
         uint8_t held = 1;
         for (uint16_t j = 0; j < 300; j++) {
             wait_vbl_done();
-            if (!key_down()) held = 0; else if (!held && j > 40) break;
+            if (!key_down()) held = 0; else if (!held && (SKIP || j > 40)) break;
         }
     }
     win_slide(0);

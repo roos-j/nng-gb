@@ -44,6 +44,16 @@ void gfx_font(uint8_t inv) BANKED {
         set_bkg_data(C_CHECK2, 1, t);
     }
 }
+/* some tiles of the inverse font again, while the display is on */
+void gfx_inverse(uint8_t first, uint8_t n) BANKED {
+    uint8_t t[16], k;
+    for (; n; n--, first++) {
+        const uint8_t *p = font1bpp + (uint16_t)(first & 0x7F) * 8;
+        for (k = 0; k < 16; k += 2) t[k] = t[k + 1] = ~*p++;
+        set_bkg_data(first, 1, t);
+    }
+}
+void border_tile(uint8_t k, uint8_t *t) BANKED { for (uint8_t i = 0; i < 16; i++) t[i] = border_tiles[(uint16_t)k * 16 + i]; }
 void gfx_hero(uint8_t n) BANKED {
     set_sprite_data(0, n, hero_tiles);
 }

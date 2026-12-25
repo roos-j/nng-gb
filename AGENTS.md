@@ -81,7 +81,13 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   can write any quantified statement, so every tactic must keep bound variables apart (`avoid_capture`, `apart`): run `fuzz/engine`.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
-- `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`).
+- `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`). With the small font (`font6.py`,
+  lines of 6 pixels) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` sets whole pages of text with it.
+- START on the world map: `map_menu` (`gb/menu.c`) lays the window over the map and borrows tiles that the visible part of the map does not
+  use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too; they lie at 0xA000 of the cartridge RAM, for all files.
+- Every wait or animation must respect `SKIP` (`pause_for()`, fades, walks, panels, typed texts).
+- The shop lists what is for sale and the first batch that is not (`shop_batch` in `gb/shop.c`). A new tactic for sale is announced on the map (`shop_known`).
+- A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
 - `web/`: browser player template; `web/build_web.py` embeds the ROM into `index.html`.
@@ -92,6 +98,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.
   `gb_cheat.py`: the second file's A B A B, and `rw` forgetting its direction. `gb_record.py DIR [SECONDS]` records every song.
+- `gb_menu.py`: the menu over the map (every tile comes back), its screens, the settings, new tactics in the shop, the shop's list.
 - `gb_have.py`: the statement builder and proofs with quantified statements.
 - `fuzz/engine/run.sh [N] [SEED]`: random quantified statements through every tactic of `engine.c` and `elab.c` on the host; a step must
   be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.

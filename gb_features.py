@@ -54,7 +54,7 @@ P.choose_tactic(av, 'rwa'); _, enc, rev, li, cx = a[0][:-1]; P.term(enc, cx, a[0
 check('  nothing changes if no hypothesis fits', gb.text()[1:5] == before and gb.has('no such hypothesis'), gb); os.environ['SHOP'] = '0'
 # ---- the two windows
 i = 30; drive2.CUR_WORLD[0] = 3; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start()
-for x in RP.run_level(i)[0].actions[:11]: P.do(x[:-1], gb_avail(i), x[-1], None); gb.tick(20)
+for x in RP.run_level(i)[0].actions[:11]: P.do(x[:-1], gb_avail(i), x[-1], None); gb.tick(40)
 t = gb.text(); check('the newest steps are in view, the context stays', any(r.startswith('11 ') for r in t) and any('⊢' in r for r in t[1:5]), gb); shot(gb)
 gb.press('up', 30); u = gb.text(); check('  the pad moves the steps when only they move', any('⊢' in r for r in u[1:5]) and not any(r.startswith('11 ') for r in u), gb)
 i = 57; drive2.CUR_WORLD[0] = 6; gb = gb_with_progress(i); goto_level(gb, i)

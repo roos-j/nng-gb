@@ -21,6 +21,7 @@ extern const uint8_t npc_fig[13][128], npc_face[14][256];
 #define SB_Y 488
 void npc_load(uint8_t w) BANKED;
 void npc_name(char *b, uint8_t w) BANKED;
+uint16_t npc_pitch(uint8_t w) BANKED;
 #define TALK_HINT 5         /* about the world: 0-2 in turn */
 #define TALK_GREET 3        /* the introduction; Sensei before the last level */
 #define TALK_DONE 4         /* once the world is complete */

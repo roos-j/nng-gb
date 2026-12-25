@@ -17,7 +17,6 @@
 #define NTACTICS 35
 #define NHINTS 150
 #define TEXT_GAME 0
-#define TEXT_HOWTO 1
 #define TEXT_IDX_BANK 15
 #define F_REV (1UL << 23)
 #define F_AT (1UL << 24)

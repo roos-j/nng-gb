@@ -29,7 +29,9 @@ uint16_t wallet_of(const Save *s) BANKED {
    it would make trivial are complete. */
 static const uint16_t shop_price[NSHOP] = {40, 40, 160, 100, 400, 500, 400, 999, 20, 40, 80, 40};   /* automation (norm_num, ring, exact?, apply?) costs double */
 /* the order of the list */
-static const uint8_t shop_order[NSHOP] = {8, 11, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7};
+static const uint8_t shop_order[NSHOP] = {8, 11, 0, 1, 9, 2, 10, 3, 4, 5, 6, 7};
+/* the tactics come on sale in batches, in this order as one goes through the worlds */
+static const uint8_t shop_batch[NSHOP] = {0, 0, 1, 2, 3, 3, 3, 4, 0, 0, 2, 0};
 static const uint16_t shop_needs[NSHOP] = {
     0x010,      /* constructor: Implication */
     0x010,      /* exfalso: Implication */
@@ -124,6 +126,22 @@ static uint8_t shop_lock(uint8_t k) {
     for (w = 9; w-- > 0;) if (((shop_needs[k] >> w) & 1) && !world_complete(w)) return w;
     return 255;
 }
+/* how many tactics are for sale (or sold) */
+uint8_t shop_open(void) BANKED { uint8_t k, n = 0; for (k = 0; k < NSHOP; k++) n += shop_lock(k) == 255; return n; }
+/* the list: what is for sale or sold, and the first batch that is not */
+static uint8_t shown, shop_list[NSHOP];
+static void shop_fill(void) {
+    uint8_t i, k, b = 255;
+    shown = 0;
+    for (i = 0; i < NSHOP; i++) {
+        k = shop_order[i];
+        if (shop_lock(k) != 255) {
+            if (b == 255) b = shop_batch[k];
+            if (shop_batch[k] != b) continue;
+        }
+        shop_list[shown++] = k;
+    }
+}
 #define shop_wallet() wallet_of(&sv)
 static char sbuf2[64];
 static void wrap_here(const char *s, uint8_t y0, uint8_t y1) {
@@ -135,6 +153,7 @@ static void wrap_here(const char *s, uint8_t y0, uint8_t y1) {
 #define OWNED(k) ((uint8_t)(shop_owned >> (k)) & 1)
 uint8_t shop_screen(void) BANKED {
     uint8_t cur = 0, top = 0, dirty = 1, i, k, greet = 1;
+    shop_fill();
     wait_release();
     while (1) {
         if (dirty) {
@@ -144,8 +163,8 @@ uint8_t shop_screen(void) BANKED {
             put(1, 0, "Tactic shop", INV);
             putc_at(14, 0, C_COIN | INV); put_num(15, 0, shop_wallet(), INV);
             frame(0, 1, 19, 10);
-            for (i = 0; i < ROWS; i++) {
-                uint8_t t = shop_order[top + i], sel = top + i == cur, inv = sel ? INV : 0, y = 2 + i;
+            for (i = 0; i < ROWS && i < shown; i++) {
+                uint8_t t = shop_list[top + i], sel = top + i == cur, inv = sel ? INV : 0, y = 2 + i;
                 if (sel) { for (k = 1; k < 19; k++) scr[y][k] = ' ' | INV; putc_at(1, y, C_RTRI | INV); }
                 put(2, y, tactic_names[NCORE_TAC + t], inv);
                 if (OWNED(t)) putc_at(18, y, C_CHECK | inv);
@@ -153,8 +172,8 @@ uint8_t shop_screen(void) BANKED {
                 else { putc_at(15, y, C_COIN | inv); put_num(16, y, shop_price[t], inv); }
             }
             if (top) putc_at(18, 1, C_UP);
-            if (top + ROWS < NSHOP) putc_at(18, 10, C_DOWN);
-            k = shop_order[cur];
+            if (top + ROWS < shown) putc_at(18, 10, C_DOWN);
+            k = shop_list[cur];
             if (greet) {
                 greet = 0; flush();
                 keeper_say(shop_owned == (1U << NSHOP) - 1 ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
@@ -174,11 +193,11 @@ uint8_t shop_screen(void) BANKED {
         k = getkey();
         if (!k) continue;
         dirty = 1;
-        if (k & J_UP) { cur = cur ? cur - 1 : NSHOP - 1; sfx(SFX_MOVE); }
-        if (k & J_DOWN) { cur = cur + 1 < NSHOP ? cur + 1 : 0; sfx(SFX_MOVE); }
+        if (k & J_UP) { cur = cur ? cur - 1 : shown - 1; sfx(SFX_MOVE); }
+        if (k & J_DOWN) { cur = cur + 1 < shown ? cur + 1 : 0; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
         if (k & (J_SELECT | J_A)) {
-            uint8_t t = shop_order[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;
+            uint8_t t = shop_list[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;
             if (k & J_SELECT) {
                 static char back[8];
                 if (lk) sfx(SFX_ERR);

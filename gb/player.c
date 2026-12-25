@@ -65,7 +65,7 @@ void snd_tick(void) {
             if (!*++ord[v]) {
                 if (jbusy) {                      /* the jingle's voices all end together */
                     jbusy = 0; silence();
-                    if (song_now != M_NONE) start(&songs[song_now]);
+                    if (song_now != M_NONE && !(opts & OPT_QUIET)) start(&songs[song_now]);
                     return;
                 }
                 ord[v] = sg->v[v];
@@ -82,7 +82,7 @@ void p_music(uint8_t id) {
     if (id == song_now) return;
     song_now = id;
     if (id == M_NONE) { jbusy = 0; silence(); }
-    else if (!jbusy) { silence(); start(&songs[id]); }       /* else it begins after the jingle */
+    else if (!jbusy) { silence(); if (!(opts & OPT_QUIET)) start(&songs[id]); }       /* else it begins after the jingle */
 }
 void p_jingle(uint8_t id) { silence(); jbusy = 1; start(&jingles[id]); }
 uint8_t p_busy(void) { return jbusy; }

@@ -56,11 +56,11 @@ static uint8_t total_done(const Save *s) { uint8_t c = 0; for (uint8_t i = 0; i 
 /* ------------------------------------------------------------ graphics helpers */
 static void fade_out(void) {
     static const uint8_t p[] = {0x90, 0x40, 0x00};
-    for (uint8_t i = 0; i < 3; i++) { BGP_REG = p[i]; OBP0_REG = p[i]; for (uint8_t j = 0; j < 3; j++) wait_vbl_done(); }
+    for (uint8_t i = SKIP ? 2 : 0; i < 3; i++) { BGP_REG = p[i]; OBP0_REG = p[i]; for (uint8_t j = 0; j < 3; j++) wait_vbl_done(); }
 }
 static void fade_in(void) {
     static const uint8_t p[] = {0x40, 0x90, 0xE4};
-    for (uint8_t i = 0; i < 3; i++) { for (uint8_t j = 0; j < 3; j++) wait_vbl_done(); BGP_REG = p[i]; OBP0_REG = i == 2 ? 0xE0 : p[i]; }
+    for (uint8_t i = SKIP ? 2 : 0; i < 3; i++) { for (uint8_t j = 0; j < 3; j++) wait_vbl_done(); BGP_REG = p[i]; OBP0_REG = i == 2 ? 0xE0 : p[i]; }
 }
 /* white from the next frame on. The picture must be gone before split_set or new tiles change what its cells mean */
 static void blank(void) { wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; }
@@ -235,6 +235,7 @@ static void stroll(uint8_t d, uint8_t n) {
     hdir = d & (J_LEFT | J_RIGHT) ? 2 : d & J_UP ? 1 : 0; hflip = d == J_LEFT;
     while (n--) {
         if (d == J_RIGHT) hx++; else if (d == J_LEFT) hx--; else if (d == J_DOWN) hy++; else hy--;
+        if (SKIP) { if (n & 7) continue; cam_to(hx, hy); if (!n) hero_show(); continue; }
         if (!(n & 7)) hanim ^= 1;
         if (!(n & 15)) sfx(SFX_STEP);
         cam_to(hx, hy); hero_show(); wait_vbl_done();
@@ -252,6 +253,7 @@ static void walk_edge(const Edge *e, uint8_t forward) {
             if (hx < x1) { hx++; hdir = 2; hflip = 0; } else if (hx > x1) { hx--; hdir = 2; hflip = 1; }
             else if (hy < y1) { hy++; hdir = 0; } else { hy--; hdir = 1; }
             steps++;
+            if (SKIP) { if (!(steps & 7)) cam_to(hx, hy); continue; }
             if ((steps & 7) == 0) hanim ^= 1;
             if ((steps & 15) == 0) sfx(SFX_STEP);
             if (steps & (fast ? 3 : 1)) {
@@ -270,6 +272,7 @@ static void walk_edge(const Edge *e, uint8_t forward) {
 static uint8_t blocked;    /* try_move met a road that is not open yet */
 /* a road that is not open yet: the hero goes a few steps and is back */
 static void bump(uint8_t d, uint8_t n) {
+    if (SKIP) { sfx(SFX_ERR); return; }
     stroll(d, n);
     stroll(d & (J_LEFT | J_RIGHT) ? d ^ (J_LEFT | J_RIGHT) : d ^ (J_UP | J_DOWN), n);
     stand();
@@ -298,14 +301,15 @@ static void pan_to(uint16_t tx, uint16_t ty) {
     while (cx != tx || cy != ty) {
         if (cx < tx) cx += (tx - cx > 4) ? 4 : tx - cx; else if (cx > tx) cx -= (cx - tx > 4) ? 4 : cx - tx;
         if (cy < ty) cy += (ty - cy > 4) ? 4 : ty - cy; else if (cy > ty) cy -= (cy - ty > 4) ? 4 : cy - ty;
-        cam_to(cx, cy); hero_show();
-        wait_vbl_done();
+        cam_to(cx, cy); if (SKIP) continue;
+        hero_show(); wait_vbl_done();
     }
+    hero_show();
 }
 static void show_node(uint8_t n, uint8_t kind) {
     nk[n] = kind; set_cell(nx[n], ny[n], node_tile(n));
     sfx(SFX_MAGIC);
-    for (uint8_t j = 0; j < 16; j++) wait_vbl_done();
+    pause_for(16);
 }
 
 /* ------------------------------------------------------------ HUD on the window layer */
@@ -432,6 +436,7 @@ void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
 /* entering a level: the hero throws up both arms while the "let's go!" jingle plays */
 static void lets_go(void) {
     jingle(JG_GO);
+    if (SKIP) return;
     hero_pose(1); hdir = 0; hanim = 0; hflip = 0; hero_show();
     for (uint8_t j = 0; j < 44 && !getkey(); j++) ;       /* a button skips the wait */
 }
@@ -484,12 +489,11 @@ static void level_map(uint8_t w) {
             map_enter(hx, hy); lm_hud(cur); wait_release();
         }
         if (k & J_START) {
-            static const char *const it[] = {"Continue", "Level stats", "How to play", "World intro", "Save and quit"};
-            uint8_t c = menu("Menu", it, 5);
+            static const char *const it[] = {"Continue", "Level stats", "World intro", "Save and quit"};
+            uint8_t c = menu("Menu", it, 4);
             if (c == 1) world_stats(w);
-            if (c == 2) show_text_id(TEXT_HOWTO, "How to play", "A:back");
-            if (c == 3) world_intro(w);
-            if (c == 4) { slot_write(); HIDE_SPRITES; reset(); }
+            if (c == 2) world_intro(w);
+            if (c == 3) { slot_write(); HIDE_SPRITES; reset(); }
             map_enter(hx, hy); lm_hud(cur); wait_release();
         }
         if ((k & J_A) && cur == 0) {
@@ -540,7 +544,7 @@ static void level_map(uint8_t w) {
                 if (!quick) fade_in();
                 if (!was_done && cur < n) {
                     /* the next level's circle appears and the hero walks there */
-                    for (uint8_t j = 0; j < 20; j++) wait_vbl_done();
+                    pause_for(20);
                     show_node(cur + 1, 1);
                     evis[cur] = 1;
                     walk_edge(&ed[cur], 1);
@@ -672,11 +676,14 @@ static void show_place(uint8_t n, uint8_t o, uint8_t kind) {
     place_panel(o, (uint8_t)(nx[n] * 8 + 4 - cam), (uint8_t)(ny[n] * 8 + 4 - camy));
     wm_hud(255);
 }
+uint8_t shop_open(void) BANKED;       /* shop.c */
+static uint8_t shop_known;            /* so many tactics were for sale when the map was last seen */
 static void wm_reveal_new(uint8_t cur) {
     static const uint8_t order[] = {1, 2, 4, 3, 8, 5, 6, 7, 9, 10, OWN_SB};
-    uint8_t i, o, n = 0;
+    uint8_t i, o, n = 0, t = shop_open(), more = t > shop_known;
+    shop_known = t;
     for (i = 0; i < sizeof(order); i++) if (!((sv.revealed >> order[i]) & 1) && can_open(order[i])) n++;
-    if (!n) { music(M_MAP); return; }
+    if (!n && !more) { music(M_MAP); return; }
     if (n > 3) {                               /* a file from an earlier build: all at once */
         for (i = 0; i < sizeof(order); i++) if (can_open(order[i])) sv.revealed |= 1U << order[i];
         fade_out(); wm_build(); map_enter(hx, hy); fade_in();
@@ -684,7 +691,7 @@ static void wm_reveal_new(uint8_t cur) {
     } else {
         guard = 0; for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
         hud("", "");
-        for (i = 0; i < 30; i++) wait_vbl_done();
+        pause_for(30);
         for (i = 0; i < sizeof(order); i++) {
             uint8_t row;
             o = order[i];
@@ -702,6 +709,7 @@ static void wm_reveal_new(uint8_t cur) {
             if (o == 1) show_place(shopnode, 0, 3);
         }
     }
+    if (more) show_place(shopnode, 13, 3);      /* new tactics for sale */
     slot_write();
     pan_to(hx, hy); set_guard(); hero_show();
     wm_hud(cur);
@@ -764,7 +772,7 @@ static uint8_t sandbox_man(uint8_t cur) {
             ok = 1;
             sv.spent += SB_PRICE; sv.met |= MET_SB; slot_write();
             wm_hud(cur); sfx(SFX_COIN);
-            for (i = 0; i < 30; i++) wait_vbl_done();
+            pause_for(30);
             npc_talk(NPC_SB, TALK_THANKS);
         }
     }
@@ -772,8 +780,8 @@ static uint8_t sandbox_man(uint8_t cur) {
         wm_hud(cur);
         stroll(J_LEFT, 4); stand();
         stroll(J_DOWN, 24); hdir = 1; hero_show();
-        while (guard_x > 52) { guard_x--; if (!(guard_x & 15)) sfx(SFX_STEP); npc_show(); wait_vbl_done(); }
-        for (i = DOORSTEP; i; i--) { guard_y--; npc_show(); wait_vbl_done(); }
+        while (guard_x > 52) { guard_x--; if (!(guard_x & 15)) sfx(SFX_STEP); npc_show(); pause_for(1); }
+        for (i = DOORSTEP; i; i--) { guard_y--; npc_show(); pause_for(1); }
         sfx(SFX_OPEN); guard = 0;
         for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
         stroll(J_UP, 24); sfx(SFX_CLOSE); stand();
@@ -783,11 +791,21 @@ static uint8_t sandbox_man(uint8_t cur) {
 /* in front of somebody who blocks the road: who it is, and that one can talk to him */
 static void guard_hud(void) { char b[20]; npc_name(b, guard); hud(b, "\tA:talk"); }
 static uint8_t start_sandbox;
+#include "menu.h"
+static void cam_glide(uint16_t to) {
+    int16_t d;
+    while ((d = to - cam) != 0) {           /* (left of the island there is its right edge again: sea) */
+        if (!SKIP) { if (d > 6) d = 6; else if (d < -6) d = -6; }
+        cam += d;
+        cam_regs(); hero_show(); wait_vbl_done();
+    }
+}
 /* into a building; coming out again is in world_map */
 static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_OPEN); music_stop(); fade_out(); }
 static void world_map(void) {
     uint8_t cur, out = 0, near;             /* near: standing before the guard; the way back */
     wm_build();
+    shop_known = shop_open();
     cur = (sv.last_world < NWORLDS && ((sv.revealed >> sv.last_world) & 1)) ? wnode[sv.last_world] : 0;
     if (start_sandbox && ((sv.revealed >> OWN_SB) & 1)) { cur = sbnode; start_sandbox = 0; }
     while (1) {
@@ -867,12 +885,18 @@ static void world_map(void) {
                 leave = 1;
             }
             if (k & J_START) {
-                static const char *const it[] = {"Continue", "How to play", "About the game", "Save and quit"};
-                uint8_t c = menu("Menu", it, 4);
-                if (c == 1) show_text_id(TEXT_HOWTO, "How to play", "A:back");
-                if (c == 2) show_text_id(TEXT_GAME, "Natural Number Game", "A:back");
-                if (c == 3) { slot_write(); HIDE_SPRITES; reset(); }
-                leave = 1;
+                uint8_t c;
+                uint16_t was = cam;
+                cam_glide(hx - 36);                  /* the hero stays in sight left of the menu */
+                c = map_menu(camy >> 3);
+                if (c == MENU_RESUME) { cam_glide(was); wait_release(); }
+                else {
+                    text_mode();
+                    done_flags = sv.done;
+                    menu_screen(c);
+                    if (c == MENU_QUIT) { slot_write(); HIDE_SPRITES; reset(); }
+                    leave = 1;
+                }
             }
         }
         wm_build();
@@ -920,6 +944,7 @@ void ui_main(void) BANKED {
     gfx_font(0); gfx_font(1);
     cls(); flush();
     SHOW_BKG; DISPLAY_ON;
+    opts_load();
     snd_init();
     make_dev_save();
     make_cheat_save();

@@ -5,6 +5,7 @@
 #include "common.h"
 
 uint8_t scr[18][20];
+uint8_t opts;                     /* the settings, OPT_* (kept in cartridge RAM: menu.c) */
 #include "modemem.h"
 extern uint8_t vw_want;
 void cls(void) { memset(scr, ' ', sizeof(scr)); vw_want = 0; }
@@ -63,7 +64,7 @@ void wait_release(void) { while (joy_now) wait_vbl_done(); joy_new = 0; }
 /* ------------------------------------------------------------ sound: player.c, in MUSIC_BANK */
 void snd_tick(void); void p_music(uint8_t id); void p_jingle(uint8_t id); void p_sfx(uint8_t id); void p_init(void); uint8_t p_busy(void);
 uint16_t talk_pitch;
-static volatile uint8_t snd_lock;      /* the player is at work */
+volatile uint8_t snd_lock;             /* the player is at work */
 static void snd_isr(void) {
     {
         uint8_t k = joypad();
@@ -88,6 +89,8 @@ static void in_bank(void (*f)(uint8_t), uint8_t id) {
 void music(uint8_t id) { in_bank(p_music, id); }         /* goes on if it is playing already */
 void jingle(uint8_t id) { in_bank(p_jingle, id); }       /* once; then the song that was playing, or that music() has asked for since */
 void sfx(uint8_t id) { in_bank(p_sfx, id); }
+/* waiting for an animation, unless the player has switched them off */
+void pause_for(uint8_t n) { if (!(opts & OPT_SKIP)) while (n--) wait_vbl_done(); }
 uint8_t jingle_busy(void) {
     uint8_t save = _current_bank, r;
     SWITCH_ROM(MUSIC_BANK); r = p_busy(); SWITCH_ROM(save);
@@ -116,10 +119,11 @@ volatile uint8_t vw_on;            /* 0 off, 1 shown, 2 blank (while a screen is
 uint8_t vw_want, vw_a = 1, vw_n = 12;      /* the region of the screen being made */
 static volatile uint8_t vs_a, vs_n;        /* the region on the screen, with vw_on; the interrupts take it over ... */
 static uint8_t r_on, r_a, r_n, vstage;     /* ... between two pictures, never in the middle of one */
+volatile uint8_t map_wx = 7;        /* where the window begins above the bottom lines: the menu over the map (menu.c) */
 volatile uint8_t map_scx, map_scy;  /* the maps' scroll position, taken over between two pictures (never in the middle of one) */
 #define HBL while (STAT_REG & 3)
 static void lcd_isr(void) {
-    if (split_on) { HBL; LCDC_REG &= ~0x10; return; }
+    if (split_on) { HBL; LCDC_REG &= ~0x10; WX_REG = 7; return; }
     if (!r_on) return;
     HBL;
     if (!vstage) {
@@ -132,7 +136,7 @@ static void lcd_isr(void) {
     } else { LCDC_REG &= ~0x10; BGP_REG = 0xE4; }
 }
 static void vbl_split(void) {
-    if (split_on) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; }
+    if (split_on) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; WX_REG = map_wx; }
     else {
         if (r_on | vw_on) { LCDC_REG &= ~0x10; BGP_REG = 0xE4; vstage = 0; }
         r_on = vw_on; r_a = vs_a; r_n = vs_n;
@@ -147,7 +151,7 @@ void split_init(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
 }
 void split_set(uint8_t on) {
-    CRITICAL { vw_on = 0; r_on = 0; vw_want = 0; split_on = on; LYC_REG = 119; }
+    CRITICAL { vw_on = 0; r_on = 0; vw_want = 0; split_on = on; LYC_REG = 119; map_wx = 7; }
     if (!on) LCDC_REG &= ~0x10;
 }
 static void vw_arm(uint8_t v, uint8_t a, uint8_t n) { CRITICAL { vw_on = v; vs_a = a; vs_n = n; } }
@@ -188,6 +192,38 @@ void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line) NON
     while (n--) {
         uint8_t xx = *x++;
         vw_or(line + (xx & 0xF8), (const uint8_t *)(0x4000 + ((uint16_t)(xx & 7) << 11) + ((uint16_t)(*c++ & 0x7F) << 4)));
+    }
+    SWITCH_ROM(save);
+}
+/* the same for the small font: one column of six bytes, or two */
+static void vw_or6(uint8_t *dst, const uint8_t *src) NAKED {
+    dst; src;
+__asm
+    ld h, d
+    ld l, e
+    .rept 6
+    ld a, (bc)
+    inc bc
+    or a, (hl)
+    ld (hl+), a
+    .endm
+    ret
+__endasm;
+}
+extern const uint8_t vwf6[];
+void vw_glyphs6(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line) NONBANKED {
+    uint8_t save = _current_bank;
+    SWITCH_ROM(VW6_BANK);
+    while (n--) {
+        uint8_t xx = *x++, s = xx & 7;
+        uint16_t k = (uint16_t)(*c++ & 0x7F) * 6;
+        line += xx & 0xF8;
+        if (s < 4) vw_or6(line, vwf6 + (uint16_t)s * 768 + k);
+        else {
+            const uint8_t *g = vwf6 + 3072 + (uint16_t)(s - 4) * 1536 + k + k;
+            vw_or6(line, g); vw_or6(line + 8, g + 6);
+        }
+        line -= xx & 0xF8;
     }
     SWITCH_ROM(save);
 }

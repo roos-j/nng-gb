@@ -48,7 +48,7 @@ static void put_statement(uint8_t i, uint8_t r0, uint8_t r1) {
         rbuf[n++] = ' '; rbuf[n++] = ':'; rbuf[n++] = ' ';
     }
     n += render_to(lemmas[i].stmt, rbuf + n, sizeof(rbuf) - n);
-    vw_begin(r0, r1 - r0 + 1); vw_wrap(0, r1 - r0, rbuf, n); vw_end();
+    vw_begin(r0, r1 - r0 + 1); vw_wrap(0, vw_last, rbuf, n); vw_end();
 }
 static void lemma_detail(uint8_t i) {
     uint8_t k;
@@ -233,7 +233,7 @@ static void show_line(uint8_t y, uint8_t worth) {
 }
 static void show_new(uint8_t y0, uint8_t y1) {
     for (; y0 <= y1; y0++) show_row(y0);
-    sfx(SFX_NEW); skip = 0; pause(36);
+    sfx(SFX_NEW); skip = SKIP; pause(36);
 }
 /* a new theorem or tactic, in the next row or, if the name is long, in the next two */
 static uint8_t new_line(uint8_t r, const char *name) {
@@ -257,7 +257,7 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uin
     keys(17, "A:skip");
     flush();
     wait_release();
-    skip = 0;
+    skip = SKIP;
     while (jingle_busy() && !skip) pause(1);
     put(1, 4, "Steps", 0);
     hnum(b, steps); strcat(b, " (par "); hnum(b + strlen(b), lv->par); strcat(b, ")"); put(19 - strlen(b), 4, b, 0);
@@ -281,7 +281,7 @@ void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uin
             pause(4);
         }
     }
-    skip = 0;
+    skip = SKIP;
     remark(lv, perfect, miss); show_row(9); show_row(10);
     if (perfect) {
         put(6, 9, "PERFECT!", INV); show_row(9); jingle(JG_PERFECT);

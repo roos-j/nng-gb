@@ -24,7 +24,7 @@ def check(name, c):
     if not c: ok = False; print('\n'.join(gb.text()))
 import gen_npcs as T, re
 LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open('/home/claude/nng2/gb/npc.c').read(), re.S)[1], re.M)
-NT = 12; ORDER = [8, 0, 1, 9, 10, 3, 2, 4, 5, 6, 7]; SOLD, TEASE = 3, 3 + NT
+NT = 12; ORDER = [8, 0, 1, 9, 2, 10, 3, 4, 5, 6, 7]; SOLD, TEASE = 3, 3 + NT
 assert len(LINES) == 3 + 2 * NT
 def panel(): return ' '.join(r[5:].strip() for r in gb.text()[12:17]).split()
 def wrapped(t):
@@ -35,8 +35,15 @@ def wrapped(t):
         x += len(w) + bool(x); assert len(w) <= 15, w
     return y < 5
 check('every line fits', all(wrapped(p) for l in LINES for p in ('Alfons: ' + l).split('|')) and all(wrapped(f'Alfons: {n}? That is 100 coins. Do you want it?') for n in ('constructor', 'norm_num')))
+def joined(t):
+    """the pages: the next part of a talk comes on the same one while there is room"""
+    ps = t.split('|'); out = [ps[0]]
+    for p in ps[1:]:
+        if wrapped(out[-1] + ' ' + p): out[-1] += ' ' + p
+        else: out.append(p)
+    return out
 def says(what, i, key='a'):
-    for k, p in enumerate(('Alfons: ' + LINES[i]).split('|')):
+    for k, p in enumerate(joined('Alfons: ' + LINES[i])):
         gb.tick(260)
         if k == 0: gb.shot(f'/tmp/al{i}.png')
         check(f'{what}: {p[:30]}', panel() == p.replace('\\x14', '¬').split())
@@ -50,8 +57,9 @@ def to(k):
         gb.press('down', 20)
 names = ['constructor', 'exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa']
 for k in range(NT):
-    to(k); locked = k not in (3, 4, 10)
-    if not locked: continue
+    if k in (3, 4, 10): continue
+    if k in (2, 5, 6, 7): check(f'{names[k]}: not on the list yet', not gb.has(names[k])); continue
+    to(k)
     t = ' '.join(gb.text()[11:18]); check(f'{names[k]}: locked, only the name', t.split() == ['?', 'A:ask', 'B:out'])
     if k == 0: gb.shot('/tmp/allock.png')
     gb.press('select', 60); check('  no doc', gb.has('Tactic shop')); gb.press('a', 20); says('  he hints at it', TEASE + k)

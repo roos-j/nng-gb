@@ -21,16 +21,24 @@ def page(t):
     out = []
     for i, l in enumerate(lines): out += ([NL] if i else []) + list(enc(l))
     return out
+def need(t):
+    """the fewest pages for a text"""
+    n = 1
+    while page(t) is None: t = t[max(m.end() for m in re.finditer(' ', t) if page(t[:m.end()].strip())):]; n += 1
+    return n
 def pages(ps, name=''):
     """a talk: pages, the first one begins with the name; what is too long for a page goes on on the next, if possible from
     a new sentence"""
     todo = list(ps); out = []
     if name: todo[0] = f'{name}: {todo[0]}'
+    for i in range(len(todo) - 1, 0, -1):           # nobody has to turn a page while there is room on it
+        if page(todo[i - 1] + ' ' + todo[i]): todo[i - 1] += ' ' + todo.pop(i)
     while todo:
         t = todo.pop(0); p = page(t)
         if p is None:
             fit = [m.end() for m in re.finditer(' ', t) if m.end() > (len(name) + 2 if not out and name else 0) and page(t[:m.end()].strip())]        # where a page can end: after a
             k = max([k for k in fit if t[k - 2] in '.?!'] or [k for k in fit if t[k - 2] in ':,' and k > len(t) // 3] or fit)   # sentence, a comma, a word
+            if need(t[k:]) >= need(t): k = max(fit)          # (unless that costs a page)
             todo.insert(0, t[k:]); p = page(t[:k].strip())
         out += ([FF] if out else []) + p
     return out + [0]

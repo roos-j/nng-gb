@@ -41,7 +41,7 @@ static void stats_draw(uint8_t w) {
     badges_off();
     cls(); header(worlds[w].name);
     put(0, 0, "\x07", INV); putc_at(19, 0, C_RTRI | INV);
-    vw_begin(2, 12);
+    vw_big = 1; vw_begin(2, 12);
     memcpy(b, "Level", 5); vw_add(28, b, 5);
     memcpy(b, "best", 4); right(134, b, 4);
     memcpy(b, "par", 3); right(159, b, 3);

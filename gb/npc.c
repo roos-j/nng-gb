@@ -17,6 +17,8 @@ static void load(uint8_t slot, uint8_t n, const uint8_t *src) {
 void npc_load(uint8_t w) BANKED { load(NPC_SLOT, 8, npc_fig[w]); }
 void npc_name(char *b, uint8_t w) BANKED { strcpy(b, npcs[w].name); }
 
+uint16_t npc_pitch(uint8_t w) BANKED { return npcs[w].pitch; }
+
 /* the maps' two bottom lines, from HUD_TXT (hud() in common.c) */
 void hud_draw(void) BANKED {
     uint8_t buf[60], *p, i, l;
@@ -40,7 +42,8 @@ void hud_draw(void) BANKED {
 static void win_y(uint8_t y) { wait_vbl_done(); CRITICAL { WY_REG = y; LYC_REG = y - 1; } }
 void win_slide(uint8_t up) BANKED {
     uint8_t y;
-    if (up) { for (y = 118; y > WIN_TOP; y -= 4) win_y(y); win_y(WIN_TOP); }
+    if (SKIP) win_y(up ? WIN_TOP : 120);
+    else if (up) { for (y = 118; y > WIN_TOP; y -= 4) win_y(y); win_y(WIN_TOP); }
     else { for (y = WIN_TOP; y < 120; y += 4) win_y(y); win_y(120); }
 }
 
@@ -71,7 +74,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     held = 0xFF;
     while (1) {
         /* a page, letter by letter; a button shows the rest of it at once */
-        uint8_t fast = 0;
+        uint8_t fast = SKIP;
         fill_win_rect(5, 2, 15, 6, ' ');
         for (x = 5, y = 2; *p && *p != 255; p++) {
             if (*p == 254) { x = 5; y++; continue; }
@@ -140,22 +143,28 @@ static const char *const kline[] = {
     "One letter more, one step less.|You will understand it one day."
 };
 void vw_forget(void) BANKED;
+#define FACE_INV 144             /* inverse logic symbols, which no title has; restored afterwards */
+static uint8_t face_alt;
+void gfx_inverse(uint8_t first, uint8_t n) BANKED;
 void face_show(uint8_t who, uint8_t row) BANKED {
     uint8_t i;
     HIDE_SPRITES;
     for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
-    load(0, 16, npc_face[who]);
-    for (i = 0; i < 16; i++) { set_sprite_tile(i, i); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 16 + (row + (i >> 2)) * 8); }
+    face_alt = vw_want;                 /* proportional text on the screen: it owns the first 120 tiles */
+    if (face_alt) { load(120, 8, npc_face[who]); load(FACE_INV, 8, npc_face[who] + 128); } else load(0, 16, npc_face[who]);
+    for (i = 0; i < 16; i++) { set_sprite_tile(i, !face_alt ? i : i < 8 ? 120 + i : FACE_INV - 8 + i); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 16 + (row + (i >> 2)) * 8); }
     OBP0_REG = 0xE4; SHOW_SPRITES;
 }
 void face_hide(void) BANKED {
     HIDE_SPRITES;
     for (uint8_t i = 0; i < 16; i++) move_sprite(i, 0, 0);
-    vw_forget();                /* its tiles were in the same place */
+    if (face_alt) gfx_inverse(FACE_INV, 8);
+    else vw_forget();           /* its tiles were in the same place */
 }
 #define PAGE (MM.p.vlines[0] + 440)        /* behind the pager's text */
 uint8_t type_page(uint8_t who, uint8_t first) BANKED {
     uint8_t x, y, c, t = 0, fast = 0, *p = PAGE;
+    if (SKIP) { flush(); if (first) face_show(who, 2); return 0; }
     memcpy(p, scr[2], 15 * 20);
     memset(scr[2], ' ', 15 * 20);
     flush();
@@ -174,6 +183,17 @@ uint8_t type_page(uint8_t who, uint8_t first) BANKED {
     flush();
     return fast;
 }
+/* does the next part of a talk still fit on this page? */
+static uint8_t room_for(const char *p, uint8_t x, uint8_t y) {
+    uint8_t i;
+    while (*p && *p != '|') {
+        for (i = 0; p[i] && p[i] != ' ' && p[i] != '|'; i++) ;
+        if (x > 5 && x + i > 20) { x = 5; y++; }
+        x += i; p += i;
+        if (*p == ' ') { p++; x++; }
+    }
+    return y < 17;
+}
 uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED {
     char name[20];
     const char *p = name, *q = text;                       /* first the name */
@@ -185,10 +205,11 @@ uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) B
     face_show(who, row);
     wait_release();
     while (1) {
-        uint8_t fast = 0;
+        uint8_t fast = SKIP;
         for (y = row; y < 18; y++) for (x = 5; x < 20; x++) scr[y][x] = ' ';
         flush();
-        for (x = 5, y = row; *p && *p != '|';) {
+        for (x = 5, y = row; *p && (*p != '|' || room_for(p + 1, x + 1, y));) {
+            if (*p == '|') { p++; x++; }
             for (i = 0; p[i] && p[i] != ' ' && p[i] != '|'; i++) ;             /* a word */
             if (x > 5 && x + i > 20) { x = 5; y++; }
             for (; i; i--) {

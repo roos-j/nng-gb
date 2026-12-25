@@ -226,3 +226,12 @@ exact wording was not kept; they are summarized.
   - "New:" in the results; best/par after the coins of a level; a new world without its number of levels, its sparkles once; long
     medal names on two lines.
   - One always enters a world by the door. The direction pressed twice makes the hero run; held down, on past the next levels.
+- **2026-12-25 04:55** — Build 53: a menu over the map, settings, news from the shop.
+  - What people say fills the page before one has to press A. An introduction that would need a second page for a few words leaves out the greeting.
+  - START on the world map opens a panel over the map, with the hero still in sight: Resume, Library, About, the player's name (the file at
+    a glance), Settings, Save & quit.
+  - Settings, for all files: music on/off; font size normal/small (proofs and long texts); animations normal/skip (walks, fades, clouds,
+    panels, typed texts, results).
+  - More tactics in the shop: the camera goes there, "New tactics available for purchase".
+  - The shop shows what is for sale and the next batch of locked tactics only.
+  - About begins with what the game is an adaptation of and ends with the credits of the original. "How to play" is gone.

@@ -35,6 +35,7 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
     vl_ok = 0;
     while (1) {
         uint16_t n, used;
+    shorter:
         cls(); header(title);
         pre = 0;
         if (who != 255) {                /* the portrait, the name, and what the person begins with */
@@ -44,17 +45,28 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
             }
             wrap_in = 6;
         }
-        n = pre + text_copy(id, off, tbuf + pre, 419 - pre);
-        used = wrap_buf(tbuf, n, 2, 16) - pre;
+        if (opts & OPT_SMALL) {
+            n = pre + text_copy(id, off, tbuf + pre, PAGE_MAX - pre);
+            used = vw_page(tbuf, n, who, 0) - pre;
+        } else {
+            n = pre + text_copy(id, off, tbuf + pre, 419 - pre);
+            used = wrap_buf(tbuf, n, 2, 16) - pre;
+        }
         wrap_in = 0;
+        if (off + used < total && who != 255 && !off && narr_line != 255) {         /* rather one page without the opening words */
+            uint16_t pr = pre;
+            npc_name(tbuf, who); pre = strlen(tbuf) + 2;
+            if (off + used + pr - pre - 4 >= total) { narr_line = 255; goto shorter; }
+        }
         uint8_t more = off + used < total;
         bar(17);
         put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A:more  B:back") : footer, INV);
         if (np) putc_at(18, 17, C_UP | INV);
         if (more) putc_at(19, 17, C_DOWN | INV);
+        if (opts & OPT_SMALL) vw_page(tbuf, n, who, narrator != 255 ? 2 : 1);
         if (who == 255) flush();
         else {
-            uint8_t k = type_page(who, narrator != 255);
+            uint8_t k = opts & OPT_SMALL ? page_key : type_page(who, narrator != 255);
             narrator = 255;
             if (k & J_B) { sfx(SFX_BACK); return 0; }
             if ((k & J_SELECT) && allow_sel) { sfx(SFX_MOVE); return 1; }
@@ -285,7 +297,7 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
                 const uint8_t *e = rule_stmt(ri);
                 args = (flags & CH_ARGS) && (*e == T_IMP || *e == T_ALL || *e == T_NE || (rule_is_lemma[ri] && lemmas[rule_idx[ri]].nvars));
                 render_expr(e);
-                vw_begin(12, 4); vw_wrap(0, 3, pb, pbl); vw_end();
+                vw_begin(12, 4); vw_wrap(0, vw_last, pb, pbl); vw_end();
             }
             keys(16, with_hole ? "A:ok" : args ? "A:run  START:inputs" : "A:run");
             keys(17, can_flip ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
@@ -423,7 +435,7 @@ uint8_t term_builder(const char *prompt, uint8_t mode, uint8_t *out) {
             }
             cls(); header(prompt);
             render_expr(show);
-            vw_begin(2, 4); vw_wrap(0, 3, pb, pbl); vw_end();
+            vw_begin(2, 4); vw_wrap(0, vw_last, pb, pbl); vw_end();
             hline(6);
             cols = stmt ? 3 : 4;
             for (i = 0; i < npal && ngap; i++) {
@@ -596,10 +608,10 @@ uint8_t term_editor(const char *verb) {
             pr_metaq = 1;
             rbl = 0; rnode(0);
             vw_begin(1, 12);
-            i = vw_wrap(0, 4, rb, rbl);
+            i = vw_wrap(0, vw_last - 7, rb, rbl);
             memset(rb, C_HLINE, 20); vw_put(i, 0, rb, 20);
-            i = labelled(i + 1, 8, "input: ", npos ? (ed_kind == 1 ? "a number" : ed_kind == 2 ? 0 : "") : "none", ed_slot_ty);
-            labelled(i, 11, "proves: ", ed_ok ? 0 : err_msg ? err_msg : "?", ed_res);
+            i = labelled(i + 1, vw_last - 3, "input: ", npos ? (ed_kind == 1 ? "a number" : ed_kind == 2 ? 0 : "") : "none", ed_slot_ty);
+            labelled(i, vw_last, "proves: ", ed_ok ? 0 : err_msg ? err_msg : "?", ed_res);
             vw_end();
             pr_metaq = 0;
             keys(16, "A:run  START:input");

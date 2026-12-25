@@ -21,13 +21,25 @@
 #define XP (CH + 80)                        /* and their x positions */
 #define MAXC 80
 static uint8_t nc;
-static uint16_t rowsum[12];                 /* what each row shows (a checksum; 0: unknown) */
-static uint16_t drawn;                      /* rows drawn since vw_begin */
+static uint16_t rowsum[17];                 /* what each row shows (a checksum; 0: unknown) */
+static uint32_t drawn;                      /* rows drawn since vw_begin */
+uint8_t vw_last, vw_big;
+/* the font: the normal one on lines of 8 pixels, or the small one on lines of 6 */
+static uint8_t small;
+static const uint8_t *adv = vw_adv;
+static void pick_font(void) {
+    uint8_t s = (opts & OPT_SMALL) && !vw_big;
+    if (s == small) return;
+    small = s; adv = s ? vw_adv6 : vw_adv;
+    vw_forget();
+}
 
 void vw_forget(void) BANKED { memset(rowsum, 0, sizeof(rowsum)); }
 void vw_begin(uint8_t row, uint8_t rows) BANKED {
     uint8_t r, c, t = 0;
     if (rows > 12) rows = 12;
+    pick_font(); vw_big = 0;
+    vw_last = (small ? (uint8_t)(rows * 8 - 2) / 6 : rows) - 1;
     vw_a = row; vw_n = rows; vw_want = 1; drawn = 0; nc = 0;
     vw_hide();                                      /* if the region moves: blank until the next flush */
     for (r = 0; r < rows; r++) {
@@ -37,12 +49,12 @@ void vw_begin(uint8_t row, uint8_t rows) BANKED {
 }
 uint8_t vw_width(const uint8_t *s, uint8_t n) BANKED {
     uint8_t w = 0;
-    while (n--) w += vw_adv[*s++ & 0x7F];
+    while (n--) w += adv[*s++ & 0x7F];
     return w;
 }
 void vw_add(uint8_t x, const uint8_t *s, uint8_t n) BANKED {
     while (n-- && nc < MAXC) {
-        uint8_t c = *s++, a = vw_adv[c & 0x7F];
+        uint8_t c = *s++, a = adv[c & 0x7F];
         if (x + a > VW_W + 1 || x + a < x) break;
         CH[nc] = c; XP[nc] = x; nc++;
         x += a;
@@ -74,40 +86,79 @@ __asm
     ret
 __endasm;
 }
+/* one scan line of the small font: one byte into each of 20 tiles */
+static void blit1(uint8_t *vram, const uint8_t *src) __naked {
+    vram; src;
+__asm
+    ld h, d
+    ld l, e
+    ld d, #20
+2$:
+    ldh a, (_STAT_REG)
+    and a, #0x02
+    jr NZ, 2$
+    ld a, (bc)
+    ld (hl), a
+    ld a, l
+    add a, #16
+    ld l, a
+    jr NC, 3$
+    inc h
+3$:
+    ld a, c
+    add a, #8
+    ld c, a
+    jr NC, 4$
+    inc b
+4$:
+    dec d
+    jr NZ, 2$
+    ret
+__endasm;
+}
 void vw_row(uint8_t row) BANKED {
     uint16_t sum = 1;
     uint8_t i, j, x;
     for (i = 0; i < nc; i++) sum = (sum << 5) - sum + CH[i] + ((uint16_t)XP[i] << 8);
     if (!sum) sum = 1;
-    drawn |= 1U << row;
+    drawn |= 1UL << row;
     if (sum != rowsum[row]) {
         rowsum[row] = sum;
         memset(LB, 0, 168);
-        vw_glyphs(CH, XP, nc, LB);
+        if (small) vw_glyphs6(CH, XP, nc, LB); else vw_glyphs(CH, XP, nc, LB);
         for (i = 0; i < nc; i++) if (CH[i] & INV) {          /* light on dark, from one pixel before the glyph */
-            uint8_t a = vw_adv[CH[i] & 0x7F];
+            uint8_t a = adv[CH[i] & 0x7F];
             x = XP[i];
             if (x && !(i && (CH[i - 1] & INV))) { x--; a++; }
             while (a) {
                 uint8_t *p = LB + (x & 0xF8), m = 0x80 >> (x & 7);
                 uint8_t b = 0;
                 while (a && m) { b |= m; m >>= 1; a--; x++; }
-                for (j = 0; j < 8; j++) *p++ ^= b;
+                for (j = small ? 6 : 8; j; j--) *p++ ^= b;
             }
         }
-        blit((uint8_t *)0x8000 + (uint16_t)(row < 6 ? row : row - 6) * 320 + (row < 6 ? 0 : 1), LB);
+        /* small lines begin two pixels down; what is left below the last one is a blank line that ends in these two */
+        if (small) for (j = 0, x = row * 6 + 2; j < 6; j++, x++) {
+            if (x == vw_n * 8) x = 0;
+            if (row > vw_last && x == 2) break;
+            uint8_t y = x < 48 ? x : x - 48;
+            blit1((uint8_t *)0x8000 + (uint16_t)(y >> 3) * 320 + (y & 7) * 2 + (x < 48 ? 0 : 1), LB + j);
+        } else blit((uint8_t *)0x8000 + (uint16_t)(row < 6 ? row : row - 6) * 320 + (row < 6 ? 0 : 1), LB);
     }
     nc = 0;
 }
 void vw_put(uint8_t row, uint8_t x, const uint8_t *s, uint8_t n) BANKED { vw_add(x, s, n); vw_row(row); }
-void vw_end(void) BANKED { for (uint8_t r = 0; r < vw_n; r++) if (!((drawn >> r) & 1)) vw_row(r); }
+void vw_end(void) BANKED { 
+    uint8_t n = vw_last + (small ? 2 : 1);
+    for (uint8_t r = 0; r < n; r++) if (!((drawn >> r) & 1)) vw_row(r);
+}
 
 /* how many of the n characters fit when the line starts at x0. Breaks after a space, a comma or an operator when
    there is one in the right half */
 static uint8_t fit(const uint8_t *s, uint8_t n, uint8_t x0) {
     uint8_t i, x = x0, best = 0;
     for (i = 0; i < n; i++) {
-        uint8_t c = s[i] & 0x7F, a = vw_adv[c];
+        uint8_t c = s[i] & 0x7F, a = adv[c];
         if (x + a > VW_W + 1 && c != ' ') return best ? best : i;
         x += a;
         if (x > 80 && (c == ' ' || c == ',' || c == '=' || c == '+' || c == '*' || c == C_NE || c == C_LE)) best = i + 1;
@@ -175,6 +226,7 @@ static void steps_view(void) {
 void build_state_view(void) BANKED {
     Goal *g = &st.g[0];
     uint8_t *b = LB, n, i;
+    pick_font();
     nvl = 0; V->off[0] = 0;
     if (g->nv) {
         char vs[MAXV];
@@ -197,13 +249,13 @@ void build_state_view(void) BANKED {
     steps_view();
 }
 /* The view has two windows, the context (variables, hypotheses, goal) and below a line the steps. If they do not fit together, up to
-   seven rows of context are shown whole and the steps get the rest, but at least four */
+   seven rows of context (nine small ones) are shown whole and the steps get the rest, but at least four (six) */
 static void layout(void) {
-    uint8_t s = nvl - nctx;
-    step_r = 0; ctx_r = nctx < VIEW_ROWS ? nctx : VIEW_ROWS;
+    uint8_t s = nvl - nctx, n = small ? 15 : 12, few = small ? 6 : 4;
+    step_r = 0; ctx_r = nctx < n ? nctx : n;
     if (!s) return;
-    if (nctx + s >= VIEW_ROWS && nctx > 7) ctx_r = s < 4 ? VIEW_ROWS - 1 - s : 7;
-    step_r = VIEW_ROWS - 1 - ctx_r;
+    if (nctx + s >= n && nctx > n - 1 - few) ctx_r = s < few ? n - 1 - s : n - 1 - few;
+    step_r = n - 1 - ctx_r;
     if (step_r > s) step_r = s;
 }
 #define CTX_MOVES (nctx > ctx_r)
@@ -256,4 +308,47 @@ void view_keys(uint8_t k) BANKED {
     if (view_foc) { p = &step_scroll; n = nvl - nctx - step_r; }
     if ((k & J_UP) && *p) (*p)--;
     if ((k & J_DOWN) && *p < n) (*p)++;
+}
+
+/* ------------------------------------------------------------ pages of text in the small font */
+#include "npc.h"
+uint8_t page_key;
+uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED {
+    uint16_t i = 0, from, end, k;
+    uint8_t r = 0, x, w, c, m, l, fast = SKIP;
+    vw_begin(3, 12);
+    page_key = 0;
+    if (draw && who != 255) { vw_end(); flush(); if (draw == 2) face_show(who, 3); wait_release(); }
+    while (i < n && r <= vw_last) {
+        c = s[i];
+        if (c == C_PARA) { i++; if (r) r++; continue; }
+        if (c == C_NL) { i++; r++; continue; }
+        if (c == ' ') { i++; continue; }
+        x = who != 255 && r < 5 ? 42 : X0;               /* beside the portrait */
+        for (from = k = i, end = 0, w = x; ; k++) {
+            if (k == n) { end = n; break; }
+            c = s[k];
+            if (c == C_PARA || c == C_NL) { end = k; break; }
+            if (w + adv[c & 0x7F] > VW_W + 1 && c != ' ') break;
+            w += adv[c & 0x7F];
+            if (c == ' ') end = k; else if ((c == '_' || c == ',') && !end) end = 0;
+        }
+        if (k == n && n == PAGE_MAX) break;              /* the text goes on behind the buffer */
+        if (!end) end = k;                               /* a word longer than the line */
+        l = end - from;
+        if (draw) {
+            if (who != 255 && !fast) for (m = 3; m < l && !fast; m += 3) {
+                vw_put(r, x, (const uint8_t *)s + from, m);
+                talk_pitch = npc_pitch(who) + ((s[from + m] & 7) << 3);
+                if (m & 1) sfx(SFX_TALK);
+                page_key = getkey() & (J_A | J_B | J_START | J_SELECT | J_DOWN);
+                fast = page_key != 0;
+            }
+            vw_put(r, x, (const uint8_t *)s + from, l);
+        }
+        i = end; r++;
+        if (i < n && s[i] == C_NL) i++;
+    }
+    if (draw) vw_end();
+    return i;
 }
