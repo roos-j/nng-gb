@@ -5,6 +5,7 @@
 #include "engine.h"
 #include "elab.h"
 #include "data.h"
+uint8_t lemma_away(uint8_t i) { return 0; }      /* (the library: everything is equipped) */
 ModeMem MM; uint8_t cur_level; uint8_t dn[256];
 uint8_t x_exact(void),x_have(void),x_apply(uint8_t),x_rw(uint8_t,uint8_t,uint8_t),x_trivial(void),x_decide(void);
 static clock_t t1; static int timeout_;

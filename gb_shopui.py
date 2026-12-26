@@ -78,7 +78,7 @@ to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('p
 SV = int(re.search(r'([0-9A-F]{8})\s+_sv\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF; SP = SV + 13 + 2 * N + 6; m[SP], m[SP + 1] = 164, 1
 to(3); gb.press('a', 200); gb.press('a', 100); check('ring (150) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL')); m[SP], m[SP + 1] = PRICE[2] + PRICE[9], 0
 off = 0xA000 + 16 + 13 + 2 * N + 8
-check('saved: both shop bytes and spent', m[0, off] == 0x04 and m[0, off + 1] == 2 and m[0, off - 2] + 256 * m[0, off - 1] == PRICE[2] + PRICE[9] and m[0, 0xA013] == ord('9'))
+check('saved: both shop bytes and spent', m[0, off] == 0x04 and m[0, off + 1] == 2 and m[0, off - 2] + 256 * m[0, off - 1] == PRICE[2] + PRICE[9] and m[0, 0xA013] == ord('A'))
 gb.press('b', 250); check('out on the map', 'Tactic shop' in gb.hud()[0])
 gb.press('a', 160); says('second visit', 1)
 gb.shot('/tmp/allist.png')

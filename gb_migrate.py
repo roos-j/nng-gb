@@ -40,7 +40,7 @@ def worth(i, d, c, b):
 def spent_of(own, hints, sb): return sum(p for k, p in enumerate(PRICE) if own >> k & 1) + len(hints) * D('HINT_PRICE') + (D('SB_PRICE') if sb else 0)
 # NGB3: the last two of the Temple were one level more
 x = run(3, [1] * 95 + [1, 1, 0], [3] * 95 + [10, 20, 30], 7, 0)
-check('NGB3', x['magic'] == b'NGB9' and x['done'][100:] == [score(100, 1, 20), 0] and x['shop'] == 0, x)
+check('NGB3', x['magic'] == b'NGBA' and x['done'][100:] == [score(100, 1, 20), 0] and x['shop'] == 0, x)
 check('  new levels are open to be played', [i for i in range(N) if not x['done'][i]] == sorted(set(range(N)) - {v for v in LV if v != 255} | {101}), x)
 # NGB5 and 7: everything done, perfect here and there; constructor, push_neg, claude and rwa bought
 d = [1 + (i % 3 == 0) for i in range(97)]; d[FLT] = 1; c = [5 + i % 7 for i in range(97)]; shop = 1 | 1 << 3 | 1 << 7 | 1 << 11
@@ -50,7 +50,7 @@ for ver, sh, sp in ((4, shop & 255, 0), (5, shop & 255, 1099), (7, shop, 1139)):
     for i in range(97):
         if LV[i] != 255: dd[LV[i]] = d[i]; cc[LV[i]] = c[i]; bb[LV[i]] = i + 1 if ver > 5 else 0
     dd[FLT] = 2
-    check(f'NGB{ver}: scores', x['magic'] == b'NGB9' and x['done'] == [score(i, dd[i], cc[i]) for i in range(N)], x)
+    check(f'NGB{ver}: scores', x['magic'] == b'NGBA' and x['done'] == [score(i, dd[i], cc[i]) for i in range(N)], x)
     want = [worth(i, dd[i], cc[i], bb[i]) for i in range(N)]
     check('  coins', x['coins'] == want, [(i, a, b) for i, (a, b) in enumerate(zip(x['coins'], want)) if a != b])
     check('  constructor is gone from the shop, the others stay', x['shop'] == sh >> 1, x)
@@ -72,6 +72,6 @@ def run8():
     r = [m[0, 0xA010 + i] for i in range(256)]; o = 13 + 2 * N
     return dict(magic=bytes(r[:4]), done=r[13:13 + N], coins=r[13 + N:o], spent=r[o + 6] + 256 * r[o + 7], best=[m[0, 0xA310 + i] for i in range(N)])
 x = run8(); want = [worth(i, d[i], c[i], 0 if b[i] & 0x80 else b[i]) for i in range(N)]
-check('NGB8: scores, coins, best steps', x['magic'] == b'NGB9' and x['done'] == [score(i, d[i], c[i]) for i in range(N)] and x['coins'] == want and x['best'] == b, x)
+check('NGB8: scores, coins, best steps', x['magic'] == b'NGBA' and x['done'] == [score(i, d[i], c[i]) for i in range(N)] and x['coins'] == want and x['best'] == b, x)
 check('  spent', x['spent'] == min(sum(want) + 30, spent_of(0x205, [0, 7], 1)), x['spent'])
 print('ALL OK' if ok else 'FAILED')

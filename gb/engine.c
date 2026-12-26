@@ -172,15 +172,24 @@ uint8_t goal_sorted_vars(char *out) BANKED {
 }
 
 /* ------------------------------------------------------------ rules */
-uint8_t nrules;
+uint8_t lemma_away(uint8_t i) BANKED;            /* house.c */
+uint8_t nrules, nshown;
 uint8_t rule_is_lemma[MAXH + NLEMMAS];
 uint8_t rule_idx[MAXH + NLEMMAS];
 void build_rules(void) BANKED {
     Goal *g = G();
     nrules = 0;
     for (uint8_t i = 0; i < g->nh; i++) { rule_is_lemma[nrules] = 0; rule_idx[nrules] = i; nrules++; }
-    for (uint8_t i = 0; i < NLEMMAS; i++) {
-        if (lemma_available(i, cur_level)) { rule_is_lemma[nrules] = 1; rule_idx[nrules] = i; nrules++; }
+    {   /* first those that are equipped; the others are collected from the end of the table and follow */
+        uint8_t any = lemma_away(255), m = MAXH + NLEMMAS, k, t;
+        for (uint8_t i = 0; i < NLEMMAS; i++) {
+            if (!lemma_available(i, cur_level)) continue;
+            if (any && lemma_away(i)) { rule_idx[--m] = i; continue; }
+            rule_is_lemma[nrules] = 1; rule_idx[nrules] = i; nrules++;
+        }
+        nshown = nrules;
+        for (t = MAXH + NLEMMAS, k = m; k < --t; k++) { uint8_t x = rule_idx[k]; rule_idx[k] = rule_idx[t]; rule_idx[t] = x; }
+        for (; m < MAXH + NLEMMAS; m++) { rule_is_lemma[nrules] = 1; rule_idx[nrules] = rule_idx[m]; nrules++; }
     }
 }
 const char *rule_name(uint8_t ri) BANKED {

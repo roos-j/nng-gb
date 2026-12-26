@@ -50,5 +50,5 @@ for press in (None, 80):
     order = [f.get(k, -1) for k in (('CLEAR!', 'Steps', 'Style', 'PERFECT', 'Coins') + (('counting',) if press is None else ()) + ('New:',))]
     check('the results one after the other' if press is None else 'A skips to after the counting', -1 not in order and order == sorted(order) and (press is None or f['New:'] <= press + 90), gb)
 gb.shot('/tmp/st2.png'); gb.press('a', 200); check('  then A leads to the map', gb.p.memory[0xFF4A] == 120 or gb.hud()[0], gb)
-i = idx('succ_add'); gb = play(i, lambda a: []); gb.press('start', 40); gb.shot('/tmp/st3.png'); check('the menu without help', gb.has('Tactic help') and not any(r.strip('► ') == 'Help' for r in gb.text()), gb)
+i = idx('succ_add'); gb = play(i, lambda a: []); gb.press('start', 40); gb.shot('/tmp/st3.png'); check('the menu without help', gb.has('Library') and not any(r.strip('► ') == 'Help' for r in gb.text()), gb)
 print('ALL OK' if ok else 'SOME FAILED')

@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include "engine.h"
 #include "data.h"
+#include "save.h"
 #include "common.h"
 #include "elab.h"
 #include "npc.h"
@@ -137,6 +138,7 @@ void draw_proof(void) {
 }
 
 void show_hints(void) BANKED;        /* hints.c */
+void house_list(uint8_t tab) BANKED; /* house.c: the library */
 uint8_t hints_here(void) BANKED;
 
 /* ------------------------------------------------------------ generic list chooser (bottom area) */
@@ -174,12 +176,29 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
 
 /* ------------------------------------------------------------ tactic list */
 static uint8_t tac_avail[NTACTICS];
-static uint8_t ntac;
+static uint8_t ntac, tshown;            /* the first tshown are in the list, the rest is put away in the library and comes with "More..." */
+static const char more_txt[] = "More...";
 void build_tactics(void) {
     ntac = 0;
-    for (uint8_t i = 0; i < NTACTICS; i++) if (tactic_available(i, cur_level) && !tactic_hidden[i]) tac_avail[ntac++] = i;
+    for (uint8_t p = 0; p < 2; p++) {
+        for (uint8_t i = 0; i < NTACTICS; i++)
+            if (tactic_available(i, cur_level) && !tactic_hidden[i] && is_away(AWAY_TAC(i)) == p) tac_avail[ntac++] = i;
+        if (!p) tshown = ntac;
+    }
 }
 static void tac_item(uint8_t i, char *out) { strcpy(out, tactic_names[tac_avail[i]]); }
+static void tac_short(uint8_t i, char *out) { if (i == tshown) strcpy(out, more_txt); else tac_item(i, out); }
+static uint8_t choose_tactic(const char *title, uint8_t start) {
+    uint8_t k;
+    if (tshown == ntac) return choose_bottom(title, ntac, tac_item, start);
+    while (1) {
+        k = choose_bottom(title, tshown + 1, tac_short, start);
+        if (k != tshown) return k;
+        k = choose_bottom(title, ntac, tac_item, k);
+        if (k != 255) return k;
+        start = tshown;
+    }
+}
 
 /* ------------------------------------------------------------ location chooser */
 static void loc_item(uint8_t i, char *out) {
@@ -201,7 +220,7 @@ static uint8_t knows(uint8_t lvl) { return cur_level >= lvl || done_flags[lvl]; 
 #include "simp.h"
 #define CH_FLIP 1
 #define CH_ARGS 2
-/* for simp: A adds a theorem to cf.term or takes it out again, left and right turn it (a bit of cf.nth), START ends with what is there */
+/* for simp: START adds a theorem to cf.term or takes it out again, left and right turn it (a bit of cf.nth), A runs it with what is there */
 #define CH_MULTI 4
 static uint8_t given(uint8_t ri) {           /* its place in cf.term, 0: not there */
     uint8_t c = rule_idx[ri] | (rule_is_lemma[ri] ? 0 : 0x80), i;
@@ -209,25 +228,32 @@ static uint8_t given(uint8_t ri) {           /* its place in cf.term, 0: not the
     return i;
 }
 static const uint8_t hole_stmt[1] = {0};
+static const char no_rules[] = "no theorems yet";
 uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_hole) {
-    uint8_t dirty = 1, n, i, args = 0;
+    uint8_t dirty = 1, n, i, args = 0, all, ismore;            /* all: also what is put away */
     const uint8_t can_flip = flags & CH_FLIP, multi = flags & CH_MULTI;
     if (multi) cf.term[0] = cf.nth = 0;
     build_rules();
-    n = nrules + with_hole;
+    if (!nrules && !with_hole) {             /* nothing there yet: the first levels, with a tactic from later on */
+        if (multi) return 0;
+        err_msg = no_rules; return 255;
+    }
+    all = nshown == nrules;
+    n = with_hole + (all ? nrules : nshown + 1);
     if (rw_cur >= n) { rw_cur = 0; rw_top = 0; }
     wait_release();
     while (1) {
+        ismore = !all && rw_cur == n - 1;
         if (dirty) {
             uint8_t ri = rw_cur - with_hole, ishole = with_hole && rw_cur == 0;
-            const char *nm = ishole ? "_" : rule_name(ri);
+            const char *nm = ishole ? "_" : ismore ? "" : rule_name(ri);
             cls(); bar(0);
             uint8_t x = 1;
             put(x, 0, verb, INV); x += strlen(verb);
             putc_at(x++, 0, ' ' | INV);
             if (can_flip) putc_at(x++, 0, '[' | INV);
             if (can_flip && *rev) { putc_at(x++, 0, C_LARR | INV); putc_at(x++, 0, ' ' | INV); }
-            if (multi) { strcpy((char *)pb, "[0]"); pb[1] += cf.term[0]; nm = (const char *)pb; }        /* how many are chosen */
+            if (multi) { putc_at(19, 0, ('0' + cf.term[0]) | INV); nm = ""; }        /* how many are chosen */
             put(x, 0, nm, INV);
             x += strlen(nm);
             if (can_flip && x < 20) putc_at(x, 0, ']' | INV);
@@ -235,10 +261,10 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             if (rw_cur >= rw_top + 10) rw_top = rw_cur - 9;
             for (i = 0; i < 10 && rw_top + i < n; i++) {
                 uint8_t it = rw_top + i;
-                const char *lab = (with_hole && it == 0) ? "_ (placeholder)" : rule_name(it - with_hole);
+                const char *lab = (with_hole && it == 0) ? "_ (placeholder)" : !all && it == n - 1 ? more_txt : rule_name(it - with_hole);
                 if (it == rw_cur) { bar(1 + i); putc_at(0, 1 + i, C_RTRI | INV); }
                 if (multi) {
-                    uint8_t p = given(it);
+                    uint8_t p = !all && it == n - 1 ? 0 : given(it);
                     if (p) putc_at(1, 1 + i, ((cf.nth >> (p - 1)) & 1 ? C_LARR : C_CHECK) | (it == rw_cur ? INV : 0));
                     put(2, 1 + i, lab, it == rw_cur ? INV : 0); continue;
                 }
@@ -248,7 +274,7 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             if (rw_top + 10 < n) putc_at(19, 10, C_DOWN);
             hline(11);
             args = 0;
-            if (!ishole) {
+            if (!ishole && !ismore) {
                 const uint8_t *e = rule_stmt(ri);
                 args = (flags & CH_ARGS) && (*e == T_IMP || *e == T_ALL || *e == T_NE || (rule_is_lemma[ri] && lemmas[rule_idx[ri]].nvars));
                 render_expr(e);
@@ -256,16 +282,21 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             }
             keys(16, with_hole ? "A:ok" : args ? "A:run  START:inputs" : "A:run");
             keys(17, can_flip || multi ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
-            if (multi) keys(16, given(ri) ? "A:remove  START:run" : "A:add  START:run");
+            if (multi) keys(16, !ismore && given(ri) ? "A:run  START:remove" : "A:run  START:add");
+            if (ismore) { keys(16, "A:more"); keys(17, "B:back"); }
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
         if (k & J_UP) { rw_cur = rw_cur ? rw_cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { rw_cur = rw_cur + 1 < n ? rw_cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
-        if (multi && (k & (J_A | J_LEFT | J_RIGHT))) {
+        if (ismore && (k & (J_A | J_START | J_LEFT | J_RIGHT | J_SELECT))) {
+            if (k & (J_A | J_START)) { all = 1; n = with_hole + nrules; dirty = 1; sfx(SFX_MOVE); } else sfx(SFX_ERR);
+            continue;
+        }
+        if (multi && (k & (J_START | J_LEFT | J_RIGHT))) {
             uint8_t p = given(rw_cur), q;
             dirty = 1;
-            if (p && !(k & J_A)) cf.nth ^= 1 << (p - 1);
+            if (p && !(k & J_START)) cf.nth ^= 1 << (p - 1);
             else if (p) {                                             /* out; the others move up */
                 q = (1 << (p - 1)) - 1;
                 cf.nth = (cf.nth & q) | ((cf.nth >> 1) & ~q);
@@ -275,11 +306,11 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             else {
                 q = ++cf.term[0];
                 cf.term[q] = rule_idx[rw_cur] | (rule_is_lemma[rw_cur] ? 0 : 0x80);
-                if (!(k & J_A)) cf.nth |= 1 << (q - 1);
+                if (!(k & J_START)) cf.nth |= 1 << (q - 1);
             }
             sfx(SFX_MOVE); continue;
         }
-        if (multi && (k & J_START)) { sfx(SFX_MOVE); return 0; }
+        if (multi && (k & J_A)) { sfx(SFX_MOVE); return 0; }
         if ((k & (J_LEFT | J_RIGHT)) && can_flip) { *rev ^= 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_SELECT) {
             uint8_t ri = rw_cur - with_hole;
@@ -579,7 +610,6 @@ static void have_item(uint8_t i, char *out) { strcpy(out, have_opts[i]); }
 TacCfg cf;
 uint8_t rw_rev;                /* the last direction of rw, until the level ends (not static: the tests read it) */
 static void nth_item(uint8_t i, char *out) { out[0] = '1' + i; out[1] = 0; }
-static void rep_item(uint8_t i, char *out) { strcpy(out, tactic_names[tac_avail[i]]); }
 
 static void obtain_item(uint8_t i, char *out) { strcpy(out, i < st.g[0].nh ? st.g[0].h[i].name : "all"); }
 static uint8_t configure(uint8_t t) {
@@ -625,6 +655,7 @@ static uint8_t configure(uint8_t t) {
     }
     case TAC_CASES:
         nilist = goal_sorted_vars(ilist);
+        if (!nilist && !st.g[0].nh) { err_msg = "no variables"; return 2; }
         k = choose_bottom("cases on?", st.g[0].nh + nilist, cases_item, 0);
         if (k == 255) return 0;
         cf.k = k; return 1;
@@ -730,10 +761,10 @@ uint8_t run_tactic(uint8_t t) {
     err_msg = 0;
     if (t == TAC_REPEAT) {
         uint8_t n = 0, others = st.ng - 1, k;
-        k = choose_bottom("repeat which?", ntac, rep_item, 0);
+        k = choose_tactic("repeat which?", 0);
         if (k == 255 || tac_avail[k] == TAC_REPEAT) return E_CANCEL;
         c = configure(tac_avail[k]);
-        if (c != 1) return c == 0 ? E_CANCEL : E_FAIL;
+        if (c != 1) return c == 0 && err_msg != no_rules ? E_CANCEL : E_FAIL;
         step_text(1);
         /* repeat t: run t until it fails (on the goals it creates); never fails itself */
         while (n < 30 && st.ng > others) {
@@ -746,14 +777,14 @@ uint8_t run_tactic(uint8_t t) {
         return E_OK;
     }
     c = configure(t);
-    if (c != 1) return c == 0 ? E_CANCEL : E_FAIL;
+    if (c != 1) return c == 0 && err_msg != no_rules ? E_CANCEL : E_FAIL;
     step_text(0);
     return execute();
 }
 
 /* ------------------------------------------------------------ proof screen */
 static uint8_t tac_cur;
-static const char *const pause_items[] = {"Resume", "Tactic help", "Restart level", "Back to map"};
+static const char *const pause_items[] = {"Resume", "Library", "Restart level", "Back to map"};
 static void pause_item(uint8_t i, char *out) { strcpy(out, pause_items[i]); }
 
 void start_level_state(void) {
@@ -774,26 +805,6 @@ void start_level_state(void) {
         memcpy(g->h[i].e, hp, tlen(hp)); hp += tlen(hp);
     }
     undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; rw_rev = 0; view_scroll = AUTO_SCROLL;
-}
-
-static uint8_t def_avail[NDEFS], ndef;
-static void help_item(uint8_t i, char *out) {
-    if (i < ntac) strcpy(out, tactic_names[tac_avail[i]]);
-    else strcpy(out, defs[def_avail[i - ntac]].name);
-}
-void tactic_help(void) {
-    build_tactics();
-    ndef = 0;
-    for (uint8_t i = 0; i < NDEFS; i++) if (def_available(i, cur_level)) def_avail[ndef++] = i;
-    uint8_t k = choose_bottom("help on:", ntac + ndef, help_item, 0);
-    if (k == 255) return;
-    if (k < ntac) {
-        uint16_t d = tactic_docs[tac_avail[k]];
-        if (d != 0xFFFF) show_text_id(d, tactic_names[tac_avail[k]], "A:back");
-    } else {
-        uint16_t d = defs[def_avail[k - ntac]].doc;
-        if (d != 0xFFFF) show_text_id(d, defs[def_avail[k - ntac]].name, "A:back");
-    }
 }
 
 uint8_t proof_steps;
@@ -868,7 +879,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
         }
         if (k & J_A) {
             msg = 0;
-            uint8_t c = choose_bottom("tactic:", ntac, tac_item, tac_cur);
+            uint8_t c = choose_tactic("tactic:", tac_cur);
             vl_ok = 0;
             if (c != 255) {
                 uint8_t ng0 = st.ng;
@@ -897,7 +908,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
         else if (k & J_START) {
             sfx(SFX_MOVE);
             uint8_t c = choose_bottom("menu", 4, pause_item, 0);
-            if (c == 1) tactic_help();
+            if (c == 1) { house_list(0); build_tactics(); tac_cur = 0; vl_ok = 0; }
             else if (c == 2) { start_level_state(); proof_steps = 0; vl_ok = 0; msg = "Restarted."; }
             else if (c == 3) return 0;
             wait_release();

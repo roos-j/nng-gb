@@ -289,10 +289,10 @@ class Player:
                 self.choose_index(n - 1)
             self.term(enc, cx, vars_sorted, rev)
             if cx['nh']: self.choose_index(li)
-        elif k == 'simp':                             # A marks a theorem, left and right turn it, START runs
+        elif k == 'simp':                             # START marks a theorem, left and right turn it, A runs
             _, given, li, cx = act; cur = 1
-            for idx, rev in given: self.cursor_to(idx, len(cx['rules'])); gb.press('left' if rev else 'a', 10)
-            gb.press('start', 20)
+            for idx, rev in given: self.cursor_to(idx, len(cx['rules'])); gb.press('left' if rev else 'start', 10)
+            gb.press('a', 20)
             if cx['nh']: self.choose_index(li)
         elif k == 'exact':
             _, enc, cx = act

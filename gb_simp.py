@@ -29,8 +29,8 @@ def main(limit=1.3, packs=0):
         for i, c in enumerate(vs): m[a + 50 + i] = ord(c)
         m[a + 60] = 0
         P.choose_tactic(av, 'simp'); gb.tick(20); rules = RP.available(LV)[1]
-        for g in given: P.cursor_to(rules.index(g), len(rules)); gb.press('a', 8)
-        gb.p.button_press('start'); gb.tick(4); gb.p.button_release('start'); f = 4
+        for g in given: P.cursor_to(rules.index(g), len(rules)); gb.press('start', 8)
+        gb.p.button_press('a'); gb.tick(4); gb.p.button_release('a'); f = 4
         while not (gb.has('B:undo') or gb.has('CLEAR')) and f < 1500: gb.tick(1); f += 1
         g = Goal(vs, [], goal)
         try: r = SM.tac_simp(g, [(RP.LEMMAS[x].prop, False) for x in given], None, [RP.LEMMAS[x].prop for x in SM.MARKED] + SM.pack([n for k in (0, 1) if packs >> k & 1 for n in SM.PACKS[k]], RP.LEMMAS)); want = 'solved' if not r else r[0].target
@@ -59,21 +59,22 @@ def main(limit=1.3, packs=0):
         if not c: print('\n'.join(gb.text()))
     def goal(): return show([m[a + 1 + i] for i in range(48)] + [0] * 48)
     def hyp(j): return show([m[a + 65 + 52 * j + i] for i in range(48)] + [0] * 48)
+    def count(): return int(gb.text()[0][19]) if gb.text()[0].startswith(' simp') else None       # how many are chosen: at the right edge
     H = [('h', E(EQ, A, B)), ('k', E(EQ, mul(A, n(1)), C))]; G = E(EQ, add(A, C), add(C, B)); put(G, H)
-    P.choose_tactic(av, 'simp'); gb.tick(20); check('the list, nothing chosen', gb.has('simp [0]') and gb.has('START:run') and gb.has('A:add'))
-    P.cursor_to(0, len(rules)); gb.press('a', 10); check('A adds a hypothesis', gb.has('simp [1]') and gb.has('A:remove'))
-    P.cursor_to(rules.index('add_comm'), len(rules)); gb.press('left', 10); check('left adds it backwards', gb.has('simp [2]')); gb.press('left', 10); gb.press('a', 10); check('A takes it out', gb.has('simp [1]')); gb.press('a', 10)
-    gb.press('start', 30); check('where?', gb.has('where?')); gb.press('a', 60)
+    P.choose_tactic(av, 'simp'); gb.tick(20); check('the list, nothing chosen', count() == 0 and gb.has('A:run') and gb.has('START:add'))
+    P.cursor_to(0, len(rules)); gb.press('start', 10); check('START adds a hypothesis', count() == 1 and gb.has('START:remove'))
+    P.cursor_to(rules.index('add_comm'), len(rules)); gb.press('left', 10); check('left adds it backwards', count() == 2); gb.press('left', 10); gb.press('start', 10); check('START takes it out', count() == 1); gb.press('start', 10)
+    gb.press('a', 30); check('where?', gb.has('where?')); gb.press('a', 60)
     check('simp [h, add_comm] at the goal', m[a] == 0 or gb.has('CLEAR')); gb.tick(400)
     gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); m = gb.p.memory; put(G, H)
     P.choose_tactic(av, 'simp'); gb.tick(20)
-    P.cursor_to(rules.index('mul_one'), len(rules)); gb.press('a', 10); P.cursor_to(0, len(rules)); gb.press('left', 10); gb.press('start', 30); gb.press('down', 10); gb.press('down', 10); gb.press('a', 60)
+    P.cursor_to(rules.index('mul_one'), len(rules)); gb.press('start', 10); P.cursor_to(0, len(rules)); gb.press('left', 10); gb.press('a', 30); gb.press('down', 10); gb.press('down', 10); gb.press('a', 60)
     check('simp [mul_one, <- h] at k', hyp(1) == 'a = c' and any('simp [mul_one, ← h] at k' in r.replace('  ', ' ') for r in [' '.join(gb.text()[1:14])])); print(hyp(1), '|', ' '.join(gb.text()[1:14]))
-    P.choose_tactic(av, 'simp'); gb.tick(20); gb.press('start', 30); gb.press('a', 60); check('plain simp finds nothing', gb.has('no progress') and goal() == show(G))
-    P.choose_tactic(av, 'simp'); gb.tick(20); P.cursor_to(rules.index('mul_one'), len(rules)); gb.press('left', 10); gb.press('start', 30); gb.press('a', 200); check('backwards without end: an error, nothing changed', gb.has('end') or gb.has('long')); print(gb.text()[14:16]); check('  the goal is untouched', goal() == show(G))
+    P.choose_tactic(av, 'simp'); gb.tick(20); gb.press('a', 30); gb.press('a', 60); check('plain simp finds nothing', gb.has('no progress') and goal() == show(G))
+    P.choose_tactic(av, 'simp'); gb.tick(20); P.cursor_to(rules.index('mul_one'), len(rules)); gb.press('left', 10); gb.press('a', 30); gb.press('a', 200); check('backwards without end: an error, nothing changed', gb.has('end') or gb.has('long')); print(gb.text()[14:16]); check('  the goal is untouched', goal() == show(G))
     P.choose_tactic(av, 'simp'); gb.tick(20)
-    for i in range(7): P.cursor_to(i, len(rules)); gb.press('a', 8)
-    check('six at most', gb.has('simp [6]')); gb.press('b', 40); check('B leaves', gb.has('A:tactic') and goal() == show(G))
+    for i in range(7): P.cursor_to(i, len(rules)); gb.press('start', 8)
+    check('six at most', count() == 6); gb.press('b', 40); check('B leaves', gb.has('A:tactic') and goal() == show(G))
     print('ALL OK' if not bad else f'{bad} BAD')
 PACKED = [(E(LE, mul(A, n(1)), E(SUCC, A)), []), (E(EQ, mul(A, B), n(0)), []), (E(DVD, A, mul(A, B)), []), (E(AND, E(LE, A, n(0)), E(DVD, A, n(1))), []), (E(EQ, E(FACT, n(0)), n(1)), []),
           (E(EQ, add(mul(n(0), A), B), n(0)), ['add_comm'])]

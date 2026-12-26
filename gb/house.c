@@ -4,6 +4,7 @@
 #include <string.h>
 #include "common.h"
 #include "data.h"
+#include "save.h"
 #include "npc.h"
 #include "modemem.h"
 
@@ -13,30 +14,70 @@ void text_mode_b(void) BANKED;
 uint16_t text_len(uint16_t id);
 extern uint32_t last_feat;
 
-static uint8_t items[NLEMMAS > NTACTICS ? NLEMMAS : NTACTICS];
+static uint8_t items[NLEMMAS + NWORLDS];
 static uint8_t rbuf[100];
 
-/* only theorems the player proved in a level (the basic axioms that come for free are not listed) */
-static uint8_t lemma_unlocked(uint8_t i) {
-    return done_flags && lemmas[i].strict && lemmas[i].intro != 255 && done_flags[lemmas[i].intro];
+/* ------------------------------------------------------------ what is equipped: the lists in a level show only that, and "More..." the rest */
+extern uint8_t cur_level;
+static uint8_t *away_byte(uint8_t k) { k >>= 3; return k < 4 ? sv.away + k : sv.away2 + (k - 4); }
+uint8_t is_away(uint8_t k) BANKED { return (*away_byte(k) >> (k & 7)) & 1; }
+uint8_t lemma_away(uint8_t i) BANKED {
+    uint8_t w;
+    if (i == 255) { for (w = 0; w < 4 + 14; w++) if (*away_byte(w << 3)) return 1; return 0; }
+    w = levels[lemmas[i].intro].world;
+    if (w == levels[cur_level].world) return 0;
+    return is_away(AWAY_WORLD(w)) | is_away(i);
 }
+/* is this level open? (as on the maps) */
+static uint8_t reached(uint8_t l) {
+    uint8_t w = levels[l].world, i;
+    if (!l || done_flags[l]) return 1;
+    if (l != worlds[w].first) return done_flags[l - 1] != 0;
+    for (i = 0; i < NLEVELS; i++) if (!done_flags[i] && i != FLT_LEVEL && ((worlds[w].prereq >> levels[i].world) & 1)) return 0;
+    return 1;
+}
+/* a theorem that a level proves is there once it is proved; one that comes for free when its level opens */
+static uint8_t lemma_there(uint8_t i) {
+    uint8_t l = lemmas[i].intro;
+    if (l == 255) return 0;
+    return lemmas[i].strict ? done_flags[l] != 0 : reached(l);
+}
+/* the rows of a list. Theorems: a world (0x80 + its number), then its theorems if it is equipped */
+static uint8_t has_n[NWORLDS], on_n[NWORLDS];       /* its theorems that are there, and those of them that are equipped */
+static uint8_t nlib;
 static uint8_t collect(uint8_t tab, uint8_t *total) {
-    uint8_t n = 0, i, t = 0;
+    uint8_t n = 0, i, t = 0, w, last = 255;
+    nlib = 0;
     if (tab == 0) {
         for (i = 0; i < NTACTICS; i++) if (!tactic_hidden[i]) { t++; if (tactic_unlocked(i)) items[n++] = i; }
+        nlib = n;
+    } else if (tab == 1) {
+        memset(has_n, 0, NWORLDS); memset(on_n, 0, NWORLDS);
+        for (i = NLEMMAS; i-- > 0;) {      /* in game order */
+            t++;
+            if (!lemma_there(i)) continue;
+            nlib++;
+            w = levels[lemmas[i].intro].world;
+            if (w != last) { last = w; items[n++] = 0x80 | w; }
+            has_n[w]++; if (!is_away(i)) on_n[w]++;
+            if (!is_away(AWAY_WORLD(w))) items[n++] = i;
+        }
     } else {
-        for (i = NLEMMAS; i-- > 0;) { t++; if (lemma_unlocked(i)) items[n++] = i; }   /* in game order */
+        for (i = 0; i < NDEFS; i++) { t++; if (reached(defs[i].intro)) items[n++] = i; }
+        nlib = n;
     }
     *total = t;
     return n;
 }
-static void put_count(uint8_t x, uint8_t y, uint8_t a, uint8_t b) {
-    char s[8]; uint8_t k = 0;
-    if (a >= 10) s[k++] = '0' + a / 10;
-    s[k++] = '0' + a % 10; s[k++] = '/';
-    if (b >= 10) s[k++] = '0' + b / 10;
-    s[k++] = '0' + b % 10; s[k] = 0;
-    put(x, y, s, INV);
+/* a/b, ending at column x */
+static void put_count(uint8_t x, uint8_t y, uint8_t a, uint8_t b, uint8_t inv) {
+    char s[6]; uint8_t k = 6;
+    s[--k] = 0;
+    s[--k] = '0' + b % 10; if (b >= 10) s[--k] = '0' + b / 10;
+    s[--k] = '/';
+    s[--k] = '0' + a % 10;
+    if (a >= 10) putc_at(x - (5 - k), y, ('0' + a / 10) | inv);
+    put(x + 1 - (5 - k), y, s + k, inv);
 }
 /* "(a b : N) : statement" on screen rows r0 to r1, in proportional text */
 static void put_statement(uint8_t i, uint8_t r0, uint8_t r1) {
@@ -63,41 +104,66 @@ static void lemma_detail(uint8_t i) {
         if (k & (J_B | J_A)) { sfx(SFX_BACK); return; }
     }
 }
+/* The library: tactics, theorems, definitions. SELECT equips a tactic, a theorem or a whole world or puts it away; every mark is kept for
+   itself, so a world that comes back has its theorems as they were. A world that is put away is folded up. In a level it is the same screen. */
 void house_list(uint8_t tab) BANKED {
-    uint8_t cur = 0, top = 0, n, total, dirty = 1, i, k, rows;
+    static const char *const head[] = {"Tactics", "Theorems", "Definitions"};
+    uint8_t cur = 0, top = 0, n = 0, total, dirty = 2, i, k, rows, changed = 0;
+    text_mode(); wait_release();
     while (1) {
-        n = collect(tab, &total);
-        rows = tab == 0 ? 14 : 10;
         if (dirty) {
+            if (dirty == 2) n = collect(tab, &total);
+            rows = 14;                     /* a theorem's statement needs the last four */
+            if (tab == 1) for (i = 0; i < n; i++) if (!(items[i] & 0x80)) { rows = 10; break; }
             cls(); bar(0);
             putc_at(0, 0, C_LTRI | INV);
-            put(2, 0, tab == 0 ? "Tactics" : "Theorems", INV);
-            put_count(tab == 0 ? 10 : 11, 0, n, total);
+            put(2, 0, head[tab], INV);
+            if (tab != 2) put_count(17, 0, nlib, total, INV);
             putc_at(19, 0, C_RTRI | INV);
-            if (!n) put(1, 3, tab == 0 ? "none yet" : "none proved yet", 0);
+            if (!n) put(1, 3, tab == 1 ? "none proved yet" : "none yet", 0);
             if (cur >= n) cur = n ? n - 1 : 0;
             if (cur < top) top = cur;
             if (cur >= top + rows) top = cur - rows + 1;
+            if (n <= rows) top = 0;
             for (i = 0; i < rows && top + i < n; i++) {
-                uint8_t it = items[top + i], sel = top + i == cur;
-                if (sel) { bar(2 + i); putc_at(0, 2 + i, C_RTRI | INV); }
-                put(1, 2 + i, tab == 0 ? tactic_names[it] : lemmas[it].name, sel ? INV : 0);
+                uint8_t it = items[top + i], inv = 0, y = 2 + i, x = 2;
+                const char *nm;
+                if (top + i == cur) { inv = INV; bar(y); putc_at(0, y, C_RTRI | INV); }
+                if (tab == 1 && it & 0x80) {
+                    it &= 0x7F; k = AWAY_WORLD(it);
+                    put(1, y, it == 2 ? "Mult." : worlds[it].mname, inv); put_count(19, y, on_n[it], has_n[it], inv);
+                    x = 1;
+                } else {
+                    nm = tab == 0 ? tactic_names[it] : tab == 1 ? lemmas[it].name : defs[it].name;
+                    if (tab == 2 || strlen(nm) > 18) x = 1;          /* (one name is that long) */
+                    put(x, y, nm, inv);
+                    k = tab == 0 ? AWAY_TAC(it) : it;
+                }
+                if (tab != 2) putc_at(x - 1, y, (is_away(k) ? C_BOX : C_BOXED) | inv);
             }
-            if (tab == 1 && n) { hline(12); put_statement(items[cur], 13, 16); }
-            keys(17, "\x07\x03:tab A:show B:out");
+            k = tab == 1 && n && (items[cur] & 0x80);
+            if (tab == 1 && n && !k) { hline(12); put_statement(items[cur], 13, 16); }
+            keys(17, k ? "A:on/off  B:out" : tab == 2 || !n ? "A:read  B:out" : "A:read SEL:on/off B:out");
             flush(); dirty = 0;
         }
         k = getkey();
         if (k & J_UP) { if (cur) cur--; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { if (cur + 1 < n) cur++; sfx(SFX_MOVE); dirty = 1; }
-        if (k & (J_LEFT | J_RIGHT)) { tab ^= 1; cur = 0; top = 0; sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_B) { sfx(SFX_BACK); return; }
-        if ((k & J_A) && n) {
+        if (k & (J_LEFT | J_RIGHT)) { tab = k & J_RIGHT ? (tab == 2 ? 0 : tab + 1) : tab ? tab - 1 : 2; cur = 0; top = 0; sfx(SFX_MOVE); dirty = 2; }
+        if (k & J_B) { sfx(SFX_BACK); if (changed) slot_write(); return; }
+        if (!n || !(k & (J_A | J_SELECT))) continue;
+        i = items[cur];
+        if (tab == 1 && i & 0x80) i = AWAY_WORLD(i & 0x7F);
+        else if (k & J_A) {
             sfx(SFX_MOVE);
-            if (tab == 0) show_text_id(tactic_docs[items[cur]], tactic_names[items[cur]], "A:back");
-            else lemma_detail(items[cur]);
-            wait_release(); dirty = 1;
-        }
+            if (tab == 0) show_text_id(tactic_docs[i], tactic_names[i], "A:back");
+            else if (tab == 2) show_text_id(defs[i].doc, defs[i].name, "A:back");
+            else lemma_detail(i);
+            wait_release(); dirty = 1; continue;
+        } else if (tab == 0) i = AWAY_TAC(i);
+        else if (tab == 2) { sfx(SFX_ERR); continue; }
+        *away_byte(i) ^= 1 << (i & 7);
+        sfx(SFX_MOVE); changed = 1; dirty = 2;
     }
 }
 

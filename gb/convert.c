@@ -1,10 +1,11 @@
 #pragma bank 9
-/* Files of older builds become NGB9 when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
+/* Files of older builds become NGBA when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
    NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where NGB4 has one
    strong-induction level: 96 (exists_prime_factor) became 95, 97 became 96);  NGB4 to NGB7: 97 levels
    NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps)
    Up to NGB7 "constructor" was for sale: the first bit of the shop. It is taught in a level now
-   Up to NGB8 done was 1, or 2 for a perfect proof, a perfect level earned 22 coins more, and everything cost about twice as much */
+   Up to NGB8 done was 1, or 2 for a perfect proof, a perfect level earned 22 coins more, and everything cost about twice as much
+   NGB9: without the library's marks (slot_read in shop.c) */
 #include <gb/gb.h>
 #include <string.h>
 #include "data.h"

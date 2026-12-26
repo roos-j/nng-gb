@@ -57,11 +57,14 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || r[3] > '9') ok = 0;
-    else if (r[3] == '9') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] != 'A')) ok = 0;
+    else if (r[3] >= '9') {
+        memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT);
+        if (r[3] == '9') { memset(out->away, 0, 4); memset(out->away2, 0, 14); }       /* builds 57 and 58: everything is equipped */
+    }
     else convert(s, out);
     DISABLE_RAM;
-    out->magic[3] = '9';
+    out->magic[3] = 'A';
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }

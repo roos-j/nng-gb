@@ -7,6 +7,7 @@
 #include "engine.h"
 #include "elab.h"
 #include "data.h"
+uint8_t lemma_away(uint8_t i) { return 0; }      /* (the library: everything is equipped) */
 uint8_t *done_flags_; ModeMem MM; uint8_t cur_level=101; 
 extern uint8_t ebuf_[];
 uint8_t x_exact(void),x_have(void),x_apply(uint8_t),x_rw(uint8_t,uint8_t,uint8_t),x_trivial(void);

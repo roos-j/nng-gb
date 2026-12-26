@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "engine.h"
 #include "data.h"
+uint8_t lemma_away(uint8_t i) { return 0; }      /* (the library: everything is equipped) */
 #include "simp.h"
 ModeMem MM; uint8_t cur_level = 101; TacCfg cf;
 extern const uint8_t *done_flags;

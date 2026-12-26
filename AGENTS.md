@@ -74,7 +74,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`);
   the button is only there when there is one (`hints_here`).
 - Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
-  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGB9; older files are converted when they are
+  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBA; older files are converted when they are
   read (`gb/convert.c`, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
 - Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
   plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
@@ -88,8 +88,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The builders show the context of the goal below the term (`view_ctx` in `gb/view.c`); inputs are chosen in the list below it, the hypotheses first (`input_item`).
 - In the tactic builders A runs what is there and START adds inputs. `rw` grows with the Tutorial (`RW_*_LEVEL`, `knows` in `gb/main.c`), and
   induction asks for "generalizing" from `GEN_LEVEL` on.
-- Algorithm World (`W_ALGO`) is optional: no world requires it (`replay.py`), and no official solution outside it may need it, except the first level of
-  the Temple, whose text names `decide`. What is done of it can be used in every world after Implication World (`avail_item`).
+- Algorithm World (`W_ALGO`) is optional: no world requires it (`replay.py`). The reference proofs, and so the pars, may use it all the same.
+  What is done of it can be used in every world after Implication World (`avail_item`).
+- The library (`house_list` in `gb/house.c`), also in the level menu: tactics, theorems by world, definitions. What is not equipped is in `away`, `away2`
+  of the save (`AWAY_*`), a world's switch apart from the marks of its theorems. `build_rules` and `build_tactics` put it behind the rest, and the choosers show
+  it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The save is full now (4 + 14 bytes
+  were the last): `gb_library.py`.
 - The results screen draws into the font's tiles; load the font again afterwards, with the display off.
 - One always enters a world by the door; the direction pressed twice makes the hero run (`fast`).
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.

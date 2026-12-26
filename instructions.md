@@ -296,3 +296,12 @@ exact wording was not kept; they are summarized.
   - The first level of the Temple says that `decide` is needed and where it is taught. What is proved in Algorithm World can be used everywhere after Implication World.
   - The save screen must react at once. The letters at the bottom must be whole after the results screen.
   - Where there is no hint for the position, the hint button is not offered. The coins stay visible on the page of a hint that was bought.
+- **2026-12-26 12:35-13:07** — Build 59: an inventory, in the library:
+  - Tactics and theorems can be equipped or put away, without limits, only to keep the lists short. Everything is equipped at first.
+  - The library lists all theorems that are available, also those that come for free, grouped by world; a world without any is not shown. Tactics are not grouped.
+  - A world has a switch of its own. Equipping it unfolds it, putting it away folds it up; the marks of its theorems are kept. New theorems of a world that is off stay hidden, too.
+  - In a level the lists end with "More..." when something is put away. The world's own theorems always count as equipped there. simp does not care about any of this.
+  - "Library" replaces "Tactic help" in the level menu and shows the same screen.
+  - simp's screen: the number of theorems at the right edge without brackets, A runs, START adds.
+  - The reference proofs may use Algorithm World as before (no changed pars). No crash when there is nothing to choose from (simp in the first level).
+  - No "after Lean's NNG4" on the title screen.

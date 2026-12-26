@@ -184,6 +184,7 @@ SYM = {   # by code: turnstile, arrows, icons, logic
  27: "..####.. .#....#. #..##..# #.#..#.# #.#..#.# #..##..# .#....#. ..####..",      # coin
  28: "...#.... ...#.... #######. .#####.. ..###... .##.##.. .#...#.. ........",      # star
  29: ".######. ######.# #####.## #.###.## ##.#.### ###.#### ######## .######.",      # the same check on a badge: a perfect level
+ 30: "#######. #.....#. #....##. ##..#.#. #.##..#. #..#..#. #######. ........",      # a box with a check mark; C_HOLE is the empty one (as text 30 is the end of a paragraph)
  ord('*'): "........ ........ ........ ...##... ...##... ........ ........ ........",
  ord('@'): ".##..##. ........ .##..##. .##..##. .##..##. .##..##. ..###.## ........",      # ü (no text needs an at sign)
  # button icons: a round A and B, and the pills SE, ST (left cap, then E or T)

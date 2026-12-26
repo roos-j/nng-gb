@@ -18,7 +18,6 @@ void title_screen_b(void) BANKED {
     put(3, 10, "NATURAL NUMBER", 0);
     put(8, 12, "GAME", 0);
     put(4, 15, "PRESS START", 0);
-    put(0, 17, "after Lean's NNG4", 0);
     {   /* the build number, top right */
         char b[10] = "build ";
         uint8_t n = BUILD_NO, i = 6;

@@ -29,14 +29,9 @@ AXIOMS = {
 
 # ---------------------------------------------------------------- levels & lemmas in a linear order
 LEVELS = []          # dicts
-# Algorithm World is optional: the solutions elsewhere do without its theorems
-SOLUTION_EDITS = {('AdvAddition', 5): ('apply succ_ne_zero at h', ['symm at h', 'apply zero_ne_succ at h'])}
 for wi, w in enumerate(WORLDS):
     for l in w['levels']:
         l['statement'] = re.sub(r'(?<!\d)37(?!\d)', '7', l['statement'])   # GB edition: 37 -> 7
-        if (w['world'], l['level']) in SOLUTION_EDITS:
-            a, b = SOLUTION_EDITS[w['world'], l['level']]; k = [x[1] if x[0] == 'tac' else None for x in l['items']].index(a)
-            l['items'][k:k + 1] = [['tac', x] for x in b]
         name, vars_, hyps, goal = parse_statement(l['statement'])
         LEVELS.append(dict(world=wi, wkey=w['world'], num=l['level'], title=l['title'], name=name or l['name'],
                            vars=vars_, hyps=hyps, goal=goal, src=l,
@@ -96,8 +91,9 @@ for i, l in enumerate(LEVELS):
 # explicit dependency from Game.lean
 # GB edition: Power does not depend on Implication (only its joke last level shows ≠)
 W_ALGO, W_IMP = 8, 4
-assert [w for w in DEPS if W_ALGO in DEPS[w]] == [10]
-DEPS[10].discard(W_ALGO)            # (the first level of the Temple needs decide, and its text says where that is taught)
+# Algorithm World is optional. The reference proofs may use it all the same (Advanced Addition 5: succ_ne_zero, Temple 1: decide)
+assert [w for w in DEPS if W_ALGO in DEPS[w]] == [5, 10]
+DEPS[5].discard(W_ALGO); DEPS[10].discard(W_ALGO)
 def closure(w, seen=None):
     seen = seen if seen is not None else set()
     for v in DEPS[w]:

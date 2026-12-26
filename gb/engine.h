@@ -61,7 +61,7 @@ uint8_t is_term_head(uint8_t t);
 uint8_t eq_bytes(const uint8_t *a, const uint8_t *b) BANKED;
 
 /* rules: the hypotheses, then the lemmas */
-extern uint8_t nrules;
+extern uint8_t nrules, nshown;      /* the first nshown are in sight, the rest is put away in the library */
 void build_rules(void) BANKED;
 const char *rule_name(uint8_t ri) BANKED;
 const uint8_t *rule_stmt(uint8_t ri) BANKED;

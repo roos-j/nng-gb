@@ -443,7 +443,7 @@ const Level levels[NLEVELS] = {
   {5, 2, "add_left_cancel", "add_left_cancel", 3, "abn", 0, "", LH44, LG44, 210, 211, 60, 0, 5, 2},
   {5, 3, "add_left_eq_self", "add_left_eq_self", 2, "xy", 0, "", LH45, LG45, 212, 213, 60, 0, 4, 3},
   {5, 4, "add_right_eq_self", "add_right_eq_self", 2, "xy", 0, "", LH46, LG46, 214, 215, 60, 2, 2, 2},
-  {5, 5, "add_right_eq_zero", "add_right_eq_zero", 2, "ab", 0, "", LH47, LG47, 220, 221, 62, 1, 9, 3},
+  {5, 5, "add_right_eq_zero", "add_right_eq_zero", 2, "ab", 0, "", LH47, LG47, 220, 221, 62, 1, 8, 3},
   {5, 6, "add_left_eq_zero", "add_left_eq_zero", 2, "ab", 0, "", LH48, LG48, 224, 225, 63, 0, 2, 1},
   {5, 7, "add_eq_zero", "add_eq_zero", 2, "ab", 1, "h", LH49, LG49, 226, 227, 63, 3, 5, 2},
   {6, 1, "The use tactic", "le_refl", 1, "x", 0, "", LH50, LG50, 234, 235, 66, 1, 3, 1},
@@ -555,6 +555,6 @@ uint8_t lemma_available(uint8_t i, uint8_t lvl) {
     if (lemmas[i].strict && !(done_flags && done_flags[lemmas[i].intro])) return 0;
     return 1;
 }
-const uint32_t world_req_tacs[] = {0UL,2UL,10UL,10UL,2UL,254UL,442UL,1022UL,114UL,1061882UL,1064946UL};
+const uint32_t world_req_tacs[] = {0UL,2UL,10UL,10UL,2UL,126UL,442UL,1022UL,114UL,1061882UL,1064946UL};
 uint8_t def_available(uint8_t d, uint8_t lvl) { return avail_item(defs[d].intro, 0, lvl); }
 

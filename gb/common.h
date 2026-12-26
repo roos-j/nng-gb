@@ -25,6 +25,8 @@
 #define C_HOLE 25
 #define C_COIN 27
 #define C_STAR 28
+#define C_BOX C_HOLE    /* not equipped (library) */
+#define C_BOXED 30      /* equipped; only for putc_at: in a text it ends a paragraph */
 #define C_CHECK2 29     /* double check: a perfect level */
 /* the window border (a fine double rule), in font slots no text uses: NUL, newline, 31, DEL and their inverses */
 #define B_TL 0
