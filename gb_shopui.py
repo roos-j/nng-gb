@@ -9,7 +9,7 @@ gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False
 m = gb.p.memory
 N = len(RP.LEVELS)
 done = [0 if l['world'] == 4 else 1 for l in RP.LEVELS]          # Implication not finished
-data = [ord(c) for c in 'NGB8'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0] + [0] * 24
+data = [ord(c) for c in 'NGB9'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):
@@ -24,17 +24,18 @@ def check(name, c):
     if not c: ok = False; print('\n'.join(gb.text()))
 import gen_npcs as T, re
 LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open('/home/claude/nng2/gb/npc.c').read(), re.S)[1], re.M)
-NT = 11; SOLD, TEASE = 3, 3 + NT
-assert len(LINES) == 3 + 2 * NT
+from check_coins import diff, flt, earn, cost, shop as PRICE
+NT = 13; SOLD, TEASE, SECRET = 3, 3 + NT, 3 + 2 * NT
+assert len(LINES) == 4 + 2 * NT
 def panel(): return ' '.join(r[5:].strip() for r in gb.text()[12:17]).split()
 def wrapped(t):
     """the page fits: 5 lines of 15"""
     y = x = 0
-    for w in t.replace('\\x14', '~').split():
+    for w in t.replace('\\x14', '~').replace('\\x0d', '~').split():
         if x and x + 1 + len(w) > 15: y += 1; x = 0
         x += len(w) + bool(x); assert len(w) <= 15, w
     return y < 5
-check('every line fits', all(wrapped(p) for l in LINES for p in ('Alfons: ' + l).split('|')) and all(wrapped(f'Alfons: {n}? That is 100 coins. Do you want it?') for n in ('contradiction', 'norm_num')))
+check('every line fits', all(wrapped(p) for l in LINES for p in ('Alfons: ' + l).split('|')) and all(wrapped(f'Alfons: {n}? That is 100 coins. Do you want it?') for n in ('contradiction', 'norm_num', 'Simp pack 1')))
 def joined(t):
     """the pages: the next part of a talk comes on the same one while there is room"""
     ps = t.split('|'); out = [ps[0]]
@@ -46,7 +47,7 @@ def says(what, i, key='a'):
     for k, p in enumerate(joined('Alfons: ' + LINES[i])):
         gb.tick(260)
         if k == 0: gb.shot(f'/tmp/al{i}.png')
-        check(f'{what}: {p[:30]}', panel() == p.replace('\\x14', '¬').split())
+        check(f'{what}: {p[:30]}', panel() == p.replace('\\x14', '¬').replace('\\x0d', '≤').split())
         gb.press(key or 'a', 20)
 says('first visit', 0)
 check('the shop building opens the shop', gb.has('Tactic shop') and gb.has('assumption'))
@@ -55,31 +56,39 @@ def to(k):
         r = [r for r in gb.text()[2:10] if '►' in r]
         if r and names[k] in r[0]: return
         gb.press('down', 20)
-names = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa']
+names = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa', 'Simp pack 1', 'Simp pack 2']
 for k in range(NT):
     if k in (2, 3, 9): continue
-    if k in (1, 4, 5, 6): check(f'{names[k]}: not on the list yet', not gb.has(names[k])); continue
+    if k in (1, 4, 5, 6, 11, 12): check(f'{names[k]}: not known yet', not gb.has(names[k])); continue
     to(k)
     t = ' '.join(gb.text()[11:18]); check(f'{names[k]}: locked, only the name', t.split() == ['?', 'A:ask', 'B:out'])
     if k == 0: gb.shot('/tmp/allock.png')
     gb.press('select', 60); check('  no doc', gb.has('Tactic shop')); gb.press('a', 20); says('  he hints at it', TEASE + k)
+for _ in range(NT):
+    if any('►' in r and '?????' in r for r in gb.text()[2:10]): break
+    gb.press('down', 20)
+check('what comes later is ?????', any('►' in r and '?????' in r for r in gb.text()[2:10]) and gb.text()[17].split() == ['A:ask', 'B:out'])
+gb.press('a', 20); says('  he keeps quiet about it', SECRET)
 to(2); check('push_neg for sale', gb.has('A:buy') and gb.has('Pushes'))
-gb.press('a', 200); check('he names the price', panel() == 'Alfons: push_neg? That is 100 coins. Do you want it?'.split() and gb.has('B:no')); gb.shot('/tmp/alask.png')
+gb.press('a', 200); check('he names the price', panel() == 'Alfons: push_neg? That is 50 coins. Do you want it?'.split() and gb.has('B:no')); gb.shot('/tmp/alask.png')
 gb.press('b', 40); check('B: nothing bought', gb.has('A:buy SEL'))
 gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 2)
-check('paid', gb.has(str(10 + 5 * N - 100)) and not gb.has('A:buy') and not gb.has('Yours'))
-to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(10 + 5 * N - 180)))
-to(3); gb.press('a', 200); gb.press('a', 100); check('ring (400) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL'))
+check('paid', gb.has(str(10 + 5 * N - PRICE[2])) and not gb.has('A:buy') and not gb.has('Yours'))
+to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(10 + 5 * N - PRICE[2] - PRICE[9])))
+SV = int(re.search(r'([0-9A-F]{8})\s+_sv\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF; SP = SV + 13 + 2 * N + 6; m[SP], m[SP + 1] = 164, 1
+to(3); gb.press('a', 200); gb.press('a', 100); check('ring (150) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL')); m[SP], m[SP + 1] = PRICE[2] + PRICE[9], 0
 off = 0xA000 + 16 + 13 + 2 * N + 8
-check('saved: both shop bytes and spent', m[0, off] == 0x04 and m[0, off + 1] == 2 and m[0, off - 2] + 256 * m[0, off - 1] == 180 and m[0, 0xA013] == ord('8'))
+check('saved: both shop bytes and spent', m[0, off] == 0x04 and m[0, off + 1] == 2 and m[0, off - 2] + 256 * m[0, off - 1] == PRICE[2] + PRICE[9] and m[0, 0xA013] == ord('9'))
 gb.press('b', 250); check('out on the map', 'Tactic shop' in gb.hud()[0])
 gb.press('a', 160); says('second visit', 1)
 gb.shot('/tmp/allist.png')
 # everything: perfect proofs of all levels but Fermat pay for the whole shop, the sandbox and all hints, claude last
-from check_coins import diff, flt, earn, cost
 gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
-spent = cost - 999
-data = [ord(c) for c in 'NGB8'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 2 for i in range(N)] + [0 if i == flt else 10 * x for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0xBF, 0x7] + [0] * 24
+bonus = [0] * N; need = cost - earn          # so many coins from steps under par
+for i in range(N):
+    if i != flt and need > 0: bonus[i] = min(need, 5 * 4); need -= bonus[i]
+earn = max(earn, cost); spent = cost - PRICE[6]
+data = [ord(c) for c in 'NGB9'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 100 for i in range(N)] + [0 if i == flt else 10 * x + bonus[i] for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0xBF, 0x1F] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):

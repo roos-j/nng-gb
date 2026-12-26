@@ -45,6 +45,7 @@ enum { NL_BEGIN, NL_DONE = 3, NL_OFFER, NL_SOLD, NL_NONE };
 void npc_line(char *dst, uint8_t who, uint8_t line) BANKED;
 /* Alfons at the bottom of the shop's screen: line KS_*, or the text ram. price as in person_say */
 enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_SOLD };       /* KS_SOLD, KS_TEASE + tactic */
-#define KS_TEASE (KS_SOLD + NSHOP)
+#define KS_TEASE (KS_SOLD + NSHOP + 2)     /* (with the two simp packs) */
+#define KS_SECRET (KS_TEASE + NSHOP + 2)
 uint8_t keeper_say(uint8_t line, const char *ram, uint16_t price) BANKED;
 #endif

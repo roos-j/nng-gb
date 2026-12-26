@@ -26,7 +26,7 @@ while not gb.has('A:tactic'): gb.press('b', 40)
 gb.press('select', 40); gb.press('select', 40); gb.settle()
 check('the hint stays bought', gb.has('First execute') and spent(gb) == 5, gb)
 
-def boot(done, coins=5, magic='NGB8'):
+def boot(done, coins=5, magic='NGB9'):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
@@ -40,7 +40,7 @@ def boot(done, coins=5, magic='NGB8'):
     gb.tick(30); return gb
 gb = boot([0] * N, 0)
 check('the name is right of the number', gb.text()[5][1:11] == '1 ABCDEFGH', gb)
-check('a new game starts with 10 coins', gb.text()[10][14:].startswith('10'), gb)
+check('a new game starts with 10 coins', gb.text()[10][13:].startswith('10'), gb)
 gb.p.memory[0, MAIN + 13 + 2 * N + 6] = 8; gb.press('down', 20); gb.press('up', 20)          # spend 8 of them
 gb.press('a', 200); gb.press('right', 200); gb.press('right', 200); gb.press('a', 200); gb.press('right', 300)
 while 'rfl' not in gb.hud()[0]: gb.press('b', 60); gb.press('right', 200)

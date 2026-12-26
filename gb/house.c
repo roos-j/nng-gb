@@ -181,141 +181,6 @@ void fit_title(char *s, uint8_t w) BANKED {
 void text_mode_b(void) BANKED;
 
 
-/* ------------------------------------------------------------ coin screen (moved here from world.c) */
-static void hnum(char *b, uint16_t v) { char t[6]; uint8_t k = 5; t[5] = 0; do { t[--k] = '0' + v % 10; v /= 10; } while (v); strcpy(b, t + k); }
-/* "17 + 3" right-aligned before the coin glyph */
-static uint8_t CL;      /* the row with the coins: 6, or 5 without a style line */
-static void coin_line(uint8_t old, uint8_t gain) {
-    char b[12]; uint8_t l;
-    hnum(b, old);
-    if (gain) { strcat(b, " + "); l = strlen(b); hnum(b + l, gain); }      /* "+ 0" is not shown */
-    l = strlen(b);
-    put(7, CL, "          ", 0);
-    put(17 - l, CL, b, 0);
-}
-/* the level title, abbreviated to the screen width */
-static void title_line(const Level *lv) {
-    char b[48]; uint8_t i;
-    for (i = 0; i < 47 && lv->title[i]; i++) b[i] = lv->title[i];
-    b[i] = 0; fit_title(b, 20); put(0, 2, b, 0);
-}
-/* the one line below the box that says why this was not more, or that it could not be more */
-static void remark(const Level *lv, uint8_t perfect, uint32_t miss) {
-    char b[21];
-    if (perfect) return;                       /* PERFECT! follows after the coins */
-    if (last_feat & F_SHOP) { put(0, 9, "Automation from", 0); put(0, 10, "the shop: half coins", 0); return; }
-    for (uint8_t t = 0; t < 32; t++) {
-        if (!((miss >> t) & 1)) continue;
-        put(1, 9, t == 27 ? "For full style:" : "For full style, use", 0);
-        b[0] = 0;
-        if (t == 27) {
-            static const char *const rule[] = {"no induction", "only rw with \x02", "leave h as it is", "no simp", "add_zero c first"};
-            LevelStyle ls; level_style((uint8_t)(lv - levels), &ls);
-            strcpy(b, rule[ls.rule - 1]);
-        } else if (t < NCORE_TAC) strcpy(b, tactic_names[t]);
-        else if (t == 23) strcpy(b, "rw with \x02");
-        else if (t == 24) strcpy(b, "rw or apply at");
-        else if (t == 25) strcpy(b, "generalizing");
-        else { LevelStyle ls; level_style((uint8_t)(lv - levels), &ls); strncpy(b, lemmas[ls.keylem[t - 28]].name, 18); b[18] = 0; }
-        put(2, 10, b, 0);
-        return;
-    }
-}
-/* the results come one after the other; a button skips to the end of the counting */
-static uint8_t skip;
-static void pause(uint8_t n) { while (n-- && !skip) if (getkey() & (J_A | J_B | J_START)) skip = 1; }
-static void show_row(uint8_t y) { set_bkg_tiles(0, y, 20, 1, &scr[y][0]); }
-/* a line and what it is worth: 1 fair, 2 good, 3 excellent */
-static void show_line(uint8_t y, uint8_t worth) {
-    show_row(y);
-    if (!skip) sfx(SFX_FAIR + worth - 1);
-    pause(30);
-}
-static void show_new(uint8_t y0, uint8_t y1) {
-    for (; y0 <= y1; y0++) show_row(y0);
-    sfx(SFX_NEW); skip = SKIP; pause(36);
-}
-/* a new theorem or tactic, in the next row or, if the name is long, in the next two */
-static uint8_t new_line(uint8_t r, const char *name) {
-    uint8_t l = strlen(name), r0 = r;
-    put(1, r, "New:", 0);
-    if (l > 14) { r++; put(l > 18 ? 0 : 2, r, name, 0); } else put(6, r, name, 0);
-    show_new(r0, r);
-    return r + 1;
-}
-void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uint8_t old, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED {
-    const Level *lv = &levels[lvl];
-    uint8_t shop = (last_feat & F_SHOP) != 0;
-    uint8_t perfect = steps <= lv->par && !miss && !shop;
-    char b[21];
-    text_mode();
-    music_stop(); jingle(JG_CLEAR);
-    cls(); bar(0); put(3, 0, "LEVEL CLEAR!", INV);
-    title_line(lv);
-    CL = nreq && !shop ? 6 : 5;
-    frame(0, 3, 19, CL + 1);
-    keys(17, "A:skip");
-    flush();
-    wait_release();
-    skip = SKIP;
-    while (jingle_busy() && !skip) pause(1);
-    put(1, 4, "Steps", 0);
-    hnum(b, steps); strcat(b, " (par "); hnum(b + strlen(b), lv->par); strcat(b, ")"); put(19 - strlen(b), 4, b, 0);
-    show_line(4, shop || steps > lv->par ? 1 : steps == lv->par ? 2 : 3);
-    if (CL == 6) {
-        put(1, 5, "Style", 0); hnum(b, nok); strcat(b, "/"); hnum(b + strlen(b), nreq); put(19 - strlen(b), 5, b, 0);
-        show_line(5, nok == nreq ? 3 : nok * 2 >= nreq ? 2 : 1);
-    }
-    /* earlier best + what this run adds on top; then one bling per coin, each moving a coin across
-       (9 + 3, 10 + 2, 11 + 1, 12) */
-    {
-        uint8_t gain = coins > old ? coins - old : 0, c = old;
-        put(1, CL, "Coins", 0); putc_at(18, CL, C_COIN);
-        coin_line(c, gain); show_row(CL);
-        pause(16);
-        while (gain) {
-            if (skip) { c += gain; gain = 0; }
-            else { c++; gain--; }
-            coin_line(c, gain); show_row(CL);
-            sfx(gain ? SFX_BLING : SFX_COIN);
-            pause(4);
-        }
-    }
-    skip = SKIP;
-    remark(lv, perfect, miss); show_row(9); show_row(10);
-    if (perfect) {
-        put(6, 9, "PERFECT!", INV); show_row(9); jingle(JG_PERFECT);
-        while (jingle_busy() && !skip) pause(1);
-    }
-    if (first) {
-        uint8_t r = lv->thm[0] ? 2 : 0, t;
-        for (t = 0; t < NTACTICS; t++)
-            if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) r += strlen(tactic_names[t]) > 14 ? 2 : 1;
-        r = r > 3 ? 12 : 13;
-        if (lv->thm[0]) { r = new_line(r, lv->thm); }
-        for (t = 0; t < NTACTICS && r < 16; t++)
-            if (tactic_intro_level(t) == lvl && !tactic_hidden[t] && t != TAC_RFL) {
-                r = new_line(r, tactic_names[t]);
-            }
-    }
-    music(M_LVL + lv->world);
-    keys(17, text_len(lv->concl) ? "A:map  SEL:read" : "A:map");
-    flush();
-    wait_release();
-    while (1) {
-        uint8_t k = getkey();
-        if (k & (J_A | J_START | J_B)) { sfx(SFX_OK); break; }
-        if ((k & J_SELECT) && text_len(lv->concl)) {
-            memcpy(MM.p.scratch, scr, sizeof(scr));            /* come back to exactly this screen */
-            narrate(lv->world, NL_DONE);
-            show_text_id(lv->concl, lv->title, "A:back");
-            memcpy(scr, MM.p.scratch, sizeof(scr));
-            vw_want = 0; flush(); wait_release();
-        }
-    }
-}
-
-
 /* style: features of a successful proof step (moved here from main.c to make room in its bank) */
 #include "elab.h"
 static void smark(uint8_t n, uint16_t *m) {
@@ -329,6 +194,7 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
     uint8_t i, j;
     LevelStyle ls;
     level_style(lvl, &ls);
+    if (PRE_ALGO(levels[lvl].world) && (ct == TAC_SIMP || ct == TAC_SIMP_ADD || ct == TAC_DECIDE || ct == TAC_TAUTO || ct == TAC_TRIVIAL)) f = F_SHOP;
     if (ct == TAC_CLAUDE && lvl == FLT_LEVEL) f = 0;                  /* the only way there is: a perfect proof */
     if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
     if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */

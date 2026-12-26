@@ -276,3 +276,18 @@ exact wording was not kept; they are summarized.
     chosen (A), left and right turn it, START runs. `simp_add` is `simp` with the original's three theorems.
   - No theorems are marked for `simp` beyond the original's. `rw` keeps taking one theorem.
   - It need not be the same as Lean's in every corner, only in what is typical within the game; it must run fast on the Game Boy.
+- **2026-12-26 05:06-09:04** — Build 57: scores, stars, new coins, simp packs.
+  - A proof has a score from 1 to 100 (no percent sign): up to half of it for the steps (par / steps, never more than 1), up to half for the
+    style marks; rounded down, but never 0. 100 needs both. The score takes the place of the check marks: in a level's disc (100: the badge), in the
+    lists, and as the average of a world or a file.
+  - The results screen: the big number, a bar that fills with the steps and with each style dot, the old best marked below it; then the coins;
+    then the person of the world with the hint and after it what is new, without a name, in the same font as the rest. Under par with full style:
+    a light runs along the bar and over the number, with small sparkles; the same light runs over the number of steps from the start of the screen. No text for
+    that, no glow, and nothing of it when a style mark is missing.
+  - Stars show how hard a level is, 1 to 5, set by hand (`stars.py`). Only the level's own stars are drawn, never empty ones.
+  - Coins: 10 per star at a score of 100, else the share; 5 per step under par, only with full style. The 22 for a perfect level are gone.
+  - Prices are about half: claude 666 (it stays very expensive), norm_num 100, simp packs 50 and 30, a hint 5. Coins may be somewhat tight, not too tight.
+    No other price changes for now.
+  - The shop sells "Simp pack 1" (multiplication and ≤, once Advanced Multiplication opens) and "Simp pack 2" (divisibility, after Divisibility
+    World). The description gives examples, not the list. Lemmas join as they are proved. What is for sale only later is shown as ?????.
+  - In the worlds before Algorithm World simp, simp_add, decide, tauto and trivial are automation: no style marks.

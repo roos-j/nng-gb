@@ -7,12 +7,13 @@
 #include "data.h"
 typedef struct {
     char magic[4]; char name[9];
-    uint8_t done[NLEVELS]; uint8_t coins[NLEVELS];
+    uint8_t done[NLEVELS];   /* the best score: 1 to 100, 0: not proved yet */
+    uint8_t coins[NLEVELS];
     uint16_t revealed; uint8_t last_world, last_level;
     uint16_t met;            /* bit 0: Prof. van Zorn has introduced himself; MET_* (earlier builds: something else, bits 0-10) */
     uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
-    uint8_t shop2;           /* the same for NCORE_TAC + 8 + k */
+    uint8_t shop2;           /* the same for NCORE_TAC + 8 + k; then the simp packs (OWN_PACK1) */
     uint8_t hints[(NHINTS + 7) / 8];      /* bought hints, one bit each */
     uint8_t best[NLEVELS];   /* fewest steps so far, 0: not recorded; + BEST_SHOP: only with a shop tactic */
 } Save;
@@ -24,9 +25,10 @@ typedef struct {
 #define MET_DOG 0x1000          /* the dog has given his coins */
 #define DOG_COINS 20
 #define MET_SB 0x2000           /* the way to the sandbox is paid for */
-#define SB_PRICE 600
-#define PERFECT_COINS 22        /* a perfect level earns these on top. Everything there is to buy (the shop, the sandbox, every hint) must
-                                   cost no more than perfect proofs of all levels but Fermat's earn: check_coins.py */
+#define SB_PRICE 200
+#define PERFECT 100              /* the score of a proof within par and with full style. It earns 10 coins per star of the level, any other its share */
+#define BONUS 5                  /* coins for every step under par, with full style only */
+#define NITEMS (NSHOP + 2)       /* what the shop sells: the tactics, then the two simp packs */
 #define MET_ALFONS 0x4000       /* the shopkeeper has introduced himself */
 /* the first talk with a world's person, who explains the world: bits 1-10, and bit 11 for the Tutorial */
 #define MET_WORLD(w) (1U << ((w) ? (w) : 11))
@@ -35,6 +37,9 @@ uint8_t cheat(uint8_t lvl) BANKED;
 void cheat_win(uint8_t lvl) BANKED;
 #define START_COINS 10          /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
+uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */
+uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BANKED;     /* score, coins, best steps, the save, and the screen that shows them */
+void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build */
 extern Save sv;
 extern uint8_t cur_slot;
 #define SHOP_BITS(s) ((s)->shop | (uint16_t)(s)->shop2 << 8)

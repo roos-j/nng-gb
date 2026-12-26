@@ -6,6 +6,11 @@ Premises must simplify to True. A theorem that only swaps things (add_comm) is u
 from eng import *
 
 MARKED, MARKED_POW = ['add_zero', 'zero_add'], ['pow_zero', 'pow_succ', 'pow_one', 'one_pow', 'pow_pow']
+# what the shop's simp packs add, once proved: theorems that are marked in Mathlib; and those that hold in both directions there (iff), of
+# which ours is P → Q: P becomes Q
+PACKS = [['mul_one', 'one_mul', 'mul_zero', 'zero_mul', 'zero_le', 'le_refl', 'le_succ_self', 'lt_succ_self', 'succ_ne_zero', 'zero_ne_succ', 'le_zero', 'mul_eq_zero'],
+         ['dvd_refl', 'dvd_zero', 'dvd_mul_right', 'fact_zero', 'eq_zero_of_zero_dvd', 'dvd_one']]
+IFF = ('le_zero', 'mul_eq_zero', 'eq_zero_of_zero_dvd', 'dvd_one')
 MAXSTEPS, MAXDEPTH = 300, 2
 
 class Rule:
@@ -218,11 +223,20 @@ def apart(e, names):
                 if e[j] == v: e[j] = c
     return e
 
+def pack(names, lemmas):
+    """what tac_simp's marked takes, for these theorems of the packs"""
+    out = []
+    for n in names:
+        p = list(lemmas[n].prop)
+        if n in IFF: l = sub(p, 1); out.append((l, p[1 + len(l):]))
+        else: out.append(p)
+    return out
 def tac_simp(g, given, loc, marked=()):
     """given: (statement with metavariables, reversed) in order; loc: None or the name of a hypothesis"""
     rs = []
     for st, rev in reversed(given): rs += rules(list(st), rev)            # the last one is tried first
-    for st in marked: rs += rules(list(st), False)
+    for st in marked:                                                     # a pair: used as P ↔ Q
+        rs += mk((), (), *st) if isinstance(st, tuple) else rules(list(st), False)
     h = None if loc is None else next(h for h in g.hyps if h[0] == loc)
     names = [ord(v) if isinstance(v, str) else v for v in g.vars]
     e0 = list(h[1] if h else g.target)

@@ -79,7 +79,7 @@ gb.press('left', 30); gb.press('down', 30); check('  after left: the context aga
 gb = G.boot([1] * N, last_world=2); gb.press('select', 25); a = sum(len(r.strip()) for r in gb.text()[2:16]); gb.tick(60); b = sum(len(r.strip()) for r in gb.text()[2:16])
 check('the explanation appears letter by letter', 20 < b and a < b, gb); gb.press('a', 20); d = gb.text(); check('  A shows the rest', sum(len(r.strip()) for r in d[2:17]) > b + 40 and 'Der' in ''.join(d[2:4]), gb); shot(gb)
 if gb.has('A:more'): gb.press('a', 30); gb.press('a', 30); check('  the name only on the first page', not any('ller:' in r for r in gb.text()), gb); shot(gb)
-gb = G.boot([2 if k % 3 else 1 for k in range(N)], last_world=1); gb.press('a', 400); walk_to(gb, 2); check('coins, best and par on a circle', '/' in gb.hud()[1] and 'A:play' in gb.hud()[1], gb); print(gb.hud()); shot(gb)
+gb = G.boot([100 if k % 3 else 55 for k in range(N)], last_world=1); gb.press('a', 400); walk_to(gb, 2); check('stars, score, best and par on a circle', '/' in gb.hud()[1] and 'A:play' in gb.hud()[1], gb); print(gb.hud()); shot(gb)
 # ---- running: as many frames as it takes to get along
 def frames(gb, keys):
     n = 0; h = gb.hud()[0]

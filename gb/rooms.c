@@ -38,37 +38,40 @@ static void right(uint8_t x, const uint8_t *b, uint8_t n) { vw_add(x - vw_width(
 #define BADGE 120                /* the first tile behind the text's bitmap */
 static void badges_off(void) { HIDE_SPRITES; for (uint8_t i = 0; i < 12; i++) move_sprite(i, 0, 0); }
 static void stats_draw(uint8_t w) {
-    uint8_t b[48], i, k, n, f = worlds[w].first, c = worlds[w].count, nd = 0, np = 0, shop = 0;
+    uint8_t b[48], i, k, n, f = worlds[w].first, c = worlds[w].count, nd = 0, shop = 0;
     badges_off();
     cls(); header(worlds[w].name);
     put(0, 0, "\x07", INV); putc_at(19, 0, C_RTRI | INV);
     vw_big = 1; vw_begin(2, 12);
-    memcpy(b, "Level", 5); vw_add(28, b, 5);
-    memcpy(b, "best", 4); right(134, b, 4);
-    memcpy(b, "par", 3); right(159, b, 3);
+    memcpy(b, "Level", 5); vw_add(17, b, 5);
+    memcpy(b, "score", 5); right(121, b, 5);
+    memcpy(b, "steps", 5); right(159, b, 5);
     vw_row(0);
     for (i = 0; i < c; i++) {
         const Level *lv = &levels[f + i];
         uint8_t d = sv.done[f + i], best = sv.best[f + i];
         right(14, b, num2(b, i + 1));
-        if (d == 1) { b[0] = C_CHECK; vw_add(17, b, 1); }
-        if (d) nd++;
-        if (d == 2) { np++; set_sprite_tile(i, BADGE); set_sprite_prop(i, 0); move_sprite(i, 17 + 8, (i + 3) * 8 + 16); }
         for (n = 0; n < 47 && lv->title[n]; n++) b[n] = lv->title[n];
-        while (n && vw_width(b, n) > 88) n--;                  /* 28 .. 116 */
-        vw_add(28, b, n);
-        if (best) {
-            n = num2(b, best & 0x7F);
+        while (n && vw_width(b, n) > 65) n--;                  /* 17 .. 82 */
+        vw_add(17, b, n);
+        b[0] = '0' + lv->diff; b[1] = C_STAR; right(96, b, 2);
+        if (d) {
+            nd++;
+            if (d == PERFECT) { set_sprite_tile(i, BADGE); set_sprite_prop(i, 0); move_sprite(i, 112 + 8, (i + 3) * 8 + 16); }
+            else right(121, b, num2(b, d));
+            n = best ? num2(b, best & 0x7F) : 1;
+            if (!best) b[0] = '-';
             if (best & BEST_SHOP) { b[n++] = '\''; shop = 1; }
-        } else { b[0] = '-'; n = 1; }
-        right(134, b, n);
-        right(159, b, num2(b, lv->par));
+            b[n++] = '/';
+        } else n = 0;
+        n += num2(b + n, lv->par);
+        right(159, b, n);
         vw_row(i + 1);
     }
     vw_end();
     /* a summary line, and what the marks mean */
     b[0] = C_CHECK; k = 1 + num2(b + 1, nd); b[k++] = '/'; k += num2(b + k, c);
-    b[k++] = ' '; b[k++] = C_CHECK2; k += num2(b + k, np); b[k] = 0;
+    b[k++] = ' '; b[k++] = C_CHECK2; k += num2(b + k, avg_score(&sv, w)); b[k] = 0;
     put(1, 14, (char *)b, 0);
     put(11, 14, has_medal(w) ? "Medal won" : "No medal", 0);
     if (shop) put(1, 15, "': with automation", 0);

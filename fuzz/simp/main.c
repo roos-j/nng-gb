@@ -1,6 +1,7 @@
 /* simp.c on the host: one problem per line, "nv v.. nh (len e..).. len goal.. n (ref rev).. loc" as numbers; answers the error or the result */
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include "engine.h"
 #include "data.h"
@@ -8,7 +9,8 @@
 ModeMem MM; uint8_t cur_level = 101; TacCfg cf;
 extern const uint8_t *done_flags;
 static int rd(void) { int x; if (scanf("%d", &x) != 1) return -1; return x; }
-int main(void) {
+int main(int argc, char **argv) {
+    if (argc > 1) shop_owned = atoi(argv[1]) << OWN_PACK1;           /* the simp packs: 1, 2, 3 both */
     static uint8_t all[NLEVELS]; memset(all, 1, sizeof all); done_flags = all;
     for (int nv; (nv = rd()) >= 0;) {
         memset(&st, 0, sizeof st); st.ng = 1; Goal *g = &st.g[0]; memset(&cf, 0, sizeof cf);

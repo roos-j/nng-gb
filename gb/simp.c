@@ -4,6 +4,7 @@
    quantifiers too), until nothing changes; and it knows the usual rules of logic. A theorem or hypothesis works as
        ... a = b   a becomes b (reversed: b becomes a)      ... P   P becomes True      ... a <> b, not P   the statement becomes False
        P and Q     both
+   Bought simp packs mark more theorems (simpacks.h).
    Its premises must simplify to True. One that only swaps things (add_comm) is used where the result is smaller in Lean's order. */
 #include <gb/gb.h>
 #include <string.h>
@@ -11,10 +12,11 @@
 #include "data.h"
 #include "msgs.h"
 #include "simp.h"
+#include "simpacks.h"
 
 #define EL (ML + 8)
-#define MAXR 16
-#define NPOOL 800
+#define MAXR 40
+#define NPOOL 1000
 #define MAXSTEPS 300
 #define DEPTHS 3
 typedef struct { const uint8_t *pre, *l, *r; uint8_t npre, x, y, head; } Rule;    /* the premises, the left side, the right side (in the pool); the head of the left one. x, y: the first letters that change places */
@@ -362,6 +364,15 @@ static uint8_t simp(uint8_t loc) {
         else lemma_rules(k, l);
     }
     for (i = 0; i < 2; i++) { k = i ? LEM_ZERO_ADD : LEM_ADD_ZERO; if (lemma_available(k, cur_level)) lemma_rules(k, 0); }
+    for (i = 0; i < PACK1 + PACK2; i++) {                    /* the simp packs: what is proved of them */
+        if (!((uint8_t)(shop_owned >> 8) & (i < PACK1 ? 1 << (OWN_PACK1 - 8) : 1 << (OWN_PACK1 - 7)))) continue;
+        k = pack_lemma[i];
+        if (!lemma_available(k & 0x7F, cur_level)) continue;
+        if (k & 0x80) {                                      /* P -> Q, which holds in both directions: P becomes Q */
+            const uint8_t *s = lemmas[k & 0x7F].stmt + 1;
+            mk(0, 0, 0, s, s + tlen(s));
+        } else lemma_rules(k, 0);
+    }
     if (bad) { err_msg = M26; return E_FAIL; }
     l = tlen(t);
     memcpy(e, t, l); apart(e); memcpy(S->old, e, l); memset(S->c[0], 0, EL);

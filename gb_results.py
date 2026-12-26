@@ -1,0 +1,77 @@
+"""The screen after a level, for every level and several outcomes (level_result is called with other arguments than the game gives): score, coins, what
+the person says, no cell without a tile, the new theorem and tactics, and what a skip leaves out. gb_results.py [shots]: pictures in /tmp/res_*.png"""
+import sys, os, re; sys.path.insert(0, '/home/claude/nng2')
+from debug_at import *
+D = open('/home/claude/nng2/gb/data9.c').read(); LS = [(int(a), [int(x) for x in b.split(',')], int(c)) for a, b, c in re.findall(r'\{(\d+)UL,\{([\d,]*)\},(\d+)\}', D[D.index('lstyle['):])]
+from check_coins import diff
+A = open('/home/claude/nng2/gb/data.c').read(); A = A[A.index('const Level levels'):].split('\n')[1:103]; PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A]
+MAP = open('/home/claude/nng2/gb/nng4.map').read(); f = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16)
+FEAT, ENTRY, MMA, SV = f('_last_fea') & 0xFFFF, f('_level_re'), f('_MM') & 0xFFFF, f('_sv') & 0xFFFF
+F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999
+def expect(i, steps, miss, shop, was):
+    style = LS[i][0]; n = bin(style).count('1'); k = n - bin(miss).count('1')
+    if shop: n = n or 1; k = 0
+    m = max(steps, PAR[i]); s = 100 * PAR[i] * (n + k) // (m * 2 * n) if n else 100 * PAR[i] // m
+    s = max(1, s); c = max(1, diff[i] * s // 10)
+    if s == 100 and steps < PAR[i]: c += 5 * (PAR[i] - steps)
+    return s, c
+def run(gb, i, steps, miss, shop=False, old=0, was=0, most=1500):
+    """the Cheat file stands on a circle: A B A B, with these arguments instead"""
+    m = gb.p.memory; style, _, rule = LS[i]; feat = style & ~miss
+    if style & F_RULE and rule != 5: feat ^= F_RULE            # (kept rules are not in last_feat)
+    if shop: feat |= F_SHOP
+    def cb(_):
+        sp = gb.p.register_file.SP
+        for k, v in enumerate((i, steps, old, 0)): m[sp + 6 + k] = v
+        for k in range(4): m[FEAT + k] = feat >> 8 * k & 255
+        m[SV + 13 + 102 + i] = was; m[SV + 13 + 102 + 102 + 10 + 23 + i] = 0
+    gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
+    for b in 'abab': gb.press(b, 10)
+    for _ in range(most):
+        gb.tick(1)
+        if m[f('_res_on') & 0xFFFF] == 1 and 'map' in gb.text()[17]: break
+    gb.p.hook_deregister(27, ENTRY & 0xFFFF)
+    return gb.text()
+def check(name, c, gb):
+    global ok
+    if not c: ok = False; print('FAIL', name); print('\n'.join(gb.text()))
+def boot(o=4):
+    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    data = [ord(c) for c in 'NGB9TRY'] + [0] * 6 + [50] * 102 + [5] * 102 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
+    for i, b in enumerate(data + [0] * (256 - len(data))): m[0, 0xA110 + i] = b
+    for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b
+    gb.tick(90)
+    for _ in range(10):
+        if gb.has('PICK A FILE'): break
+        gb.press('start', 40)
+    gb.tick(40); gb.press('down', 20); gb.press('a', 40); gb.tick(420); gb.press('a', 60); gb.tick(300); walk_to(gb, 1); gb.tick(60)
+    return gb
+def leave(gb):
+    gb.press('a', 60)
+    for _ in range(300):
+        if gb.p.memory[f('_res_on') & 0xFFFF] == 0 and gb.hud()[0].startswith('1 '): break
+        gb.tick(5)
+    gb.tick(30)
+def news(i):
+    out = [RP.LEVELS[i]['thm']] if RP.LEVELS[i].get('thm') else []
+    return out
+if __name__ == '__main__':
+    gb = boot(); shots = 'shots' in sys.argv
+    for i in range(102):
+        style, keys, rule = LS[i]; bits = [1 << b for b in range(32) if style >> b & 1]
+        for name, steps, miss, shop, old, was in (('perfect', PAR[i], 0, 0, 0, 0), ('nothing', PAR[i] + max(1, PAR[i] // 2), style, 0, 0, 0), ('replay', PAR[i], bits[-1] if bits else 0, 0, 40, 3), ('under', max(1, PAR[i] - 1), 0, 0, 87, 9), ('auto', PAR[i], style, 1, 0, 0)):
+            t = run(gb, i, steps, miss, shop, old, was); s, c = expect(i, steps, miss, shop, was); j = ' '.join(t); m = gb.p.memory
+            used = sum(m[MMA + 360 + k] for k in range(256)); low = min(low, 256 - used)
+            n = f'{i} {name}'
+            check(n + ' score', t[1].strip() == str(s), gb)
+            check(n + ' coins', str(max(c, was)) in t[11].split(), gb)
+            check(n + ' heading', ('PERFECT' in t[0]) == (s == 100), gb)
+            check(n + ' stars', t[3].count('★') == diff[i], gb)
+            check(n + ' steps', f'{steps} (par {PAR[i]})' in t[8], gb)
+            check(n + ' style line', ('Style' in t[9]) == bool(bits or shop), gb)
+            say = ' '.join(t[12:16])
+            if shop: check(n + ' says why', 'Automation' in say or 'New' in say, gb)
+            if i in (69, 99, 8) or shots and name in ('nothing',): gb.p.tick(1, True); gb.p.screen.image.save(f'/tmp/res_{i}_{name}.png')
+            leave(gb)
+    print('fewest free tiles', low)
+    print('ALL OK' if ok else 'SOME FAILED')

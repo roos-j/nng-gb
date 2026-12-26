@@ -25,13 +25,13 @@ gb.press('a', 500); check('it starts at the beginning', 'Home of Cheat' in gb.hu
 gb.press('right', 200); gb.press('right', 200); gb.press('a', 300)
 while gb.p.memory[0xFF4A] != 120: gb.press('b', 60)      # the greeting
 gb.press('right', 200); check('the first level', gb.hud()[0].startswith('1 '), gb)
-abab(gb); gb.tick(260); check('on the circle: won at once, on to the second', done(gb, 1, 0) == 2 and gb.hud()[0].startswith('2 '), gb)
+abab(gb); gb.tick(260); check('on the circle: won at once, on to the second', done(gb, 1, 0) == 100 and gb.hud()[0].startswith('2 '), gb)
 check('  with its coins', gb.p.memory[0, 0xA010 + 256 + 13 + N] >= 10, gb)
 gb.press('a', 24); gb.press('b', 100); check('A and B alone do nothing', gb.hud()[0].startswith('2 ') and not done(gb, 1, 1), gb)
 E = 1
 gb.press('a', 400); check('alone, A enters the level', gb.has('A:tactic'), gb)
 abab(gb); gb.tick(60); check('inside the level: won', gb.has('LEVEL CLEAR'), gb); gb.tick(400); check('  perfectly', gb.has('PERFECT'), gb)
-gb.press('a', 400); check('  the coins are credited', done(gb, 1, E) == 2, gb)
+gb.press('a', 400); check('  the coins are credited', done(gb, 1, E) == 100, gb)
 for i in range(N):
     if 'A:talk' in gb.hud()[1] or not gb.hud()[0]: break
     k = sum(1 for j in range(len(w0)) if done(gb, 1, j))

@@ -2,7 +2,7 @@
 import json, sys
 from pyboy import PyBoy
 GLY = {1: '⊢', 2: '←', 3: '►', 4: '✓', 5: '#', 6: '─', 7: '◄', 8: '↑', 9: '↓', 11: '→', 12: '≠', 13: '≤', 14: '≥',
-       15: '∨', 16: '∧', 17: '∃', 18: '∀', 19: 'ℕ', 20: '¬', 21: '↔', 22: '⇒', 23: '×', 24: '∈', 25: '□', 26: '·',
+       15: '∨', 16: '∧', 17: '∃', 18: '∀', 19: 'ℕ', 20: '¬', 21: '↔', 22: '⇒', 23: '×', 24: '∈', 25: '□', 26: '·', 27: '¢', 28: '★', 29: '✔',
        36: 'A:', 38: 'B:', 96: 'S', 92: 'EL:', 126: 'TART:'}        # the button icons
 import re as _re, os as _os
 def sym(name, mapfile=None):
@@ -10,6 +10,7 @@ def sym(name, mapfile=None):
     return int(m.group(1), 16) & 0xFFFF
 try: VW = {k: sym(k) for k in ('vw_on', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM')}
 except AttributeError: VW = None
+RES_ON, SCR = sym('res_on'), sym('scr')
 VTEXT = 1280 + (1 + 3 * (48 + 1 + 10 + 1 + 6 * 52) + 4) + 160      # ModeMem: scratch, the proof state, pb, then vlines
 def _glyphs():
     src = open('/home/claude/nng2/gb/vwf.h').read(); adv = [int(x) for x in _re.search(r'\{(.*)\}', src).group(1).split(',')]
@@ -41,6 +42,8 @@ class GB:
             old = t; self.tick(5)
     def text(self):
         rows = []
+        if self.p.memory[RES_ON] == 1:            # the results are drawn pixel by pixel: their text is in the screen buffer
+            return [''.join(GLY.get(c & 127, chr(c & 127) if 32 <= c & 127 < 127 else '?') for c in self.p.memory[SCR + y * 20:SCR + y * 20 + 20]) for y in range(18)]
         for y in range(18):
             r = ''
             for x in range(20):

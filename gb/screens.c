@@ -84,3 +84,12 @@ uint8_t cheat(uint8_t lvl) BANKED {
     cheat_win(lvl);
     return 1;
 }
+
+extern const uint8_t digit_small[10][7];                   /* digits.c */
+/* the tile in the disc of a level: its score, two small digits */
+void score_tile(uint8_t slot, uint8_t score) BANKED {
+    uint8_t t[16], k, a = score / 10, b = score % 10;
+    t[14] = t[15] = 0;
+    for (k = 0; k < 7; k++) t[k * 2] = t[k * 2 + 1] = a ? digit_small[a][k] << 5 | digit_small[b][k] << 1 : digit_small[b][k] << 3;
+    set_sprite_data(slot, 1, t);
+}

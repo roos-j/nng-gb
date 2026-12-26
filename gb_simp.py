@@ -15,7 +15,8 @@ CASES = [(E(EQ, mul(A, n(1)), A), ['mul_one']), (E(EQ, add(A, n(0), B), add(n(0)
          (E(EQ, mul(add(A, B), C), add(mul(B, C), mul(A, C))), ['add_mul'] + AC[2:]), (E(EQ, mul(E(ADD, A, B), n(2)), add(A, B, A, B)), ['mul_comm', 'two_mul'] + AC),
          (E(NE, E(SUCC, A), n(0)), ['succ_ne_zero']), (E(EQ, E(SUCC, add(A, B)), E(SUCC, add(B, A))), ['add_comm']), (E(AND, E(LE, n(0), A), E(EQ, add(A, n(0)), A)), ['zero_le']),
          (E(EX, v('x'), E(EQ, add(A, n(0)), v('x'))), []), (E(EQ, add(A, B, C, A, B), add(B, A, B, C, A)), AC), (E(EQ, add(A, B), C), ['mul_one'])]
-def main(limit=1.3):
+def main(limit=1.3, packs=0):
+    os.environ['SHOP'] = hex(packs << 11)
     LV = 101; gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); bad = 0
     P.level_start(); a = int(re.search(r'(\w{8})\s+_MM\s', MAPT)[1], 16) + 1280; m = gb.p.memory
     av = gb_avail(LV)
@@ -32,7 +33,7 @@ def main(limit=1.3):
         gb.p.button_press('start'); gb.tick(4); gb.p.button_release('start'); f = 4
         while not (gb.has('B:undo') or gb.has('CLEAR')) and f < 1500: gb.tick(1); f += 1
         g = Goal(vs, [], goal)
-        try: r = SM.tac_simp(g, [(RP.LEMMAS[x].prop, False) for x in given], None, [RP.LEMMAS[x].prop for x in SM.MARKED]); want = 'solved' if not r else r[0].target
+        try: r = SM.tac_simp(g, [(RP.LEMMAS[x].prop, False) for x in given], None, [RP.LEMMAS[x].prop for x in SM.MARKED] + SM.pack([n for k in (0, 1) if packs >> k & 1 for n in SM.PACKS[k]], RP.LEMMAS)); want = 'solved' if not r else r[0].target
         except TacticError as e: want = 'fails'
         got = 'solved' if gb.has('CLEAR') else [m[a + 1 + i] for i in range(48)]; got = got if got == 'solved' else got[:tlen(got + [0] * 48)]
         ok = got == want or (want == 'fails' and got == goal)
@@ -42,6 +43,7 @@ def main(limit=1.3):
         if got == 'solved':
             gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); m = gb.p.memory
         else: gb.press('b', 40)
+    if packs: return bad
     # ---- choosing
     LV = 101; gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); m = gb.p.memory; rules = ['h', 'k'] + RP.available(LV)[1]
     def put(goal, hyps):
@@ -73,4 +75,8 @@ def main(limit=1.3):
     for i in range(7): P.cursor_to(i, len(rules)); gb.press('a', 8)
     check('six at most', gb.has('simp [6]')); gb.press('b', 40); check('B leaves', gb.has('A:tactic') and goal() == show(G))
     print('ALL OK' if not bad else f'{bad} BAD')
-main()
+PACKED = [(E(LE, mul(A, n(1)), E(SUCC, A)), []), (E(EQ, mul(A, B), n(0)), []), (E(DVD, A, mul(A, B)), []), (E(AND, E(LE, A, n(0)), E(DVD, A, n(1))), []), (E(EQ, E(FACT, n(0)), n(1)), []),
+          (E(EQ, add(mul(n(0), A), B), n(0)), ['add_comm'])]
+if __name__ == '__main__':
+    if len(sys.argv) > 1: CASES[:0] = PACKED; bad = main(1.6, packs=3); print('ALL OK' if not bad else f'{bad} BAD')           # gb_simp.py packs: with the shop's simp packs
+    else: main()

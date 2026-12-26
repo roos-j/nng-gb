@@ -20,7 +20,7 @@ static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
 static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * EXT_STRIDE; }
 uint16_t wallet_of(const Save *s) BANKED {
     int16_t c = (s->met & MET_DOG ? DOG_COINS : 0) + START_COINS;
-    for (uint8_t i = 0; i < NLEVELS; i++) { c += s->coins[i]; if (s->done[i] == 2) c += PERFECT_COINS; }
+    for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i];
     c -= s->spent;                    /* (spent may be below zero after a conversion) */
     return c > 0 ? c : 0;
 }
@@ -28,12 +28,15 @@ uint16_t wallet_of(const Save *s) BANKED {
 /* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
    it would make trivial are complete. */
-static const uint16_t shop_price[NSHOP] = {40, 160, 100, 400, 500, 400, 999, 20, 40, 80, 40};   /* automation (norm_num, ring, exact?, apply?) costs double */
+#include "prices.h"
+/* the list's items: the tactics NCORE_TAC + k, then the simp packs */
+#define PACK_1 NSHOP
+#define PACK_2 (NSHOP + 1)
 /* the order of the list */
-static const uint8_t shop_order[NSHOP] = {7, 10, 0, 8, 1, 9, 2, 3, 4, 5, 6};
+static const uint8_t shop_order[NITEMS] = {7, 10, 0, 8, 1, 9, 2, PACK_1, 3, 4, 5, PACK_2, 6};
 /* the tactics come on sale in batches, in this order as one goes through the worlds */
-static const uint8_t shop_batch[NSHOP] = {0, 1, 2, 3, 3, 3, 4, 0, 0, 2, 0};
-static const uint16_t shop_needs[NSHOP] = {
+static const uint8_t shop_batch[NITEMS] = {0, 1, 2, 3, 3, 3, 5, 0, 0, 2, 0, 2, 4};
+static const uint16_t shop_needs[NITEMS] = {
     0x010,      /* exfalso: Implication */
     0x11F,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Tutorial, Addition, Multiplication, Power, Implication, Algorithm */
     0x140,      /* push_neg: Inequality, Algorithm */
@@ -45,63 +48,20 @@ static const uint16_t shop_needs[NSHOP] = {
     0x010,      /* contradiction: Implication */
     0x040,      /* obtain: Inequality */
     0x010,      /* rwa: Implication */
+    0x177,      /* Simp pack 1: what Advanced Multiplication builds on */
+    0x200,      /* Simp pack 2: Divisibility */
 };
 
-/* older layouts are converted on load (levels and hints: oldsave.h):
-   NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where NGB4 has one
-   strong-induction level: 96 (exists_prime_factor) became 95, 97 became 96);  NGB4 to NGB7: 97 levels
-   NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps)
-   Up to NGB7 "constructor" was for sale: the first bit of the shop. It is taught in a level now, and its price comes back */
-#include "oldsave.h"
-#define OLD_PRICE 40
-#define OLD_EXT (OLD_HB + OLD_LEVELS)
-static void convert(uint8_t s, const uint8_t *r, Save *out) {
-    uint8_t v = r[3] - '0', n_old = v == 3 ? 98 : v == 2 ? 79 : 97, i, j, k;
-    const uint8_t *d = r + 13, *c = d + n_old, *t = c + n_old;
-    memcpy(out, r, 13);
-    memcpy(&out->revealed, t, 6);                         /* revealed, last_world, last_level, met */
-    if (v > 4) memcpy(&out->spent, t + 6, 2);             /* before, worlds were bought: only the shop tactics stay paid for */
-    if (v > 3) {
-        uint16_t b = t[8];
-        if (v == 7) b |= (uint16_t)t[9] << 8;
-        if (v > 4 && (b & 1)) out->spent -= OLD_PRICE;
-        b >>= 1;
-        out->shop = b; out->shop2 = b >> 8;
-        if (v == 4) for (k = 0; k < NSHOP; k++, b >>= 1) if (b & 1) out->spent += shop_price[k];
-    }
-    for (i = 0; i < n_old; i++) {
-        j = i;
-        if (v == 3) { if (i == 95) continue; if (i > 95) j--; }
-        k = old_level[j];
-        if (k != 255) { out->done[k] = d[i]; out->coins[k] = c[i]; }
-        else out->spent -= c[i] + (d[i] == 2 ? PERFECT_COINS : 0);            /* the level is gone, its coins are not */
-    }
-    if (out->done[FLT_LEVEL]) {                           /* claude's proof was not perfect before */
-        out->done[FLT_LEVEL] = 2; out->coins[FLT_LEVEL] = 10 * levels[FLT_LEVEL].diff;
-    }
-    if (out->last_world < 11) {
-        k = old_level[old_first[out->last_world] + out->last_level];
-        i = worlds[out->last_world].first;
-        out->last_level = k == 255 || k < i ? 0 : k - i;
-    }
-    if (v > 5) {
-        const uint8_t *e = SRAM + 0x310 + (uint16_t)s * OLD_EXT;
-        for (i = 0; i < OLD_HINTS; i++) if ((e[i >> 3] >> (i & 7)) & 1) { k = old_hint[i]; if (k != 255) out->hints[k >> 3] |= 1 << (k & 7); }
-        e += OLD_HB;
-        for (i = 0; i < OLD_LEVELS; i++) if (old_level[i] != 255) out->best[old_level[i]] = e[i];
-        if (out->best[FLT_LEVEL]) out->best[FLT_LEVEL] &= ~BEST_SHOP;
-    }
-}
 uint8_t slot_read(uint8_t s, Save *out) BANKED {
     uint8_t *r, ok = 1;
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || r[3] > '8') ok = 0;
-    else if (r[3] == '8') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
-    else convert(s, r, out);
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || r[3] > '9') ok = 0;
+    else if (r[3] == '9') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
+    else convert(s, out);
     DISABLE_RAM;
-    out->magic[3] = '8';
+    out->magic[3] = '9';
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
@@ -119,7 +79,7 @@ void slot_erase(uint8_t s) BANKED {
 }
 
 /* ------------------------------------------------------------ the shop */
-static const char *const shop_blurb[NSHOP] = {
+static const char *const shop_blurb[NITEMS] = {
     "Turns any goal into False.",
     "Simplifies with simp lemmas and computes with numbers.",
     "Pushes \x14 inwards: \x14\x11 becomes \x12\x14, and so on.",
@@ -131,6 +91,8 @@ static const char *const shop_blurb[NSHOP] = {
     "Proves anything if two hypotheses clash.",
     "Takes hypotheses apart in one step.",
     "Rewrites, then closes the goal with a hypothesis.",
+    "Adds simp lemmas like a*1 = a, a \x0d 0 \x15 a = 0 and other lemmas helping with mul and ineq.",
+    "Adds simp lemmas like a | a, a | 1 \x15 a = 1 and other lemmas helping with dvd.",
 };
 static uint8_t world_complete(uint8_t w) {
     for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) return 0;
@@ -143,25 +105,20 @@ static uint8_t shop_lock(uint8_t k) {
         for (w = 0; w < NLEVELS; w++) if (!sv.done[w] && w != FLT_LEVEL) return 254;
         return 255;
     }
-    for (w = 9; w-- > 0;) if (((shop_needs[k] >> w) & 1) && !world_complete(w)) return w;
+    for (w = NWORLDS; w-- > 0;) if (((shop_needs[k] >> w) & 1) && !world_complete(w)) return w;
     return 255;
 }
 /* how many tactics are for sale (or sold) */
-uint8_t shop_open(void) BANKED { uint8_t k, n = 0; for (k = 0; k < NSHOP; k++) n += shop_lock(k) == 255; return n; }
-/* the list: what is for sale or sold, and the first batch that is not */
-static uint8_t shown, shop_list[NSHOP];
+uint8_t shop_open(void) BANKED { uint8_t k, n = 0; for (k = 0; k < NITEMS; k++) n += shop_lock(k) == 255; return n; }
+/* the list: everything there is. What is not for sale has its name if it belongs to the next batch, and is ????? if it comes later */
+static uint8_t shop_next;                       /* the next batch, 255: none */
 static void shop_fill(void) {
-    uint8_t i, k, b = 255;
-    shown = 0;
-    for (i = 0; i < NSHOP; i++) {
-        k = shop_order[i];
-        if (shop_lock(k) != 255) {
-            if (b == 255) b = shop_batch[k];
-            if (shop_batch[k] != b) continue;
-        }
-        shop_list[shown++] = k;
-    }
+    uint8_t i, k;
+    shop_next = 255;
+    for (i = NITEMS; i-- > 0;) { k = shop_order[i]; if (shop_lock(k) != 255 && shop_batch[k] < shop_next) shop_next = shop_batch[k]; }
 }
+#define SECRET(k) (shop_lock(k) != 255 && shop_batch[k] != shop_next)
+static const char *item_name(uint8_t k) { return k == PACK_1 ? "Simp pack 1" : k == PACK_2 ? "Simp pack 2" : tactic_names[NCORE_TAC + k]; }
 #define shop_wallet() wallet_of(&sv)
 static char sbuf2[64];
 static void wrap_here(const char *s, uint8_t y0, uint8_t y1) {
@@ -183,20 +140,20 @@ uint8_t shop_screen(void) BANKED {
             put(1, 0, "Tactic shop", INV);
             putc_at(14, 0, C_COIN | INV); put_num(15, 0, shop_wallet(), INV);
             frame(0, 1, 19, 10);
-            for (i = 0; i < ROWS && i < shown; i++) {
-                uint8_t t = shop_list[top + i], sel = top + i == cur, inv = sel ? INV : 0, y = 2 + i;
+            for (i = 0; i < ROWS; i++) {
+                uint8_t t = shop_order[top + i], sel = top + i == cur, inv = sel ? INV : 0, y = 2 + i;
                 if (sel) { for (k = 1; k < 19; k++) scr[y][k] = ' ' | INV; putc_at(1, y, C_RTRI | INV); }
-                put(2, y, tactic_names[NCORE_TAC + t], inv);
+                put(2, y, !OWNED(t) && SECRET(t) ? "?????" : item_name(t), inv);
                 if (OWNED(t)) putc_at(18, y, C_CHECK | inv);
                 else if (shop_lock(t) != 255) putc_at(18, y, C_LOCK | inv);
                 else { putc_at(15, y, C_COIN | inv); put_num(16, y, shop_price[t], inv); }
             }
             if (top) putc_at(18, 1, C_UP);
-            if (top + ROWS < shown) putc_at(18, 10, C_DOWN);
-            k = shop_list[cur];
+            if (top + ROWS < NITEMS) putc_at(18, 10, C_DOWN);
+            k = shop_order[cur];
             if (greet) {
                 greet = 0; flush();
-                keeper_say(shop_owned == (1U << NSHOP) - 1 ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
+                keeper_say(shop_owned == (1U << NITEMS) - 1 ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
                 if (!(sv.met & MET_ALFONS)) { sv.met |= MET_ALFONS; slot_write(); }
                 continue;
             }
@@ -204,31 +161,31 @@ uint8_t shop_screen(void) BANKED {
                 put(9, 13, "?", 0);
                 keys(17, "A:ask  B:out");
             } else {
-                wrap_here(shop_blurb[k], 11, 13);
-                keys(17, OWNED(k) ? "SEL:doc  B:out" : "A:buy SEL:doc B:out");
+                wrap_here(shop_blurb[k], 11, 16);
+                keys(17, k >= NSHOP ? (OWNED(k) ? "B:out" : "A:buy  B:out") : OWNED(k) ? "SEL:doc  B:out" : "A:buy SEL:doc B:out");
             }
             flush(); dirty = 0;
         }
         k = getkey();
         if (!k) continue;
         dirty = 1;
-        if (k & J_UP) { cur = cur ? cur - 1 : shown - 1; sfx(SFX_MOVE); }
-        if (k & J_DOWN) { cur = cur + 1 < shown ? cur + 1 : 0; sfx(SFX_MOVE); }
+        if (k & J_UP) { cur = cur ? cur - 1 : NITEMS - 1; sfx(SFX_MOVE); }
+        if (k & J_DOWN) { cur = cur + 1 < NITEMS ? cur + 1 : 0; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
         if (k & (J_SELECT | J_A)) {
-            uint8_t t = shop_list[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;
+            uint8_t t = shop_order[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;
             if (k & J_SELECT) {
                 static char back[8];
-                if (lk) sfx(SFX_ERR);
+                if (lk || t >= NSHOP) sfx(SFX_ERR);
                 else {
                     strcpy(back, "A:back");
                     sfx(SFX_MOVE);
                     show_text_id(tactic_docs[NCORE_TAC + t], tactic_names[NCORE_TAC + t], back);
                 }
-            } else if (lk) { sfx(SFX_MOVE); keeper_say(KS_TEASE + t, 0, 0); }
+            } else if (lk) { sfx(SFX_MOVE); keeper_say(SECRET(t) ? KS_SECRET : KS_TEASE + t, 0, 0); }
             else if (!own) {
                 sfx(SFX_MOVE);
-                strcpy(sbuf2, tactic_names[NCORE_TAC + t]); strcat(sbuf2, "? That is ");
+                strcpy(sbuf2, item_name(t)); strcat(sbuf2, "? That is ");
                 i = strlen(sbuf2); if (shop_price[t] >= 100) sbuf2[i++] = '0' + shop_price[t] / 100;
                 sbuf2[i++] = '0' + shop_price[t] / 10 % 10; sbuf2[i++] = '0' + shop_price[t] % 10;
                 strcpy(sbuf2 + i, " coins. Do you want it?");
@@ -819,17 +776,13 @@ void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     while (*t && n < 47) a[n++] = *t++;
     a[n] = 0;
     n = 0;
+    for (k = levels[li].diff; k; k--) b[n++] = C_STAR;
     if (sv.done[li]) {
-        uint8_t c = sv.coins[li];
-        b[n++] = sv.done[li] == 2 ? C_CHECK2 : C_CHECK; b[n++] = ' ';
-        b[n++] = C_COIN;
-        if (c >= 100) b[n++] = '0' + c / 100;
-        if (c >= 10) b[n++] = '0' + c / 10 % 10;
-        b[n++] = '0' + c % 10; b[n++] = ' ';
-        c = sv.best[li] & ~BEST_SHOP;                       /* the best number of steps and par */
-        if (c) n += num2(b + n, c); else b[n++] = '-';
+        k = sv.best[li] & ~BEST_SHOP;
+        b[n++] = ' '; n += num2(b + n, sv.done[li]); b[n++] = ' ';
+        if (k) n += num2(b + n, k); else b[n++] = '-';                      /* the best number of steps and par */
         b[n++] = '/'; n += num2(b + n, levels[li].par);
     }
-    strcpy(b + n, n ? "\tA:play" : "\tA:play B:map");
+    strcpy(b + n, sv.done[li] ? "\tA:play" : "\tA:play B:map");
     hud(a, b);
 }

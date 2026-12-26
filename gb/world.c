@@ -98,6 +98,8 @@ static uint8_t col_lo, col_hi;   /* drawn columns (horizontal maps) or rows (the
 
 static uint8_t add_node(uint8_t x, uint8_t y, uint8_t k) { nx[nn] = x; ny[nn] = y; nk[nn] = k; return nn++; }
 static uint32_t nperf;      /* nodes of perfect levels / worlds: a check mark on a badge */
+#define SCORE_SLOT 224      /* inside a world: the scores of the levels done, node i in SCORE_SLOT + i % 6 (discs are six columns apart, the background has 32) */
+void score_tile(uint8_t slot, uint8_t score) BANKED;      /* results.c */
 static uint8_t add_edge(uint8_t a, uint8_t b, uint8_t da, uint8_t db, uint8_t vis) {
     Edge *e = &ed[ne];
     e->a = a; e->b = b; e->da = da; e->db = db; e->n = 2;
@@ -115,7 +117,7 @@ static uint8_t add_edge4(uint8_t a, uint8_t b, uint8_t x1, uint8_t y1, uint8_t x
 static uint8_t node_tile(uint8_t i) {
     switch (nk[i]) {
         case 1: return MT_OPEN;
-        case 2: return (nperf >> i) & 1 ? MT_PERFECT : MT_DONE;
+        case 2: return (nperf >> i) & 1 ? MT_PERFECT : vmode ? MT_DONE : SCORE_SLOT + i % 6;
         case 3: return MT_CLOSED;
         case 4: return MT_LOCK;
     }
@@ -131,6 +133,7 @@ static void compute_map(void) {
 static void draw_col(uint8_t x) {
     uint8_t col[MH], *p = &MB(0, x);
     for (uint8_t y = 0; y < MH; y++, p += MAXW) col[y] = *p;
+    for (uint8_t i = 1; i < nn; i++) if (nx[i] == x && nk[i] == 2) score_tile(SCORE_SLOT + i % 6, sv.done[worlds[map_theme].first + i - 1]);
     set_bkg_tiles(x & 31, 0, 1, MH, col);
 }
 static void draw_row(uint8_t y) { set_bkg_tiles(0, y & 31, mw, 1, &MB(y, 0)); }
@@ -352,38 +355,6 @@ static void map_enter(uint16_t px, uint16_t py) {
 uint8_t warn_missing_b(uint8_t li) BANKED;   /* house.c */
 static uint8_t warn_missing(uint8_t li) { done_flags = sv.done; return warn_missing_b(li); }
 
-/* ------------------------------------------------------------ coin screen */
-extern uint32_t last_feat;     /* main.c: style features of the winning proof */
-static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 1); m >>= 1; } return n; }
-void coin_screen_b(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t coins, uint8_t old, uint8_t nreq, uint8_t nok, uint32_t miss) BANKED;   /* house.c */
-static void coin_screen(uint8_t lvl, uint8_t steps, uint8_t first, uint8_t quiet) {
-    const Level *lv = &levels[lvl];
-    LevelStyle ls;
-    level_style(lvl, &ls);
-    uint32_t feat = last_feat;
-    if (ls.rule != R_FIRST) feat ^= F_RULE;                /* the other rules are kept as long as they are not broken */
-    uint32_t miss = ls.style & ~feat;
-    uint8_t nreq = popc(ls.style), nok = nreq - popc(miss);
-    if (last_feat & F_SHOP) { miss = F_SHOP; if (!nreq) nreq = 1; nok = 0; }   /* automation from the shop: no style marks */
-    uint8_t maxc = 10 * lv->diff, coins;
-    coins = steps <= lv->par ? maxc : (uint8_t)(((uint16_t)maxc * lv->par + steps / 2) / steps);
-    /* style: half of the reward depends on using what the level teaches */
-    if (nreq) coins = (uint8_t)(((uint16_t)coins * (nreq + nok) + nreq) / (2 * nreq));
-    if (!coins) coins = 1;
-    /* bonus: 5 coins for every step under par */
-    if (steps < lv->par && !(last_feat & F_SHOP)) { uint16_t c2 = coins + 5u * (lv->par - steps); coins = c2 > 230 ? 230 : (uint8_t)c2; }
-    uint8_t old = sv.coins[lvl], old_done = first ? 0 : sv.done[lvl];
-    if (coins > old) sv.coins[lvl] = coins;
-    {   /* the best number of steps; one with a shop tactic only counts while there is none without */
-        uint8_t b = steps > 127 ? 127 : steps, o = sv.best[lvl];
-        if (last_feat & F_SHOP) b |= BEST_SHOP;
-        if (!o || b < o) sv.best[lvl] = b;
-    }
-    if (steps <= lv->par && !miss) sv.done[lvl] = 2;      /* perfect: within par, full style marks */
-    slot_write();          /* before the show: switching off during it must not lose the level */
-    if (!quiet) coin_screen_b(lvl, steps, first, coins + (sv.done[lvl] == 2 ? PERFECT_COINS : 0), old + (old_done == 2 ? PERFECT_COINS : 0), nreq, nok, miss);
-}
-
 /* ------------------------------------------------------------ level map */
 static uint8_t lm_world;
 /* road shape inside each world (row of each level) */
@@ -398,7 +369,7 @@ static void lm_build(uint8_t w) {
     nperf = 0;
     for (i = 0; i < n; i++) {
         uint8_t li = f + i;
-        if (add_node(10 + 6 * i, lvl_y[w][i], sv.done[li] ? 2 : level_unlocked(li) ? 1 : 3) && sv.done[li] == 2) nperf |= 1UL << (i + 1);
+        if (add_node(10 + 6 * i, lvl_y[w][i], sv.done[li] ? 2 : level_unlocked(li) ? 1 : 3) && sv.done[li] == PERFECT) nperf |= 1UL << (i + 1);
     }
     add_edge4(0, 1, 8, 9, 8, ny[1], 1);
     for (i = 0; i + 1 < n; i++) {
@@ -506,11 +477,11 @@ static void level_map(uint8_t w) {
                 refresh_done();
                 uint8_t wclear = !wdone_before && world_done(w);
                 if (quick) sfx(SFX_COIN);
-                coin_screen(li, proof_steps, !was_done, quick);     /* sets done = 2 for a perfect proof, and saves */
+                level_result(li, proof_steps, was_done, quick);     /* the score, and saves */
                 if (wclear) { medal_award(w); fade_out(); return; }       /* on to the world map */
                 if (!quick) fade_out();
                 nk[cur] = 2;
-                if (sv.done[li] == 2) nperf |= 1UL << cur;     /* a check mark on a badge beside it */
+                if (sv.done[li] == PERFECT) nperf |= 1UL << cur;
                 map_enter(hx, hy); lm_hud(cur);
                 if (!quick) fade_in();
                 if (!was_done && cur < n) {
@@ -632,7 +603,7 @@ static void wm_build(void) {
     nperf = 0;
     for (w = 0; w < NWORLDS; w++) {
         nk[wnode[w]] = world_kind(w);
-        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && sv.done[i] == 2; i++) ;
+        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count && sv.done[i] == PERFECT; i++) ;
         if (i == worlds[w].first + worlds[w].count) nperf |= 1UL << wnode[w];
     }
 }
@@ -694,6 +665,7 @@ static void wm_hud(uint8_t node) {
     if (w != 255) { c = world_count_s(&sv, w); t = worlds[w].count; }
     else { c = total_done(&sv); t = NLEVELS; }
     num_str(b + strlen(b), c); strcat(b, "/"); num_str(b + strlen(b), t);
+    if (c) { strcat(b, " \x1d"); num_str(b + strlen(b), avg_score(&sv, w)); }         /* the score so far */
     a[0] = 0;
     if (node == 255) { hud("", ""); return; }
     if (node == 0) { strcpy(a, "Home of "); strcat(a, sv.name); }
@@ -863,11 +835,11 @@ static void make_dev_save(void) {
 #define tmp (*tmpp)
     if (slot_read(2, &tmp)) return;      /* never touch a file that is there, whatever its name */
     memset(&tmp, 0, sizeof(tmp));
-    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '8';
+    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = '9';
     strcpy(tmp.name, "Dev");
     /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
-    for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 1; tmp.coins[i] = 10 * levels[i].diff; tmp.best[i] = levels[i].par; }
-    tmp.revealed = 0xFFF;  tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF; tmp.shop2 = (1 << (NSHOP - 8)) - 1;
+    for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 50; tmp.coins[i] = 5 * levels[i].diff; tmp.best[i] = levels[i].par; }
+    tmp.revealed = 0xFFF;  tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF; tmp.shop2 = (1 << (NITEMS - 8)) - 1;
     slot_write_to(2, &tmp);
 }
 /* and one to try the game with: from the beginning, but A B A B wins a level */
@@ -875,7 +847,7 @@ static void make_cheat_save(void) {
     Save *t = (Save *)MM.p.scratch;
     if (slot_read(CHEAT_SLOT, t)) return;
     memset(t, 0, sizeof(*t));
-    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = '8';
+    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = '9';
     strcpy(t->name, "Cheat");
     t->revealed = 1; t->last_world = 255;
     slot_write_to(CHEAT_SLOT, t);

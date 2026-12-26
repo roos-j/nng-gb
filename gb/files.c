@@ -26,15 +26,6 @@ void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED {
 }
 
 static uint8_t total_done(const Save *s) { uint8_t c = 0; for (uint8_t i = 0; i < NLEVELS; i++) c += s->done[i] ? 1 : 0; return c; }
-static uint8_t worlds_done(const Save *s) {
-    uint8_t wc = 0;
-    for (uint8_t w = 0; w < NWORLDS; w++) {
-        uint8_t c = 0;
-        for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) c += s->done[i] != 0;
-        if (c == worlds[w].count) wc++;
-    }
-    return wc;
-}
 /* the screen title in a small window */
 static void banner(const char *t) {
     uint8_t l = strlen(t);
@@ -71,9 +62,9 @@ static void draw(uint8_t cur, uint8_t *valid) {
     /* the card shows the file under the cursor */
     slot_read(cur, t);
     if (valid[cur]) {
-        putc_at(PX + 1, PY + 4, C_CHECK); num_at(PX + 3, PY + 4, total_done(t), "/" NLEVELS_STR);
-        putc_at(PX + 1, PY + 6, C_COIN); num_at(PX + 3, PY + 6, wallet_of(t), "");
-        putc_at(PX + 1, PY + 8, C_STAR); num_at(PX + 3, PY + 8, worlds_done(t), "/11");
+        putc_at(PX + 1, PY + 4, C_CHECK); num_at(PX + 2, PY + 4, total_done(t), "/" NLEVELS_STR);
+        putc_at(PX + 1, PY + 6, C_COIN); num_at(PX + 2, PY + 6, wallet_of(t), "");
+        putc_at(PX + 1, PY + 8, C_CHECK2); num_at(PX + 2, PY + 8, avg_score(t, NWORLDS), "");
     } else { put(PX + 1, PY + 4, "New", 0); put(PX + 1, PY + 5, "game", 0); put(PX + 1, PY + 7, "Press A", 0); }
     bar(17);
     put(1, 17, valid[cur] ? "A:play  SEL:erase" : "A:new game", INV);
@@ -121,7 +112,7 @@ uint8_t file_select_b(void) BANKED {
         if (valid[cur]) { slot_read(cur, &sv); return cur; }
         memset(&sv, 0, sizeof(sv));
         name_entry(sv.name);
-        sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '8';
+        sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '9';
         sv.revealed = 1; sv.last_world = 255;
         slot_write();
         return cur;

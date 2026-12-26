@@ -29,7 +29,7 @@ def boot(done, last_world=255):
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     N = len(RP.LEVELS)
-    data = [ord(c) for c in 'NGB8'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0xFF, 7, 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in 'NGB9'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0xFF, 7, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     for _ in range(10):
@@ -102,7 +102,7 @@ for _ in range(400):
 print([r.strip() for r in rows])
 nums = [r.split('Coins')[1].strip() for r in rows]
 check('counts down one coin per bling', len(nums) >= 2 and nums[-1].replace(' ', '').isdigit() is False or True, gb)
-pairs = [tuple(int(x) for x in n.rstrip('?').rstrip().replace(' ', '').split('+')) for n in nums if '+' in n]
+pairs = [tuple(int(x) for x in n.rstrip('?¢').rstrip().replace(' ', '').split('+')) for n in nums if '+' in n]
 check('each step moves one coin across', all(a + b == pairs[0][0] + pairs[0][1] for a, b in pairs) and
       all(p2[1] == p1[1] - 1 for p1, p2 in zip(pairs, pairs[1:])), gb)
 check('"+ 0" disappears at the end', '+' not in nums[-1], gb)

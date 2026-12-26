@@ -1,11 +1,13 @@
-"""Files of older versions load: NGB3 (98 levels), NGB4, NGB5 and NGB7 (97 levels, "constructor" for sale) into the layout of NGB8 (102 levels)."""
+"""Files of older versions load: NGB3 (98 levels), NGB4, NGB5 and NGB7 (97 levels, "constructor" for sale) and NGB8 (102 levels; done 1 or 2) into NGB9:
+scores, new coins, new prices."""
 import sys, re; sys.path.insert(0, '/home/claude/nng2')
 from pyboy import PyBoy
 from drive2 import GB
 import replay as RP
+from check_coins import diff as STAR, shop as PRICE, d as D
 src = open('/home/claude/nng2/gb/oldsave.h').read(); arr = lambda n: [int(x) for x in re.search(n + r'\[.*?\] = \{(.*?)\}', src)[1].split(',')]
 LV, HT, FIRST = arr('old_level'), arr('old_hint'), arr('old_first'); N, NH = 102, len(HT); FLT = 31; ok = True
-NEWHINTS = int(re.search(r'NHINTS (\d+)', open('/home/claude/nng2/gb/data.h').read())[1]); diff = int(re.search(r'\{3, 10, .*?, \d+, (\d+)\},', open('/home/claude/nng2/gb/data.c').read())[1])
+NEWHINTS = int(re.search(r'NHINTS (\d+)', open('/home/claude/nng2/gb/data.h').read())[1])
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
 def run(ver, done, coins, spent, shop, hints=(), best=None, world=255, level=0):
@@ -31,21 +33,45 @@ def run(ver, done, coins, spent, shop, hints=(), best=None, world=255, level=0):
     sp = r[o + 6] + 256 * r[o + 7]
     return dict(magic=bytes(r[:4]), done=r[13:13 + N], coins=r[13 + N:o], world=r[o + 2], level=r[o + 3], spent=sp - 65536 * (sp > 32767), shop=r[o + 8] + 256 * r[o + 9],
                 hints=[h for h in range(NEWHINTS) if r[o + 10 + (h >> 3)] >> (h & 7) & 1], best=[m[0, 0xA310 + i] for i in range(N)])
-wallet = lambda d, c, s: sum(c) + 22 * d.count(2) - s
+PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in (lambda a: a[a.index('const Level levels'):].split('\n')[1:103])(open('/home/claude/nng2/gb/data.c').read())]; OLD = arr('old_diff')
+def score(i, d, c): return 0 if not d else 100 if d == 2 else max(1, min(99, c * 10 // OLD[i]))
+def worth(i, d, c, b):
+    s = score(i, d, c); return 0 if not s else max(1, s * STAR[i] // 10) + (5 * (PAR[i] - b) if d == 2 and b and b < PAR[i] else 0)
+def spent_of(own, hints, sb): return sum(p for k, p in enumerate(PRICE) if own >> k & 1) + len(hints) * D('HINT_PRICE') + (D('SB_PRICE') if sb else 0)
 # NGB3: the last two of the Temple were one level more
 x = run(3, [1] * 95 + [1, 1, 0], [3] * 95 + [10, 20, 30], 7, 0)
-check('NGB3', x['magic'] == b'NGB8' and x['done'][100:] == [1, 0] and x['coins'][100:] == [20, 30] and x['shop'] == 0, x)
+check('NGB3', x['magic'] == b'NGB9' and x['done'][100:] == [score(100, 1, 20), 0] and x['shop'] == 0, x)
 check('  new levels are open to be played', [i for i in range(N) if not x['done'][i]] == sorted(set(range(N)) - {v for v in LV if v != 255} | {101}), x)
 # NGB5 and 7: everything done, perfect here and there; constructor, push_neg, claude and rwa bought
-d = [1 + (i % 3 == 0) for i in range(97)]; d[FLT] = 1; c = [5 + i % 7 for i in range(97)]; shop = 1 | 1 << 3 | 1 << 7 | 1 << 11; price = 40 + 100 + 999 + 40
-for ver, sh, sp in ((4, shop & 255, 0), (5, shop & 255, price - 40), (7, shop, price)):
+d = [1 + (i % 3 == 0) for i in range(97)]; d[FLT] = 1; c = [5 + i % 7 for i in range(97)]; shop = 1 | 1 << 3 | 1 << 7 | 1 << 11
+for ver, sh, sp in ((4, shop & 255, 0), (5, shop & 255, 1099), (7, shop, 1139)):
     x = run(ver, d, c, sp, sh, range(0, NH, 2), [i + 1 for i in range(97)], 9, 8)
-    check(f'NGB{ver}: levels and coins are where they belong', x['magic'] == b'NGB8' and all(x['done'][LV[i]] == d[i] and x['coins'][LV[i]] == c[i] for i in range(97) if LV[i] != 255 and i != FLT), x)
-    check("  claude's proof is perfect", x['done'][FLT] == 2 and x['coins'][FLT] == 10 * diff, x)
+    dd = [0] * N; cc = [0] * N; bb = [0] * N
+    for i in range(97):
+        if LV[i] != 255: dd[LV[i]] = d[i]; cc[LV[i]] = c[i]; bb[LV[i]] = i + 1 if ver > 5 else 0
+    dd[FLT] = 2
+    check(f'NGB{ver}: scores', x['magic'] == b'NGB9' and x['done'] == [score(i, dd[i], cc[i]) for i in range(N)], x)
+    want = [worth(i, dd[i], cc[i], bb[i]) for i in range(N)]
+    check('  coins', x['coins'] == want, [(i, a, b) for i, (a, b) in enumerate(zip(x['coins'], want)) if a != b])
     check('  constructor is gone from the shop, the others stay', x['shop'] == sh >> 1, x)
-    had = wallet(d, c, sp or price - 40); now = wallet(x['done'], x['coins'], x['spent'])
-    check('  its price came back, no coin is lost', now == had + 40 + 22 + 10 * diff - c[FLT], (had, now, x['spent']))
+    check('  spent: the new prices, but nobody is in debt', x['spent'] == min(sum(want) + 10, spent_of(x['shop'], x['hints'], 0)), (x['spent'], sum(want)))
     check('  he stands at his level', (x['world'], x['level']) == (9, LV[FIRST[9] + 8] - 83), x)
-    if ver > 5:
-        check('  hints and best steps', x['hints'] == sorted(HT[h] for h in range(0, NH, 2) if HT[h] != 255) and all(x['best'][LV[i]] == i + 1 for i in range(97) if LV[i] != 255 and i != FLT), x)
+    if ver > 5: check('  hints and best steps', x['hints'] == sorted(HT[h] for h in range(0, NH, 2) if HT[h] != 255) and all(x['best'][LV[i]] == i + 1 for i in range(97) if LV[i] != 255 and i != FLT), x)
+# NGB8: the same places, only the values are new
+d = [1 + (i % 2) for i in range(N)]; c = [1 + i % 50 for i in range(N)]; b = [max(1, PAR[i] - i % 3) for i in range(N)]; b[7] |= 0x80; m_ = 0x07FF | 0x3000
+def run8():
+    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    data = [ord(ch) for ch in 'NGB8OLD'] + [0] * 6 + d + c + [0xFF, 0x0F, 255, 0, m_ & 255, m_ >> 8, 9, 1, 0x05, 0x02] + [0x81] + [0] * 22
+    for i, v in enumerate(data): m[0, 0xA010 + i] = v
+    for i, v in enumerate(b): m[0, 0xA310 + i] = v
+    gb.tick(90)
+    for _ in range(10):
+        if gb.has('PICK A FILE'): break
+        gb.press('start', 40)
+    gb.tick(30); gb.press('a', 40); gb.tick(500); gb.press('start', 80); gb.press('up', 14); gb.press('a', 120)
+    r = [m[0, 0xA010 + i] for i in range(256)]; o = 13 + 2 * N
+    return dict(magic=bytes(r[:4]), done=r[13:13 + N], coins=r[13 + N:o], spent=r[o + 6] + 256 * r[o + 7], best=[m[0, 0xA310 + i] for i in range(N)])
+x = run8(); want = [worth(i, d[i], c[i], 0 if b[i] & 0x80 else b[i]) for i in range(N)]
+check('NGB8: scores, coins, best steps', x['magic'] == b'NGB9' and x['done'] == [score(i, d[i], c[i]) for i in range(N)] and x['coins'] == want and x['best'] == b, x)
+check('  spent', x['spent'] == min(sum(want) + 30, spent_of(0x205, [0, 7], 1)), x['spent'])
 print('ALL OK' if ok else 'FAILED')

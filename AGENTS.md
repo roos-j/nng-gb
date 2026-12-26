@@ -35,7 +35,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   NNG4 Lean sources (an NNG4 checkout outside this repo); `newworlds/mk.py` writes our level files into it: Divisibility, Temple of Primes and
   what is new or changed in the original worlds; `levels_src/` holds copies of them. All of them must compile in real Lean 4 with the
   original project. The original's own help texts stay, apart from small additions (`overrides.py`, keys by level number: shift them when levels move).
-- `bosses.py`: the bosses are the levels the original calls so, and our own; only they get the music, the platform and a coin more. The
+- `bosses.py`: the bosses are the levels the original calls so, and our own; only they get the music and the platform. `stars.py`: how hard each level is. The
   trophy stands at the end of every world.
 - Art: `art/` holds everything the maps are drawn from: `px.py` (canvas and the house style, read it before drawing),
   `props.py` (scenery), `buildings.py` (landmarks), `interiors.py` (each world is the inside of its building: theme, walls, furniture; nothing from outdoors),
@@ -43,7 +43,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   `island.py` (the world map: the land, and the clouds that cover it at every stage of the game),
   `states.py` (hero, map marks). `gfx_maps.py` cuts the pictures into tiles and writes `gb/maps_*.c`, `maptab.c`, `mapgfx.h` and `hero.c`; the ROM loads the tiles line by line while the camera moves (`mg_line`).
   Run `gfx_maps.py` first, then `gen_rooms.py` (the house). `fontart.py` is the hand-drawn font: after a change run
-  `gen.py`, then `gen_vwf.py` (the proportional font). Also `gen_medals.py`, `gen_logo.py`, `gen_music.py` (sound).
+  `gen.py`, then `gen_vwf.py` (the proportional font). Also `gen_digits.py` (the score's digits), `gen_medals.py`, `gen_logo.py`, `gen_music.py` (sound).
 - World map: `gfx_maps.py` makes one map per stage of `island.py` and, for every step between two stages, a script of tile
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
@@ -57,19 +57,24 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `prime p` is 2 ≤ p and: every divisor of p is 1 or p. `a < b` is notation for S a ≤ b. `constructor` and `cases` open definitions, `tauto` does
   not. `tauto` must never be stronger than the original's: logic, a = a, and that different numerals differ; no arithmetic, nothing about ≤.
   `decide`: = and ≠ of numbers without variables, with factorials.
-- `simp` (`gb/simp.c`, twin `simp.py`) is Lean's: a rewriter with the theorems the original marks (add_zero, zero_add; no others are added) and
-  up to six that the player gives, at the goal or a hypothesis; it may leave a simplified goal. `simp_add` is that with three theorems, as in the
+- `simp` (`gb/simp.c`, twin `simp.py`) is Lean's: a rewriter with the theorems the original marks (add_zero, zero_add), those of the simp packs once
+  bought and proved (`PACKS` in `simp.py`; only what Mathlib marks, too), and up to six that the player gives, at the goal or a hypothesis; it may leave a simplified goal. `simp_add` is that with three theorems, as in the
   original. `fuzz/fuzz_simp.py` compares simp.c with simp.py (`c`) and simp.py with real Lean (`lean`): the outcome must be the same in
   ordinary uses, and it must be fast (`gb_simp.py`). `rw` takes one theorem only.
 - Fermat's Last Theorem is perfect with `claude`, the only way there is. It counts for the medal and check mark of Power World (`world_done`); nothing
   else may depend on it (`wdone` leaves it out).
-- Everything there is to buy must be payable in any order: run `check_coins.py` after a change of prices, coins or hints.
+- Scores (`gb/results.c`): `sv.done` is the best score of a level, 1 to 100, 0 if it is not proved. Steps and style marks count half each, par / steps is
+  never more than 1; 10 coins per star at 100, a bonus for steps under par only with full style. The results screen draws pixels into tiles of its own, and its
+  text is in `scr` for the tests (`res_on`). `gb_results.py` checks it for every level; the light and the sparkles are only for under par with full style.
+- Prices are in `gb/prices.h` and `gb/save.h`. The shop and the sandbox must be payable without bonus coins; who wants every hint as well needs some:
+  run `check_coins.py` after a change of prices, stars or hints.
 - `keeper_say` (`gb/npc.c`): Alfons, the shopkeeper, at the bottom of the shop's screen; his face is made of sprites. A
   price passed to `keeper_say`/`person_say` makes A refuse (error sound only) while the coins do not suffice; no text says so. A
   locked tactic shows only its name; asked about it, he hints (KS_TEASE). Every talk begins with the speaker's name.
 - Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`).
-- Only the automation from the shop (`SHOP_AUTO`) costs style marks and bonus. Bought tactics are in `shop` and `shop2`. Save format NGB8; older
-  files are converted in `slot_read` (`gb/shop.c`, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
+- Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
+  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGB9; older files are converted when they are
+  read (`gb/convert.c`, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
 - Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
   plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
   again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going. Tunes stay calm: slow, 16 bars, soft; only the boss is dramatic.
@@ -99,7 +104,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - START on the world map, in the worlds and in the house: `map_menu` (`gb/menu.c`) lays the window over the picture, which does not move, and
   borrows tiles that the visible part does not use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too; they lie at 0xA000 of the cartridge RAM, for all files.
 - Every wait or animation must respect `SKIP` (`pause_for()`, fades, walks, panels, typed texts).
-- The shop lists what is for sale and the first batch that is not (`shop_batch` in `gb/shop.c`). A new tactic for sale is announced on the map (`shop_known`).
+- The shop lists everything: the first batch that is not for sale by name, later ones as ????? (`shop_batch` in `gb/shop.c`). A new tactic for sale is announced on the map (`shop_known`).
 - A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
@@ -115,7 +120,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_have.py`: the statement builder with its copying helper, and proofs with quantified statements.
 - `fuzz/engine/run.sh [N] [SEED]`: random quantified statements through every tactic of `engine.c` and `elab.c` on the host; a step must
   be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.
-- `gb_ends.py`: the screen after a level, and `decide` failing.
+- `gb_ends.py`: the screen after a level, and `decide` failing. `gb_results.py`: the same screen for every level and outcome.
 - `gb_glitch.py`: no flashes when the screen changes. `gb_flicker.py`: every scan line of every frame inside a level. `gb_features.py`: what the
   Tutorial unlocks of `rw`, the buttons of the builders, `rwa`, the two windows of the proof view, running. `gb_basic.py`: assumption, contradiction, obtain.
 - `gb_help.py [LEVEL ...]`: the help of every level, told completely by the right person, and buying a hint.

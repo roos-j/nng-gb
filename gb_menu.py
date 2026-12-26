@@ -126,7 +126,7 @@ def main():
         gb.press('b', 40)
     m = gb.p.memory
     walk_to(gb, 11)
-    gb.press('a', 60); play(gb, i); gb.tick(30); check('the results are there at once', gb.has('LEVEL CLEAR') and gb.has('PERFECT'), gb); shot(gb)
+    gb.press('a', 60); play(gb, i); gb.tick(240); check('the results are there at once', gb.has('PERFECT') and gb.has('A:map'), gb); shot(gb)
     seen = ''; n = 0
     for _ in range(40):
         gb.press('a', 25)
@@ -149,7 +149,7 @@ def main():
         gb.press('a', 100)
         for _ in range(4): gb.press('b', 60) if gb.p.memory[0xFF4A] < 144 and gb.p.memory[0xFF40] & 32 else None
         gb.press('a', 60); gb.settle(); gb.press('b', 30) if 'A:ok' in gb.text()[17] else None; seen = []
-        for _ in range(14):
+        for _ in range(28):
             for r in gb.text()[2:12]:
                 w = r[1:15].replace('►', ' ').split()
                 if w and w[0] in SHOP and w[0] not in seen: seen.append(w[0])

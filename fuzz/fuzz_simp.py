@@ -1,9 +1,10 @@
 """simp on random goals. fuzz_simp.py c SEED N: simp.c (compiled for the host) against simp.py. fuzz_simp.py lean SEED N: simp.py against
-real Lean with the original project (NNG_LEAN: a built checkout, lake on the PATH). AC=0..1: how often the theorems for sums are all given."""
+real Lean with the original project (NNG_LEAN: a built checkout, lake on the PATH). AC=0..1: how often the theorems for sums are all given.
+PACKS=1, 2 or 3 (with c): with the shop's simp packs."""
 import json,sys,random,re,subprocess,os; HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE+'/..'); sys.path.insert(0,HERE+'/..')
 import simp as SM, replay as RP
 from eng import *
-mode_=sys.argv[1]; seed=int(sys.argv[2]); N=int(sys.argv[3]); R=random.Random(seed)
+PK=int(os.environ.get('PACKS','0')); mode_=sys.argv[1]; seed=int(sys.argv[2]); N=int(sys.argv[3]); R=random.Random(seed)
 EQS=['add_succ','mul_zero','mul_succ','succ_eq_add_one','succ_add','add_comm','add_assoc','add_right_comm','add_left_comm','mul_one','zero_mul','succ_mul','mul_comm','one_mul','two_mul','mul_add','add_mul','mul_assoc','pow_two','pow_add','mul_pow','zero_pow_succ','pred_succ','is_zero_zero','is_zero_succ','add_sq','one_eq_succ_zero','two_eq_succ_one']
 PR=['zero_le','le_refl','zero_ne_one','one_ne_zero','succ_ne_zero','zero_ne_succ','mul_ne_zero','dvd_refl','dvd_zero','dvd_mul_right','le_succ_self','add_left_eq_self','mul_left_ne_zero']
 V=[ord(c) for c in 'abc']
@@ -15,7 +16,7 @@ def pp(d,vs):
     if d==0 or R.random()<.35:
         x=R.random()
         if x<.05: return [R.choice([TRUE,FALSE])]
-        return [R.choice([EQ]*6+[NE]*3+[LE,DVD,LT])]+tm(R.randint(0,2),vs)+tm(R.randint(0,2),vs)
+        return [R.choice([EQ]*6+[NE]*3+[LE,DVD,LT]*(3 if PK else 1))]+tm(R.randint(0,2),vs)+tm(R.randint(0,2),vs)
     k=R.choice([AND,OR,IMP,'not',EX,ALL])
     if k=='not': return [IMP]+pp(d-1,vs)+[FALSE]
     if k in(EX,ALL):
@@ -49,7 +50,7 @@ for hyps,goal,ls,loc in cases:
 LM=dict(RP.LEMMAS)
 def ours_of(hyps,goal,ls,loc):
     g=Goal(['a','b','c'],hyps,goal)
-    try: r=SM.tac_simp(g,[(LM[n].prop if n in LM else dict(hyps)[n],r) for n,r in ls],loc,[LM[n].prop for n in SM.MARKED+(SM.MARKED_POW if mode_=='lean' else [])])
+    try: r=SM.tac_simp(g,[(LM[n].prop if n in LM else dict(hyps)[n],r) for n,r in ls],loc,[LM[n].prop for n in SM.MARKED+(SM.MARKED_POW if mode_=='lean' else [])]+SM.pack([n for k in (0,1) if PK>>k&1 for n in SM.PACKS[k]],LM))
     except TacticError as e: return 'fail',str(e)
     return ('solved',None) if not r else ('state',r[0].hyp(loc)[1] if loc else r[0].target)
 if mode_=='c':
@@ -62,7 +63,7 @@ if mode_=='c':
         x+=[len(goal)]+goal+[len(ls)]
         for n,r in ls: x+=[LI[n] if n in LI else 128+hn.index(n),int(r)]
         inp.append(' '.join(map(str,x+[1+hn.index(loc) if loc else 0])))
-    P=subprocess.run(T+'/simp',input='\n'.join(inp),capture_output=True,text=True); print(P.stderr[:1500]); out=P.stdout.split('\n'); bad=0; st={'fail':0,'solved':0,'state':0}
+    P=subprocess.run([T+'/simp',str(PK)],input='\n'.join(inp),capture_output=True,text=True); print(P.stderr[:1500]); out=P.stdout.split('\n'); bad=0; st={'fail':0,'solved':0,'state':0}
     for (hyps,goal,ls,loc),o in zip(cases,out):
         k,v=ours_of(hyps,goal,ls,loc); st[k]+=1
         c=('fail',o[2:]) if o.startswith('E') else ('solved',None) if o=='solved' else ('state',[int(t) for t in o.split()])

@@ -183,7 +183,7 @@ static void overview(void) {
     cls(); header(sv.name);
     for (w = 0; w < NWORLDS; w++) {
         uint8_t all = 1;
-        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) { if (sv.done[i]) n++; else all = 0; if (sv.done[i] == 2) p++; }
+        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) { if (sv.done[i]) n++; else all = 0; if (sv.done[i] == PERFECT) p++; }
         m += all;
     }
     for (i = 0; i < NTACTICS; i++) if (!tactic_hidden[i]) {
@@ -193,6 +193,7 @@ static void overview(void) {
     frame(0, 2, 19, 15);
     row(4, "Levels", n, NLEVELS);
     row(5, "Perfect", p, NLEVELS);
+    row(6, "Score", avg_score(&sv, NWORLDS), 100);
     row(7, "Medals", m, NWORLDS);
     row(8, "Coins", wallet_of(&sv), 0);
     row(10, "Tactics", t, nt);

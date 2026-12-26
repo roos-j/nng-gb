@@ -127,6 +127,8 @@ static const char *const kline[] = {
     "contradiction.|If two facts clash, you win. I like to win.",
     "obtain.|It opens everything. Nothing stays hidden now.|From me it never did.",
     "rwa.|It rewrites and is done at once.|I work like that, too.",
+    "Now simp knows more about * and \x0d.|Not as much as I do, but more than you.",
+    "Now simp knows its way around divisors.|You are welcome.",
     /* what he says about each one while it is not for sale */
     "That one leads into the absurd. Only a few come back. I did.",
     "Numbers are afraid of it. More I will not say.",
@@ -138,7 +140,10 @@ static const char *const kline[] = {
     "Sometimes the answer is in front of you. I always see it.",
     "Not everything can be true at once.|I rarely have that problem.",
     "There is more inside than you think. That is true of me as well.",
-    "One letter more, one step less.|You will understand it one day."
+    "One letter more, one step less.|You will understand it one day.",
+    "simp is a good pupil. I could teach it a little more. Later.",
+    "Even a good pupil can learn more. From me, of course.",
+    "That? It is not on the shelf yet, and I do not talk about it."
 };
 void vw_forget(void) BANKED;
 #define FACE_INV 144             /* inverse logic symbols, which no title has; restored afterwards */

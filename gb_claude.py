@@ -22,10 +22,10 @@ while not gb.has('A:tactic'): gb.press('b', 30)
 avail = gb_avail(FLT) + ['claude']
 P = Player(gb); P.level_start()
 P.choose_tactic(avail, 'claude'); gb.tick(200)
-check('claude proves FLT', gb.has('LEVEL CLEAR'), gb)
+check('claude proves FLT', gb.has('LEVEL CLEAR') or gb.has('PERFECT'), gb)
 gb.tick(300); gb.shot('/home/claude/nng2/shots/flt_claude.png')
-gb.tick(400); check('claude is the only way there is: PERFECT', gb.has('PERFECT') and not gb.has('half coins'), gb)
-check('  and saved so, without the mark of a shop tactic', gb.p.memory[0, 0xA010 + 13 + FLT] == 2 and gb.p.memory[0, 0xA310 + FLT] == 1, gb)
+gb.tick(400); check('claude is the only way there is: PERFECT', gb.has('PERFECT') and not gb.has('Automation'), gb)
+check('  and saved so, without the mark of a shop tactic', gb.p.memory[0, 0xA010 + 13 + FLT] == 100 and gb.p.memory[0, 0xA310 + FLT] == 1, gb)
 
 os.environ['SHOP'] = '0x3F'
 drive2.CUR_WORLD[0] = RP.LEVELS[30]['world']
@@ -39,6 +39,6 @@ gb.shot('/home/claude/nng2/shots/steps_list.png')
 P.choose_tactic(avail, 'ring'); gb.tick(400)
 check('ring after 3 steps clears', gb.has('LEVEL CLEAR'), gb)
 gb.tick(300)
-check('a shop tactic: said once, no style line', gb.has('shop: half coins') and not gb.has('Style') and not gb.has('bonus'), gb)
+check('a shop tactic: said once, half the score', gb.has('Automation gives') and gb.has('0/'), gb)
 gb.shot('/home/claude/nng2/shots/style_shop.png')
 print('ALL OK' if ok else 'SOME FAILED')
