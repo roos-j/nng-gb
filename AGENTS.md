@@ -57,6 +57,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `prime p` is 2 ≤ p and: every divisor of p is 1 or p. `a < b` is notation for S a ≤ b. `constructor` and `cases` open definitions, `tauto` does
   not. `tauto` must never be stronger than the original's: logic, a = a, and that different numerals differ; no arithmetic, nothing about ≤.
   `decide`: = and ≠ of numbers without variables, with factorials.
+- `simp` (`gb/simp.c`, twin `simp.py`) is Lean's: a rewriter with the theorems the original marks (add_zero, zero_add; no others are added) and
+  up to six that the player gives, at the goal or a hypothesis; it may leave a simplified goal. `simp_add` is that with three theorems, as in the
+  original. `fuzz/fuzz_simp.py` compares simp.c with simp.py (`c`) and simp.py with real Lean (`lean`): the outcome must be the same in
+  ordinary uses, and it must be fast (`gb_simp.py`). `rw` takes one theorem only.
 - Fermat's Last Theorem is perfect with `claude`, the only way there is. It counts for the medal and check mark of Power World (`world_done`); nothing
   else may depend on it (`wdone` leaves it out).
 - Everything there is to buy must be payable in any order: run `check_coins.py` after a change of prices, coins or hints.

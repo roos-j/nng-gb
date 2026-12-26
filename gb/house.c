@@ -333,7 +333,7 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
     if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
     if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;
-    if ((ct == TAC_RW || ct == TAC_NTH || ct == TAC_APPLY || ct == TAC_SYMM) && loc) f |= F_AT;
+    if ((ct == TAC_RW || ct == TAC_NTH || ct == TAC_APPLY || ct == TAC_SYMM || ct == TAC_SIMP) && loc) f |= F_AT;
     if (ct == TAC_INDUCTION && gen) f |= F_GEN;
     if (ct == TAC_RW || ct == TAC_NTH || ct == TAC_EXACT || ct == TAC_APPLY || (ct == TAC_HAVE && k)) {
         uint16_t m = 0;
@@ -342,6 +342,7 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
             if ((m & (1U << i)) && TT->tn[i].kind == TK_LEM)
                 for (j = 0; j < 4; j++) if (ls.keylem[j] == TT->tn[i].ref) f |= F_KEY0 << j;
     }
+    if (ct == TAC_SIMP) for (i = 1; i <= cf.term[0]; i++) for (j = 0; j < 4; j++) if (ls.keylem[j] == cf.term[i]) f |= F_KEY0 << j;
     switch (ls.rule) {
         case R_NOIND: if (ct == TAC_INDUCTION || ct == TAC_STRONG) f |= F_RULE; break;
         case R_ALLREV: if ((ct == TAC_RW || ct == TAC_NTH) && !rev) f |= F_RULE; break;

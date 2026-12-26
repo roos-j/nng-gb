@@ -197,12 +197,21 @@ static uint8_t rw_cur, rw_top;
 static uint8_t knows(uint8_t lvl) { return cur_level >= lvl || done_flags[lvl]; }
 /* head/argument chooser. with_hole: item 0 is "_" (returns 254). A takes it as it is, START (returns 0x80 | index) adds inputs,
    which flags & CH_ARGS allows; CH_FLIP: left and right turn the direction */
+#include "simp.h"
 #define CH_FLIP 1
 #define CH_ARGS 2
+/* for simp: A adds a theorem to cf.term or takes it out again, left and right turn it (a bit of cf.nth), START ends with what is there */
+#define CH_MULTI 4
+static uint8_t given(uint8_t ri) {           /* its place in cf.term, 0: not there */
+    uint8_t c = rule_idx[ri] | (rule_is_lemma[ri] ? 0 : 0x80), i;
+    for (i = cf.term[0]; i && cf.term[i] != c; i--) ;
+    return i;
+}
 static const uint8_t hole_stmt[1] = {0};
 uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_hole) {
     uint8_t dirty = 1, n, i, args = 0;
-    const uint8_t can_flip = flags & CH_FLIP;
+    const uint8_t can_flip = flags & CH_FLIP, multi = flags & CH_MULTI;
+    if (multi) cf.term[0] = cf.nth = 0;
     build_rules();
     n = nrules + with_hole;
     if (rw_cur >= n) { rw_cur = 0; rw_top = 0; }
@@ -217,6 +226,7 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             putc_at(x++, 0, ' ' | INV);
             if (can_flip) putc_at(x++, 0, '[' | INV);
             if (can_flip && *rev) { putc_at(x++, 0, C_LARR | INV); putc_at(x++, 0, ' ' | INV); }
+            if (multi) { strcpy((char *)pb, "[0]"); pb[1] += cf.term[0]; nm = (const char *)pb; }        /* how many are chosen */
             put(x, 0, nm, INV);
             x += strlen(nm);
             if (can_flip && x < 20) putc_at(x, 0, ']' | INV);
@@ -226,6 +236,11 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
                 uint8_t it = rw_top + i;
                 const char *lab = (with_hole && it == 0) ? "_ (placeholder)" : rule_name(it - with_hole);
                 if (it == rw_cur) { bar(1 + i); putc_at(0, 1 + i, C_RTRI | INV); }
+                if (multi) {
+                    uint8_t p = given(it);
+                    if (p) putc_at(1, 1 + i, ((cf.nth >> (p - 1)) & 1 ? C_LARR : C_CHECK) | (it == rw_cur ? INV : 0));
+                    put(2, 1 + i, lab, it == rw_cur ? INV : 0); continue;
+                }
                 put(1, 1 + i, lab, it == rw_cur ? INV : 0);
             }
             if (rw_top > 0) putc_at(19, 1, C_UP);
@@ -239,12 +254,31 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
                 vw_begin(12, 4); vw_wrap(0, vw_last, pb, pbl); vw_end();
             }
             keys(16, with_hole ? "A:ok" : args ? "A:run  START:inputs" : "A:run");
-            keys(17, can_flip ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
+            keys(17, can_flip || multi ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
+            if (multi) keys(16, given(ri) ? "A:remove  START:run" : "A:add  START:run");
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
         if (k & J_UP) { rw_cur = rw_cur ? rw_cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { rw_cur = rw_cur + 1 < n ? rw_cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
+        if (multi && (k & (J_A | J_LEFT | J_RIGHT))) {
+            uint8_t p = given(rw_cur), q;
+            dirty = 1;
+            if (p && !(k & J_A)) cf.nth ^= 1 << (p - 1);
+            else if (p) {                                             /* out; the others move up */
+                q = (1 << (p - 1)) - 1;
+                cf.nth = (cf.nth & q) | ((cf.nth >> 1) & ~q);
+                for (q = p; q < cf.term[0]; q++) cf.term[q] = cf.term[q + 1];
+                cf.term[0]--;
+            } else if (cf.term[0] == MAXSIMP) { sfx(SFX_ERR); continue; }
+            else {
+                q = ++cf.term[0];
+                cf.term[q] = rule_idx[rw_cur] | (rule_is_lemma[rw_cur] ? 0 : 0x80);
+                if (!(k & J_A)) cf.nth |= 1 << (q - 1);
+            }
+            sfx(SFX_MOVE); continue;
+        }
+        if (multi && (k & J_START)) { sfx(SFX_MOVE); return 0; }
         if ((k & (J_LEFT | J_RIGHT)) && can_flip) { *rev ^= 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_SELECT) {
             uint8_t ri = rw_cur - with_hole;
@@ -619,6 +653,7 @@ static uint8_t configure(uint8_t t) {
         k = choose_bottom("obtain from?", st.g[0].nh + 1, obtain_item, 0);
         if (k == 255) return 0;
         cf.k = k == st.g[0].nh ? 0 : k + 1; return 1;
+    case TAC_SIMP: if (choose_rule(name, CH_MULTI, &cf.rev, 0) == 255) return 0;       /* fall through */
     case TAC_NORM_NUM: case TAC_PUSH_NEG:
         return (cf.loc = choose_loc()) != 255;
     default: return 1;
@@ -646,7 +681,8 @@ static uint8_t execute(void) {
     case TAC_TAUTO: return t_tauto();
     case TAC_TRIVIAL: return x_trivial();
     case TAC_DECIDE: return x_decide();
-    case TAC_SIMP: case TAC_SIMP_ADD: return t_simp();
+    case TAC_SIMP: return t_simp(cf.loc);
+    case TAC_SIMP_ADD: return t_simp_add();
     case TAC_XYZZY: return t_xyzzy();
     case TAC_RW: case TAC_NTH: return x_rw(cf.rev, cf.loc, cf.nth);
     case TAC_RWA: {       /* rw, then assumption; both or nothing */

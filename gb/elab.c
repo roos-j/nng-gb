@@ -7,7 +7,7 @@
 #include "elab.h"
 #include "msgs.h"
 
-__at (0xA800) ElabState es_work;
+__at (0xA900) ElabState es_work;
 #define ES (&es_work)
 
 static uint8_t lenient;

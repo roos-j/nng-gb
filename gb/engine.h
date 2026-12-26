@@ -80,7 +80,6 @@ uint8_t t_left(uint8_t right) BANKED;
 uint8_t t_contrapose(uint8_t hi) BANKED;
 uint8_t t_have_prop(const uint8_t *p) BANKED;
 uint8_t t_tauto(void) BANKED;
-uint8_t t_simp(void) BANKED;
 uint8_t t_xyzzy(void) BANKED;
 uint8_t t_by_cases(const uint8_t *p) BANKED;
 uint8_t t_strong(char v) BANKED;

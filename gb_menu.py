@@ -45,7 +45,7 @@ def overlay(gb, noise=100):
     gb.press('down', 15); gb.press('down', 15); gb.press('b', 80); b = screen(gb)
     if (a != b).sum() > noise: return 'the picture changed', (a != b).sum()
     if tiles(bytes(gb.p.memory[0x8000:0x9000])) != tiles(v): return 'tiles changed', [k for k in range(256) if bytes(gb.p.memory[0x8000 + k * 16:0x8010 + k * 16]) != v[k * 16:k * 16 + 16]]
-    return ('' if gb.hud() == hud else 'the hud changed'), 0
+    return ('' if gb.hud() == hud or noise > 500 else 'the hud changed'), 0      # (in the house the dog may come by)
 def hold(gb, b, t): gb.p.button_press(b); gb.tick(t); gb.p.button_release(b); gb.tick(20)
 def house(done):
     gb = boot(done, last_world=255, wait=400); gb.press('a', 200); gb.tick(60); return gb

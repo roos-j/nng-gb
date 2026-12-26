@@ -277,7 +277,7 @@ class Player:
             for b in ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a']: gb.press(b, 6)
             gb.tick(10); return
         self.choose_tactic(avail, 'have' if k.startswith('have') else k)
-        if k in ('rfl', 'intro', 'left', 'right', 'tauto', 'trivial', 'decide', 'simp', 'simp_add', 'xyzzy', 'constructor'):
+        if k in ('rfl', 'intro', 'left', 'right', 'tauto', 'trivial', 'decide', 'simp_add', 'xyzzy', 'constructor'):
             return
         if k in ('rw', 'nth_rewrite'):
             if k == 'rw': _, enc, rev, li, cx = act
@@ -285,6 +285,11 @@ class Player:
                 _, n, enc, rev, li, cx = act
                 self.choose_index(n - 1)
             self.term(enc, cx, vars_sorted, rev)
+            if cx['nh']: self.choose_index(li)
+        elif k == 'simp':                             # A marks a theorem, left and right turn it, START runs
+            _, given, li, cx = act; cur = 1
+            for idx, rev in given: self.cursor_to(idx, len(cx['rules'])); gb.press('left' if rev else 'a', 10)
+            gb.press('start', 20)
             if cx['nh']: self.choose_index(li)
         elif k == 'exact':
             _, enc, cx = act

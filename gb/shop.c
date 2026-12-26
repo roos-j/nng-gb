@@ -753,6 +753,18 @@ void step_text(uint8_t repeat) BANKED {
     case TAC_NTH: b[1] = '0' + cf.nth; sadd(b);   /* fall through */
     case TAC_RW: case TAC_RWA: sadd(" ["); if (cf.rev) { b[0] = C_LARR; b[1] = ' '; sadd(b); } sterm(); sadd("]"); break;
     case TAC_EXACT: case TAC_APPLY: sadd(" "); sterm(); break;
+    case TAC_SIMP: {
+        uint8_t i, n = cf.term[0], k;
+        for (i = 1; i <= n; i++) {
+            const char *nm = (k = cf.term[i]) & 0x80 ? G0->h[k & 0x7F].name : lemmas[k].name;
+            sadd(i == 1 ? " [" : ", ");
+            if (sbl + strlen(nm) > SL_W - 12) { sadd("..."); break; }
+            if ((cf.nth >> (i - 1)) & 1) { b[0] = C_LARR; b[1] = ' '; sadd(b); }
+            sadd(nm);
+        }
+        if (n) sadd("]");
+        break;
+    }
     case TAC_INDUCTION: case TAC_STRONG:
         b[1] = cf.v; sadd(b);
         if (t == TAC_INDUCTION && cf.gen) { sadd(" generalizing"); b[1] = cf.gen; sadd(b); }
@@ -770,7 +782,7 @@ void step_text(uint8_t repeat) BANKED {
         else { sadd(" h : "); sexpr(cf.term); }
         break;
     }
-    if (cf.loc && (t == TAC_RW || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM || t == TAC_PUSH_NEG)) {
+    if (cf.loc && (t == TAC_RW || t == TAC_SIMP || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM || t == TAC_PUSH_NEG)) {
         sadd(" at "); sadd(G0->h[cf.loc - 1].name);
     }
 }

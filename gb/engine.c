@@ -554,30 +554,6 @@ static uint16_t cval(const uint8_t *t) {
     return 0xFFFF;
 }
 
-static const uint8_t *sm[2][12];
-static uint8_t nsm[2];
-static void summands(const uint8_t *e, uint8_t side) {
-    if (*e == T_ADD) { summands(e + 1, side); summands(e + 1 + tlen(e + 1), side); }
-    else if (nsm[side] < 12) sm[side][nsm[side]++] = e;
-}
-uint8_t t_simp(void) BANKED {
-    uint8_t *t = G()->t;
-    if (t[0] == T_EQ) {
-        uint8_t used[12], i, j;
-        nsm[0] = nsm[1] = 0;
-        summands(t + 1, 0); summands(t + 1 + tlen(t + 1), 1);
-        if (nsm[0] == nsm[1]) {
-            memset(used, 0, 12);
-            for (i = 0; i < nsm[0]; i++) {
-                for (j = 0; j < nsm[1]; j++) if (!used[j] && same(sm[0][i], sm[1][j])) { used[j] = 1; break; }
-                if (j == nsm[1]) break;
-            }
-            if (i == nsm[0]) { close_goal(); return E_OK; }
-        }
-    }
-    err_msg = M22; return E_FAIL;
-}
-
 /* tauto */
 #define MAXAT 10
 #define atoms (MM.p.atoms)

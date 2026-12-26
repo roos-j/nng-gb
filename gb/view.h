@@ -14,8 +14,8 @@ void draw_state_area(void) BANKED;
 void view_rule(void) BANKED;
 void view_keys(uint8_t k) BANKED;
 /* the steps of the current proof as Lean-like text, in cartridge RAM bank 0 (SL_N entries of SL_W chars), between the
-   save files (up to 0xA470) and the elaborator's work space (0xA800) */
+   save files (up to 0xA470) and the elaborator's work space (0xA900) */
 #define SLOG ((char *)0xA470)
 #define SL_N 24
-#define SL_W 38
+#define SL_W 48
 #endif

@@ -788,20 +788,6 @@ def tac_decide(g):
             raise TacticError('decide: proposition is false')
     raise TacticError('decide failed')
 
-def summands(e, i, out):
-    if e[i] == ADD:
-        a, b = children(e, i); summands(e, a, out); summands(e, b, out)
-    else: out.append(tuple(sub(e, i)))
-
-def tac_simp_add(g):
-    t = g.target
-    if t[0] == EQ:
-        l, r = eq_sides(t)
-        a, b = [], []
-        summands(l, 0, a); summands(r, 0, b)
-        if sorted(a) == sorted(b): return []
-    raise TacticError('simp failed')
-
 def tac_xyzzy(g): return []
 
 def tac_by_cases(g, prop):

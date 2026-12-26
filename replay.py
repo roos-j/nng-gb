@@ -2,7 +2,7 @@
 Produces GB input actions and hint anchor states."""
 import json, re, sys
 from eng import *
-import lean as L
+import lean as L, simp as SM
 
 SRC = json.load(open('/home/claude/nng2/nng4full.json'))
 WORLDS = SRC['worlds']
@@ -256,8 +256,17 @@ class Replay:
     def t_tauto(self, g, line): self.replace_goal(tac_tauto(g)); self.actions.append(('tauto',))
     def t_trivial(self, g, line): self.replace_goal(L.t_trivial(self.ctxo(g))); self.actions.append(('trivial',))
     def t_decide(self, g, line): self.replace_goal(L.t_decide(self.ctxo(g))); self.actions.append(('decide',))
-    def t_simp(self, g, line): self.replace_goal(tac_simp_add(g)); self.actions.append(('simp',))
-    def t_simp_add(self, g, line): self.replace_goal(tac_simp_add(g)); self.actions.append(('simp_add',))
+    def simp_with(self, g, given, loc):
+        ty = lambda n: LEMMAS[n].prop if n in LEMMAS else g.hyp(n)[1]
+        self.replace_goal(SM.tac_simp(g, [(ty(n), r) for n, r in given], loc, [LEMMAS[n].prop for n in SM.MARKED if n in self.lemma_names]))
+    def t_simp(self, g, line):
+        m = re.match(r'simp(?:\s*\[(.*?)\])?(?:\s+at\s+(\w+))?$', line); given = []
+        for x in (m[1] or '').split(','):
+            if x.strip(): n = x.replace('←', '').strip(); given.append((self.names.get(n, n), '←' in x))
+        cx = self.ctx(g); li = self.loc_index(g, m[2]); enc = [(self.rule_index(g, n)[0], r) for n, r in given]
+        self.simp_with(g, given, self.names.get(m[2], m[2])); self.actions.append(('simp', enc, li, cx))
+    def t_simp_add(self, g, line):
+        self.simp_with(g, [(n, False) for n in ('add_assoc', 'add_left_comm', 'add_comm')], None); self.actions.append(('simp_add',))
     def t_xyzzy(self, g, line): self.replace_goal(tac_xyzzy(g)); self.actions.append(('xyzzy',))
     def t_left(self, g, line): self.replace_goal(tac_left(g)); self.actions.append(('left',))
     def t_constructor(self, g, line): self.replace_goal(tac_constructor(g)); self.actions.append(('constructor',))

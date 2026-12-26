@@ -271,3 +271,8 @@ exact wording was not kept; they are summarized.
   - The Power medal shows an icon for Claude (a little machine of our own design, not the logo).
   - No step numbers before the lines of a proof.
   - The builder is done by itself as soon as no gap is left.
+- **2026-12-26 04:16-04:31** — Build 56: a real `simp`.
+  - `simp` rewrites as in Lean, with several theorems and hypotheses, forwards or backwards, at the goal or at a hypothesis. The list marks what is
+    chosen (A), left and right turn it, START runs. `simp_add` is `simp` with the original's three theorems.
+  - No theorems are marked for `simp` beyond the original's. `rw` keeps taking one theorem.
+  - It need not be the same as Lean's in every corner, only in what is typical within the game; it must run fast on the Game Boy.

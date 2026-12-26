@@ -8,6 +8,11 @@
 #define NLEVELS_STR "102"
 #define LT_LEVEL 61      /* < is there from here on */
 #define FACT_LEVEL 93
+#define LEM_ADD_ZERO 89
+#define LEM_ZERO_ADD 86
+#define LEM_ADD_ASSOC 83
+#define LEM_ADD_LEFT_COMM 25
+#define LEM_ADD_COMM 84
 #define FLT_LEVEL 31
 /* the levels that explain what rw can do besides rewriting with a theorem as it is: backwards, with inputs, and (after the Tutorial) at a
    hypothesis; and the first one that needs induction ... generalizing */
