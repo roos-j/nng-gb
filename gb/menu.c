@@ -70,14 +70,14 @@ static void text_tiles(uint8_t i) {
 }
 static void cursor(uint8_t cur, uint8_t on) { set_win_tile_xy(1, 2 + cur * 2, on ? CURSOR : WHITE); }
 static uint8_t choose(void) {
-    uint8_t i, y, cur = 0, k, b[20], blank[MW], ox[12];
+    uint8_t i, y, cur = 0, k, b[20], blank[MW], ox[28];
     find_slots();
     for (i = 0; i < NT; i++) get_sprite_data(slot[i], 1, KEEP + (uint16_t)i * 16);
     /* first a white window; its upper rows are still the bottom lines on the screen, so they come last, between two pictures */
     memset(blank, WHITE, MW);
     for (y = 0; y < 3; y++) { get_win_tiles(0, y, 20, 1, b); set_win_tiles(0, MROWS + y, 20, 1, b); }
     for (y = 3; y < MROWS; y++) set_win_tiles(0, y, MW, 1, blank);
-    for (i = 0; i < 12; i++) { ox[i] = shadow_OAM[i].x; if (ox[i] > MX) shadow_OAM[i].x = 0; }
+    for (i = 0; i < 28; i++) { ox[i] = shadow_OAM[i].x; if (ox[i] > MX) shadow_OAM[i].x = 0; }
     memset(LINE, 0, 8);
     snd_lock = 1;
     wait_vbl_done();
@@ -117,21 +117,24 @@ static uint8_t choose(void) {
     map_wx = 7; WX_REG = 7; WY_REG = 120;
     set_sprite_data(WHITE, 1, KEEP);
     snd_lock = 0;
-    for (i = 0; i < 12; i++) shadow_OAM[i].x = ox[i];
+    for (i = 0; i < 28; i++) shadow_OAM[i].x = ox[i];
     hud_draw();
     return MENU_RESUME;
 }
 
-/* ------------------------------------------------------------ settings: in the first bytes of the cartridge RAM, for all files */
+/* ------------------------------------------------------------ settings: in the first bytes of the cartridge RAM, for all files; the font size is
+   part of each file (AWAY_SMALL), and before one is chosen the font is the normal one */
 #define SET ((uint8_t *)0xA000)
 void opts_load(void) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
-    opts = SET[0] == 'O' && SET[1] == 'P' && SET[2] == (uint8_t)~SET[3] ? SET[2] : 0;
+    opts = SET[0] == 'O' && SET[1] == 'P' && SET[2] == (uint8_t)~SET[3] ? SET[2] & ~OPT_SMALL : 0;
     DISABLE_RAM;
 }
+void opts_file(void) BANKED { opts &= ~OPT_SMALL; if (is_away(AWAY_SMALL)) opts |= OPT_SMALL; }
 static void opts_save(void) {
+    uint8_t o = opts & ~OPT_SMALL;
     ENABLE_RAM; SWITCH_RAM(0);
-    SET[0] = 'O'; SET[1] = 'P'; SET[2] = opts; SET[3] = ~opts;
+    SET[0] = 'O'; SET[1] = 'P'; SET[2] = o; SET[3] = ~o;
     DISABLE_RAM;
 }
 static void settings(uint8_t song) {
@@ -161,8 +164,9 @@ static void settings(uint8_t song) {
         if (k & J_UP) { cur = cur ? cur - 1 : 2; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { cur = cur < 2 ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
         if (k & (J_LEFT | J_RIGHT | J_A)) {
-            opts ^= 1 << cur; opts_save();
-            if (cur == 1) text_mode_b();            /* the other font */
+            opts ^= 1 << cur;
+            if (cur == 1) { flip_away(AWAY_SMALL); slot_write(); text_mode_b(); }            /* the other font */
+            else opts_save();
             if (!cur) { music_stop(); music(song); }
             sfx(SFX_OK); dirty = 1;
         }

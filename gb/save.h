@@ -22,6 +22,8 @@ typedef struct {
 /* bits of away: a theorem i is i; then the tactics, then the worlds, whose theorems can be put away all together */
 #define AWAY_TAC(t) (NLEMMAS + (t))
 #define AWAY_WORLD(w) (NLEMMAS + NTACTICS + (w))
+#define AWAY_SMALL (NLEMMAS + NTACTICS + NWORLDS)       /* not the library's: the small font. Three more bits are free */
+void flip_away(uint8_t k) BANKED;
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */
 uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in its own world. 255: anything at all */
 #define BEST_SHOP 0x80

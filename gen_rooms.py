@@ -94,7 +94,7 @@ def library():
     c.rect(X + 14, Y + 3, X + 23, Y + 10, 0, 3); c.rect(X + 23, Y + 3, X + 32, Y + 10, 0, 3)
     for y in (5, 7, 9): c.hl(X + 16, X + 21, Y + y, 2); c.hl(X + 25, X + 30, Y + y, 2)
     c.disc(X + 39, Y + 5, 3, 0, 3); c.vl(X + 39, Y + 8, Y + 11, 3); c.hl(X + 37, X + 41, Y + 11, 3)
-    solid(m, X // 8, Y // 8, X // 8 + 5, Y // 8 + 2)
+    solid(m, X // 8, Y // 8, X // 8 + 5, Y // 8 + 2, 'c')                       # the definitions
     plant(c, 8, 92); solid(m, 1, 11, 2, 13); plant(c, 136, 44); solid(m, 17, 6, 18, 7)
     return c, m
 

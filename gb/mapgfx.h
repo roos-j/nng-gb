@@ -25,7 +25,7 @@ extern const Pool pools[];
 #define MT_PERFECT 131
 #define MT_CLOSED 132
 #define MT_LOCK 133
-#define MT_DOOR 134
+#define MT_RIM 134
 #define MT_SPARK 135
 #define N_STATE 8
 extern const uint8_t state_tiles[];

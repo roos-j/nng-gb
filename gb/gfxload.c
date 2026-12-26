@@ -39,11 +39,6 @@ void gfx_font(uint8_t inv) BANKED {
         static const uint8_t slot[8] = {B_TL, B_T, B_TR, B_L, B_R, B_BL, B_B, B_BR};
         for (uint8_t k = 0; k < 4; k++) set_bkg_data(slot[inv * 4 + k], 1, border_tiles + (uint16_t)(inv * 4 + k) * 16);
     }
-    if (!inv) {   /* the badge of a perfect level is dark grey: the glyph in the second bit plane only */
-        uint8_t t[16];
-        for (uint8_t k = 0; k < 8; k++) { t[k * 2] = 0; t[k * 2 + 1] = font1bpp[C_CHECK2 * 8 + k]; }
-        set_bkg_data(C_CHECK2, 1, t);
-    }
 }
 /* some tiles of the inverse font again, while the display is on */
 void gfx_inverse(uint8_t first, uint8_t n) BANKED {

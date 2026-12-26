@@ -21,9 +21,10 @@ static uint8_t rbuf[100];
 extern uint8_t cur_level;
 static uint8_t *away_byte(uint8_t k) { k >>= 3; return k < 4 ? sv.away + k : sv.away2 + (k - 4); }
 uint8_t is_away(uint8_t k) BANKED { return (*away_byte(k) >> (k & 7)) & 1; }
+void flip_away(uint8_t k) BANKED { *away_byte(k) ^= 1 << (k & 7); }
 uint8_t lemma_away(uint8_t i) BANKED {
     uint8_t w;
-    if (i == 255) { for (w = 0; w < 4 + 14; w++) if (*away_byte(w << 3)) return 1; return 0; }
+    if (i == 255) { for (w = 0; w < AWAY_SMALL >> 3; w++) if (*away_byte(w << 3)) return 1; return *away_byte(AWAY_SMALL) & ((1 << (AWAY_SMALL & 7)) - 1); }
     w = levels[lemmas[i].intro].world;
     if (w == levels[cur_level].world) return 0;
     return is_away(AWAY_WORLD(w)) | is_away(i);
@@ -162,7 +163,7 @@ void house_list(uint8_t tab) BANKED {
             wait_release(); dirty = 1; continue;
         } else if (tab == 0) i = AWAY_TAC(i);
         else if (tab == 2) { sfx(SFX_ERR); continue; }
-        *away_byte(i) ^= 1 << (i & 7);
+        flip_away(i);
         sfx(SFX_MOVE); changed = 1; dirty = 2;
     }
 }

@@ -64,10 +64,11 @@ static void fade_in(void) {
 }
 /* white from the next frame on. The picture must be gone before split_set or new tiles change what its cells mean */
 static void blank(void) { wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; }
+static void rims_off(void);
 static void text_mode(void) {
     if (BGP_REG) blank();
     split_set(0);
-    HIDE_SPRITES; HIDE_WIN; SCX_REG = 0; SCY_REG = 0;
+    HIDE_SPRITES; rims_off(); HIDE_WIN; SCX_REG = 0; SCY_REG = 0;
     lcd_off();
     gfx_font(0); gfx_font(1);            /* the maps overwrite both halves of the font, the title and medals the inverse one */
     vw_forget();
@@ -97,9 +98,9 @@ static uint8_t fast;             /* the hero runs, four pixels a frame */
 static uint8_t col_lo, col_hi;   /* drawn columns (horizontal maps) or rows (the world map) */
 
 static uint8_t add_node(uint8_t x, uint8_t y, uint8_t k) { nx[nn] = x; ny[nn] = y; nk[nn] = k; return nn++; }
-static uint32_t nperf;      /* nodes of perfect levels / worlds: a check mark on a badge */
-#define SCORE_SLOT 224      /* inside a world: the scores of the levels done, node i in SCORE_SLOT + i % 6 (discs are six columns apart, the background has 32) */
-void score_tile(uint8_t slot, uint8_t score) BANKED;      /* results.c */
+static uint32_t nperf;      /* nodes of perfect levels / worlds: a black disc. It is wider than its cell; sprites draw the edge (rims_show) */
+#define RIMS 12             /* sprites 12-27: four for each of at most four discs (win_slide in npc.c and the menu hide them) */
+static uint8_t rim_n, rim_i[13];
 static uint8_t add_edge(uint8_t a, uint8_t b, uint8_t da, uint8_t db, uint8_t vis) {
     Edge *e = &ed[ne];
     e->a = a; e->b = b; e->da = da; e->db = db; e->n = 2;
@@ -117,7 +118,7 @@ static uint8_t add_edge4(uint8_t a, uint8_t b, uint8_t x1, uint8_t y1, uint8_t x
 static uint8_t node_tile(uint8_t i) {
     switch (nk[i]) {
         case 1: return MT_OPEN;
-        case 2: return (nperf >> i) & 1 ? MT_PERFECT : vmode ? MT_DONE : SCORE_SLOT + i % 6;
+        case 2: return (nperf >> i) & 1 ? MT_PERFECT : MT_DONE;
         case 3: return MT_CLOSED;
         case 4: return MT_LOCK;
     }
@@ -127,13 +128,16 @@ static uint8_t node_tile(uint8_t i) {
 static void compute_map(void) {
     mg = mapgfx[map_theme];
     far_copy(MM.raw, mg.cells, (uint16_t)mh * mstride, mg.cbank);
-    for (uint8_t i = 0; i < nn; i++) { uint8_t *p = &MB(ny[i], nx[i]); ncell[i] = *p; *p = node_tile(i); }
+    rim_n = 0;
+    for (uint8_t i = 0; i < nn; i++) {
+        uint8_t *p = &MB(ny[i], nx[i]); ncell[i] = *p; *p = node_tile(i);
+        if (*p == MT_PERFECT && rim_n < sizeof(rim_i)) rim_i[rim_n++] = i;
+    }
 }
 
 static void draw_col(uint8_t x) {
     uint8_t col[MH], *p = &MB(0, x);
     for (uint8_t y = 0; y < MH; y++, p += MAXW) col[y] = *p;
-    for (uint8_t i = 1; i < nn; i++) if (nx[i] == x && nk[i] == 2) score_tile(SCORE_SLOT + i % 6, sv.done[worlds[map_theme].first + i - 1]);
     set_bkg_tiles(x & 31, 0, 1, MH, col);
 }
 static void draw_row(uint8_t y) { set_bkg_tiles(0, y & 31, mw, 1, &MB(y, 0)); }
@@ -221,8 +225,32 @@ static void npc_show(void) {
     }
 }
 static uint8_t hero_in;          /* the hero is inside a building: not shown */
+static void rims_off(void) { for (uint8_t k = RIMS; k < RIMS + 16; k++) shadow_OAM[k].y = 0; }
+/* the edges of the black discs in sight, but not where the hero stands (he would be behind them) and not at the lower border */
+static void rims_show(void) {
+    static uint8_t used;             /* sprites in use */
+    uint8_t s = RIMS, i, k, x, y, cx = cam >> 3, cy = camy >> 3, fx = 12 - ((uint8_t)cam & 7), fy = 4 - ((uint8_t)camy & 7);
+    uint8_t gx = (uint8_t)(hx - cam) + 8 - 13, gy = (uint8_t)(hy - camy) - 16;      /* the hero, and how far he reaches */
+    OAM_item_t *o = &shadow_OAM[RIMS];
+    for (k = 0; k < rim_n && s < RIMS + 16; k++) {
+        i = rim_i[k];
+        x = nx[i] + 1 - cx; if (x > 21) continue;              /* (eight bits only: this runs with every step of the hero) */
+        y = ny[i] + 1 - cy; if (y > 15) continue;
+        x = (uint8_t)(x << 3) - 8 + fx;                        /* its middle, 8 more */
+        y = (uint8_t)(y << 3) - 8 + fy; if (y > 113) continue;
+        if (!hero_in && (uint8_t)(x - gx) < 27 && (uint8_t)(y - gy) < 24) continue;
+        o->x = x - 8; o->y = y + 8; o->tile = MT_RIM; o->prop = 0; o++;
+        o->x = x; o->y = y + 8; o->tile = MT_RIM; o->prop = S_FLIPX; o++;
+        o->x = x - 8; o->y = y + 16; o->tile = MT_RIM; o->prop = S_FLIPY; o++;
+        o->x = x; o->y = y + 16; o->tile = MT_RIM; o->prop = S_FLIPX | S_FLIPY; o++;
+        s += 4;
+    }
+    for (k = s; k < used; k++, o++) o->y = 0;
+    used = s;
+}
 static void hero_show(void) {
     if (!vmode || guard) npc_show();
+    rims_show();
     uint8_t base_t = (hdir * 2 + hanim) * 4;
     uint8_t sx = (uint8_t)(hx - cam), sy = (uint8_t)(hy - camy) + 4;
     if (hero_in || hx < cam || hx - cam > 168 || hy < camy || hy - camy > 116) { for (uint8_t k = 0; k < 4; k++) move_sprite(k, 0, 0); return; }
@@ -669,7 +697,7 @@ static void wm_hud(uint8_t node) {
     if (w != 255) { c = world_count_s(&sv, w); t = worlds[w].count; }
     else { c = total_done(&sv); t = NLEVELS; }
     num_str(b + strlen(b), c); strcat(b, "/"); num_str(b + strlen(b), t);
-    if (c) { strcat(b, " \x1d"); num_str(b + strlen(b), avg_score(&sv, w)); }         /* the score so far */
+    if (c) { strcat(b, " "); num_str(b + strlen(b), avg_score(&sv, w)); strcat(b, "%"); }         /* the score so far */
     a[0] = 0;
     if (node == 255) { hud("", ""); return; }
     if (node == 0) { strcpy(a, "Home of "); strcat(a, sv.name); }
@@ -878,12 +906,14 @@ void ui_main(void) BANKED {
         ENABLE_RAM; SWITCH_RAM(0); mark = SRAM[0x1FFE]; slot = SRAM[0x1FFF]; SRAM[0x1FFE] = 0; DISABLE_RAM;
         if (mark == 0x5B && slot < 3 && slot_read(slot, &sv)) {
             cur_slot = slot; start_sandbox = 1;
+            opts_file();
             text_mode();
             world_map();
         }
     }
     title_screen_b();
     file_select_b();
+    opts_file();
     fade_out();
     world_map();
 }

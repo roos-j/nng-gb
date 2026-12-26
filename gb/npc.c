@@ -41,10 +41,13 @@ void hud_draw(void) BANKED {
 /* the panel over the map: up from the bottom lines (1) or back down (0) */
 static void win_y(uint8_t y) { wait_vbl_done(); CRITICAL { WY_REG = y; LYC_REG = y - 1; } }
 void win_slide(uint8_t up) BANKED {
-    uint8_t y;
+    uint8_t y, i;
+    /* the edges of black discs (world.c) would show through the panel: they wait below the screen */
+    if (up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > WIN_TOP + 8) shadow_OAM[i].y += 100;
     if (SKIP) win_y(up ? WIN_TOP : 120);
     else if (up) { for (y = 118; y > WIN_TOP; y -= 4) win_y(y); win_y(WIN_TOP); }
     else { for (y = WIN_TOP; y < 120; y += 4) win_y(y); win_y(120); }
+    if (!up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > 180) shadow_OAM[i].y -= 100;
 }
 
 static void bob(uint8_t f) { for (uint8_t k = 0; k < 4; k++) set_sprite_tile(4 + k, NPC_SLOT + (f ? 4 : 0) + k); }

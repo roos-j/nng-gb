@@ -770,7 +770,7 @@ void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     if (k == 0) {
         for (t = worlds[lm_world].name; *t; ) b[n++] = *t++;
         b[n] = 0;
-        hud(b, "\tA:talk B:map SEL:info"); return;
+        hud(b, "\tA:talk SEL:info"); return;
     }
     li = worlds[lm_world].first + k - 1;
     t = levels[li].title;
@@ -781,11 +781,9 @@ void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     n = 0;
     for (k = levels[li].diff; k; k--) b[n++] = C_STAR;
     if (sv.done[li]) {
-        k = sv.best[li] & ~BEST_SHOP;
-        b[n++] = ' '; n += num2(b + n, sv.done[li]); b[n++] = ' ';
-        if (k) n += num2(b + n, k); else b[n++] = '-';                      /* the best number of steps and par */
-        b[n++] = '/'; n += num2(b + n, levels[li].par);
+        if (n < 5 || sv.done[li] < PERFECT) b[n++] = ' ';                   /* (20 characters are just enough without it) */
+        n += num2(b + n, sv.done[li]);
     }
-    strcpy(b + n, sv.done[li] ? "\tA:play" : "\tA:play B:map");
+    strcpy(b + n, "\tA:play SEL:info");
     hud(a, b);
 }

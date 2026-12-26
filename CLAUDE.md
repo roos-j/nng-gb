@@ -94,6 +94,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   of the save (`AWAY_*`), a world's switch apart from the marks of its theorems. `build_rules` and `build_tactics` put it behind the rest, and the choosers show
   it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The save is full now (4 + 14 bytes
   were the last): `gb_library.py`.
+- Perfect levels and worlds: a black disc of ten pixels. Its middle is the tile `MT_PERFECT`, its edge four sprites (`rims_show` in `gb/world.c`, sprites 12-27),
+  which every panel, menu and text screen over the maps has to hide.
+- The settings lie at 0xA000 for all files, but the font size is a bit of the file (`AWAY_SMALL`, `opts_file` in `gb/menu.c`).
 - The results screen draws into the font's tiles; load the font again afterwards, with the display off.
 - One always enters a world by the door; the direction pressed twice makes the hero run (`fast`).
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.

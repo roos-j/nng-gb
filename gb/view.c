@@ -48,8 +48,8 @@ void vw_begin(uint8_t row, uint8_t rows) BANKED {
     }
 }
 uint8_t vw_width(const uint8_t *s, uint8_t n) BANKED {
-    uint8_t w = 0;
-    while (n--) w += adv[*s++ & 0x7F];
+    uint8_t w = 0, a;
+    while (n--) { a = adv[*s++ & 0x7F]; if (w > 255 - a) return 255; w += a; }       /* (one title is 285 pixels wide) */
     return w;
 }
 /* n characters (13 at most) drawn anywhere: into columns of 8 bytes at line, in the font of the settings */

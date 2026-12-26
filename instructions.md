@@ -305,3 +305,10 @@ exact wording was not kept; they are summarized.
   - simp's screen: the number of theorems at the right edge without brackets, A runs, START adds.
   - The reference proofs may use Algorithm World as before (no changed pars). No crash when there is nothing to choose from (simp in the first level).
   - No "after Lean's NNG4" on the title screen.
+- **2026-12-26 14:43-15:17** — Build 60:
+  - The average score is written with a percent sign and without a badge. The circles of the levels show a check mark again, not the score.
+  - A perfect level, or a world with nothing but perfect levels, has a black disc with a white check mark (chosen from three proposals).
+  - Standing on a level: its number and name; below the stars and the score, without percent, and flush right A and SELECT. No best steps and par, no B. At a world's entrance A and SELECT, too.
+  - The book on the table in the library opens the definitions; the room looks as before. The definitions are listed without the word "definition", and the note on typing the divisibility sign is gone.
+  - The trophy room's lists must not write over themselves: a very long title, and worlds with more levels than fit.
+  - The font size belongs to a save, not to all of them; the title screen and the file picker always use the normal font.

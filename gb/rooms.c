@@ -37,7 +37,8 @@ static void right(uint8_t x, const uint8_t *b, uint8_t n) { vw_add(x - vw_width(
 /* the grey badge of a perfect level: a sprite, for proportional text is black only */
 #define BADGE 120                /* the first tile behind the text's bitmap */
 static void badges_off(void) { HIDE_SPRITES; for (uint8_t i = 0; i < 12; i++) move_sprite(i, 0, 0); }
-static void stats_draw(uint8_t w) {
+#define SROWS 11                 /* the proportional text has twelve rows, one is the heading: longer worlds scroll */
+static void stats_draw(uint8_t w, uint8_t top) {
     uint8_t b[48], i, k, n, f = worlds[w].first, c = worlds[w].count, nd = 0, shop = 0;
     badges_off();
     cls(); header(worlds[w].name);
@@ -49,48 +50,53 @@ static void stats_draw(uint8_t w) {
     vw_row(0);
     for (i = 0; i < c; i++) {
         const Level *lv = &levels[f + i];
-        uint8_t d = sv.done[f + i], best = sv.best[f + i];
+        uint8_t d = sv.done[f + i], best = sv.best[f + i], y = i - top;
+        if (d) { nd++; if (best & BEST_SHOP) shop = 1; }
+        if (i < top || y >= SROWS) continue;
         right(14, b, num2(b, i + 1));
         for (n = 0; n < 47 && lv->title[n]; n++) b[n] = lv->title[n];
         while (n && vw_width(b, n) > 65) n--;                  /* 17 .. 82 */
         vw_add(17, b, n);
         b[0] = '0' + lv->diff; b[1] = C_STAR; right(96, b, 2);
         if (d) {
-            nd++;
-            if (d == PERFECT) { set_sprite_tile(i, BADGE); set_sprite_prop(i, 0); move_sprite(i, 112 + 8, (i + 3) * 8 + 16); }
+            if (d == PERFECT) { set_sprite_tile(y, BADGE); set_sprite_prop(y, 0); move_sprite(y, 112 + 8, (y + 3) * 8 + 16); }
             else right(121, b, num2(b, d));
             n = best ? num2(b, best & 0x7F) : 1;
             if (!best) b[0] = '-';
-            if (best & BEST_SHOP) { b[n++] = '\''; shop = 1; }
+            if (best & BEST_SHOP) b[n++] = '\'';
             b[n++] = '/';
         } else n = 0;
         n += num2(b + n, lv->par);
         right(159, b, n);
-        vw_row(i + 1);
+        vw_row(y + 1);
     }
     vw_end();
     /* a summary line, and what the marks mean */
     b[0] = C_CHECK; k = 1 + num2(b + 1, nd); b[k++] = '/'; k += num2(b + k, c);
-    b[k++] = ' '; b[k++] = C_CHECK2; k += num2(b + k, avg_score(&sv, w)); b[k] = 0;
+    b[k++] = ' '; k += num2(b + k, avg_score(&sv, w)); b[k++] = '%'; b[k] = 0;
     put(1, 14, (char *)b, 0);
-    put(11, 14, has_medal(w) ? "Medal won" : "No medal", 0);
-    if (shop) put(1, 15, "': with automation", 0);
+    put(1, 15, has_medal(w) ? "Medal won" : "No medal", 0);
+    if (shop) put(1, 16, "': with automation", 0);
     keys(17, "\x07\x03:world  B:back");
+    if (top) putc_at(18, 17, C_UP | INV);
+    if (top + SROWS < c) putc_at(19, 17, C_DOWN | INV);
     flush();
     OBP0_REG = 0xE4; SHOW_SPRITES;
 }
 void world_stats(uint8_t w) BANKED {
-    static const uint8_t badge[16] = {0, 0x7E, 0, 0xFD, 0, 0xF9, 0, 0xBB, 0, 0x93, 0, 0xC7, 0, 0xEF, 0, 0x7E};
-    uint8_t k;
+    static const uint8_t badge[16] = {0x7E, 0x7E, 0xFD, 0xFD, 0xF9, 0xF9, 0xBB, 0xBB, 0x93, 0x93, 0xC7, 0xC7, 0xEF, 0xEF, 0x7E, 0x7E};
+    uint8_t k, top = 0;
     text_mode_b();
     set_sprite_data(BADGE, 1, badge);
-    stats_draw(w); wait_release();
+    stats_draw(w, 0); wait_release();
     while (1) {
         k = getkey();
         if (k & (J_LEFT | J_RIGHT)) {
             do w = k & J_RIGHT ? (w + 1 < NWORLDS ? w + 1 : 0) : (w ? w - 1 : NWORLDS - 1); while (!((sv.revealed >> w) & 1));
-            sfx(SFX_PAGE); stats_draw(w);
+            sfx(SFX_PAGE); stats_draw(w, top = 0);
         }
+        if ((k & J_UP) && top) { sfx(SFX_MOVE); stats_draw(w, --top); }
+        if ((k & J_DOWN) && top + SROWS < worlds[w].count) { sfx(SFX_MOVE); stats_draw(w, ++top); }
         if (k & (J_A | J_B | J_START)) { sfx(SFX_BACK); badges_off(); return; }
     }
 }
@@ -147,7 +153,9 @@ static void show(void) {
 static uint8_t facing(void) {
     uint8_t c = at(rx + 8, ry + 13), i;
     if (dir == 1) for (i = 0; i < 2; i++) { c = at(rx + 8, ry + 9 - i * 5); if (c >= 'a') return room == 2 && !((sv.revealed >> (c - 'a')) & 1) ? 0 : c; }
-    return 0;
+    /* the book on the library's table: from any side */
+    c = !dir ? at(rx + 8, ry + 18) : dir == 2 ? at(flipx ? rx : rx + 15, ry + 13) : 0;
+    return c == 'c' ? c : 0;
 }
 /* ---- Little Fermat, the dog: strolls about the hall, never diagonally either, and follows whoever pets him */
 extern const uint8_t dog_tiles[];
@@ -225,7 +233,7 @@ static void room_hud(uint8_t c) {
     shown = c;
     strcpy(a, names[room]); strcpy(b, room ? "\tB:hall" : "\tB:outside");
     if (c == DOG) { strcpy(a, "Little Fermat"); strcpy(b, "\tA:pet B:outside"); }
-    if (room == 1 && c) { strcpy(a, c == 'a' ? "Tactics" : "Theorems"); strcpy(b, "\tA:open B:hall"); }
+    if (room == 1 && c) { strcpy(a, c == 'a' ? "Tactics" : c == 'b' ? "Theorems" : "Definitions"); strcpy(b, "\tA:open B:hall"); }
     if (room == 2) {
         if (c) {
             medal_name(a, c - 'a');
@@ -262,7 +270,7 @@ static void enter(void) {
         }
     }
     set_bkg_tiles(0, 0, 20, 15, p);
-    for (i = 4; i < 9; i++) { move_sprite(i, 0, 0); set_sprite_prop(i, 0); }
+    for (i = 4; i < 28; i++) { move_sprite(i, 0, 0); set_sprite_prop(i, 0); }      /* (the maps use so many) */
     if (!room && dog_in) { set_sprite_data(DOG_SLOT, 33, dog_tiles); dog_show(); }
     msg = 0;
     move_win(7, 120);

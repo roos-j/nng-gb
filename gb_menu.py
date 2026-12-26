@@ -18,7 +18,7 @@ def boot(done, opts=0, **k):
     def tick(self, n=1):
         while todo:
             todo.pop(); m = self.p.memory
-            for i, b in enumerate((79, 80, opts, 255 - opts)): m[0, 0xA000 + i] = b
+            for i, b in enumerate((79, 80, opts & 5, 255 - (opts & 5))): m[0, 0xA000 + i] = b
         _tick(self, n)
     GB.tick = tick
     try: return G.boot(done, **k)
@@ -109,7 +109,11 @@ def main():
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
-    check('Save & quit; the settings stay', gb.has('PICK A FILE') and m[sym('opts')] == 6, gb)
+    check('Save & quit: the settings stay, but the font of the file picker is the normal one', gb.has('PICK A FILE') and m[sym('opts')] == 4 and m[0, 0xA002] == 4, gb)
+    gb.press('a', 200); check('  the small font belongs to the file', m[sym('opts')] == 6, gb); gb.press('start', 60); [gb.press('down', 12) for _ in range(5)]; gb.press('a', 200)
+    for _ in range(10):
+        if gb.has('PICK A FILE'): break
+        gb.press('start', 40)
     # ---- no waiting
     gb.press('a', 200); a = gb.hud(); gb.press('right', 14); b = gb.hud(); gb.press('left', 14)
     check('a walk takes no time', a != b and gb.hud() == a, gb)

@@ -74,7 +74,7 @@ static void draw(uint8_t cur) {
     if (t->valid) {
         putc_at(PX + 1, PY + 4, C_CHECK); num_at(PX + 2, PY + 4, t->done, "/" NLEVELS_STR);
         putc_at(PX + 1, PY + 6, C_COIN); num_at(PX + 2, PY + 6, t->coins, "");
-        putc_at(PX + 1, PY + 8, C_CHECK2); num_at(PX + 2, PY + 8, t->score, "");
+        num_at(PX + 2, PY + 8, t->score, "%");
     } else { put(PX + 1, PY + 4, "New", 0); put(PX + 1, PY + 5, "game", 0); put(PX + 1, PY + 7, "Press A", 0); }
     bar(17);
     put(1, 17, t->valid ? "A:play  SEL:erase" : "A:new game", INV);

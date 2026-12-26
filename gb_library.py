@@ -3,6 +3,7 @@ where there is nothing to choose from yet."""
 import os, sys; sys.path.insert(0, '/home/claude/nng2')
 import re, gb_maps as G
 from debug_at import *
+import numpy as np
 LEV, LEM, N = RP.LEVELS, RP.LEMMAS, len(RP.LEVELS); ok = True
 def check(name, c, gb):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, flush=True)
@@ -43,6 +44,7 @@ def level(done, w, k):
     assert gb.has('A:tactic'), gb.text()
     return gb
 ALL = set(range(N))
+DISC = ['#.######.#', '.########.', '########.#', '#######..#', '##.###..##', '##..#..###', '###...####', '####.#####', '.########.', '#.######.#']
 if __name__ == '__main__':
     # ---- the first level, with every tactic: nothing to choose from, no crash
     os.environ['SHOP'] = '0x7FF'
@@ -107,4 +109,49 @@ if __name__ == '__main__':
     gb.press('b', 60); m = gb.p.memory; ex = [m[0, 0xA010 + 250 + k] for k in range(4)] + [m[0, 0xA310 + 102 + k] for k in range(14)]
     on = {k for k in range(140) if ex[k >> 3] >> (k & 7) & 1}; order = [l for l in re.findall(r'\{"(\w+)", LS', open('/home/claude/nng2/gb/data.c').read())]
     check('saved', on == {order.index('add_comm'), 94 + 2, 94 + 35 + 2} and bytes(m[0, 0xA010 + k] for k in range(4)) == b'NGBA', gb)
+    # ---- the book on the table in the library: the definitions, from every side
+    gb = G.boot([100 if i % 3 else 70 for i in range(N)]); gb.press('a', 260)
+    pos = lambda: (gb.p.memory[0xFE01] - 8, gb.p.memory[0xFE00] - 16)
+    def to(x, y, order='xy'):
+        for ax in order:
+            for _ in range(200):
+                d = (x, y)[ax == 'y'] - pos()[ax == 'y']
+                if abs(d) < 2: break
+                k = ('right' if d > 0 else 'left') if ax == 'x' else 'down' if d > 0 else 'up'; gb.p.button_press(k); gb.tick(1); gb.p.button_release(k); gb.tick(1)
+    def face(k): gb.p.button_press(k); gb.tick(10); gb.p.button_release(k); gb.tick(10)
+    to(32, 60); to(32, 30)
+    while 'library' not in gb.hud()[0]: face('up'); gb.tick(20)
+    gb.tick(60)
+    for x, y, k, o in ((112, 60, 'down', 'yx'), (74, 78, 'right', 'xy'), (118, 96, 'up', 'yx')):
+        to(x, y, o); face(k); check(f'the book, {k}', gb.hud() == ['Definitions', '\tA:open B:hall'], gb); gb.shot('/tmp/book.png')
+    gb.press('a', 100); r = [x.strip('► ') for x in gb.text()[2:12]]; check('  the definitions, without the word', gb.has('Definitions') and r == ['ℕ', '+', '*', '^', '≠', '≤', '<', '|', '!', 'prime'], gb); gb.shot('/tmp/defs.png'); print(r)
+    gb.press('b', 200); to(74, 97, 'xy'); to(74, 60, 'xy'); check('  elsewhere nothing', gb.hud()[0] == 'The library', gb)
+    # ---- the trophy room: a title of 285 pixels is cut, too
+    gb.press('b', 260); to(112, 36, 'yx'); to(112, 30)
+    for _ in range(20):
+        if 'trophy' in gb.hud()[0]: break
+        face('up'); gb.tick(20)
+    gb.tick(60); to(72, 30, 'yx'); face('up')
+    for _ in range(20):
+        if 'A:levels' in gb.hud()[1]: break
+        face('left'); face('up')
+    gb.press('a', 80)
+    for _ in range(12):
+        if 'Implication' in gb.text()[0]: break
+        gb.press('left', 40)
+    gb.tick(30); gb.shot('/tmp/imp.png'); im = np.array(gb.p.screen.ndarray[6 * 8:7 * 8, :, 0]); gap = im[:, 97:100]        # between the stars and the scores
+    check('no title runs into the numbers', (gap == 255).all(), gb)
+    # the proportional text has twelve rows; worlds with 12 and 13 levels scroll. More rows would write over the letters behind it
+    F = lambda: bytes(gb.p.memory[0x8800:0x8FF0]); keep = F()
+    for w, k in (('Inequality', 2), ('Divisib', 1)):
+        for _ in range(12):
+            if w in gb.text()[0]: break
+            gb.press('right', 40)
+        n = sum(1 for _ in range(6) if '↓' in gb.text()[17] and (gb.press('down', 30) or 1)); gb.tick(20); gb.shot(f'/tmp/st{k}.png')
+        check(f'{w}: scrolled by {n}', n == k and '↑' in gb.text()[17] and F() == keep, gb)
+    # ---- the badge of perfect levels: a black disc of ten pixels, partly sprites; not over a panel, the menu or text
+    gb = G.boot([100] * N, last_world=9); gb.press('a', 400); K = lambda: [''.join('#' if gb.p.screen.ndarray[60 + y, 84 + x, 0] == 0 else '.' for x in range(-6, 6)) for y in range(-6 + 16, 6 + 16)]
+    want = K(); check('the black disc', [r[1:11] for r in want[1:11]] == DISC, gb); print('\n'.join(want))
+    rims = lambda: sum(0 < gb.p.memory[0xFE00 + 4 * k] < 160 for k in range(16, 28))
+    gb.press('select', 100); check('  not over a text', not gb.p.memory[0xFF40] & 2 or not rims(), gb); gb.press('b', 300); check('  back again', K() == want, gb)
     print('ALL OK' if ok else 'SOME FAILED')

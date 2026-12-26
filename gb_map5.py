@@ -49,7 +49,7 @@ gb.press('a', 400)
 gb.shot('/home/claude/nng2/shots/lm_tut_perfect.png')
 while gb.p.memory[0xFF4A] != 120: gb.press('b', 60)      # the greeting
 gb.press('right', 300)
-check('level HUD: stars and score', gb.hud()[1].startswith(chr(28) + ' 100 '), gb)
+check('level HUD: stars and score', gb.hud()[1].startswith(chr(28) + ' 100\t'), gb)
 # all levels but FLT done -> claude for sale
 done2 = [1] * N; done2[FLT] = 0
 gb = boot(done2, last_world=255)
