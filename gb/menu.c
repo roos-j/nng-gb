@@ -140,8 +140,7 @@ static void opts_save(void) {
 static void settings(uint8_t song) {
     static const char *const name[3] = {"Music", "Font size", "Animations"};
     static const char *const val[3][2] = {{"on", "off"}, {"normal", "small"}, {"normal", "skip"}};
-    static const uint8_t sample[] = {'S', 'a', 'm', 'p', 'l', 'e', ':', ' ', C_ALL, ' ', 'a', ' ', 'b', ' ', ':', ' ', C_NAT, ',', ' ', 'a', ' ', '+', ' ', 'b', ' ', '=', ' ', 'b', ' ', '+', ' ', 'a'};
-    uint8_t cur = 0, dirty = 1, i, k, buf[sizeof(sample)];
+    uint8_t cur = 0, dirty = 1, i, k;
     wait_release();
     while (1) {
         if (dirty) {
@@ -155,8 +154,6 @@ static void settings(uint8_t song) {
                 k = strlen(v);
                 put(19 - k, y, v, i == cur ? INV : 0);
             }
-            memcpy(buf, sample, sizeof(sample));
-            vw_begin(12, 2); vw_wrap(0, vw_last, buf, sizeof(sample)); vw_end();
             keys(17, "\x07\x03:change  B:back");
             flush(); dirty = 0;
         }

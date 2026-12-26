@@ -84,30 +84,30 @@ NPC = [
  # the shopkeeper; his lines are in gb/npc.c
  ('Alfons', 1080, [], None, None),
 ]
-# what the first eleven say inside a level: three ways to begin an explanation; after a level; the offer of a hint; before the hint
+# what the first eleven say inside a level: three ways to begin an explanation; the offer of a hint; before the hint
 # that was bought
 LINES = [
  ["Let us have a look at this together.", "Take your time with this one.", "You are ready for this.",
-  "Very well done. I expected no less.", f"I would gladly give you a hint. It is {HINT} coins, if you wish.", "Asking is a skill, too."],
+  f"I would gladly give you a hint. It is {HINT} coins, if you wish.", "Asking is a skill, too."],
  ["Let us see what we have here.", "This looks worse than it is.", "I like this one, it has a nice shape.",
-  "There. And now you know why it is true.", f"You have been at this for a while. Shall I help, for {HINT} coins?", "Good. Let us look at it from the other side."],
+  f"You have been at this for a while. Shall I help, for {HINT} coins?", "Good. Let us look at it from the other side."],
  ["Well now, let us see.", "No hurry, the river won't run away.", "Same grain, finer flour.",
-  "Now that is good flour.", f"Jammed, is it? Happens to every mill. {HINT} coins and I have a look.", "Much obliged. Now, here is what I would do."],
+  f"Jammed, is it? Happens to every mill. {HINT} coins and I have a look.", "Much obliged. Now, here is what I would do."],
  ["Breathe in. Oh, this is a good one!", "No hand-waving in this dojo, please.", "Calm mind. Then it gets exciting.",
-  "Brilliant! And the computer agrees with you.", f"A question! Excellent. That will be {HINT} coins.", "Right. Now make this completely precise."],
+  f"A question! Excellent. That will be {HINT} coins.", "Right. Now make this completely precise."],
  ["Ah, there you are. I was expecting you.", "This one has been in my family for ages.", "I trust you have read the statement.",
-  "It follows, and most elegantly.", f"A count never sells anything. But if {HINT} coins were to lie on this table, then so might a hint.", "And therefore, on my word of honour:"],
+  f"A count never sells anything. But if {HINT} coins were to lie on this table, then so might a hint.", "And therefore, on my word of honour:"],
  ["Come, this wall needs one more stone.", "Take heart, you are well prepared.", "I hoped you would get this far.",
-  "Good work. Others will build on that.", f"No one here has to fight alone. My counsel costs {HINT} coins.", "Then stand beside me and listen."],
+  f"No one here has to fight alone. My counsel costs {HINT} coins.", "Then stand beside me and listen."],
  ["Come closer, it is easy to miss.", "A small step, but a lovely one.", "My realm is tiny, please mind your feet.",
-  "How nice. There is no gap left at all.", f"You are much nearer than you think. For {HINT} coins I show you how near.", "There, just beside what you were looking at."],
+  f"You are much nearer than you think. For {HINT} coins I show you how near.", "There, just beside what you were looking at."],
  ["Now, what happens if we do this?", "Ah, I have been wanting to try this one.", "Stand back a little. Just in case.",
-  "It worked! I mean, of course it did.", f"I have a recipe for this somewhere. {HINT} coins, and I will find it.", "Here it is, under the frog."],
+  f"I have a recipe for this somewhere. {HINT} coins, and I will find it.", "Here it is, under the frog."],
  ["The machines are ready. Are you?", "This can be done in fewer steps.", "Tell it exactly what you want.",
-  "Efficient. I approve.", f"I know the answer. {HINT} coins, and so do you.", "Sensible."],
+  f"I know the answer. {HINT} coins, and so do you.", "Sensible."],
  ["Ah, you come at the right moment!", "This one, I made it especially for you.", "Careful, it is still hot.",
-  "Magnifique! One could put it in the window.", f"You look hungry for a hint. {HINT} coins, fresh from the oven?", "Voila, and mind your fingers."],
+  f"You look hungry for a hint. {HINT} coins, fresh from the oven?", "Voila, and mind your fingers."],
  ["Be still for a moment, and look.", "This was true long before us.", "There is a simple reason. There often is.",
-  "Yes. It could not have been otherwise.", f"You are looking for something. For {HINT} coins, I will point to it.", "It has been in front of you."],
+  f"You are looking for something. For {HINT} coins, I will point to it.", "It has been in front of you."],
 ]
-assert len(NPC) == 14 and len(LINES) == 11 and all(len(l) == 6 for l in LINES)
+assert len(NPC) == 14 and len(LINES) == 11 and all(len(l) == 5 for l in LINES)

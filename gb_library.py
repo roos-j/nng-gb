@@ -124,7 +124,7 @@ if __name__ == '__main__':
     gb.tick(60)
     for x, y, k, o in ((112, 60, 'down', 'yx'), (74, 78, 'right', 'xy'), (118, 96, 'up', 'yx')):
         to(x, y, o); face(k); check(f'the book, {k}', gb.hud() == ['Definitions', '\tA:open B:hall'], gb); gb.shot('/tmp/book.png')
-    gb.press('a', 100); r = [x.strip('► ') for x in gb.text()[2:12]]; check('  the definitions, without the word', gb.has('Definitions') and r == ['ℕ', '+', '*', '^', '≠', '≤', '<', '|', '!', 'prime'], gb); gb.shot('/tmp/defs.png'); print(r)
+    gb.press('a', 100); r = [x.strip('► ') for x in gb.text()[2:12]]; check('  the definitions, without the word', gb.has('Definitions') and r == ['ℕ', 'a+b', 'a*b', 'a^b', 'a≠b', 'a≤b', 'a<b', 'a|b', 'n!', 'prime p'], gb); gb.shot('/tmp/defs.png'); print(r)
     gb.press('b', 200); to(74, 97, 'xy'); to(74, 60, 'xy'); check('  elsewhere nothing', gb.hud()[0] == 'The library', gb)
     # ---- the trophy room: a title of 285 pixels is cut, too
     gb.press('b', 260); to(112, 36, 'yx'); to(112, 30)

@@ -515,7 +515,7 @@ const World worlds[NWORLDS] = {
 const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","constructor","by_cases","strong_induction","xyzzy","exfalso","norm_num","push_neg","ring","exact?","apply?","claude","assumption","contradiction","obtain","rwa"};
 const uint16_t tactic_docs[NTACTICS] = {658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683,684,685,686,687,688,689,690,691,692};
 const uint8_t tactic_hidden[NTACTICS] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0};
-const Def defs[NDEFS] = {{"\x13""",2,693},{"+",4,694},{"*",13,695},{"^",22,696},{"\x0c""",39,697},{"\x0d""",50,698},{"<",61,699},{"|",83,700},{"!",93,701},{"prime",95,702}};
+const Def defs[NDEFS] = {{"\x13""",2,693},{"a+b",4,694},{"a*b",13,695},{"a^b",22,696},{"a\x0c""b",39,697},{"a\x0d""b",50,698},{"a<b",61,699},{"a|b",83,700},{"n!",93,701},{"prime p",95,702}};
 static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,76,77,79,80,81,5,49,99,100,31,255,255,255,255,255,255,255,255,255,255,255};
 static const uint8_t disabled[][2] = {{78,59}};
 

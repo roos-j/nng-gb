@@ -237,9 +237,9 @@ DEFS = []
 for i, l in enumerate(LEVELS):
     for dn in l['src'].get('newdef', []):
         if dn not in [x[0] for x in DEFS]: DEFS.append((dn, i, doc_id('DefinitionDoc', dn)))
-DEF_LABEL = {'MyNat': 'ℕ', 'Add': '+', 'Mul': '*', 'Pow': '^',
-             'Ne': '≠', 'LE': '≤', 'LT': '<',
-             'Dvd': '∣', 'factorial': '!', 'prime': 'prime'}
+DEF_LABEL = {'MyNat': 'ℕ', 'Add': 'a+b', 'Mul': 'a*b', 'Pow': 'a^b',
+             'Ne': 'a≠b', 'LE': 'a≤b', 'LT': 'a<b',
+             'Dvd': 'a∣b', 'factorial': 'n!', 'prime': 'prime p'}
 
 # ---------------------------------------------------------------- par & difficulty (stars)
 from bosses import BOSS, SUBBOSS

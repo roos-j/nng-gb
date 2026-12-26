@@ -312,3 +312,9 @@ exact wording was not kept; they are summarized.
   - The book on the table in the library opens the definitions; the room looks as before. The definitions are listed without the word "definition", and the note on typing the divisibility sign is gone.
   - The trophy room's lists must not write over themselves: a very long title, and worlds with more levels than fit.
   - The font size belongs to a save, not to all of them; the title screen and the file picker always use the normal font.
+- **2026-12-26 15:44-17:44** — Build 61:
+  - Three people look different, as a figure and in the dialogues: Der Müller has grey hair, thin round glasses and an apron; Sensei is bald,********************** a karate uniform**************; The Count wears a powdered wig and is no longer young. All others stay.
+  - The results screen has no face and no comment any more: below a line only what is missing for full style and what is new. The closing text of a level is still told on SELECT.
+  - Its bar fills in one go, by a pixel in every frame; the steps are counted and the style marks fill up on the way.
+  - "Try without automation" instead of "Automation gives no style marks."
+  - The settings have no sample formula. The definitions are listed as a+b, a*b, a≤b and so on instead of the bare symbols.

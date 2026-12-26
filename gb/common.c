@@ -135,7 +135,17 @@ static void lcd_isr(void) {
         LYC_REG = (r_a + r_n) * 8 - 1; vstage = 2;
     } else { LCDC_REG &= ~0x10; BGP_REG = 0xE4; }
 }
+/* the bar of the results screen: a pixel in every frame, whatever else is going on. bar_tab: for each column 16 bytes of its tiles (modemem.h) */
+uint8_t bar_at, bar_end;
+static void bar_vbl(void) {
+    uint8_t k, m, *p;
+    if (bar_at == bar_end) return;
+    m = 0x80 >> (bar_at & 7); p = bar_tab[bar_at >> 3];
+    bar_at++;
+    for (k = 16; k; k--) *p++ |= m;
+}
 static void vbl_split(void) {
+    bar_vbl();
     if (split_on) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; WX_REG = map_wx; }
     else {
         if (r_on | vw_on) { LCDC_REG &= ~0x10; BGP_REG = 0xE4; vstage = 0; }

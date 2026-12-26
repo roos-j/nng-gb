@@ -17,5 +17,6 @@ typedef struct {
 } ProofBufs;
 typedef union { ProofBufs p; uint8_t raw[sizeof(ProofBufs)]; } ModeMem;
 extern ModeMem MM;
+#define bar_tab ((uint8_t **)(MM.p.scratch + 1200))         /* 19 pointers: the bar of the results screen (results.c, common.c) */
 #define MODEMEM_SIZE sizeof(ModeMem)
 #endif

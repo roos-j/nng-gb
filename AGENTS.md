@@ -97,6 +97,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Perfect levels and worlds: a black disc of ten pixels. Its middle is the tile `MT_PERFECT`, its edge four sprites (`rims_show` in `gb/world.c`, sprites 12-27),
   which every panel, menu and text screen over the maps has to hide.
 - The settings lie at 0xA000 for all files, but the font size is a bit of the file (`AWAY_SMALL`, `opts_file` in `gb/menu.c`).
+- The bar of the results screen grows in the vertical blank (`bar_vbl` in `gb/common.c`), a pixel in every frame; the number, the steps and the style marks
+  are drawn beside it in small pieces (`count_up`, `big_step` in `gb/results.c`).
 - The results screen draws into the font's tiles; load the font again afterwards, with the display off.
 - One always enters a world by the door; the direction pressed twice makes the hero run (`fast`).
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.

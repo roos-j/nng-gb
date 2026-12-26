@@ -1,5 +1,5 @@
 """The screen after a level, for every level and several outcomes (level_result is called with other arguments than the game gives): score, coins, what
-the person says, no cell without a tile, the new theorem and tactics, and what a skip leaves out. gb_results.py [shots]: pictures in /tmp/res_*.png"""
+the lines at the bottom say, no cell without a tile, the new theorem and tactics, and what a skip leaves out. gb_results.py [shots]: pictures in /tmp/res_*.png"""
 import sys, os, re; sys.path.insert(0, '/home/claude/nng2')
 from debug_at import *
 D = open('/home/claude/nng2/gb/data9.c').read(); LS = [(int(a), [int(x) for x in b.split(',')], int(c)) for a, b, c in re.findall(r'\{(\d+)UL,\{([\d,]*)\},(\d+)\}', D[D.index('lstyle['):])]
@@ -7,7 +7,7 @@ from check_coins import diff
 A = open('/home/claude/nng2/gb/data.c').read(); A = A[A.index('const Level levels'):].split('\n')[1:103]; PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A]
 MAP = open('/home/claude/nng2/gb/nng4.map').read(); f = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16)
 FEAT, ENTRY, MMA, SV = f('_last_fea') & 0xFFFF, f('_level_re'), f('_MM') & 0xFFFF, f('_sv') & 0xFFFF
-F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999
+F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999; most = 0
 def expect(i, steps, miss, shop, was):
     style = LS[i][0]; n = bin(style).count('1'); k = n - bin(miss).count('1')
     if shop: n = n or 1; k = 0
@@ -69,9 +69,23 @@ if __name__ == '__main__':
             check(n + ' stars', t[3].count('★') == diff[i], gb)
             check(n + ' steps', f'{steps} (par {PAR[i]})' in t[8], gb)
             check(n + ' style line', ('Style' in t[9]) == bool(bits or shop), gb)
-            say = ' '.join(t[12:16])
-            if shop: check(n + ' says why', 'Automation' in say or 'New' in say, gb)
+            say = ' '.join(bytes(m[MMA + 968 + 40 * q + z] for z in range(40)).split(b'\0')[0].decode('latin1') for q in range(4) if t[12 + q].strip()) + ' '
+            check(n + ' says why', shop == ('Try without automation' in say) and (shop or bool(miss) == ('tyle' in say)), gb)
+            thm = RP.LEVELS[i].get('thm') or ''; check(n + ' the new theorem', old or (('New:' in say) >= bool(thm) and thm.replace('_', '') in say.replace('_', '').replace(' ', '')), gb)
+            rows = [q for q in t[12:17] if q.strip()]; check(n + ' room for all lines', len(rows) <= 3 and not t[15].strip(), gb); len(rows) > 3 and print(repr(say)); most = max(most, len(rows))
+            check(n + ' no face', gb.p.memory[0xFF40] & 2 == 0 or all(gb.p.memory[0xFE00 + 4 * q] == 0 for q in range(16)), gb)
             if i in (69, 99, 8) or shots and name in ('nothing',): gb.p.tick(1, True); gb.p.screen.image.save(f'/tmp/res_{i}_{name}.png')
             leave(gb)
-    print('fewest free tiles', low)
+    print('fewest free tiles', low, 'most lines', most)
+    # the bar: one pixel in every frame
+    gb = boot(0); m = gb.p.memory; i = 69; seen = []
+    def cb(_):
+        sp = gb.p.register_file.SP
+        for k, v in enumerate((i, PAR[i] + 3, 48, 0)): m[sp + 6 + k] = v
+    gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
+    for b in 'abab': gb.press(b, 10)
+    for _ in range(300):
+        gb.p.tick(1, True)
+        if m[f('_res_on') & 0xFFFF] == 1: seen.append(int((gb.p.screen.ndarray[45, 10:150, 0] == 0).sum()))
+    step = [b - a for a, b in zip(seen, seen[1:])]; a = step.index(1); e = len(step) - step[::-1].index(1); check('the bar grows evenly', e - a > 30 and set(step[a:e]) == {1} and set(step[:a] + step[e:]) <= {0}, gb); print('bar', a, e)
     print('ALL OK' if ok else 'SOME FAILED')

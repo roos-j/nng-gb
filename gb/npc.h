@@ -41,7 +41,7 @@ uint8_t type_page(uint8_t who, uint8_t first) BANKED;
    end (0: a plain talk); returns 1 for A, which only answers with a sound while there are not enough coins. The text is in RAM (or in bank 8) */
 uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED;
 /* what the person of a world says inside a level (npclines.c) */
-enum { NL_BEGIN, NL_DONE = 3, NL_OFFER, NL_SOLD };
+enum { NL_BEGIN, NL_OFFER = 3, NL_SOLD };
 void npc_line(char *dst, uint8_t who, uint8_t line) BANKED;
 /* Alfons at the bottom of the shop's screen: line KS_*, or the text ram. price as in person_say */
 enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_SOLD };       /* KS_SOLD, KS_TEASE + tactic */

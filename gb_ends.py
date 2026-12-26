@@ -17,13 +17,13 @@ def end(gb, name): gb.tick(600); gb.shot(f'/tmp/end_{name}.png'); return ' '.joi
 gb, P, av = play(8); t = end(gb, 'perfect')
 check('perfect: ten coins per star, no tip', 'PERFECT!' in t and 'For full' not in t and ' 100 ' in t and ' 20 ' in t and 'zero_add' in t, gb)
 gb, P, av = play(8, 0, 'claude'); t = end(gb, 'shop')
-check('shop tactic: said once', t.count('Automation') == 1 and '0/' in t and 'PERFECT' not in t and ' 50 ' in t, gb)
+check('shop tactic: said once', t.count('Try without autom') == 1 and '0/' in t and 'PERFECT' not in t and ' 50 ' in t, gb)
 gb, P, av = play(42, 0, 'decide'); t = end(gb, 'style')
-check('decide before Algorithm World is automation, too', 'Automation' in t and 'PERFECT' not in t and ' 50 ' in t, gb)
+check('decide before Algorithm World is automation, too', 'Try without autom' in t and 'PERFECT' not in t and ' 50 ' in t, gb)
 check('no total, no difficulty', 'Total' not in t and 'Diff' not in t, gb)
 gb, P, av = play(8, 0); s0 = gb.text(); P.choose_tactic(av, 'decide'); gb.tick(60)
 check('decide on 0 + n = n: fails, no step', gb.has('decide failed') and not gb.has('1 decide'), gb); gb.shot('/tmp/end_decide.png')
-gb, P, av = play(82, 0, 'decide'); t = end(gb, 'decide_ok'); check('decide where it is taught', 'PERFECT' in t and 'Automation' not in t, gb)
+gb, P, av = play(82, 0, 'decide'); t = end(gb, 'decide_ok'); check('decide where it is taught', 'PERFECT' in t and 'Try without autom' not in t, gb)
 # the last level before Fermat's Last Theorem: no medal yet; with Fermat: the medal
 F = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
 for i in (F - 1, F):

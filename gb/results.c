@@ -33,7 +33,8 @@ uint8_t avg_score(const Save *s, uint8_t w) BANKED {
 #define USED (CELL + 360)                               /* 256: this tile is taken */
 #define LN (CELL + 616)                                 /* a line of text: 22 columns of 8 bytes */
 #define BN (CELL + 800)                                 /* the big number: 7 columns of 24 bytes */
-#define LINE(k) ((char *)CELL + 968 + (uint16_t)(k) * 26)         /* 12 lines of what the person says */
+#define LINE(k) ((char *)CELL + 968 + (uint16_t)(k) * 40)         /* the lines at the bottom */
+#define PX (CELL + 1128)                                /* a digit, 69 bytes */
 #define SPARE ((uint8_t *)MM.p.vlines)                    /* 21 tiles for the big number's next value */
 #define BLANK ' '
 static uint8_t *cell_at(uint8_t c, uint8_t r) { return CELL + (uint16_t)r * 20 + c; }
@@ -58,12 +59,6 @@ static void cell(uint8_t c, uint8_t r, const uint8_t *px, uint8_t put_) {
     set_bkg_data(t, 1, b);
     if (fresh) set_bkg_tile_xy(c, r, t);
 }
-static void clear(uint8_t c0, uint8_t r0, uint8_t c1, uint8_t r1) {
-    for (; r0 <= r1; r0++) for (uint8_t c = c0; c <= c1; c++) {
-        uint8_t *p = cell_at(c, r0);
-        if (*p != BLANK) { USED[*p] = 0; if (*p < lowest) lowest = *p; *p = BLANK; set_bkg_tile_xy(c, r0, BLANK); }
-    }
-}
 static uint8_t width(const char *s) { uint8_t w = 0; while (*s) w += vw_adv[(uint8_t)*s++ & 0x7F]; return w; }
 static void line_of(uint8_t x, const char *s) {
     uint8_t c[1], p[1];
@@ -87,10 +82,10 @@ static void text(uint8_t x, uint8_t y, const char *s) {
         if (any) cell(c, r + 1, b + 8, 0);
     }
 }
-/* text that ends at pixel 151, in a row of cells of its own from column c0 on: it can change without flicker */
-static void field(uint8_t c0, uint8_t r, const char *s) {
+/* text that ends at pixel 151, in a row of cells of its own; its columns c0 to c1 are drawn: it can change without flicker */
+static void field(uint8_t c0, uint8_t c1, uint8_t r, const char *s) {
     line_of(152 - width(s), s);
-    for (; c0 < 19; c0++) cell(c0, r, LN + (c0 << 3), 1);
+    for (; c0 <= c1; c0++) cell(c0, r, LN + (c0 << 3), 1);
 }
 
 /* ------------------------------------------------------------ the pieces */
@@ -101,11 +96,15 @@ typedef struct {
 static Result R;
 static uint8_t skip;
 #define T_FX 16                     /* sprite tiles: three sizes of a sparkle, the light on the bar (2), on the numbers */
-#define SP_BAR 16                   /* sprites: the face has 0-15 */
+#define SP_BAR 16                   /* sprites */
 #define SP_BIG 18
 #define SP_NUM 21
 #define SP_STAR 22
 #define SP_SPARK 23
+/* pixel lines */
+#define Y_STEPS 72
+#define Y_STYLE 84
+#define Y_COINS 96
 static uint8_t num_x, num_w, shine;          /* the number of steps on the screen; shine: under par and all in style */
 static uint8_t num3(char *b, uint8_t v) {
     uint8_t n = 0;
@@ -129,8 +128,8 @@ static void shine_step(void) {
     if (shine == 1) { t = 0; shine = 2; }
     if (++t == 150) t = 0;
     x = (t / 3) << 1;
-    if (x < num_w + 9) place(SP_NUM, T_FX + 5, num_x - 5 + x, 64); else gone(SP_NUM);
-    sparkle(SP_STAR, num_x + num_w + 1, 64, t < 21 ? 255 : t - 21, 0);
+    if (x < num_w + 9) place(SP_NUM, T_FX + 5, num_x - 5 + x, Y_STEPS); else gone(SP_NUM);
+    sparkle(SP_STAR, num_x + num_w + 1, Y_STEPS, t < 21 ? 255 : t - 21, 0);
 }
 static uint8_t tick(void) {
     uint8_t k = getkey();
@@ -146,6 +145,7 @@ static void head(uint8_t perfect) {
     show_row(0);
 }
 /* the bar: pixels 10 to 149 of lines 42 to 49, with a rim; F: so many pixels are full. Quarters are marked below it, and the old best */
+extern uint8_t bar_at, bar_end;               /* common.c: it grows in the vertical blank */
 static uint8_t full, grey;
 static void bar_cell(uint8_t c) {
     uint8_t x = c << 3, i, m = 0x80, out = 0, in = 0, edge = 0, fil = 0, tk = 0, mk[5], ox = 10 + (uint16_t)139 * R.old / 100, b[16], d;
@@ -174,44 +174,48 @@ static void bar_to(uint8_t f) {
     full = f;
     for (; a <= e; a++) if (a) bar_cell(a);
 }
-/* the big number: ends at pixel 154 with three digits, else it is centred on 136 */
-static void big(uint8_t v) {
-    char d[4];
-    uint8_t n = num3(d, v), i, k, w = 0, x, sh, c, r, b[16], px[69];
+/* the big number: ends at pixel 154 with three digits, else it is centred on 136. A new one takes several calls, so that others get their turn:
+   digit by digit, then its 21 tiles in three parts, which take the place of the others in one go. busy: there is one under way */
+static uint8_t busy, next, shown;
+static void big_step(uint8_t v) {
+    static char d[4];
+    static uint8_t n, x;
+    uint8_t i, k, c, r, w, sh, b[16];
     uint8_t *p;
     const uint8_t *g;
-    memset(BN, 0, 168);
-    for (i = 0; i < n; i++) w += digit_w[d[i] - '0'] + 3;
-    w -= 3;
-    x = (n > 2 ? 130 : 136) - (w >> 1) - 104;
-    for (i = 0; i < n; i++) {
-        far_copy(px, digit_px[d[i] - '0'], 69, DIGIT_BANK); g = px; sh = x & 7; p = BN + (uint8_t)((x >> 3) * 24) + 1;
+    if (!busy) {
+        if (v == shown) return;
+        next = v; n = num3(d, v); memset(BN, 0, 168);
+        for (i = 0, w = 0; i < n; i++) w += digit_w[d[i] - '0'] + 3;
+        x = (n > 2 ? 130 : 136) - ((uint8_t)(w - 3) >> 1) - 104;
+        busy = 1;
+    } else if (busy <= n) {
+        i = d[busy - 1] - '0';
+        far_copy(PX, digit_px[i], 69, DIGIT_BANK); g = PX; sh = x & 7; p = BN + (uint8_t)((x >> 3) * 24) + 1;
         for (k = 0; k < 23; k++, p++) for (c = 0, r = 0; c < 3; c++, r += 24) {
             uint16_t q;
             if (!*g) { g++; continue; }                     /* (nor does anything end up behind the last column) */
             q = (uint16_t)(*g++ << 8) >> sh;
             p[r] |= q >> 8; if ((uint8_t)q) p[r + 24] |= (uint8_t)q;
         }
-        x += digit_w[d[i] - '0'] + 3;
+        x += digit_w[i] + 3;
+        if (++busy > n) busy = 10;
+    } else {
+        i = (busy - 10) * 7; p = BN + (uint8_t)(i << 3);
+        for (w = i + 7; i < w; i++) {
+            for (k = 0; k < 16; k += 2) b[k] = b[k + 1] = *p++;
+            set_bkg_data(SPARE[i], 1, b);
+        }
+        if (++busy < 13) return;
+        for (c = 13, i = 0; c < 20; c++) for (r = 1; r < 4; r++, i++) { p = cell_at(c, r); k = SPARE[i]; SPARE[i] = *p; *p = k; }
+        for (r = 1; r < 4; r++) set_bkg_tiles(13, r, 7, 1, cell_at(13, r));
+        put(15, 1, "   ", 0); put(15, 1, d, 0);
+        shown = next; busy = 0;
     }
-    /* into the spare tiles, which then take the place of the others in one go */
-    p = BN; i = 0;
-    for (c = 13; c < 20; c++) for (r = 1; r < 4; r++, i++) {
-        for (k = 0; k < 16; k += 2) b[k] = b[k + 1] = *p++;
-        k = SPARE[i];
-        set_bkg_data(k, 1, b);
-        SPARE[i] = *cell_at(c, r); *cell_at(c, r) = k;
-    }
-    wait_vbl_done();
-    for (r = 1; r < 4; r++) set_bkg_tiles(13, r, 7, 1, cell_at(13, r));
-    put(15, 1, "   ", 0); put(15, 1, d, 0);
 }
-/* v: 64 to a point */
-static void level_to(uint16_t v) {
-    uint8_t s = v >> 6;
-    if (s > R.score) s = R.score;
-    bar_to((uint16_t)(v >> 5) * 139 / 200);
-    big(s);
+static void big(uint8_t v) {
+    while (busy) big_step(0);
+    do big_step(v); while (busy);
 }
 static void steps_line(uint8_t n) {
     char b[20];
@@ -219,7 +223,8 @@ static void steps_line(uint8_t n) {
     num3(b, n); w = width(b);
     strcat(b, " (par "); num3(b + strlen(b), levels[R.lvl].par); strcat(b, ")");
     num_w = w - 1; num_x = 152 - width(b);
-    field(8, 8, b);
+    /* the first time all of it, then only the number and what is left of it */
+    field(8, n ? (uint8_t)(num_x + w) >> 3 : 18, Y_STEPS >> 3, b);
     put(1, 8, "Steps              ", 0); put(19 - strlen(b), 8, b, 0);
 }
 /* one dot per style mark, k of n full; big: the last one is a little larger for a moment */
@@ -232,18 +237,18 @@ static void dots(uint8_t k, uint8_t big_) {
         i = k ? k - 1 : 0; j = k ? k : R.nreq;               /* the last one, or at first all of them */
     } else { i = 0; j = R.nreq; }
     for (; i < j; i++) {
-        x = 152 - (R.nreq - i) * 9;                        /* a dot and the pixels around it: x .. x + 8, lines 75 to 83 */
+        x = 152 - (R.nreq - i) * 9;                        /* a dot and the pixels around it: x .. x + 8, lines Y_STYLE - 1 to Y_STYLE + 7 */
         memset(l, 0, 9);
         if (i < k) { if (big_ == 1 && i == k - 1) { for (c = 0; c < 9; c++) l[c] = g[c]; } else for (c = 0; c < 7; c++) l[c + 1] = f[c] >> 1; }
         else for (c = 0; c < 7; c++) l[c + 1] = e[c] >> 1;
         for (c = x >> 3; c <= (uint8_t)(x + 8) >> 3; c++) {
             uint8_t sh = x & 7, r, t0, m = c == x >> 3 ? 0xFF >> sh : (uint8_t)(0xFF << (7 - sh)), y;
-            for (r = 9; r < 11; r++) {
+            for (r = (Y_STYLE - 1) >> 3; r <= (Y_STYLE + 7) >> 3; r++) {
                 t0 = *cell_at(c, r);
                 if (t0 == BLANK) { t0 = alloc(c, r); if (t0 == BLANK) continue; memset(b, 0, 16); set_bkg_data(t0, 1, b); set_bkg_tile_xy(c, r, t0); }
                 peek(t0, b);
                 for (y = 0; y < 9; y++) {
-                    uint8_t yy = 75 + y, q = c == x >> 3 ? l[y] >> sh : sh ? (uint8_t)(l[y] << (8 - sh)) : 0;
+                    uint8_t yy = Y_STYLE - 1 + y, q = c == x >> 3 ? l[y] >> sh : sh ? (uint8_t)(l[y] << (8 - sh)) : 0;
                     if (yy >> 3 != r) continue;
                     yy = (yy & 7) << 1;
                     b[yy] = b[yy + 1] = (b[yy] & ~m) | q;
@@ -261,26 +266,26 @@ static void coins_line(uint8_t c, uint8_t g) {
     if (g) { strcat(b, " + "); num3(b + strlen(b), g); }
     put(1, 11, "Coins              ", 0); put(17 - strlen(b), 11, b, 0); putc_at(18, 11, C_COIN);
     strcat(b, " \x1b");
-    field(8, 11, b);
+    field(8, 18, Y_COINS >> 3, b);
 }
 
-/* ------------------------------------------------------------ what the person says: the hint first, then what is new */
-#define LW 118                  /* a line, in pixels */
+/* ------------------------------------------------------------ the lines at the bottom: what is missing for full style, then what is new */
+#define LW 143                  /* a line, in pixels */
 static uint8_t nl;
 static void say(const char *s) {
     char *d;
     uint8_t w, i, l, a;
-    while (*s && nl < 12) {
+    while (*s && nl < 4) {
         d = LINE(nl++); w = 0; l = 0;
         while (*s) {
             for (i = 0, a = 0; s[i] && s[i] != ' '; i++) a += vw_adv[(uint8_t)s[i] & 0x7F];       /* a word */
-            if (w + (l ? 4 : 0) + a > LW || l + i > 24) {
+            if (w + (l ? 4 : 0) + a > LW || l + i > 38) {
                 if (l && a <= LW) break;
                 /* longer than a line: up to an underscore */
                 for (i = 0, a = 0; s[i] && s[i] != ' '; i++) {
                     uint8_t j = i, q = a;
                     do q += vw_adv[(uint8_t)s[j] & 0x7F]; while (s[j] && s[j] != ' ' && s[j++] != '_');
-                    if (w + (l ? 4 : 0) + q > LW || l + j > 24) break;
+                    if (w + (l ? 4 : 0) + q > LW || l + j > 38) break;
                     a = q; i = j - 1;
                 }
                 if (!i) { if (l) break; i = 12; }
@@ -295,60 +300,45 @@ static void say(const char *s) {
         d[l] = 0;
     }
 }
-static uint8_t hint(void) {
-    char b[120];
+static void hint(uint8_t brief) {
+    char *b = (char *)BN;                                  /* (the number is done) */
     uint8_t t;
     LevelStyle ls;
     nl = 0;
     level_style(R.lvl, &ls);
-    if (last_feat & F_SHOP) { say("Automation gives no style marks."); return 1; }
+    if (last_feat & F_SHOP) { say("Try without automation"); return; }
     for (t = 0; t < 32; t++) {
         if (!((R.miss >> t) & 1)) continue;
-        strcpy(b, "For full style, use ");
+        strcpy(b, brief ? "Style: use " : "For full style, use ");
         if (t == 27) {
             static const char *const rule[] = {"no induction", "only rw with \x02", "leave h as it is", "no simp", "add_zero c first"};
-            strcpy(b, "For full style: "); strcat(b, rule[ls.rule - 1]);
+            strcpy(b, brief ? "Style: " : "For full style: "); strcat(b, rule[ls.rule - 1]);
         } else strcat(b, t < NCORE_TAC ? tactic_names[t] : t == 23 ? "rw with \x02" : t == 24 ? "rw or apply at" : t == 25 ? "generalizing" : lemmas[ls.keylem[t - 28]].name);
         say(b);
-        return 1;
+        return;
     }
-    npc_line(b, levels[R.lvl].world, NL_DONE);
-    say(b);
-    return 0;
 }
 static void news(void) {
-    char b[40];
+    char *b = (char *)BN;
     const Level *lv = &levels[R.lvl];
     uint8_t t;
     if (R.old) return;
     strcpy(b, "New: ");
-    if (lv->thm[0]) { strcpy(b + 5, lv->thm); say(b); }
-    for (t = 0; t < NTACTICS; t++) if (tactic_intro_level(t) == R.lvl && !tactic_hidden[t] && t != TAC_RFL) { strcpy(b + 5, tactic_names[t]); say(b); }
-}
-static void rule(void) { static const uint8_t l[8] = {0xFF}; for (uint8_t c = 0; c < 20; c++) cell(c, 12, l, 0); }
-/* lines a to e (at most four), letter by letter */
-static void type(uint8_t a, uint8_t e) {
-    uint8_t y = e - a > 2 ? 99 : 102, x, t = 0, r = 12;
-    uint16_t pitch = npc_pitch(levels[R.lvl].world);
-    clear(5, 12, 19, 16); rule();
-    for (x = 12; x < 17; x++) memset(scr[x], ' ', 20);
-    for (; a <= e; a++, y += 9, r++) {
-        const char *s = LINE(a);
-        char c[2];
-        put(0, r, s, 0);
-        if (!memcmp(s, "New:", 4) && !skip) { sfx(SFX_NEW); wait(10); }
-        if (skip) { text(41, y, s); continue; }
-        c[1] = 0;
-        for (x = 41; *s; s++) {
-            c[0] = *s;
-            if (*s != ' ') {
-                text(x, y, c);
-                if (!(t++ & 1)) { talk_pitch = pitch + ((*s & 7) << 3); sfx(SFX_TALK); }
-                wait(1);
-            }
-            x += vw_adv[(uint8_t)*s & 0x7F];
-        }
+    for (t = 0; t < NTACTICS; t++) if (tactic_intro_level(t) == R.lvl && !tactic_hidden[t] && t != TAC_RFL) {
+        if (b[5]) strcat(b, ", ");
+        strcat(b, tactic_names[t]);
     }
+    if (lv->thm[0]) { if (b[5]) strcat(b, ", "); strcat(b, lv->thm); }
+    if (b[5]) say(b);
+}
+static void facts(void) {
+    uint8_t i, y;
+    /* three lines have room */
+    for (y = 0; y < 2; y++) { nl = 0; hint(y); i = nl; news(); if (nl < 4) break; }
+    if (!nl) return;
+    if (nl > i && !skip) sfx(SFX_NEW);
+    { static const uint8_t l[8] = {0, 0, 0, 0xFF}; for (i = 1; i < 19; i++) cell(i, 13, l, 0); }
+    for (i = 0, y = nl > 2 ? 111 : 113; i < nl; i++, y += nl > 2 ? 8 : 10) { put(0, 12 + i, LINE(i), 0); text(8, y, LINE(i)); }
 }
 
 /* ------------------------------------------------------------ the screen */
@@ -409,50 +399,59 @@ static void begin(void) {
     put(1, 3, b, 0); text(8, 24, b);
     memset(b, 0, 16);
     for (c = 13; c < 20; c++) for (i = 1; i < 4; i++) cell(c, i, (uint8_t *)b, 1);
-    for (c = 1; c < 19; c++) { cell(c, 5, (uint8_t *)b, 1); cell(c, 6, (uint8_t *)b, 1); }
+    /* the bar: the two tiles of a column follow each other, for bar_vbl */
+    for (c = 1, i = 0; c < 19; c++) {
+        while (USED[i] || USED[i + 1] || i == 127) i++;
+        USED[i] = USED[i + 1] = 1; *cell_at(c, 5) = i; *cell_at(c, 6) = i + 1;
+        bar_tab[c] = (uint8_t *)((i & 0x80 ? 0x8000 : 0x9000) + ((uint16_t)i << 4)) + 4;
+    }
     for (c = 0, i = 0; c < 21; c++) { while (USED[i]) i++; USED[i] = 1; SPARE[c] = i; }
     full = 0; grey = 0;
-    for (c = 1; c < 19; c++) bar_cell(c);
-    big(0);
+    for (c = 1; c < 19; c++) { bar_cell(c); set_bkg_tile_xy(c, 5, *cell_at(c, 5)); set_bkg_tile_xy(c, 6, *cell_at(c, 6)); }
+    busy = 0; shown = 255; big(0);
     if (R.old) {
         strcpy(b, "best "); num3(b + 5, R.old); put(1, 7, b, 0);
         c = 10 + (uint16_t)139 * R.old / 100;
         text(c > 90 ? c - 6 - width(b) : c + 6, 56, b);
     }
 }
+/* the bar grows in one go. On its way the steps are counted, and a style mark is full when the bar has got its share */
+static void count_up(uint16_t top) {            /* top: what the steps are worth, 64 to a point */
+    uint8_t fin = (uint16_t)139 * R.score / 100 + 1, h, f, n, steps = 0, marks = 0, pop = 0, turn = 0;
+    if (R.half) top >>= 1;
+    h = (uint16_t)(top >> 5) * 139 / 200;                      /* so far for the steps */
+    if (h > fin) h = fin;
+    if (!skip) { bar_at = 10; bar_end = 10 + fin; }
+    while (!skip) {
+        f = bar_at - 10;
+        big_step((uint16_t)f * R.score / fin);
+        if (!busy) {
+            n = f >= h ? R.steps : (uint16_t)f * R.steps / h;
+            if (pop) { dots(marks, 0); pop = 0; }
+            else if (marks < R.nok && f >= h + (uint8_t)((uint16_t)(fin - h) * (marks + 1) / R.nok)) {
+                dots(++marks, 1); pop = 1; sfx(marks == R.nreq ? SFX_FAIR + 2 : SFX_FAIR + 1);
+            } else if (n != steps) { steps = n; steps_line(n); sfx(SFX_BLING); }
+            else if (f == fin && shown == R.score && marks == R.nok) break;
+        }
+        if (!(++turn & 3) && (tick() & (J_A | J_B | J_START))) skip = 1;      /* (a tick lasts until the next frame) */
+    }
+    bar_end = bar_at; full = 0;
+    bar_to(fin - 1); big(R.score); steps_line(0); steps_line(R.steps);
+    if (R.half) dots(R.nok, 2);
+}
 static void show(void) {
     const Level *lv = &levels[R.lvl];
-    uint8_t i, k, n, h, who = lv->world, read = text_len(lv->concl) != 0, tip;
-    uint16_t v, top = 6400, part;      /* top: what the steps are worth, 64 to a point */
+    uint8_t i, k, who = lv->world, read = text_len(lv->concl) != 0;
+    uint16_t v, top = 6400;
     if (R.steps > lv->par) { v = (uint16_t)100 * lv->par; top = (v / R.steps << 6) + (v % R.steps << 6) / R.steps; }
     shine = 0;
     begin();
     wait_release();
+    text(8, Y_STEPS, "Steps"); steps_line(0);
+    if (R.half) { text(8, Y_STYLE, "Style"); dots(0, 0); }
     while (jingle_busy() && !skip) wait(1);
-    text(8, 64, "Steps");
-    if (!skip) { steps_line(0); wait(8); }
-    for (i = 1; i <= R.steps && !skip; i++) { steps_line(i); if (R.steps < 24 || i & 1) { sfx(SFX_TYPE); wait(3); } }
-    steps_line(R.steps);
+    count_up(top);
     if (R.over && !SKIP) shine = 1;
-    if (R.half) top >>= 1;
-    for (i = 1; i <= 14 && !skip; i++) { level_to(top / 14 * i); if (i & 1) sfx(SFX_BLING); wait(1); }
-    v = top;
-    if (!skip) { level_to(v); wait(18); }
-    if (R.half) {
-        text(8, 76, "Style");
-        dots(0, 0);
-        wait(18);
-        part = top / R.nreq;
-        for (i = 1; i <= R.nok && !skip; i++) {
-            sfx(i == R.nreq ? SFX_FAIR + 2 : SFX_FAIR + 1);
-            dots(i, 1);
-            for (k = 1; k < 5 && !skip; k++) { level_to(v + (part >> 2) * k); wait(1); if (k == 2) dots(i, 0); }
-            v += part;
-            wait(10);
-        }
-        dots(R.nok, 2);
-    }
-    bar_to((uint16_t)139 * R.score / 100); big(R.score);
     if (R.perfect) {
         head(1);
         if (!SKIP && skip != 2) jingle(JG_PERFECT);
@@ -461,7 +460,7 @@ static void show(void) {
         while (jingle_busy() && !skip) wait(1);
         if (R.over) bonus();
     }
-    text(8, 88, "Coins");
+    text(8, Y_COINS, "Coins");
     {
         uint8_t c = R.was, g = R.gain;
         if (!skip) { coins_line(c, g); wait(12); }
@@ -471,15 +470,7 @@ static void show(void) {
     wait(16);
     lowest = 0;
     for (i = 0; i < 21; i++) USED[SPARE[i]] = 0;           /* the number stays as it is */
-    rule();
-    face_show(who, 12);
-    for (i = 0; i < 16; i++) scroll_sprite(i, 0, 3);
-    tip = hint(); h = nl; news(); n = nl;
-    if (n <= 4) type(0, n - 1);
-    else {                                                  /* the hint gives way to what is new */
-        type(0, h > 4 ? 3 : h - 1);
-        for (; h < n; h += 4) { for (k = 0; k < 2; k++) wait(60); type(h, h + 3 < n ? h + 3 : n - 1); }
-    }
+    facts();
     keys(17, read ? "A:map  SEL:read" : "A:map"); show_row(17);
     music(M_LVL + who);
     wait_release();
@@ -492,9 +483,8 @@ static void show(void) {
         if (b & (J_A | J_START | J_B)) { sfx(SFX_OK); break; }
         if ((b & J_SELECT) && read) {
             shine = 0; res_on = 0;
-            face_hide();
             text_mode_b();
-            narrate(who, tip ? NL_DONE : 255);
+            narrate(who, 255);
             show_text_id(lv->concl, lv->title, "A:back");
             wait_release();
             skip = 2;                                       /* and all of it again, at once */
@@ -502,7 +492,6 @@ static void show(void) {
         }
     }
     skip = 0; shine = 0; res_on = 0;
-    face_hide();
     for (i = SP_BAR; i < 40; i++) { gone(i); set_sprite_prop(i, 0); }
 }
 static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 1); m >>= 1; } return n; }
