@@ -443,7 +443,7 @@ const Level levels[NLEVELS] = {
   {5, 2, "add_left_cancel", "add_left_cancel", 3, "abn", 0, "", LH44, LG44, 210, 211, 60, 0, 5, 2},
   {5, 3, "add_left_eq_self", "add_left_eq_self", 2, "xy", 0, "", LH45, LG45, 212, 213, 60, 0, 4, 3},
   {5, 4, "add_right_eq_self", "add_right_eq_self", 2, "xy", 0, "", LH46, LG46, 214, 215, 60, 2, 2, 2},
-  {5, 5, "add_right_eq_zero", "add_right_eq_zero", 2, "ab", 0, "", LH47, LG47, 220, 221, 62, 1, 8, 3},
+  {5, 5, "add_right_eq_zero", "add_right_eq_zero", 2, "ab", 0, "", LH47, LG47, 220, 221, 62, 1, 9, 3},
   {5, 6, "add_left_eq_zero", "add_left_eq_zero", 2, "ab", 0, "", LH48, LG48, 224, 225, 63, 0, 2, 1},
   {5, 7, "add_eq_zero", "add_eq_zero", 2, "ab", 1, "h", LH49, LG49, 226, 227, 63, 3, 5, 2},
   {6, 1, "The use tactic", "le_refl", 1, "x", 0, "", LH50, LG50, 234, 235, 66, 1, 3, 1},
@@ -505,12 +505,12 @@ const World worlds[NWORLDS] = {
   {"Multiplication World", "Mul", "Multiplication", 13, 9, 3, 3},
   {"Power World", "Pow", "Power", 22, 10, 7, 4},
   {"Implication World", "Imp", "Implication", 32, 11, 3, 5},
-  {"Advanced Addition World", "AdvAdd", "Adv. Addition", 43, 7, 275, 6},
-  {"Inequality World", "\x0d""", "Inequality", 50, 13, 307, 7},
-  {"Advanced Multiplication World", "AdvMul", "Adv. Mult.", 63, 11, 375, 8},
+  {"Advanced Addition World", "AdvAdd", "Adv. Addition", 43, 7, 19, 6},
+  {"Inequality World", "\x0d""", "Inequality", 50, 13, 51, 7},
+  {"Advanced Multiplication World", "AdvMul", "Adv. Mult.", 63, 11, 119, 8},
   {"Algorithm World", "Alg", "Algorithm", 74, 9, 19, 9},
-  {"Divisibility World", "Div", "Divisibility", 83, 12, 503, 10},
-  {"Temple of Primes", "Prime", "Primes", 95, 7, 1015, 11},
+  {"Divisibility World", "Div", "Divisibility", 83, 12, 247, 10},
+  {"Temple of Primes", "Prime", "Primes", 95, 7, 759, 11},
 };
 const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","constructor","by_cases","strong_induction","xyzzy","exfalso","norm_num","push_neg","ring","exact?","apply?","claude","assumption","contradiction","obtain","rwa"};
 const uint16_t tactic_docs[NTACTICS] = {658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683,684,685,686,687,688,689,690,691,692};
@@ -519,14 +519,17 @@ const Def defs[NDEFS] = {{"\x13"" (definition)",2,693},{"+ (definition)",4,694},
 static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,76,77,79,80,81,5,49,99,100,31,255,255,255,255,255,255,255,255,255,255,255};
 static const uint8_t disabled[][2] = {{78,59}};
 
+#define W_ALGO 8
+#define W_IMP 4
+const uint8_t *done_flags;   /* points at the current save's per-level completion flags */
 static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {
     uint8_t wi, wl;
     if (intro == 255) return 0;
     wi = levels[intro].world; wl = levels[lvl].world;
     if (wi == wl) return intro < lvl || (intro == lvl && !strict);
-    return (worlds[wl].prereq >> wi) & 1;
+    if ((worlds[wl].prereq >> wi) & 1) return 1;
+    return wi == W_ALGO && ((worlds[wl].prereq >> W_IMP) & 1) && done_flags && done_flags[intro];     /* optional: whatever is done of it, in all worlds after Implication */
 }
-const uint8_t *done_flags;   /* points at the current save's per-level completion flags */
 /* a tactic is usable once the level introducing it is completed (rfl from the start);
    in its own introducing level it may of course be used */
 uint16_t shop_owned;
@@ -552,6 +555,6 @@ uint8_t lemma_available(uint8_t i, uint8_t lvl) {
     if (lemmas[i].strict && !(done_flags && done_flags[lemmas[i].intro])) return 0;
     return 1;
 }
-const uint32_t world_req_tacs[] = {0UL,2UL,10UL,10UL,2UL,126UL,442UL,1022UL,114UL,1061882UL,1327090UL};
+const uint32_t world_req_tacs[] = {0UL,2UL,10UL,10UL,2UL,254UL,442UL,1022UL,114UL,1061882UL,1064946UL};
 uint8_t def_available(uint8_t d, uint8_t lvl) { return avail_item(defs[d].intro, 0, lvl); }
 

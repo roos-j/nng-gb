@@ -484,6 +484,7 @@ def _world_req(wi):
         for t, name in enumerate(GB_TACTICS):
             if not (_tacs[i] >> t) & 1 or name == 'rfl' or name in RP.HIDDEN_TACTICS: continue
             ti = RP.TAC_INTRO.get(name, 255)
+            if ti != 255 and LEVELS[ti]['world'] not in RP.PREREQ[wi] | {wi}: continue      # (of an optional world)
             if ti == 255 or LEVELS[ti]['world'] != wi: m |= 1 << t
     return m
 need_tables = ('static const uint8_t lvl_need[] = {' + ','.join(map(str, _lv_need or [0])) + '};\n'
@@ -491,14 +492,17 @@ need_tables = ('static const uint8_t lvl_need[] = {' + ','.join(map(str, _lv_nee
     + 'static const uint32_t lvl_tacs[] = {' + ','.join('%dUL' % m for m in _tacs) + '};\n'
     + 'static uint32_t lvl_avail_tacs(uint8_t lvl) { uint32_t m = 0; for (uint8_t t = 0; t < NTACTICS; t++) if (tactic_available(t, lvl)) m |= 1UL << t; return m; }')
 C.append(f'''
+#define W_ALGO 8
+#define W_IMP 4
+const uint8_t *done_flags;   /* points at the current save's per-level completion flags */
 static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {{
     uint8_t wi, wl;
     if (intro == 255) return 0;
     wi = levels[intro].world; wl = levels[lvl].world;
     if (wi == wl) return intro < lvl || (intro == lvl && !strict);
-    return (worlds[wl].prereq >> wi) & 1;
+    if ((worlds[wl].prereq >> wi) & 1) return 1;
+    return wi == W_ALGO && ((worlds[wl].prereq >> W_IMP) & 1) && done_flags && done_flags[intro];     /* optional: whatever is done of it, in all worlds after Implication */
 }}
-const uint8_t *done_flags;   /* points at the current save's per-level completion flags */
 /* a tactic is usable once the level introducing it is completed (rfl from the start);
    in its own introducing level it may of course be used */
 uint16_t shop_owned;

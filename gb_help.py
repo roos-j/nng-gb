@@ -31,7 +31,10 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
     body = got.removeprefix(sq(nm)).removeprefix(sq(ls[i % 3])); body = body.replace(sq(nm), '') if len(want) else body
     check(f'.{i}: the whole text', not want or body == want.replace(sq(nm), ''), gb)
     if want and body != want.replace(sq(nm), ''): k = next((k for k in range(min(len(body), len(want))) if body[k] != want[k]), -1); print(k, len(body), len(want), body[k - 20:k + 40], '//', want[k - 20:k + 40])
-    gb.press('select', 200)
+    offered = 'SEL:hint' in gb.text()[17]; gb.press('select', 200)
+    if not offered:
+        check(f'.{i}: no hint here, so none is offered', not (gb.has('A:buy') or gb.has('More help')) and 'B:back' in gb.text()[17], gb)
+        gb.press('b', 60); print(i, end=' ', flush=True); continue
     said = ' '.join(gb.text()[1:17])
     while gb.has('A:next') and not gb.has('ok'): gb.press('a', 260); said += ' '.join(gb.text()[1:17])
     if gb.has('A:buy'):
@@ -43,10 +46,10 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
         gb.tick(200)
         while gb.has('A:next'): gb.press('a', 260)
         gb.press('a', 60); gb.settle(); check(f'.{i}: bought, told by the same person', sq(' '.join(gb.text()[2:17])).startswith(sq(nm + ls[5])) and face(gb), gb)
+        check(f'.{i}: the coins are still in sight', wallet(gb) == c - 5 and gb.text()[0][15] == '¢', gb)
         if i in (8, 23): shot(gb)
         while not gb.has('A:tactic'): gb.press('b', 60)
-    elif gb.has('Hint') or gb.has('More help'):
-        check(f'.{i}: no hint here', sq(nm + ls[6]) == sq(said), gb)
+    else: check(f'.{i}: the offer', False, gb)
     print(i, end=' ', flush=True)
 print()
 if ims:

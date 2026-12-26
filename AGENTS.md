@@ -71,7 +71,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `keeper_say` (`gb/npc.c`): Alfons, the shopkeeper, at the bottom of the shop's screen; his face is made of sprites. A
   price passed to `keeper_say`/`person_say` makes A refuse (error sound only) while the coins do not suffice; no text says so. A
   locked tactic shows only its name; asked about it, he hints (KS_TEASE). Every talk begins with the speaker's name.
-- Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`).
+- Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`);
+  the button is only there when there is one (`hints_here`).
 - Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
   and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGB9; older files are converted when they are
   read (`gb/convert.c`, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
@@ -87,6 +88,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The builders show the context of the goal below the term (`view_ctx` in `gb/view.c`); inputs are chosen in the list below it, the hypotheses first (`input_item`).
 - In the tactic builders A runs what is there and START adds inputs. `rw` grows with the Tutorial (`RW_*_LEVEL`, `knows` in `gb/main.c`), and
   induction asks for "generalizing" from `GEN_LEVEL` on.
+- Algorithm World (`W_ALGO`) is optional: no world requires it (`replay.py`), and no official solution outside it may need it, except the first level of
+  the Temple, whose text names `decide`. What is done of it can be used in every world after Implication World (`avail_item`).
+- The results screen draws into the font's tiles; load the font again afterwards, with the display off.
 - One always enters a world by the door; the direction pressed twice makes the hero run (`fast`).
 - Blank the palette before the tile mode changes (`blank()` in `gb/world.c`), or the old picture shows as letters: `gb_glitch.py`.
 - Error messages belong in `gb/msgs.c` (bank 0), never as literals in a banked file; at most 20 letters.

@@ -65,23 +65,24 @@ static uint8_t buy(uint8_t i, const char *title) {
     sfx(SFX_COIN);
     return 1;
 }
+/* is there one for this position? Else the help does not offer any */
+uint8_t hints_here(void) BANKED { compute_hints(); return nhm != 0; }
+/* (after hints_here) */
 void show_hints(void) BANKED {
-    char title[20];
+    char title[22];
     Hint h;
-    uint8_t k, i, w = levels[cur_level].world, sold;
-    compute_hints();
-    if (!nhm) {
-        char b[120];
-        cls(); header("Hint");
-        npc_line(b, w, NL_NONE); person_say(w, 1, b, 0);
-        return;
-    }
+    uint8_t k, i, w = levels[cur_level].world, sold, n;
+    uint16_t c, d;
     for (k = 0; k < nhm; k++) {
         i = hint_match[k];
         hint_get(i, &h);
         hint_title(title, k, h.hidden);
         sold = !OWNED(i);
         if (sold && !buy(i, title)) return;
+        for (n = strlen(title); n < 14; ) title[n++] = ' ';              /* the coins stay in sight, where they were */
+        title[n++] = C_COIN;
+        for (c = wallet_of(&sv), d = 1000; d; c %= d, d /= 10) if (c >= d || d == 1 || title[n - 1] != C_COIN) title[n++] = '0' + c / d;
+        title[n] = 0;
         narrate(w, sold ? NL_SOLD : 255);
         show_text_id(h.text, title, k + 1 < nhm ? "A:next" : "A:ok");
         wait_release();

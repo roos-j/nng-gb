@@ -38,7 +38,7 @@ def needed(st):
     for w in st:
         if w not in ('home', 'shop'): d |= {k for k in range(11) if PREREQ[w] >> k & 1}
     return d
-PREREQ = [0, 1, 3, 7, 3, 275, 307, 375, 19, 503, 1015]
+PREREQ = [sum(1 << k for k in RP.PREREQ[w]) for w in range(11)]
 def compare(gb, pic, skip):
     m = gb.p.memory; sx, sy = m[0xFF43], m[0xFF42]; scr = gb.p.screen.ndarray[:120, :, 0]
     got = np.vectorize(lambda v: LUT.get(int(v), 9))(scr)
@@ -75,9 +75,10 @@ def walk(gb, name, pic, skip, keys, run):
     good = worst <= (30 if run == 2 else 2); ok = ok and good
     print(('PASS ' if good else 'FAIL ') + f'{name}: {seen} screens, worst difference {worst} pixels', flush=True)
 pos = lambda gb: (gb.p.memory[0xFE00], gb.p.memory[0xFE01])
+passing = lambda st: 8 in st and 5 not in st                     # Algorithm and Advanced Addition open together
 def island_tests():
     for n, st in enumerate(I.STAGES):
-        if n == 2: continue                                       # (only on the way to the next one)
+        if n == 2 or passing(st): continue                        # (only on the way to the next one)
         gb = boot([1 if l['world'] in needed(st) else 0 for l in RP.LEVELS], 0, bits(st)); pic, skip = island(st)
         rnd = random.Random(n); up = ['up', 'right', 'right', 'up', 'left', 'left', 'left', 'up', 'right', 'right', 'right', 'up', 'left', 'left']
         walk(gb, f'island, stage {n}', pic, skip, ['left'] + up[:2 + n] + [rnd.choice(['up', 'down', 'left', 'right']) for _ in range(12)], 2 if n % 2 == 0 else True)
@@ -94,7 +95,7 @@ def step_tests():
         gb.tick(60); d = compare(gb, pic, skip); good = d == 0; ok = ok and good
         if d: gb.shot('/tmp/bad_step.png')
         print(('PASS ' if good else 'FAIL ') + f'clouds from stage {a} to {b} ({k}): {f * 20} frames, {d} pixels different', flush=True)
-        walk(gb, '  walking afterwards', pic, skip, ['left', 'up', 'up', 'right', 'up', 'left', 'left', 'down'], False)
+        if not passing(Z): walk(gb, '  walking afterwards', pic, skip, ['left', 'up', 'up', 'right', 'up', 'left', 'left', 'down'], False)
 if __name__ == '__main__':
     for i in sys.argv[1:] or [*range(11), 'island', 'steps']:
         if i == 'island': island_tests(); continue

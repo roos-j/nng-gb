@@ -40,4 +40,11 @@ if __name__ == '__main__':
     gb.tick(500); go(gb, 'end screen to the medal', 'a'); go(gb, 'medal to the island', 'a', 400)
     i = 9; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(i) + ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude'], 'claude')
     gb.tick(500); go(gb, 'end screen to the world', 'a', 400)
+    # the results are drawn into the font's tiles: back in the world the letters must be whole again
+    gb = map_boot(last=1); gb.press('a', 400); gb.press('right', 160); m = gb.p.memory
+    letters = lambda: [bytes(m[0x9000 + 16 * c:0x9010 + 16 * c]) for c in map(ord, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_/:-')]
+    before = letters(); gb.press('a', 400); P = Player(gb); P.level_start()
+    for x in RP.run_level(8)[0].actions: P.do(x[:-1], gb_avail(8), x[-1], None)
+    gb.tick(600); check = gb.has('PERFECT!'); gb.press('a', 400); good = check and letters() == before; ok = ok and good
+    print(('PASS ' if good else 'FAIL ') + 'the letters after the end screen', flush=True)
     print('ALL OK' if ok else 'SOME FAILED')

@@ -78,8 +78,8 @@ static void text_mode(void) {
 /* ------------------------------------------------------------ scrolling maps */
 #define MH 15
 #define MAXW 96
-#define MAXN 22
-typedef struct { uint8_t a, b, n, da, db; uint8_t px[4], py[4]; } Edge;
+#define MAXN 20
+typedef struct { uint8_t a, b, n, da, db; uint8_t px[5], py[5]; } Edge;
 static uint8_t mw, mh = MH, map_theme;
 static uint8_t stage;           /* the world map: how much of the island is uncovered (see find_stage) */
 static uint8_t vmode;           /* 1: the world map, one screen wide, scrolling vertically */
@@ -479,7 +479,7 @@ static void level_map(uint8_t w) {
                 if (quick) sfx(SFX_COIN);
                 level_result(li, proof_steps, was_done, quick);     /* the score, and saves */
                 if (wclear) { medal_award(w); fade_out(); return; }       /* on to the world map */
-                if (!quick) fade_out();
+                if (!quick) { fade_out(); lcd_off(); gfx_font(0); }       /* (the results are drawn into the font's tiles) */
                 nk[cur] = 2;
                 if (sv.done[li] == PERFECT) nperf |= 1UL << cur;
                 map_enter(hx, hy); lm_hud(cur);
@@ -552,8 +552,8 @@ static void E(uint8_t i, uint8_t o) { evis[i] = (uint8_t)((sv.revealed >> o) & 1
        Prime─────Div────────┐            y 7
                             │
      ┌──AdvAdd────≤──────AdvMul          y 20
-     │
-     └──Alg───────Imp───────┐            y 33
+     └────────┐                          y 26
+        Alg───┴───Imp───────┐            y 33 (Algorithm World is optional)
                             │            (a bridge)
           Pow───────Mul─────┤            y 46
               Add───────────┘            y 54
@@ -589,9 +589,13 @@ static void wm_build(void) {
     wnode[4] = add_node(22, 33, 0);            /* Implication */
     E(add_edge(j2, wnode[4], J_LEFT, J_RIGHT, 0), 4);
     wnode[8] = add_node(12, 33, 0);            /* Algorithm */
-    E(add_edge(wnode[4], wnode[8], J_LEFT, J_RIGHT, 0), 8);
+    j2 = add_node(17, 33, 0);                  /* where the road goes on to the north */
+    E(add_edge(wnode[4], j2, J_LEFT, J_RIGHT, 0), 8);
+    E(add_edge(j2, wnode[8], J_LEFT, J_RIGHT, 0), 8);
     wnode[5] = add_node(8, 20, 0);             /* Advanced Addition */
-    E(add_path(wnode[8], wnode[5], 2, 3, 33, 3, 20, J_LEFT, J_LEFT, 0), 5);
+    i = add_path(j2, wnode[5], 2, 17, 26, 3, 26, J_UP, J_LEFT, 0);
+    ed[i].px[3] = 3; ed[i].py[3] = 20; ed[i].px[4] = 8; ed[i].py[4] = 20; ed[i].n = 5;       /* (three corners) */
+    E(i, 5);
     wnode[6] = add_node(16, 20, 0);            /* <= */
     E(add_edge(wnode[5], wnode[6], J_RIGHT, J_LEFT, 0), 6);
     wnode[7] = add_node(24, 20, 0);            /* Advanced Multiplication */

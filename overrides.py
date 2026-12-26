@@ -66,6 +66,8 @@ O = {
  'L31C': [("Either that, or you used magic...", "Or rather, Claude did. Either way, it is in Lean now.")],
 # (57 is not on the builder's palette)
  'L95H3': [('have h3 : 3 ∣ 57', 'have h3 : 3 ∣ 57|You can copy the 57: in the builder, press SELECT, choose a hypothesis with A, and go down to the number.')],
+ 'L95I': [('So start with intro h.', 'So start with intro h.|To calculate with numbers you need the decide tactic. It is taught in Algorithm World.')],
+ 'L95H5': [('decide can calculate.', 'decide can calculate. It is taught in Algorithm World.')],
  'L81C': [('by clicking on it in the top right.', 'in Tactic help.')],
  'D:TacticDoc:rw': [(' (changes Ys to Xs; get the back arrow by typing eft or .)', ' (changes Ys to Xs)'),
                     (' (changes Xs to Ys in two hypotheses and the goal; get the ⊢ symbol with |-.)', ' (changes Xs to Ys in two hypotheses and the goal)'),

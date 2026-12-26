@@ -25,7 +25,19 @@ void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED {
     frame(x0, y0, x1, y1);
 }
 
-static uint8_t total_done(const Save *s) { uint8_t c = 0; for (uint8_t i = 0; i < NLEVELS; i++) c += s->done[i] ? 1 : 0; return c; }
+/* what the screen shows of the three files. They are read once: older ones are converted each time, which takes a while */
+typedef struct { uint8_t valid, done, score; uint16_t coins; char name[9]; } Card;
+#define CARD ((Card *)(MM.p.scratch + sizeof(Save)))
+static void look(uint8_t s) {
+    Save *t = (Save *)MM.p.scratch;
+    Card *c = &CARD[s];
+    uint8_t i, n = 0;
+    c->valid = slot_read(s, t);
+    if (!c->valid) return;
+    for (i = 0; i < NLEVELS; i++) if (t->done[i]) n++;
+    c->done = n; c->coins = wallet_of(t); c->score = avg_score(t, NWORLDS);
+    memcpy(c->name, t->name, 9);
+}
 /* the screen title in a small window */
 static void banner(const char *t) {
     uint8_t l = strlen(t);
@@ -47,27 +59,25 @@ static void num_at(uint8_t x, uint8_t y, uint16_t n, const char *tail) {
     put(x, y, tail, 0);
 }
 
-static void draw(uint8_t cur, uint8_t *valid) {
-    Save *t = (Save *)MM.p.scratch;
+static void draw(uint8_t cur) {
+    const Card *t = &CARD[cur];
     cls();
     banner("PICK A FILE");
     frame(PX, PY, 19, PY + 9);
     for (uint8_t s = 0; s < 3; s++) {
         uint8_t y = PY + 1 + s * 3;
-        valid[s] = slot_read(s, t);
         if (s == cur) putc_at(0, y, C_RTRI);
         putc_at(1, y, ('1' + s) | INV);
-        if (valid[s]) put(3, y, t->name, 0);
+        if (CARD[s].valid) put(3, y, CARD[s].name, 0);
     }
     /* the card shows the file under the cursor */
-    slot_read(cur, t);
-    if (valid[cur]) {
-        putc_at(PX + 1, PY + 4, C_CHECK); num_at(PX + 2, PY + 4, total_done(t), "/" NLEVELS_STR);
-        putc_at(PX + 1, PY + 6, C_COIN); num_at(PX + 2, PY + 6, wallet_of(t), "");
-        putc_at(PX + 1, PY + 8, C_CHECK2); num_at(PX + 2, PY + 8, avg_score(t, NWORLDS), "");
+    if (t->valid) {
+        putc_at(PX + 1, PY + 4, C_CHECK); num_at(PX + 2, PY + 4, t->done, "/" NLEVELS_STR);
+        putc_at(PX + 1, PY + 6, C_COIN); num_at(PX + 2, PY + 6, t->coins, "");
+        putc_at(PX + 1, PY + 8, C_CHECK2); num_at(PX + 2, PY + 8, t->score, "");
     } else { put(PX + 1, PY + 4, "New", 0); put(PX + 1, PY + 5, "game", 0); put(PX + 1, PY + 7, "Press A", 0); }
     bar(17);
-    put(1, 17, valid[cur] ? "A:play  SEL:erase" : "A:new game", INV);
+    put(1, 17, t->valid ? "A:play  SEL:erase" : "A:new game", INV);
     flush();
 }
 
@@ -88,28 +98,30 @@ static uint8_t confirm_erase(uint8_t s) {
 }
 
 uint8_t file_select_b(void) BANKED {
-    uint8_t cur = 0, dirty = 1, tick = 0, frame_no = 0, valid[3];
+    uint8_t cur = 0, dirty = 1, tick = 0, frame_no = 0;
     text_mode_b();
+    for (cur = 3; cur--;) look(cur);
+    cur = 0;
     gfx_hero(8); OBP0_REG = 0xE0;           /* (proportional text overwrites his tiles, a fade his palette) */
     SHOW_SPRITES;
     wait_release();
     while (1) {
-        if (dirty) { draw(cur, valid); dirty = 0; }
+        if (dirty) { draw(cur); dirty = 0; }
         if (++tick == 9) { tick = 0; frame_no = (frame_no + 1) & 3; }
         hero_sprite(1, frame_no);
         uint8_t k = getkey();
         if (k & J_UP) { cur = cur ? cur - 1 : 2; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { cur = cur < 2 ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_SELECT) {
-            if (!valid[cur]) { sfx(SFX_ERR); continue; }
-            if (confirm_erase(cur)) { slot_erase(cur); sfx(SFX_UNDO); }
+            if (!CARD[cur].valid) { sfx(SFX_ERR); continue; }
+            if (confirm_erase(cur)) { slot_erase(cur); CARD[cur].valid = 0; sfx(SFX_UNDO); }
             dirty = 1; wait_release(); continue;
         }
         if (!(k & (J_A | J_START))) continue;
         sfx(SFX_OK);
         hero_sprite(0, 0); HIDE_SPRITES;
         cur_slot = cur;
-        if (valid[cur]) { slot_read(cur, &sv); return cur; }
+        if (CARD[cur].valid) { slot_read(cur, &sv); return cur; }
         memset(&sv, 0, sizeof(sv));
         name_entry(sv.name);
         sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = '9';

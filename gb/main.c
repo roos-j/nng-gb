@@ -137,6 +137,7 @@ void draw_proof(void) {
 }
 
 void show_hints(void) BANKED;        /* hints.c */
+uint8_t hints_here(void) BANKED;
 
 /* ------------------------------------------------------------ generic list chooser (bottom area) */
 /* items via callback; returns index or 255 */
@@ -800,8 +801,9 @@ uint8_t proof_steps;
 /* help screen: level description, SELECT for hints */
 void help_screen(void) {
     const Level *lv = &levels[cur_level];
-    uint8_t sel;
-    if (text_len(lv->intro)) { narrate(lv->world, NL_BEGIN + cur_level % 3); sel = page_text(lv->intro, lv->title, "B:back  SEL:hint", 1); }
+    uint8_t sel, any = hints_here();
+    const char *foot = any ? "B:back  SEL:hint" : "B:back";
+    if (text_len(lv->intro)) { narrate(lv->world, NL_BEGIN + cur_level % 3); sel = page_text(lv->intro, lv->title, foot, any); }
     else {
         char b[48];
         cls(); header(lv->title);
@@ -810,13 +812,13 @@ void help_screen(void) {
         wrap_in = 6; wrap_buf(b, strlen(b), 3, 5); wrap_in = 0;
         put(0, 7, "Prove:", 0);
         render_expr(lv->goal); wrap_buf((char *)pb, pbl, 9, 15);
-        keys(17, "B:back  SEL:hint");
+        keys(17, foot);
         flush(); face_show(lv->world, 2); wait_release();
         sel = 0;
         while (1) {
             uint8_t k = getkey();
             if (k & (J_A | J_B)) { sfx(SFX_BACK); break; }
-            if (k & J_SELECT) { sel = 1; break; }
+            if ((k & J_SELECT) && any) { sel = 1; break; }
         }
         face_hide();
     }

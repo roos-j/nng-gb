@@ -291,3 +291,8 @@ exact wording was not kept; they are summarized.
   - The shop sells "Simp pack 1" (multiplication and ≤, once Advanced Multiplication opens) and "Simp pack 2" (divisibility, after Divisibility
     World). The description gives examples, not the list. Lemmas join as they are proved. What is for sale only later is shown as ?????.
   - In the worlds before Algorithm World simp, simp_add, decide, tauto and trivial are automation: no style marks.
+- **2026-12-26 09:19-11:16** — Build 58: Algorithm World becomes optional:
+  - No world requires it, the Temple of Primes neither. It lies at the end of a short side road; the main road forks before it, north to Advanced Addition.
+  - The first level of the Temple says that `decide` is needed and where it is taught. What is proved in Algorithm World can be used everywhere after Implication World.
+  - The save screen must react at once. The letters at the bottom must be whole after the results screen.
+  - Where there is no hint for the position, the hint button is not offered. The coins stay visible on the page of a hint that was bought.
