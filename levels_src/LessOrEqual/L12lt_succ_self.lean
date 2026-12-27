@@ -2,7 +2,7 @@ import Game.Levels.LessOrEqual.L11le_two
 
 World "LessOrEqual"
 Level 12
-Title "<"
+Title "lt_succ_self"
 
 TheoremTab "≤"
 

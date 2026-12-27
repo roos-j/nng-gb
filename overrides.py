@@ -22,6 +22,7 @@ O = {
  'L3I': [(' Type and then hit the space bar to get this arrow.', ' In the lemma list, press LEFT or RIGHT to get this arrow.')],
  'L6I': [(' Switch between the + (addition) and 012 (numerals) tabs under "Theorems" on the right to see which proofs you can rewrite.', '')],
  'L7C': [('|Optional extra: you can run this proof yourself. Switch the game into "Raw code" mode by clicking on the >_ button in the top left. You can now see your proof written as several lines of code. Move your cursor between lines to see the goal state at any point. Now cut and paste your code elsewhere if you want to save it, and paste the above proof in instead. Move your cursor around to investigate. When you\'ve finished, use the >_ menu again to move back into "Typewriter" mode.', ''),
+         (' -- two rewrites at once', ''),
          ('Click "Home" to go back to the overworld, and select Addition World', 'Go back to the world map and select Addition World')],
  'L8I': [('|(By the way, if you are still in the "Raw code" mode from the last world, you can swap back to "Typewriter" mode by clicking the >_ button in the top right.)', '')],
  'L8H0': [('by typing:', 'with:')],
@@ -54,7 +55,9 @@ O = {
  'L57H1': [('cases {hd} with h1 h2.', 'cases {hd}.')],
  'L57H2': [('cases {h2} with e he.', 'cases {h2}.')],
  'L57H3': [('cases {e} with a.', 'cases {e}.')],
- 'L59C': [(' Type ⊢ with |-.', '')],
+ # (rw [a, b] becomes two steps in gen.py)
+ 'L2C': [('and then rfl to solve this level in two lines.', 'and then rfl to solve this level in three lines.')],
+ 'L59C': [('|The ⊢ in at hx ⊢ stands for the goal, so that line rewrites in hx and in the goal at the same time. Type ⊢ with |-.', '')],
  'L62C': [(' Click on "Home" to access it.', '')],
  'L64H0': [('Click on "Show more help!" if you need hints.', 'There is more help if you need it.')],
  'L64H1': [('Start with intro hb.', 'Start with intro.')],

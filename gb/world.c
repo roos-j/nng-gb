@@ -424,7 +424,7 @@ static uint8_t abab(void) {
     return 1;
 }
 /* the full explanation of a world, told by its person */
-static void world_intro(uint8_t w) { narrate(w, 255); show_text_id(worlds[w].intro, worlds[w].name, "A:back"); }
+static void world_intro(uint8_t w) { narrate(w); show_text_id(worlds[w].intro, worlds[w].name, "A:back"); }
 #define DOOR_WAY 36          /* from the door to the first stop, in pixels */
 static void level_map(uint8_t w) {
     uint8_t cur, f = worlds[w].first, n = worlds[w].count;
@@ -867,7 +867,7 @@ static void make_dev_save(void) {
 #define tmp (*tmpp)
     if (slot_read(2, &tmp)) return;      /* never touch a file that is there, whatever its name */
     memset(&tmp, 0, sizeof(tmp));
-    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = 'A';
+    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = 'B';
     strcpy(tmp.name, "Dev");
     /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
     for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 50; tmp.coins[i] = 5 * levels[i].diff; tmp.best[i] = levels[i].par; }
@@ -879,7 +879,7 @@ static void make_cheat_save(void) {
     Save *t = (Save *)MM.p.scratch;
     if (slot_read(CHEAT_SLOT, t)) return;
     memset(t, 0, sizeof(*t));
-    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = 'A';
+    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = 'B';
     strcpy(t->name, "Cheat");
     t->revealed = 1; t->last_world = 255;
     slot_write_to(CHEAT_SLOT, t);

@@ -57,8 +57,8 @@ static uint8_t buy(uint8_t i, const char *title) {
     uint8_t w = levels[cur_level].world;
     cls(); header(title);
     putc_at(15, 0, C_COIN | INV); put_num(16, 0, wallet_of(&sv), INV);
-    npc_line(b, w, NL_OFFER);
-    if (!person_say(w, 1, b, HINT_PRICE)) return 0;
+    npc_offer(b, w);
+    if (!person_say(w, 2, b, HINT_PRICE)) return 0;
     sv.spent += HINT_PRICE;
     sv.hints[i >> 3] |= 1 << (i & 7);
     slot_write();
@@ -83,7 +83,7 @@ void show_hints(void) BANKED {
         title[n++] = C_COIN;
         for (c = wallet_of(&sv), d = 1000; d; c %= d, d /= 10) if (c >= d || d == 1 || title[n - 1] != C_COIN) title[n++] = '0' + c / d;
         title[n] = 0;
-        narrate(w, sold ? NL_SOLD : 255);
+        narrate(w);
         show_text_id(h.text, title, k + 1 < nhm ? "A:next" : "A:ok");
         wait_release();
     }

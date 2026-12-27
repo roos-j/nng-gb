@@ -141,7 +141,7 @@ static void wait(uint8_t n) { while (n-- && !skip) if (tick() & (J_A | J_B | J_S
 static void show_row(uint8_t y) { set_bkg_tiles(0, y, 20, 1, &scr[y][0]); }
 static void head(uint8_t perfect) {
     bar(0);
-    put(perfect ? 6 : 4, 0, perfect ? "PERFECT!" : "LEVEL CLEAR!", INV);
+    put(!perfect ? 4 : R.over ? 5 : 6, 0, !perfect ? "LEVEL CLEAR!" : R.over ? "PERFECT+!" : "PERFECT!", INV);
     show_row(0);
 }
 /* the bar: pixels 10 to 149 of lines 42 to 49, with a rim; F: so many pixels are full. Quarters are marked below it, and the old best */
@@ -313,7 +313,8 @@ static void hint(uint8_t brief) {
         if (t == 27) {
             static const char *const rule[] = {"no induction", "only rw with \x02", "leave h as it is", "no simp", "add_zero c first"};
             strcpy(b, brief ? "Style: " : "For full style: "); strcat(b, rule[ls.rule - 1]);
-        } else strcat(b, t < NCORE_TAC ? tactic_names[t] : t == 23 ? "rw with \x02" : t == 24 ? "rw or apply at" : t == 25 ? "generalizing" : lemmas[ls.keylem[t - 28]].name);
+        } else strcat(b, t == 23 ? "rw with \x02" : t < NCORE_TAC ? tactic_names[t] :         /* (no level asks for xyzzy, which is 23, too) */
+            t == 24 ? "rw or apply at" : t == 25 ? "generalizing" : lemmas[ls.keylem[t - 28]].name);
         say(b);
         return;
     }
@@ -484,7 +485,7 @@ static void show(void) {
         if ((b & J_SELECT) && read) {
             shine = 0; res_on = 0;
             text_mode_b();
-            narrate(who, 255);
+            narrate(who);
             show_text_id(lv->concl, lv->title, "A:back");
             wait_release();
             skip = 2;                                       /* and all of it again, at once */

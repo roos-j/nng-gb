@@ -37,7 +37,7 @@ def check(name, c, gb):
     if not c: ok = False; print('FAIL', name); print('\n'.join(gb.text()))
 def boot(o=4):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
-    data = [ord(c) for c in 'NGB9TRY'] + [0] * 6 + [50] * 102 + [5] * 102 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
+    data = [ord(c) for c in 'NGBBTRY'] + [0] * 6 + [50] * 102 + [5] * 102 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
     for i, b in enumerate(data + [0] * (256 - len(data))): m[0, 0xA110 + i] = b
     for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b
     gb.tick(90)
@@ -65,12 +65,12 @@ if __name__ == '__main__':
             n = f'{i} {name}'
             check(n + ' score', t[1].strip() == str(s), gb)
             check(n + ' coins', str(max(c, was)) in t[11].split(), gb)
-            check(n + ' heading', ('PERFECT' in t[0]) == (s == 100), gb)
+            check(n + ' heading', ('PERFECT+!' if steps < PAR[i] else 'PERFECT!') in t[0] if s == 100 else 'PERFECT' not in t[0], gb)
             check(n + ' stars', t[3].count('★') == diff[i], gb)
             check(n + ' steps', f'{steps} (par {PAR[i]})' in t[8], gb)
             check(n + ' style line', ('Style' in t[9]) == bool(bits or shop), gb)
             say = ' '.join(bytes(m[MMA + 968 + 40 * q + z] for z in range(40)).split(b'\0')[0].decode('latin1') for q in range(4) if t[12 + q].strip()) + ' '
-            check(n + ' says why', shop == ('Try without automation' in say) and (shop or bool(miss) == ('tyle' in say)), gb)
+            check(n + ' says why', shop == ('Try without automation' in say) and (shop or bool(miss) == ('tyle' in say ) and 'xyzzy' not in say), gb)
             thm = RP.LEVELS[i].get('thm') or ''; check(n + ' the new theorem', old or (('New:' in say) >= bool(thm) and thm.replace('_', '') in say.replace('_', '').replace(' ', '')), gb)
             rows = [q for q in t[12:17] if q.strip()]; check(n + ' room for all lines', len(rows) <= 3 and not t[15].strip(), gb); len(rows) > 3 and print(repr(say)); most = max(most, len(rows))
             check(n + ' no face', gb.p.memory[0xFF40] & 2 == 0 or all(gb.p.memory[0xFE00 + 4 * q] == 0 for q in range(16)), gb)

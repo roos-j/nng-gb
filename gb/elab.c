@@ -640,7 +640,7 @@ uint8_t elab_preview(uint8_t node, uint8_t slot, uint8_t *kind, uint8_t *slot_ty
     ENTER;
     *kind = 0; slot_type[0] = 0; result[0] = 0;
     if (elab_node(node, 0, 255)) {
-        memcpy(result, ES->tb[0], tlen(ES->tb[0]));
+        k = tlen(ES->tb[0]); memcpy(result, ES->tb[0], k); unbtok(result, k);      /* the letters are those the step will have */
         ok = 1;
     }
     m_reset(); lenient = 1;
@@ -649,7 +649,7 @@ uint8_t elab_preview(uint8_t node, uint8_t slot, uint8_t *kind, uint8_t *slot_ty
     if (k) {
         k = peel(ES->tb[0], ES->pcopy[3], ES->rest[4]);
         *kind = k;
-        if (k == 2) memcpy(slot_type, ES->pcopy[3], tlen(ES->pcopy[3]));
+        if (k == 2) { k = tlen(ES->pcopy[3]); memcpy(slot_type, ES->pcopy[3], k); unbtok(slot_type, k); }
     } else ok = 0;
     DISABLE_RAM;
     return ok;

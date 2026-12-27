@@ -47,9 +47,11 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - World map: `gfx_maps.py` makes one map per stage of `island.py` and, for every step between two stages, a script of tile
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
+- Texts: a proof in a text must be playable. `split_rw` (`gen.py`) turns `rw [a, b]` into two steps. A listing of real Lean (`convert.py`) has its lines
+  marked (C_CODE) and is always in the small font (`vw_code` in `gb/view.c`): `gb_code.py`.
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
   dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Who they are, their manner and all their lines: `npcs.py`. An entry is
-  (name, voice, three hints, special line or None, anecdote or None); the anecdote (TALK_DONE) replaces the hints once the world is complete.
+  (name, voice, three hints, special line or None, anecdote or None; Herr K. has sets, of which he says any one line); the anecdote (TALK_DONE) replaces the hints once the world is complete.
   Names are short and not those of real people*****************************************; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `gb/common.c`, `hud_draw` and
@@ -71,11 +73,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `keeper_say` (`gb/npc.c`): Alfons, the shopkeeper, at the bottom of the shop's screen; his face is made of sprites. A
   price passed to `keeper_say`/`person_say` makes A refuse (error sound only) while the coins do not suffice; no text says so. A
   locked tactic shows only its name; asked about it, he hints (KS_TEASE). Every talk begins with the speaker's name.
-- Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`);
+- Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`): they speak the text
+  as it is, nothing of ours goes in front;
   the button is only there when there is one (`hints_here`).
 - Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
-  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBA; older files are converted when they are
-  read (`gb/convert.c`, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
+  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBB; older files are converted when they are
+  read (`gb/convert.c`, `reorder` for the last change, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
 - Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
   plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
   again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going. Tunes stay calm: slow, 16 bars, soft; only the boss is dramatic.

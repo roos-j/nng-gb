@@ -19,10 +19,10 @@
 #define RW_REV_LEVEL 3
 #define RW_ARG_LEVEL 5
 #define RW_AT_LEVEL 8
-#define GEN_LEVEL 71
+#define GEN_LEVEL 72
 #define NWORLDS 11
 #define NTACTICS 35
-#define NHINTS 183
+#define NHINTS 181
 #define TEXT_GAME 0
 #define TEXT_IDX_BANK 15
 #define F_REV (1UL << 23)

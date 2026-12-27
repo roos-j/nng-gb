@@ -25,6 +25,7 @@
 #define C_HOLE 25
 #define C_COIN 27
 #define C_STAR 28
+#define C_ZEROP 29      /* a 0 with a little plus (100 under par) */
 #define C_BOX C_HOLE    /* not equipped (library) */
 #define C_BOXED 30      /* equipped; only for putc_at: in a text it ends a paragraph */
 /* the window border (a fine double rule), in font slots no text uses: NUL, newline, 31, DEL and their inverses */
@@ -39,6 +40,7 @@
 void frame(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED;      /* files.c: a window border */
 void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED;     /* a cleared window with a border */
 #define C_PARA 30
+#define C_CODE 31      /* in a text: begins a line of real Lean code */
 /* button icons, in the slots of characters no text uses (put() and hud() turn "A:", "SEL:" ... into them) */
 #define K_A '$'
 #define K_B '&'
@@ -144,6 +146,7 @@ extern uint8_t vw_last, vw_big;
 /* a page of text in the small font, on screen rows 3-14: from s, n characters; who: a person tells it (npc.h) or 255. Returns how many
    characters it holds; draw 0: only that. page_key: the button that cut the telling short */
 uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED;
+uint16_t vw_code(const char *s, uint16_t n, uint8_t row, uint8_t more, uint8_t draw) BANKED;
 extern uint8_t page_key;
 #define CTX_BUILT J_A
 void view_ctx(uint8_t r, uint8_t k) BANKED;       /* in a region: a line and the context of the goal, from row r on */
@@ -163,8 +166,8 @@ void far_copy(void *dst, const void *src, uint16_t n, uint8_t bank);
 void split_init(void);
 void split_set(uint8_t on);
 void gfx_hero(uint8_t n) BANKED;
-/* the next text page is spoken: by this person (npc.h), who begins with that line (NL_*, 255: none) */
-extern uint8_t narrator, narr_line, wrap_in;
-#define narrate(who, line) (narrator = (who), narr_line = (line))
+/* the next text page is spoken by this person (npc.h) */
+extern uint8_t narrator, wrap_in;
+#define narrate(who) (narrator = (who))
 void show_text_id(uint16_t id, const char *title, const char *footer);   /* bank 0: callers may pass their own literals */
 #endif

@@ -9,7 +9,7 @@ def boot(done, shop=0, last_world=255, spent=0):
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     N = len(RP.LEVELS)
-    data = [ord(c) for c in 'NGB9'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0, 0, spent & 255, spent >> 8, shop] + [0] * 24
+    data = [ord(c) for c in 'NGBB'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0, 0, spent & 255, spent >> 8, shop] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     for _ in range(10):

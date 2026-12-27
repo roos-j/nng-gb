@@ -6,9 +6,9 @@ import Game.Levels.AdvMultiplication.L05le_mul_right
 import Game.Levels.AdvMultiplication.L06mul_right_eq_one
 import Game.Levels.AdvMultiplication.L07mul_ne_zero
 import Game.Levels.AdvMultiplication.L08mul_eq_zero
-import Game.Levels.AdvMultiplication.L09mul_left_cancel
-import Game.Levels.AdvMultiplication.L10mul_le_left_cancel
-import Game.Levels.AdvMultiplication.L11mul_right_eq_self
+import Game.Levels.AdvMultiplication.L09mul_right_eq_self
+import Game.Levels.AdvMultiplication.L10mul_left_cancel
+import Game.Levels.AdvMultiplication.L11mul_le_left_cancel
 
 World "AdvMultiplication"
 Title "Advanced Multiplication World"

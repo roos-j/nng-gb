@@ -9,7 +9,7 @@ gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False
 m = gb.p.memory
 N = len(RP.LEVELS)
 done = [0 if l['world'] == 4 else 1 for l in RP.LEVELS]          # Implication not finished
-data = [ord(c) for c in 'NGB9'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0] + [0] * 24
+data = [ord(c) for c in 'NGBB'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):
@@ -25,9 +25,9 @@ def check(name, c):
 import gen_npcs as T, re
 LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open('/home/claude/nng2/gb/npc.c').read(), re.S)[1], re.M)
 from check_coins import diff, flt, earn, cost, shop as PRICE
-NT = 13; SOLD, TEASE, SECRET = 3, 3 + NT, 3 + 2 * NT
-assert len(LINES) == 4 + 2 * NT
-def panel(): return ' '.join(r[5:].strip() for r in gb.text()[12:17]).split()
+NT = 13; OWNED, SOLD, TEASE, SECRET = 3, 4, 4 + NT, 4 + 2 * NT
+assert len(LINES) == 5 + 2 * NT
+def panel(): return ' '.join(r[5:].strip() for r in gb.text()[11:16]).split()
 def wrapped(t):
     """the page fits: 5 lines of 15"""
     y = x = 0
@@ -58,8 +58,8 @@ def to(k):
         gb.press('down', 20)
 names = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa', 'Simp pack 1', 'Simp pack 2']
 for k in range(NT):
-    if k in (2, 3, 9): continue
-    if k in (1, 4, 5, 6, 11, 12): check(f'{names[k]}: not known yet', not gb.has(names[k])); continue
+    if k in (1, 2, 3, 4, 5, 9, 11, 12): continue            # for sale: Implication World is all that is missing, and nothing else asks for it
+    if k == 6: check(f'{names[k]}: not known yet', not gb.has(names[k])); continue
     to(k)
     t = ' '.join(gb.text()[11:18]); check(f'{names[k]}: locked, only the name', t.split() == ['?', 'A:ask', 'B:out'])
     if k == 0: gb.shot('/tmp/allock.png')
@@ -74,11 +74,12 @@ gb.press('a', 200); check('he names the price', panel() == 'Alfons: push_neg? Th
 gb.press('b', 40); check('B: nothing bought', gb.has('A:buy SEL'))
 gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 2)
 check('paid', gb.has(str(10 + 5 * N - PRICE[2])) and not gb.has('A:buy') and not gb.has('Yours'))
+gb.press('a', 20); says('asked about what is his', OWNED); check('  and nothing happens', gb.has(str(10 + 5 * N - PRICE[2])))
 to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(10 + 5 * N - PRICE[2] - PRICE[9])))
 SV = int(re.search(r'([0-9A-F]{8})\s+_sv\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF; SP = SV + 13 + 2 * N + 6; m[SP], m[SP + 1] = 164, 1
 to(3); gb.press('a', 200); gb.press('a', 100); check('ring (150) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL')); m[SP], m[SP + 1] = PRICE[2] + PRICE[9], 0
 off = 0xA000 + 16 + 13 + 2 * N + 8
-check('saved: both shop bytes and spent', m[0, off] == 0x04 and m[0, off + 1] == 2 and m[0, off - 2] + 256 * m[0, off - 1] == PRICE[2] + PRICE[9] and m[0, 0xA013] == ord('A'))
+check('saved: both shop bytes and spent', m[0, off] == 0x04 and m[0, off + 1] == 2 and m[0, off - 2] + 256 * m[0, off - 1] == PRICE[2] + PRICE[9] and m[0, 0xA013] == ord('B'))
 gb.press('b', 250); check('out on the map', 'Tactic shop' in gb.hud()[0])
 gb.press('a', 160); says('second visit', 1)
 gb.shot('/tmp/allist.png')
@@ -88,7 +89,7 @@ bonus = [0] * N; need = cost - earn          # so many coins from steps under pa
 for i in range(N):
     if i != flt and need > 0: bonus[i] = min(need, 5 * 4); need -= bonus[i]
 earn = max(earn, cost); spent = cost - PRICE[6]
-data = [ord(c) for c in 'NGB9'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 100 for i in range(N)] + [0 if i == flt else 10 * x + bonus[i] for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0xBF, 0x1F] + [0] * 24
+data = [ord(c) for c in 'NGBB'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 100 for i in range(N)] + [0 if i == flt else 10 * x + bonus[i] for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0xBF, 0x1F] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):

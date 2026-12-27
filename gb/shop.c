@@ -36,20 +36,20 @@ uint16_t wallet_of(const Save *s) BANKED {
 static const uint8_t shop_order[NITEMS] = {7, 10, 0, 8, 1, 9, 2, PACK_1, 3, 4, 5, PACK_2, 6};
 /* the tactics come on sale in batches, in this order as one goes through the worlds */
 static const uint8_t shop_batch[NITEMS] = {0, 1, 2, 3, 3, 3, 5, 0, 0, 2, 0, 2, 4};
-static const uint16_t shop_needs[NITEMS] = {
+static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list builds on is not named again) */
     0x010,      /* exfalso: Implication */
-    0x11F,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Tutorial, Addition, Multiplication, Power, Implication, Algorithm */
+    0x108,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Power, Algorithm */
     0x140,      /* push_neg: Inequality, Algorithm */
-    0x1AF,      /* ring: Tutorial, Addition, Multiplication, Power, Adv. Addition, Adv. Mult., Algorithm */
-    0x1FF,      /* exact?: all of the original game */
-    0x1FF,      /* apply?: all of the original game */
+    0x188,      /* ring: Power, Adv. Mult., Algorithm */
+    0x188,      /* exact?: all of the original game */
+    0x188,      /* apply?: all of the original game */
     0x7FF,      /* claude: every level except Fermat's Last Theorem (see shop_lock) */
     0x010,      /* assumption: Implication */
     0x010,      /* contradiction: Implication */
     0x040,      /* obtain: Inequality */
     0x010,      /* rwa: Implication */
-    0x177,      /* Simp pack 1: what Advanced Multiplication builds on */
-    0x200,      /* Simp pack 2: Divisibility */
+    0x144,      /* Simp pack 1: Multiplication, Inequality, Algorithm */
+    0x300,      /* Simp pack 2: Algorithm, Divisibility */
 };
 
 uint8_t slot_read(uint8_t s, Save *out) BANKED {
@@ -57,14 +57,15 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] != 'A')) ok = 0;
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] != 'A' && r[3] != 'B')) ok = 0;
     else if (r[3] >= '9') {
         memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT);
         if (r[3] == '9') { memset(out->away, 0, 4); memset(out->away2, 0, 14); }       /* builds 57 and 58: everything is equipped */
+        if (r[3] != 'B') reorder(out);
     }
     else convert(s, out);
     DISABLE_RAM;
-    out->magic[3] = 'A';
+    out->magic[3] = 'B';
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
@@ -165,7 +166,7 @@ uint8_t shop_screen(void) BANKED {
                 keys(17, "A:ask  B:out");
             } else {
                 wrap_here(shop_blurb[k], 11, 16);
-                keys(17, k >= NSHOP ? (OWNED(k) ? "B:out" : "A:buy  B:out") : OWNED(k) ? "SEL:doc  B:out" : "A:buy SEL:doc B:out");
+                keys(17, k >= NSHOP ? (OWNED(k) ? "A:ask  B:out" : "A:buy  B:out") : OWNED(k) ? "A:ask SEL:doc B:out" : "A:buy SEL:doc B:out");
             }
             flush(); dirty = 0;
         }
@@ -186,7 +187,8 @@ uint8_t shop_screen(void) BANKED {
                     show_text_id(tactic_docs[NCORE_TAC + t], tactic_names[NCORE_TAC + t], back);
                 }
             } else if (lk) { sfx(SFX_MOVE); keeper_say(SECRET(t) ? KS_SECRET : KS_TEASE + t, 0, 0); }
-            else if (!own) {
+            else if (own) { sfx(SFX_MOVE); keeper_say(KS_OWNED, 0, 0); }
+            else {
                 sfx(SFX_MOVE);
                 strcpy(sbuf2, item_name(t)); strcat(sbuf2, "? That is ");
                 i = strlen(sbuf2); if (shop_price[t] >= 100) sbuf2[i++] = '0' + shop_price[t] / 100;
@@ -780,10 +782,15 @@ void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     a[n] = 0;
     n = 0;
     for (k = levels[li].diff; k; k--) b[n++] = C_STAR;
+    t = "\tA:play SEL:info";
     if (sv.done[li]) {
-        if (n < 5 || sv.done[li] < PERFECT) b[n++] = ' ';                   /* (20 characters are just enough without it) */
+        /* the score; 100 with a little plus: perfect and under par (paid more than the stars are worth) */
+        uint8_t full = sv.done[li] == PERFECT, plus = full && sv.coins[li] > 10 * n && (sv.best[li] & ~BEST_SHOP) < levels[li].par;
+        if (n < (plus ? 4 : full ? 5 : 6)) b[n++] = ' ';                   /* (20 characters are just enough without it) */
+        else if (plus && n > 4) t = "\tA:playSEL:info";
         n += num2(b + n, sv.done[li]);
+        if (plus) b[n - 1] = C_ZEROP;
     }
-    strcpy(b + n, "\tA:play SEL:info");
+    strcpy(b + n, t);
     hud(a, b);
 }

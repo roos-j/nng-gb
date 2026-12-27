@@ -10,7 +10,7 @@ def boot(done, last_world=255, last_level=0):
     gb = GB.__new__(GB)
     gb.p = PyBoy(ROM, window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in 'NGB9'] + [ord(c) for c in 'TIME'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, last_world, last_level, 0, 0, 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in 'NGBB'] + [ord(c) for c in 'TIME'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, last_world, last_level, 0, 0, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     return gb
 def until(gb, cond, lim=2000):
@@ -39,7 +39,7 @@ def main():
     go(gb, 'level map -> level', 'a', lambda: gb.has('A:tactic'))
     go(gb, 'level -> tactic list', 'a', lambda: gb.has('tactic:'))
     go(gb, 'tactic list -> level', 'b', lambda: gb.has('A:tactic'))
-    go(gb, 'level -> help text', 'select', lambda: gb.has('hint'))
+    go(gb, 'level -> help text', 'select', lambda: gb.has('B:back') or gb.has('A:more'))
     go(gb, 'help text -> level', 'b', lambda: gb.has('A:tactic'))
     gb.press('start', 40)
     for _ in range(3): gb.press('down', 10)

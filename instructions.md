@@ -318,3 +318,17 @@ exact wording was not kept; they are summarized.
   - Its bar fills in one go, by a pixel in every frame; the steps are counted and the style marks fill up on the way.
   - "Try without automation" instead of "Automation gives no style marks."
   - The settings have no sample formula. The definitions are listed as a+b, a*b, a≤b and so on instead of the bare symbols.
+- **2026-12-26 18:35-19:43** — Build 62: what the user met while playing on to Algorithm World.
+  - The shop asks for fewer worlds, without naming those that the others build on anyway; simp pack 2 needs Algorithm World as well. It does not say which worlds are missing.
+  - Proofs in the texts can be played as they are: one theorem per rw, one place at a time.
+  - "PERFECT+!" for a perfect proof under par, and a tiny plus at the 100 of such a level on the map.
+  - A results line said "use xyzzy" where it meant rw with ←.
+  - Pars: Tutorial 8 is 6. Algorithm 7 is 2, and its text explains contrapose instead of two hints.
+  - Herr K. says one line at a time, a random one of a set, never the same twice in a row.
+  - Alfons' talk has a free line above the keys, whose bar stays while he talks. Asked about a tactic that is bought he says so.
+  - Nothing of ours stands in front of the help texts and hints any more.
+  - Listings of real Lean are always in the small font, with their indentation.
+  - Inequality 12 is called lt_succ_self, like its theorem ("adv add 12" was taken to mean this one).
+  - The builder's "proves" gives a quantifier another letter when an input uses the same one.
+  - Advanced Multiplication World ends with its two hardest levels; mul_right_eq_self comes before them, with a proof of its own (par 12, three stars). Save format NGBB, older files are converted.
+  - Only discussed: theorems of later levels in old worlds, bonus levels, shorter lists.

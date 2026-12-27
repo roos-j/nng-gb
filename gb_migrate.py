@@ -1,4 +1,4 @@
-"""Files of older versions load: NGB3 (98 levels), NGB4, NGB5 and NGB7 (97 levels, "constructor" for sale) and NGB8 (102 levels; done 1 or 2) into NGB9:
+"""Files of older versions load: NGB3 (98 levels), NGB4, NGB5 and NGB7 (97 levels, "constructor" for sale) and NGB8 (102 levels; done 1 or 2) into NGBB; NGBA (levels in another order):
 scores, new coins, new prices."""
 import sys, re; sys.path.insert(0, '/home/claude/nng2')
 from pyboy import PyBoy
@@ -8,6 +8,10 @@ from check_coins import diff as STAR, shop as PRICE, d as D
 src = open('/home/claude/nng2/gb/oldsave.h').read(); arr = lambda n: [int(x) for x in re.search(n + r'\[.*?\] = \{(.*?)\}', src)[1].split(',')]
 LV, HT, FIRST = arr('old_level'), arr('old_hint'), arr('old_first'); N, NH = 102, len(HT); FLT = 31; ok = True
 NEWHINTS = int(re.search(r'NHINTS (\d+)', open('/home/claude/nng2/gb/data.h').read())[1])
+# since NGBB: mul_right_eq_self is before the two harder levels, and two hints of Algorithm World are gone
+MOVE = {73: 71, 71: 72, 72: 73}; LV = [MOVE.get(v, v) for v in LV]
+HT = [255 if h in (255, 116, 117) else h - 2 if h > 117 else h - 8 if h in (106, 107) else h + 2 if 97 < h < 106 else h for h in HT]
+move = lambda v: v[:71] + [v[73], v[71], v[72]] + v[74:]
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
 def run(ver, done, coins, spent, shop, hints=(), best=None, world=255, level=0):
@@ -40,7 +44,7 @@ def worth(i, d, c, b):
 def spent_of(own, hints, sb): return sum(p for k, p in enumerate(PRICE) if own >> k & 1) + len(hints) * D('HINT_PRICE') + (D('SB_PRICE') if sb else 0)
 # NGB3: the last two of the Temple were one level more
 x = run(3, [1] * 95 + [1, 1, 0], [3] * 95 + [10, 20, 30], 7, 0)
-check('NGB3', x['magic'] == b'NGBA' and x['done'][100:] == [score(100, 1, 20), 0] and x['shop'] == 0, x)
+check('NGB3', x['magic'] == b'NGBB' and x['done'][100:] == [score(100, 1, 20), 0] and x['shop'] == 0, x)
 check('  new levels are open to be played', [i for i in range(N) if not x['done'][i]] == sorted(set(range(N)) - {v for v in LV if v != 255} | {101}), x)
 # NGB5 and 7: everything done, perfect here and there; constructor, push_neg, claude and rwa bought
 d = [1 + (i % 3 == 0) for i in range(97)]; d[FLT] = 1; c = [5 + i % 7 for i in range(97)]; shop = 1 | 1 << 3 | 1 << 7 | 1 << 11
@@ -50,7 +54,7 @@ for ver, sh, sp in ((4, shop & 255, 0), (5, shop & 255, 1099), (7, shop, 1139)):
     for i in range(97):
         if LV[i] != 255: dd[LV[i]] = d[i]; cc[LV[i]] = c[i]; bb[LV[i]] = i + 1 if ver > 5 else 0
     dd[FLT] = 2
-    check(f'NGB{ver}: scores', x['magic'] == b'NGBA' and x['done'] == [score(i, dd[i], cc[i]) for i in range(N)], x)
+    check(f'NGB{ver}: scores', x['magic'] == b'NGBB' and x['done'] == [score(i, dd[i], cc[i]) for i in range(N)], x)
     want = [worth(i, dd[i], cc[i], bb[i]) for i in range(N)]
     check('  coins', x['coins'] == want, [(i, a, b) for i, (a, b) in enumerate(zip(x['coins'], want)) if a != b])
     check('  constructor is gone from the shop, the others stay', x['shop'] == sh >> 1, x)
@@ -71,7 +75,28 @@ def run8():
     gb.tick(30); gb.press('a', 40); gb.tick(500); gb.press('start', 80); gb.press('up', 14); gb.press('a', 120)
     r = [m[0, 0xA010 + i] for i in range(256)]; o = 13 + 2 * N
     return dict(magic=bytes(r[:4]), done=r[13:13 + N], coins=r[13 + N:o], spent=r[o + 6] + 256 * r[o + 7], best=[m[0, 0xA310 + i] for i in range(N)])
-x = run8(); want = [worth(i, d[i], c[i], 0 if b[i] & 0x80 else b[i]) for i in range(N)]
-check('NGB8: scores, coins, best steps', x['magic'] == b'NGBA' and x['done'] == [score(i, d[i], c[i]) for i in range(N)] and x['coins'] == want and x['best'] == b, x)
+x = run8(); d, c, b = move(d), move(c), move(b); b[71] = max(b[71], PAR[71]); want = [worth(i, d[i], c[i], 0 if b[i] & 0x80 else b[i]) for i in range(N)]
+check('NGB8: scores, coins, best steps', x['magic'] == b'NGBB' and x['done'] == [score(i, d[i], c[i]) for i in range(N)] and x['coins'] == want and x['best'] == b, x)
 check('  spent', x['spent'] == min(sum(want) + 30, spent_of(0x205, [0, 7], 1)), x['spent'])
+# NGBA: the last levels of Advanced Multiplication World, two hints, the library's marks
+def run10(level, hints, away):
+    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    bits = lambda bs, n: [sum(1 << (b & 7) for b in bs if b >> 3 == k) for k in range(n)]
+    d = list(range(1, 80)) + [100] * 23; c = [k % 50 for k in range(N)]; b = [PAR[k] for k in range(N)]; b[73] = 2
+    data = [ord(ch) for ch in 'NGBAOLD'] + [0] * 6 + d + c + [0xFF, 0x0F, 7, level, 0xFF, 0x7F, 100, 0, 0, 0] + bits(hints, 23) + bits(away, 4)
+    for i, v in enumerate(data): m[0, 0xA010 + i] = v
+    for i, v in enumerate(b + [0] * 14): m[0, 0xA310 + i] = v
+    gb.tick(90)
+    for _ in range(10):
+        if gb.has('PICK A FILE'): break
+        gb.press('start', 40)
+    gb.tick(30); gb.press('a', 40); gb.tick(300); gb.press('start', 80); gb.press('up', 14); gb.press('a', 120)
+    r = [m[0, 0xA010 + i] for i in range(256)]; o = 13 + 2 * N; on = lambda a, n: [k for k in range(n * 8) if r[a + (k >> 3)] >> (k & 7) & 1]
+    want = move(b); want[71] = PAR[71]
+    check(f'NGBA, level {level + 1}: moved', r[:4] == list(b'NGBB') and r[13:13 + N] == move(d) and r[13 + N:o] == move(c) and [m[0, 0xA310 + i] for i in range(N)] == want)
+    check('  he stands at the same level', r[o + 2] == 7 and r[o + 3] == {7: 7, 8: 9, 9: 10, 10: 8}[level], r[o + 3])
+    check('  hints, and what the two that are gone had cost', on(o + 10, 23) == sorted(HTA(h) for h in hints if h not in (116, 117)) and r[o + 6] == 100 - 5 * len({116, 117} & set(hints)), (on(o + 10, 23), r[o + 6]))
+    check('  theorems that are put away', on(o + 33, 4) == sorted({26: 28, 27: 26, 28: 27}.get(k, k) for k in away), on(o + 33, 4))
+HTA = lambda h: h - 2 if h > 117 else h - 8 if h > 105 and h < 108 else h + 2 if 97 < h < 106 else h
+run10(7, [0, 97, 98, 101, 102, 105, 106, 116, 118, 182], [26, 3]); run10(8, [107, 108, 115, 117], [27, 25, 29]); run10(9, [116, 117], [28, 31]); run10(10, [], [26, 27])
 print('ALL OK' if ok else 'FAILED')

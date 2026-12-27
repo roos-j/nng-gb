@@ -58,11 +58,20 @@ static uint8_t pressed(void) {      /* newly pressed buttons */
 }
 /* kind: TALK_HINT or one of the four texts. An offer (a last page that asks) is answered with A (returns 1) or B (0) */
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
-    uint8_t buf[PANEL_ROWS * 20], x, y, i, t = 0, skip = 0, ask = w == NPC_SB && kind == TALK_OFFER;
+    uint8_t buf[PANEL_ROWS * 20], x, y, i, t = 0, skip = 0, ask = w == NPC_SB && kind == TALK_OFFER, one = w == NPC_SB && kind < 2;
     const uint8_t *p;
     if (kind == TALK_HINT) { if (chatn > 2) chatn = 0; kind = chatn++; }
     if (!npcs[w].say[kind]) kind = 0;
     p = npcs[w].say[kind];
+    if (one) {                                             /* one of his lines, but not the same twice in a row */
+        static uint8_t last;
+        const uint8_t *q;
+        for (i = 1, q = p; *q; q++) if (*q == 255) i++;
+        y = DIV_REG % i;
+        if (y == last) y = y + 1 < i ? y + 1 : 0;
+        for (last = y; y; p++) if (*p == 255) y--;
+    }
+#define MORE (*p && !one)
     load(FACE_SLOT, 16, npc_face[w]);
     memset(buf, ' ', sizeof(buf)); memset(buf, MT_BORDER, 20);
     for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) buf[(uint16_t)(y + 2) * 20 + x] = FACE_SLOT + y * 4 + x;
@@ -95,23 +104,23 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
         if (skip && !ask) break;
         {
             uint8_t row[15];
-            const char *s = *p ? "A:next" : ask ? "A:pay  B:no" : "A:ok";
+            const char *s = MORE ? "A:next" : ask ? "A:pay  B:no" : "A:ok";
             memset(row, ' ', 15);
-            put_keys(row + (*p ? 10 : ask ? 6 : 12), row + 15, s, 0);
+            put_keys(row + (MORE ? 10 : ask ? 6 : 12), row + 15, s, 0);
             set_win_tiles(5, 7, 15, 1, row);
         }
         while (1) {
             wait_vbl_done(); t++; bob((t >> 5) & 1); i = pressed();
-            if ((i & J_A) && !*p && ask && wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); continue; }
+            if ((i & J_A) && !MORE && ask && wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); continue; }
             if (i & (J_A | J_B)) break;
         }
         sfx(SFX_MOVE);
-        if ((i & J_B) || !*p) break;
+        if ((i & J_B) || !MORE) break;
         p++;
     }
     win_slide(0);
     wait_release();
-    return !(i & J_B) && !*p;
+    return !(i & J_B) && !MORE;
 }
 
 /* ---- Alfons, the shopkeeper. '|': the next page (15 letters, 5 lines) */
@@ -119,6 +128,7 @@ static const char *const kline[] = {
     "Welcome. You have surely heard of me.|I sell tactics. The best there are, of course.|What do you want to buy?",
     "Back again? A wise decision.|What do you want to buy?",
     "You own all my tactics now. My talent is not for sale.",
+    "You already bought this one.",
     "exfalso.|From False follows everything. Used well, it is elegant.",
     "norm_num.|It calculates almost as fast as I do.",
     "push_neg.|It puts every \x14 in its place. A fine choice.",
@@ -169,14 +179,14 @@ void face_hide(void) BANKED {
 }
 #define PAGE (MM.p.vlines[0] + 440)        /* behind the pager's text */
 uint8_t type_page(uint8_t who, uint8_t first) BANKED {
-    uint8_t x, y, c, t = 0, fast = 0, *p = PAGE;
+    uint8_t x, y, c, t = 0, fast = 0, *p = PAGE, end = vw_want ? vw_a : 17;        /* (small text below is there at once) */
     if (SKIP) { flush(); if (first) face_show(who, 2); return 0; }
-    memcpy(p, scr[2], 15 * 20);
-    memset(scr[2], ' ', 15 * 20);
+    memcpy(p, scr[2], (end - 2) * 20);
+    memset(scr[2], ' ', (end - 2) * 20);
     flush();
     if (first) face_show(who, 2);
     held = 0xFF;
-    for (y = 2; y < 17 && !fast; y++) for (x = 0; x < 20; x++) {
+    for (y = 2; y < end && !fast; y++) for (x = 0; x < 20; x++) {
         c = p[(uint16_t)(y - 2) * 20 + x];
         if (c == ' ') continue;
         set_bkg_tile_xy(x, y, c);
@@ -185,7 +195,7 @@ uint8_t type_page(uint8_t who, uint8_t first) BANKED {
         fast = pressed() & (J_A | J_B | J_START | J_SELECT | J_DOWN);
         if (fast) break;
     }
-    memcpy(scr[2], p, 15 * 20);
+    memcpy(scr[2], p, (end - 2) * 20);
     flush();
     return fast;
 }
@@ -198,21 +208,22 @@ static uint8_t room_for(const char *p, uint8_t x, uint8_t y) {
         x += i; p += i;
         if (*p == ' ') { p++; x++; }
     }
-    return y < 17;
+    return y < 16;                                         /* (a free line above the keys) */
 }
 uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED {
     char name[20];
     const char *p = name, *q = text;                       /* first the name */
     uint8_t i, x, y, k, t = 0;
     strcpy(name, npcs[who].name); strcat(name, ": ");
-    for (y = row; y < 18; y++) for (x = 0; x < 20; x++) scr[y][x] = ' ';
-    row++;
+    memset(scr[row], ' ', (17 - row) * 20);
+    bar(17);                                               /* the bar stays while he talks: only the keys on it come and go */
     flush();
     face_show(who, row);
     wait_release();
     while (1) {
         uint8_t fast = SKIP;
-        for (y = row; y < 18; y++) for (x = 5; x < 20; x++) scr[y][x] = ' ';
+        for (y = row; y < 17; y++) memset(scr[y] + 5, ' ', 15);
+        bar(17);
         flush();
         for (x = 5, y = row; *p && (*p != '|' || room_for(p + 1, x + 1, y));) {
             if (*p == '|') { p++; x++; }

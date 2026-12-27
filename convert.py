@@ -1,6 +1,7 @@
 """Mechanical conversion of NNG4 markdown/LaTeX text into Game Boy plain text.
 Paragraph break = '|', forced line break = '\n'. No content is added."""
 import re
+LEAN = '§'            # begins a line of real Lean code; its spaces count
 
 def latex(s):
     s = re.sub(r'\\operatorname\{(\w+)\}', r'\1', s)
@@ -22,6 +23,8 @@ def convert(md):
     # code blocks
     def code(m):
         lines = [l.rstrip().replace('|', '¦') for l in m.group(1).strip('\n').split('\n')]
+        if re.search(r'^(macro|instance) | -- ', m.group(1), re.M):      # real Lean, not steps of this game: its lines are marked and set small
+            return '\n@@CODE@@' + ''.join(LEAN + l.replace('`', '‵') for l in lines) + '@@ENDCODE@@\n'
         return '\n@@CODE@@' + '\n'.join(lines) + '@@ENDCODE@@\n'
     s = re.sub(r'```\w*\n(.*?)```', code, s, flags=re.S)
     s = re.sub(r'\$\$(.*?)\$\$', lambda m: latex(m.group(1)).strip(), s, flags=re.S)

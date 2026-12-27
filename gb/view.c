@@ -24,11 +24,12 @@ static uint8_t nc;
 static uint16_t rowsum[17];                 /* what each row shows (a checksum; 0: unknown) */
 static uint32_t drawn;                      /* rows drawn since vw_begin */
 uint8_t vw_last, vw_big;
+static uint8_t vw_small;                    /* 1 before vw_begin: the small font whatever the settings say */
 /* the font: the normal one on lines of 8 pixels, or the small one on lines of 7 */
 static uint8_t small;
 static const uint8_t *adv = vw_adv;
 static void pick_font(void) {
-    uint8_t s = (opts & OPT_SMALL) && !vw_big;
+    uint8_t s = vw_small || ((opts & OPT_SMALL) && !vw_big);
     if (s == small) return;
     small = s; adv = s ? vw_adv6 : vw_adv;
     vw_forget();
@@ -38,7 +39,7 @@ void vw_forget(void) BANKED { memset(rowsum, 0, sizeof(rowsum)); }
 void vw_begin(uint8_t row, uint8_t rows) BANKED {
     uint8_t r, c, t = 0;
     if (rows > 12) rows = 12;
-    pick_font(); vw_big = 0;
+    pick_font(); vw_big = vw_small = 0;
     vw_last = (small ? (uint8_t)(rows * 8 - 2) / 7 : rows) - 1;
     vw_a = row; vw_n = rows; vw_want = 1; drawn = 0; nc = 0;
     vw_hide();                                      /* if the region moves: blank until the next flush */
@@ -339,28 +340,34 @@ void view_keys(uint8_t k) BANKED {
 /* ------------------------------------------------------------ pages of text in the small font */
 #include "npc.h"
 uint8_t page_key;
-uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED {
-    uint16_t i = 0, from, end, k;
-    uint8_t r = 0, x, w, c, m, l, fast = SKIP;
-    vw_begin(3, 12);
-    page_key = 0;
-    if (draw && who != 255) { vw_end(); flush(); if (draw == 2) face_show(who, 3); wait_release(); }
+/* A line that begins with C_CODE is a line of a real Lean listing: the spaces after it count, and what does not fit into one line goes
+   on further in. Such a line is not parted between two pages */
+static uint8_t only_code, cut_off;       /* stop behind the listing; the text goes on behind the buffer */
+static uint16_t flow(const char *s, uint16_t n, uint8_t who, uint8_t draw) {
+    uint16_t i = 0, from, end, k, start = 0;
+    uint8_t r = 0, x, w, c, m, l, fast = SKIP, in = 0;
     while (i < n && r <= vw_last) {
         c = s[i];
-        if (c == C_PARA) { i++; if (r) r++; continue; }
-        if (c == C_NL) { i++; r++; continue; }
-        if (c == ' ') { i++; continue; }
+        if (c == C_PARA) { if (only_code) return i; in = 0; i++; if (r) r++; continue; }
+        if (c == C_NL) { in = 0; i++; r++; continue; }
         x = who != 255 && r < 5 ? 42 : X0;               /* beside the portrait */
+        if (c == C_CODE) { start = i++; while (i < n && s[i] == ' ') { x += 5; i++; } in = x + 9; }
+        else if (c == ' ') { i++; continue; }
+        else if (in) x = in;
         for (from = k = i, end = 0, w = x; ; k++) {
             if (k == n) { end = n; break; }
             c = s[k];
-            if (c == C_PARA || c == C_NL) { end = k; break; }
+            if (c == C_PARA || c == C_NL || c == C_CODE) { end = k; break; }
             if (w + adv[c & 0x7F] > VW_W + 1 && c != ' ') break;
             w += adv[c & 0x7F];
             if (c == ' ') end = k; else if ((c == '_' || c == ',') && !end) end = 0;
         }
-        if (k == n && n == PAGE_MAX) break;              /* the text goes on behind the buffer */
+        if (k == n && cut_off) { if (in && start) i = start; break; }     /* the text goes on behind the buffer */
         if (!end) end = k;                               /* a word longer than the line */
+        if (in && start && end < n && r == vw_last) {    /* the last row, and the line goes on: all of it on the next page */
+            for (k = end; k < n && s[k] == ' '; k++) ;
+            if (k < n && s[k] != C_CODE && s[k] != C_PARA) return start;
+        }
         l = end - from;
         if (draw) {
             if (who != 255 && !fast) for (m = 3; m < l && !fast; m += 3) {
@@ -377,4 +384,17 @@ uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED {
     }
     if (draw) vw_end();
     return i;
+}
+uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED {
+    vw_begin(3, 12);
+    page_key = 0; only_code = 0; cut_off = n == PAGE_MAX;
+    if (draw && who != 255) { vw_end(); flush(); if (draw == 2) face_show(who, 3); wait_release(); }
+    return flow(s, n, who, draw);
+}
+/* with the normal font: the listing at s in the small font, from this row of the screen on */
+uint16_t vw_code(const char *s, uint16_t n, uint8_t row, uint8_t more, uint8_t draw) BANKED {
+    vw_small = 1;
+    vw_begin(row, 17 - row);
+    only_code = 1; cut_off = more;
+    return flow(s, n, 255, draw);
 }

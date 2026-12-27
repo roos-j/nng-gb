@@ -1,7 +1,7 @@
-import Game.Levels.AdvMultiplication.L09mul_left_cancel
+import Game.Levels.AdvMultiplication.L10mul_left_cancel
 
 World "AdvMultiplication"
-Level 10
+Level 11
 Title "mul_le_left_cancel"
 
 TheoremTab "≤"
@@ -35,4 +35,6 @@ Statement mul_le_left_cancel (a b c : ℕ) (ha : a ≠ 0) (h : a * b ≤ a * c) 
 
 Conclusion "
 In Lean's library this theorem is called `le_of_mul_le_mul_left`.
+
+We now have all the tools necessary to set up the basic theory of divisibility of naturals.
 "

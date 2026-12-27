@@ -770,7 +770,7 @@ If you've already done Multiplication World, you're now ready for
 Advanced Multiplication World. Click on \\"Home\\" to access it.
 '''
 change('LessOrEqual/L11le_two.lean', (END, ''))
-f = added('LessOrEqual', 12, 'L11le_two', dict(name='lt_succ_self', title='<', tab='≤', extra='''
+f = added('LessOrEqual', 12, 'L11le_two', dict(name='lt_succ_self', title='lt_succ_self', tab='≤', extra='''
 /--
 `a < b` is *notation* for `succ a ≤ b`.
 
@@ -820,8 +820,32 @@ f2 = added('LessOrEqual', 13, f, dict(name='lt_or_eq_of_le', title='lt_or_eq_of_
     concl='Nice!\n' + END.replace('\\\\', '\\')))
 change('LessOrEqual.lean', ('import Game.Levels.LessOrEqual.L11le_two\n', f'import Game.Levels.LessOrEqual.L11le_two\nimport Game.Levels.LessOrEqual.{f}\nimport Game.Levels.LessOrEqual.{f2}\n'))
 
-# Advanced Multiplication World: cancelling in an inequality, before the last level
-f = added('AdvMultiplication', 10, 'L09mul_left_cancel', dict(name='mul_le_left_cancel', title='mul_le_left_cancel', tab='≤',
+# Advanced Multiplication World ends with its two hardest levels. The original's last one, mul_right_eq_self, comes before them, with a proof that
+# does without mul_left_cancel
+g = added('AdvMultiplication', 9, 'L08mul_eq_zero', dict(name='mul_right_eq_self', title='mul_right_eq_self', tab='*',
+    docs=thmdoc('mul_right_eq_self', '`mul_right_eq_self a b` is a proof that if `a ≠ 0` and `a * b = a` then `b = 1`.', '*'),
+    intro='''
+The lemma proved in this level will be helpful
+in Divisibility World.
+''',
+    stmt='mul_right_eq_self (a b : ℕ) (ha : a ≠ 0) (h : a * b = a) : b = 1',
+    proof='''  Hint (hidden := true) "Split into cases `b = 0` and `b = succ d` with `cases b with d`."
+  cases b with d
+  · rw [mul_zero] at h
+    symm at h
+    tauto
+  · Hint (hidden := true) "Start with `rw [mul_succ] at h`. Then `add_left_eq_self` and `mul_eq_zero` will help you."
+    rw [mul_succ] at h
+    apply add_left_eq_self at h
+    apply mul_eq_zero at h
+    cases h with h1 h2
+    · tauto
+    · rw [h2]
+      rw [one_eq_succ_zero]
+      rfl''',
+    concl=''))
+g2 = 'L10mul_left_cancel'
+f = added('AdvMultiplication', 11, g2, dict(name='mul_le_left_cancel', title='mul_le_left_cancel', tab='≤',
     docs=thmdoc('mul_le_left_cancel', '`mul_le_left_cancel a b c` is a proof that if `a ≠ 0` and `a * b ≤ a * c` then `b ≤ c`.', '≤'),
     intro='''
 If `a ≠ 0` you can cancel it in `a * b = a * c`. You can do the same with `≤`,
@@ -841,9 +865,37 @@ and the last level will help you.
     apply mul_left_cancel a b c ha at h2
     rw [h2]
     exact le_refl c''',
-    concl="In Lean's library this theorem is called `le_of_mul_le_mul_left`."))
-import os
-change('AdvMultiplication/L10mul_right_eq_self.lean', ('Level 10\n', 'Level 11\n'), ('import Game.Levels.AdvMultiplication.L09mul_left_cancel', f'import Game.Levels.AdvMultiplication.{f}'), to='AdvMultiplication/L11mul_right_eq_self.lean')
-if os.path.exists(f'{BASE}/AdvMultiplication/L10mul_right_eq_self.lean'): os.remove(f'{BASE}/AdvMultiplication/L10mul_right_eq_self.lean')
-change('AdvMultiplication.lean', ('L10mul_right_eq_self', f'{f}\nimport Game.Levels.AdvMultiplication.L11mul_right_eq_self'))
+    concl="In Lean's library this theorem is called `le_of_mul_le_mul_left`.\n\nWe now have all the tools necessary to set up the basic theory of divisibility of naturals."))
+change('AdvMultiplication/L09mul_left_cancel.lean', ('Level 9\n', 'Level 10\n'), ('import Game.Levels.AdvMultiplication.L08mul_eq_zero', f'import Game.Levels.AdvMultiplication.{g}'), to=f'AdvMultiplication/{g2}.lean')
+change('AdvMultiplication.lean', ('import Game.Levels.AdvMultiplication.L09mul_left_cancel\nimport Game.Levels.AdvMultiplication.L10mul_right_eq_self\n',
+       ''.join(f'import Game.Levels.AdvMultiplication.{x}\n' for x in (g, g2, f))))
+for x in ('L09mul_left_cancel', 'L10mul_right_eq_self', 'L10mul_le_left_cancel', 'L11mul_right_eq_self'):
+    if os.path.exists(f'{BASE}/AdvMultiplication/{x}.lean'): os.remove(f'{BASE}/AdvMultiplication/{x}.lean')
+
+# Tutorial World: 2 + 2 = 4 in six steps
+change('Tutorial/L08twoaddtwo.lean', ('''  rw [one_eq_succ_zero]
+  rw [add_succ]
+  rw [add_zero]
+  rw [four_eq_succ_three]
+  rw [three_eq_succ_two]
+  rfl
+''', '''  rw [← succ_eq_add_one]
+  rw [← three_eq_succ_two]
+  rw [← four_eq_succ_three]
+  rfl
+'''))
+# Algorithm World: contrapose is explained in the text, not in a hint
+change('Algorithm/L07succ_ne_succ.lean', ('if `a ≠ b` then `succ a ≠ succ b`.\n', '''if `a ≠ b` then `succ a ≠ succ b`.
+
+Start with `contrapose h`, to change the goal into its
+contrapositive, namely a hypothesis of `succ m = succ n` and a goal of `m = n`.
+If you try `contrapose h` again, it will take you back to where you started!
+'''), ('''  Hint "Start with `contrapose h`, to change the goal into its
+  contrapositive, namely a hypothesis of `succ m = succ n` and a goal of `m = n`."
+''', ''), ('''  Hint "Can you take it from here? (note: if you try `contrapose h` again, it will
+  take you back to where you started!)"
+  apply succ_inj at h
+  exact h
+''', '''  exact succ_inj m n h
+'''))
 print('ok')

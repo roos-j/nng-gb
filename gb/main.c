@@ -30,45 +30,56 @@ static uint8_t vl_ok;     /* the proof view lines match the state */
 /* show a text id with paging. returns 1 if SELECT pressed (when allowed), 0 otherwise */
 static uint8_t text_pages(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
     /* DOWN (or A) shows the next page, UP the previous one */
-    uint16_t off = 0, total = text_len(id), prev[16];
-    uint8_t np = 0, who = narrator, pre;
+    uint16_t off = 0, total = text_len(id), prev[16], cfrom = 0;
+    uint8_t np = 0, who = narrator, pre, crow = 0, face = 0, newface = 0;
     if (!total) return 0;
     vl_ok = 0;
     while (1) {
         uint16_t n, used;
-    shorter:
         cls(); header(title);
         pre = 0;
-        if (who != 255) {                /* the portrait, the name, and what the person begins with */
-            if (!off) {                  /* (only on the first page) */
-                npc_name(tbuf, who); strcat(tbuf, ": "); pre = strlen(tbuf);
-                if (narr_line != 255) { npc_line(tbuf + pre, who, narr_line); pre = strlen(tbuf); tbuf[pre++] = C_NL; }
-            }
+        if (who != 255) {                /* the portrait and the name */
+            if (!off) { npc_name(tbuf, who); strcat(tbuf, ": "); pre = strlen(tbuf); }      /* (only on the first page) */
             wrap_in = 6;
         }
         if (opts & OPT_SMALL) {
             n = pre + text_copy(id, off, tbuf + pre, PAGE_MAX - pre);
             used = vw_page(tbuf, n, who, 0) - pre;
         } else {
+            uint16_t p;
             n = pre + text_copy(id, off, tbuf + pre, 419 - pre);
-            used = wrap_buf(tbuf, n, 2, 16) - pre;
+            for (p = 0; p < n && tbuf[p] != C_CODE; p++) ;
+            used = wrap_buf(tbuf, p, 2, 16) - pre;
+            crow = 0;
+            if (p < n && used + pre == p) {     /* a listing of real Lean code: in the small font, under the text or on a page of its own */
+                uint16_t u = 0;
+                for (crow = 16; crow > 2 && !memcmp(scr[crow], scr[17], 20); crow--) ;
+                crow = p ? crow + 2 : 3;
+                if (who != 255 && crow < 6) crow = 6;             /* below the portrait */
+                if (crow < 14) {
+                    u = vw_code(tbuf + p, n - p, crow, off + n - pre < total, 0);
+                    if (p && p + u < n && tbuf[p + u] == C_CODE && crow > 8) u = 0;       /* rather begin it on the next page */
+                    if (!u) { memset(scr[crow], ' ', (17 - crow) * 20); vw_want = 0; }
+                }
+                if (u) { cfrom = p; used += u; } else crow = 0;
+            }
         }
         wrap_in = 0;
-        if (off + used < total && who != 255 && !off && narr_line != 255) {         /* rather one page without the opening words */
-            uint16_t pr = pre;
-            npc_name(tbuf, who); pre = strlen(tbuf) + 2;
-            if (off + used + pr - pre - 4 >= total) { narr_line = 255; goto shorter; }
-            tbuf[pre - 2] = ':';        /* (the name was written again) */
-        }
         uint8_t more = off + used < total;
         bar(17);
         put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A:more  B:back") : footer, INV);
         if (np) putc_at(18, 17, C_UP | INV);
         if (more) putc_at(19, 17, C_DOWN | INV);
-        if (opts & OPT_SMALL) vw_page(tbuf, n, who, narrator != 255 ? 2 : 1);
+        if (opts & OPT_SMALL) vw_page(tbuf, pre + used, who, narrator != 255 ? 2 : 1);
+        else {                               /* (the portrait is in other tiles while there is small text) */
+            newface = face != (crow != 0) + 1;
+            if (newface && face && who != 255) face_hide();
+            face = (crow != 0) + 1;
+            if (crow) vw_code(tbuf + cfrom, pre + used - cfrom, crow, 0, 1);
+        }
         if (who == 255) flush();
         else {
-            uint8_t k = opts & OPT_SMALL ? page_key : type_page(who, narrator != 255);
+            uint8_t k = opts & OPT_SMALL ? page_key : type_page(who, newface);
             narrator = 255;
             if (k & J_B) { sfx(SFX_BACK); return 0; }
             if ((k & J_SELECT) && allow_sel) { sfx(SFX_MOVE); return 1; }
@@ -814,13 +825,11 @@ void help_screen(void) {
     const Level *lv = &levels[cur_level];
     uint8_t sel, any = hints_here();
     const char *foot = any ? "B:back  SEL:hint" : "B:back";
-    if (text_len(lv->intro)) { narrate(lv->world, NL_BEGIN + cur_level % 3); sel = page_text(lv->intro, lv->title, foot, any); }
+    if (text_len(lv->intro)) { narrate(lv->world); sel = page_text(lv->intro, lv->title, foot, any); }
     else {
         char b[48];
         cls(); header(lv->title);
         npc_name(b, lv->world); strcat(b, ":"); put(5, 2, b, 0);
-        npc_line(b, lv->world, NL_BEGIN + cur_level % 3);
-        wrap_in = 6; wrap_buf(b, strlen(b), 3, 5); wrap_in = 0;
         put(0, 7, "Prove:", 0);
         render_expr(lv->goal); wrap_buf((char *)pb, pbl, 9, 15);
         keys(17, foot);

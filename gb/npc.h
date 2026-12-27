@@ -25,7 +25,7 @@ uint16_t npc_pitch(uint8_t w) BANKED;
 #define TALK_HINT 5         /* about the world: 0-2 in turn */
 #define TALK_GREET 3        /* the introduction; Sensei before the last level */
 #define TALK_DONE 4         /* once the world is complete */
-/* the man before the sandbox (his lines name SB_PRICE: gen_npcs.py) */
+/* the man before the sandbox (his lines name SB_PRICE: gen_npcs.py). The first two are sets: he says any one line */
 #define TALK_LOCKED 0
 #define TALK_OFFER 1
 #define TALK_THANKS 3
@@ -37,14 +37,13 @@ void face_hide(void) BANKED;
 /* a page of text beside the portrait (rows 2-16 of scr) appears letter by letter, first: with the portrait. A button shows the
    rest at once; returns that button */
 uint8_t type_page(uint8_t who, uint8_t first) BANKED;
-/* somebody speaks on a text screen, from the given row down (cleared first): '|' is the next page. price: "A:buy B:no" at the
+/* somebody speaks on a text screen, from the given row down to 15 (cleared first): '|' is the next page. price: "A:buy B:no" at the
    end (0: a plain talk); returns 1 for A, which only answers with a sound while there are not enough coins. The text is in RAM (or in bank 8) */
 uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED;
-/* what the person of a world says inside a level (npclines.c) */
-enum { NL_BEGIN, NL_OFFER = 3, NL_SOLD };
-void npc_line(char *dst, uint8_t who, uint8_t line) BANKED;
+/* how the person of a world offers a hint (npclines.c) */
+void npc_offer(char *dst, uint8_t who) BANKED;
 /* Alfons at the bottom of the shop's screen: line KS_*, or the text ram. price as in person_say */
-enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_SOLD };       /* KS_SOLD, KS_TEASE + tactic */
+enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_OWNED, KS_SOLD };       /* KS_SOLD, KS_TEASE + tactic */
 #define KS_TEASE (KS_SOLD + NSHOP + 2)     /* (with the two simp packs) */
 #define KS_SECRET (KS_TEASE + NSHOP + 2)
 uint8_t keeper_say(uint8_t line, const char *ram, uint16_t price) BANKED;
