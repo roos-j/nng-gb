@@ -84,9 +84,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBD; older files are converted when they are
   read (`gb/convert.c`, `reorder` for NGB8 to NGBB, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
   Older saves may break: the game is not released yet, so a better save format goes before converting old files.
-- Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
-  plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
-  again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going. Tunes stay calm: slow, 16 bars, soft; only the boss is dramatic.
+- Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `gb/music.c`; `gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
+  beautiful: tones that are struck and fade, no long notes that just stand there, little above C6; levels have a battle theme that leaves room to think, bosses a dramatic one.
+  `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going.
+- Into a level: `sweep()` (`gb/sweep.c`) blackens the screen like a clock's hand while JG_ENTER climbs; the level's song is asked for meanwhile and follows by itself.
+- The official proof of a level is the one in its source, unless a text of the level (introduction, hints, after the victory) shows another one that needs nothing that comes later: then it is that one
+  (`proofs.py`, checked by `replay.py`), and it sets par. `repeat t` is one step. Style asks only for what the introduction tells the player to do, never for what only a hint says (`gen.py`).
 - The person of a world explains it at the first talk (`MET_WORLD`), then gives hints. Those who block a road wait to be spoken to (`near` in `world_map`).
 - The second file (`CHEAT_SLOT`, made as "Cheat") is for development: A B A B wins a level (`cheat` in `gb/screens.c`, `abab` in `gb/world.c`).
   The third is made as "Dev", with everything open.

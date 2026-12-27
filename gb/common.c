@@ -134,7 +134,7 @@ static void lcd_isr(void) {
         tp += 4;
     } else {
         uint8_t c, l;
-        if (!vw_next) return;
+        if (!vw_cur) return;                /* (a table that has only just been made begins with the next picture) */
         c = tp[1]; l = LCDC_REG & ~0x10;
         if (c >= VR_PLANE0) l |= 0x10;
         c = vr_bgp[c];
@@ -160,7 +160,7 @@ static void vbl_split(void) {
         vw_cur = tp = vw_next;
         LCDC_REG &= ~0x10; BGP_REG = vr_bgp[tp[1]];
         tp += 2; LYC_REG = tp[0];
-    }
+    } else vw_cur = 0;
 }
 void split_init(void) {
     CRITICAL {
@@ -170,7 +170,7 @@ void split_init(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
 }
 void split_set(uint8_t on) {
-    CRITICAL { vw_on = 0; vw_next = 0; vw_want = 0; split_on = on; LYC_REG = 119; map_wx = 7; }
+    CRITICAL { vw_on = 0; vw_next = vw_cur = 0; vw_want = 0; split_on = on; LYC_REG = 119; map_wx = 7; }
     if (!on) LCDC_REG &= ~0x18;
 }
 /* the whole text screen (view.c) */

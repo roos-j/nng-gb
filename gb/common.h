@@ -110,12 +110,12 @@ extern uint16_t talk_pitch;
 #define SFX_CLOSE 17
 #define SFX_FAIR 18         /* a line of the results: fair, good (19), excellent (20) */
 #define SFX_NEW 21          /* a new theorem or tactic */
-#define JG_CLEAR 0
+#define JG_ENTER 0          /* into a level, into a boss level: they lead over to the music there */
 #define JG_WORLD 1
 #define JG_START 2
 #define JG_PERFECT 3
 #define JG_UNLOCK 4
-#define JG_GO 5
+#define JG_ENTER_BOSS 5
 #define JG_MEDAL 6
 /* the songs, in the order of gen_music.py */
 #define M_MAP 0
@@ -126,7 +126,9 @@ extern uint16_t talk_pitch;
 #define M_SHOP 7
 #define M_SANDBOX 8
 #define M_LVL 9        /* + world: its level map */
-#define M_PROOF 20     /* + world: a level of it */
+#define M_BATTLE 20    /* a level; the bosses have their own */
+#define M_VICTORY 21   /* the results */
+#define M_CLAUDE 22
 #define M_NONE 255
 #define MUSIC_BANK 12
 typedef struct { const uint8_t *const *v[4]; uint8_t unit, env, henv, duty, hduty; } Song;   /* music.c; melody, harmony, bass, drums */

@@ -378,3 +378,15 @@ exact wording was not kept; they are summarized.
     A setting switches it off; it is on by default.
   - The builder of terms for exact, apply, rw: an input is exactly what was chosen, also a hypothesis where a number belongs (running it is an error then). The placeholder _ is an entry of its own in
     every list of inputs.
+- **2026-12-27 17:44-18:22** — Build 69: classical music throughout, a new way into the levels, par from the proofs the texts show.
+  - The whole music is redone with well-known classical pieces that are free to use, softly struck and fading, without long notes. Title: Pachelbel's Canon; files: Bach's first prelude;
+    island: Grieg, Morning Mood; house, library, trophy room: Mozart's K. 545, Bach's first cello suite, Mussorgsky's Promenade; shop: Bizet's Habanera; sandbox: Bach's first invention.
+  - The worlds: Minuet in G (Tutorial), Brahms' cradle song (Addition), The Moldau (Multiplication), Sakura (Power), A Little Night Music (Implication), Handel's Sarabande (Advanced Addition),
+    Mozart's variations on Twinkle (Inequality), In the Hall of the Mountain King (Advanced Multiplication), Bach's prelude in C minor (Algorithm), The Blue Danube (Divisibility),
+    Satie's first Gymnopedie (Temple of Primes).
+  - Levels have one battle theme, Mozart's G minor symphony with quiet stretches for thinking; bosses have Beethoven's Fifth; the results the Ode to Joy; Claude's visit the Sugar Plum Fairy.
+  - Into a level: the screen goes black in a circle, like a clock's hand (two hands after a flash for a boss), while a climbing motif leads over to the level's music.
+  - Footsteps are much quieter, and rarer while running.
+  - START or A during the title's film leads to the finished title first; only the next press goes on to the files.
+  - A proof that any text of a level gives away is the official one and sets par, if everything it uses is there by then. This changed nine levels.
+  - Style only asks for what a level's introduction tells the player to do, not for what only its hints say (example: `apply` in the last level of Advanced Addition World).

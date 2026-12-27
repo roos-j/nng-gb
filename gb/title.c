@@ -75,7 +75,11 @@ void title_screen_b(void) BANKED {
             old = n;
         }
         strips(h, t);
-        if (getkey() & (J_START | J_A)) break;
+        if (getkey() & (J_START | J_A)) {
+            if (a >= TL_FIRST) break;
+            a = TL_FIRST; h = TL_DEEP;                    /* during the film: on to the finished title */
+            for (i = 0; i < 40; i++) shadow_OAM[i].y = 0;
+        }
         if (!(t & 7)) { code_row(line, (uint8_t)(t >> 3) + ROWS); if (++line == TL_LINES) line = 0; }
         if (a >= TL_FIRST && !((uint8_t)(a - TL_FIRST) & 31)) set_tiles(0, 11, 20, 1, (uint8_t *)0x9800, (uint8_t)(a - TL_FIRST) & 32 ? black : tl_bar);
         t++;

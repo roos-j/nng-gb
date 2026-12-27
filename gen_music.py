@@ -1,45 +1,47 @@
 """The music of nng-gb: writes gb/music.c (bank 12), which gb/player.c plays.
 
-Every place has a tune of its own, 16 bars in the form A A' B B', slow enough to stay in the background for a long time. The game's
-motif is counting, four steps up the scale (1 2 3 5): it opens the title, the world map, the house and the jingles. In
-a level one hears its world's tune again, slower and thinner (think()), so that there is room to think; only the bosses
-(bosses.py) have the dramatic theme.
+Every place has a famous piece of classical music (all of them long free to use), arranged here for the Game Boy: a melody (square 2), an accompaniment
+(square 1) and a bass (wave). Levels have the battle theme, bosses a more dramatic one. The rules: soft tones that are struck and fade like a piano's
+strings (the envelopes; player.c lets the bass fade, too), no long notes that just stand there, little above C6, and always something moving gently.
 
-A tune is written as a melody and one chord (or two) per bar; the harmony (square 1) and the bass (wave) follow from the chords in
-a style. Lengths are in eighths: 'C5' 'C5:2' 'r'. A song's unit is the length of a sixteenth in frames. Identical bars are
-stored once."""
+A piece is written as bars of melody, one chord (or several, with commas) per bar for the accompaniment, in a style, or an accompaniment and a bass
+note by note. Lengths are in eighths: 'C5' 'C5:2' 'C5:.5' 'r'; '~' lets the note before ring on. A song's unit is the length of a sixteenth in frames.
+Identical bars are stored once."""
 import re
 
 SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
+HOLD = 0xFE
 
 
 def note(s, low=3):
     """square channels: C3 = 1; the wave channel sounds an octave lower with the same number: C2 = 1 (low = 2)"""
     if s == 'r': return 0
+    if s == '~': return HOLD
     m = re.fullmatch(r'([A-G])([#b]?)(\d)', s)
     n = SEMI[m[1]] + {'': 0, '#': 1, 'b': -1}[m[2]] + (int(m[3]) - low) * 12 + 1
     assert 1 <= n <= 48, s
     return n
 
 
-def bars(text, per):
+def bars(text, per, low=3, up=0):
     out = []
-    for b in text.replace('\n', ' ').split('|'):
+    for b in text.replace('\n', ' ').strip().strip('|').split('|'):
         x = []
         for tok in b.split():
-            a, _, d = tok.partition(':')
-            x.append((note(a), int(d or 1) * 2))
+            a, _, d = tok.partition(':'); d = float(d or 1) * 2; n = note(a, low)
+            assert d == int(d), tok
+            if n and n != HOLD: n += up; assert 1 <= n <= 48, tok
+            x.append((n, int(d)))
         assert sum(d for _, d in x) == per * 2, (b, sum(d for _, d in x) / 2)
         out.append(x)
-    assert len(out) == 16, len(out)
     return out
 
 
 def chord(name):
-    """pitch classes: root, third (or the fourth of a chord without one: 'E5'), fifth"""
-    m = re.fullmatch(r'([A-G][#b]?)(m|5)?', name)
+    """pitch classes: root, third, fifth; 7: the seventh in place of the fifth, o: diminished, 4: a fourth in place of the third"""
+    m = re.fullmatch(r'([A-G][#b]?)(m|7|o|4)?', name)
     r = (note(m[1] + '4') - 1) % 12
-    return (r, (r + {'m': 3, '5': 7}.get(m[2], 4)) % 12, (r + 7) % 12)
+    return (r, *((r + d) % 12 for d in {'m': (3, 7), '7': (4, 10), 'o': (3, 6), '4': (5, 7)}.get(m[2], (4, 7))))
 
 
 def near(pc, lo):            # the lowest note of this pitch class from lo on
@@ -48,179 +50,187 @@ def near(pc, lo):            # the lowest note of this pitch class from lo on
     return n
 
 
-def harm(style, ch, half, bar):
-    """one bar (or half of one) of harmony over a chord; half: its length in eighths"""
-    lo = note('A3')
-    t = sorted(near(p, lo) for p in set(chord(ch)))
-    if len(t) == 2: t.append(t[0] + 12)
-    a, b, c = t; up = a + 12
-    e = lambda *ns: [(n, 2) for n in ns]
-    if style == 'arp': p = e(a, b, c, b, up, c, b, c) if half == 8 else e(a, b, c, up, c, b) if half == 6 else e(a, b, c, b)
-    elif style == 'slow': p = [(a, 4), (b, 4), (c, 4), (b, 4)] if half == 8 else [(a, 4), (b, 4), (c, 4)] if half == 6 else [(a, 4), (c, 4)]
-    elif style == 'sus': p = [(b, 8), (c, 8)] if half == 8 else [(b, 12)] if half == 6 else [(b, 8)]
-    elif style == 'off': p = [(0, 4), (b, 2), (0, 2), (0, 4), (c, 2), (0, 2)][:8 if half == 8 else 3 if half == 4 else 0] if half != 6 else [(0, 4), (b, 3), (0, 1), (c, 3), (0, 1)]
-    elif style == 'chug': p = [(0, 2), (b, 1), (0, 1), (c, 1), (0, 1), (b, 1), (0, 1)] * (half // 4)
-    elif style == 'pluck': p = [(0, 4), (b, 4), (0, 4), (c, 4)] if half == 8 else [(0, 4), (c, 4)]
-    elif style == 'tango': p = [(0, 6), (b, 2), (c, 4), (b, 2), (0, 2)] if half == 8 else [(0, 4), (b, 2), (0, 2)]
-    assert sum(d for _, d in p) == half * 2, (style, half, p)
-    return p
+# which of the four notes (three of the chord from lo on, and the lowest again an octave higher; None: silence) and for how many sixteenths
+STYLES = {
+    'roll': [(0, 2), (1, 2), (2, 2), (3, 2), (2, 2), (1, 2), (2, 2), (1, 2)], 'alberti': [(0, 2), (2, 2), (1, 2), (2, 2)],
+    'run': [(0, 1), (1, 1), (2, 1), (3, 1), (2, 1), (1, 1), (2, 1), (1, 1)], 'wave': [(0, 1), (1, 1), (2, 1), (3, 1), (2, 1), (1, 1)],
+    'six': [(0, 2), (1, 2), (2, 2), (3, 2), (2, 2), (1, 2)], 'waltz': [(None, 4), (1, 2), (2, 2), (1, 2), (2, 2)], 'pah': [(None, 4), (1, 4), (2, 4)],
+    'off': [(None, 2), (1, 2), (None, 2), (2, 2)], 'pulse': [(1, 2), (2, 2)], 'chug': [(0, 1), (0, 1), (2, 1), (0, 1)], 'pluck': [(None, 4), (1, 2), (3, 2)],
+    'sway': [(None, 2), (0, 2), (1, 2), (2, 2), (3, 2), (2, 2)]}
+BASS = {        # root, fifth, root an octave up
+    'one': [(0, 1)], 'two': [(0, 1), (1, 1)], 'walk': [(0, 1), (1, 1), (0, 1), (1, 1)], 'beat': [(0, 1), (None, 1)], 'oom': [(0, 1), (None, 1), (1, 1), (None, 1)],
+    'waltz': [(0, 2), (None, 4)], 'drive': [(0, 1), (0, 1), (2, 1), (0, 1)], 'gallop': [(0, 2), (0, 1), (0, 1)] * 2}
 
 
-def bassline(style, ch, half, bar):
-    r, _, f = chord(ch)
-    lo = note('G2', 2); r = near(r, lo); f = near(f, lo)
-    if style == 'long': p = [(r, half * 2 - 1), (0, 1)]
-    elif style == 'root5': p = [(r, 7), (0, 1), (f, 7), (0, 1)] if half == 8 else [(r, 7), (0, 1)] if half == 4 else [(r, 5), (0, 1), (f, 5), (0, 1)]
-    elif style == 'waltz': p = [(r if bar % 2 == 0 else f, 4), (0, 8)] if half == 6 else None
-    elif style == 'walk': p = [(r, 3), (0, 1), (f, 3), (0, 1)] * (half // 4)
-    elif style == 'heart': p = [(r, 1), (0, 1), (r, 3), (0, 7)]             # a heartbeat
-    elif style == 'tango': p = [(r, 5), (0, 1), (f, 1), (0, 1), (r + 12 if r < 13 else r, 3), (0, 1), (f, 3), (0, 1)] if half == 8 else [(r, 5), (0, 1), (r, 1), (0, 1)]
-    elif style == 'drive': p = [(r, 3), (0, 1), (r, 1), (0, 1), (r, 1), (0, 1)] * (half // 4)
-    elif style == 'pulse': p = [(r, 1), (0, 3), (r, 1), (0, 3)] * (half // 4)
-    assert sum(d for _, d in p) == half * 2, (style, half, p)
-    return p
-
-
-def accomp(f, style, chords, per):
+def harm(style, names, per, lo):
     out = []
-    for i, c in enumerate(chords.split()):
-        cs = c.split(',')
-        out.append([x for k in cs for x in f(style, k, per // len(cs), i)])
-    assert len(out) == 16, len(out)
+    for c in names.split(','):
+        n = per * 2 // len(names.split(',')); v = sorted(near(p, lo) for p in chord(c)); v.append(v[0] + 12); p = STYLES[style]; i = 0
+        while n: k, d = p[i % len(p)]; d = min(d, n); out.append((0 if k is None else v[k], d)); n -= d; i += 1
     return out
 
 
-SONGS, BY = [], {}
+def bassline(style, names, per, lo):
+    out = []
+    for c in names.split(','):
+        n = per * 2 // len(names.split(',')); r = near(chord(c)[0], lo); f = near(chord(c.rstrip('7'))[2], lo); p = BASS[style]; t = sum(d for _, d in p)
+        if n % t: p = [(0, 1)]; t = 1
+        out += [(0 if k is None else (r, f, r + 12)[k], d * n // t) for k, d in p]
+    return out
 
 
-def song(name, unit, per, chords, mel, harmony, bass, env, henv, duty=0x80, hduty=0x40, drums=None):
-    s = dict(name=name, unit=unit, per=per, chords=chords, m=bars(mel, per), h=accomp(harm, harmony, chords, per),
-             b=accomp(bassline, bass, chords, per), d=drums, env=env, henv=henv, duty=duty, hduty=hduty)
-    SONGS.append(s); BY[name] = s
+SONGS = []
 
 
-def think(src, name, unit, harmony='slow', env=0x65, henv=0x44):
-    """a tune one can think to: slower, a slow broken chord, and the melody only in every other phrase"""
-    t = BY[src]; rest = [(0, t['per'] * 2)]
-    m = [t['m'][i] if i % 8 < 4 else rest for i in range(16)]
-    m[4] = [(t['m'][4][0][0], t['per']), (0, t['per'])]          # the phrase ends on the note that would come next
-    SONGS.append(dict(t, name=name, unit=unit, m=m, h=accomp(harm, harmony, t['chords'], t['per']),
-                      b=accomp(bassline, 'long', t['chords'], t['per']), d=None, env=env, henv=henv, duty=0x80, hduty=0x80))
+def song(name, unit, per, mel, chords=None, style='roll', bass='one', env=0x95, henv=0x43, duty=0x80, hduty=0x80, drums=None, lo='G3', blo='F2', h=None, b=None, up=0):
+    """h, b: the accompaniment or the bass note by note; up: everything so many semitones higher (chords are given as they sound)"""
+    m = bars(mel, per, 3, up); cs = chords.split() if chords else []
+    st = style.split() * len(m) if ' ' not in style else style.split()
+    s = dict(name=name, unit=unit, per=per, m=m, h=bars(h, per, 3, up) if h else [harm(q, c, per, note(lo)) for q, c in zip(st, cs)],
+             b=bars(b, per, 2, up) if b else [bassline(bass, c, per, note(blo, 2)) for c in cs], d=drums, env=env, henv=henv, duty=duty, hduty=hduty)
+    assert len(s['m']) == len(s['h']) == len(s['b']), (name, len(s['m']), len(s['h']), len(s['b']))
+    SONGS.append(s)
 
 
-# envelopes: volume * 16 + pace (larger: the note fades more slowly)
-# ---- the world map: calm, wide, pentatonic; the counting motif G A B D. 81 beats a minute
-song('map', 11, 8, 'G Em C D G Em C,D G C G Am D C Bm Am,D G', '''
-  G4 A4 B4 D5:3 B4:2 | A4:2 G4:4 r:2 | G4 A4 B4 E5:3 D5:2 | A4:6 r:2 |
-  G4 A4 B4 D5:3 G5:2 | E5:4 D5:2 B4:2 | E5:2 D5:2 B4:2 A4:2 | G4:6 r:2 |
-  G5:3 E5 D5:2 E5:2 | D5:4 B4:4 | C5:3 D5 E5:2 C5:2 | D5:6 r:2 |
-  G5:3 E5 D5:2 E5:2 | F#5:4 D5:4 | E5:2 C5:2 B4:2 A4:2 | G4:6 r:2''', 'arp', 'root5', 0x96, 0x43)
-# ---- the title: the motif at its plainest, bright and friendly
-song('title', 8, 8, 'C Am F G C Am F,G C F C Dm G F Em Dm,G C', '''
-  C5 D5 E5 G5:3 E5:2 | C5 D5 E5 A5:3 G5:2 | A5:2 G5 F5 E5:2 F5:2 | D5:6 r:2 |
-  C5 D5 E5 G5:3 E5:2 | C5 D5 E5 C6:3 A5:2 | A5:2 F5:2 E5:2 D5:2 | C5:6 r:2 |
-  A5:3 C6 A5:2 F5:2 | G5:3 E5 C5:2 E5:2 | F5:3 A5 F5:2 D5:2 | G5:6 r:2 |
-  A5:3 C6 A5:2 F5:2 | G5:3 B5 G5:2 E5:2 | F5:2 D5:2 E5:2 D5:2 | C5:6 r:2''', 'arp', 'walk', 0xA5, 0x53)
-# ---- the last level of a world: E minor, a driving bass, the motif turned dark (E F# G), the flat second degree before the end
-song('boss', 7, 8, 'Em C Am B Em C Am,B Em C G D B Am Em F B', '''
-  E5:6 F#5 G5 | E5:4 C5:4 | A5:6 G5 E5 | F#5:4 D#5:4 |
-  E5:6 F#5 G5 | C6:4 G5:4 | A5:2 C6:2 B5:2 D#5:2 | E5:6 r:2 |
-  G5:3 E5 G5:2 C6:2 | B5:6 r:2 | A5:3 F#5 A5:2 D6:2 | B5:6 r:2 |
-  C6:4 A5:4 | B5:4 G5:4 | A5:4 F5:2 C5:2 | B4:2 D#5:2 F#5:2 B5:2''', 'chug', 'drive', 0xB6, 0x62, 0x80, 0x40,
-     drums=[[(1, 8), (2, 8)]] * 7 + [[(1, 8), (2, 4), (3, 2), (3, 2)]] + [[(1, 6), (1, 2), (2, 8)]] * 7 + [[(1, 4), (3, 4), (3, 2), (3, 2), (2, 4)]])
-# ---- the files: the title once more, half asleep
-think('title', 'files', 11)
-# ---- the hero's house: the motif by the fireside
-song('house', 10, 8, 'F Dm Bb C F Dm Gm,C F Bb F Gm C Bb Am Gm,C F', '''
-  F5 G5 A5 C6:3 A5:2 | A5:2 F5:4 r:2 | D5:2 F5:2 Bb5:3 A5 | G5:6 r:2 |
-  F5 G5 A5 C6:3 A5:2 | A5:2 F5:2 D5:4 | Bb4:2 D5:2 E5:2 G5:2 | F5:6 r:2 |
-  D5:3 F5 Bb5:4 | A5:3 F5 C5:4 | D5:3 G5 Bb5:4 | G5:6 r:2 |
-  D5:3 F5 Bb5:4 | E5:2 C5:2 A4:4 | Bb4:2 D5:2 G5:2 E5:2 | F5:6 r:2''', 'slow', 'root5', 0x86, 0x54)
-think('house', 'library', 13)
-# ---- the trophy room: a small procession
-song('trophy', 9, 8, 'Eb Bb Cm Ab Eb Bb Ab,Bb Eb Ab Eb Fm Bb Ab Gm Fm,Bb Eb', '''
-  Eb5:3 Eb5 G5:2 Bb5:2 | F5:4 D5:4 | Eb5:3 Eb5 G5:2 Eb5:2 | C5:6 r:2 |
-  Eb5:3 Eb5 G5:2 Bb5:2 | Bb5:3 Ab5 F5:4 | Ab5:2 C5:2 D5:2 F5:2 | Eb5:6 r:2 |
-  C5:3 Eb5 Ab5:4 | G5:3 Eb5 Bb4:4 | F5:3 G5 Ab5:4 | F5:6 r:2 |
-  C5:3 Eb5 Ab5:4 | G5:3 D5 Bb4:4 | C5:2 F5:2 D5:2 F5:2 | Eb5:6 r:2''', 'sus', 'root5', 0x96, 0x57)
-# ---- the shop: Alfons enters to a tango
-song('shop', 8, 8, 'Cm G G Cm Cm Fm G Cm Ab Eb Fm G Ab Eb Fm,G Cm', '''
-  G5:3 Eb5 C5:2 Eb5:2 | D5:3 B4 G4:4 | F5:3 D5 B4:2 D5:2 | Eb5:6 r:2 |
-  G5:3 Eb5 C5:2 G5:2 | Ab5:3 G5 F5:4 | F5:2 D5:2 G5:2 B4:2 | C5:6 r:2 |
-  C5:3 Eb5 Ab5:4 | G5:3 Eb5 Bb4:4 | Ab5:3 F5 C5:4 | G5:6 r:2 |
-  C5:3 Eb5 Ab5:4 | G5:3 Bb5 G5:4 | Ab5:2 F5:2 D5:2 B4:2 | C5:6 r:2''', 'tango', 'tango', 0x94, 0x52, 0x40)
-# ---- the sandbox: open and unhurried
-song('sandbox', 12, 8, 'C Am F G C Em F G Am Em F C Dm Em F,G C', '''
-  E5:4 G5:4 | C5:6 r:2 | A5:4 E5:4 | D5:6 r:2 |
-  G5:3 E5 G5:4 | B5:6 r:2 | A5:3 G5 F5:2 C5:2 | D5:6 r:2 |
-  C5:2 E5:2 A5:4 | G5:4 B4:4 | A4:2 C5:2 F5:2 A5:2 | G5:6 r:2 |
-  F5:4 A5:4 | G5:4 E5:4 | C5:4 D5:4 | E5:6 r:2''', 'slow', 'long', 0x76, 0x44)
+def s16(t): return ' '.join(x + ':.5' if ':' not in x else x for x in t.split())      # sixteenths
+
+
+# ---- the island: Grieg, Morning Mood
+song('map', 10, 6, 'C5 A4 G4 F4 G4 A4 | C5 A4 G4 F4 G4:.5 A4:.5 G4:.5 A4:.5 | C5 A4 C5 D5 A4 D5 | C5 A4 G4 F4:2 r |'
+     'E5 C#5 B4 A4 B4 C#5 | E5 C#5 B4 A4 B4:.5 C#5:.5 B4:.5 C#5:.5 | E5 C#5 E5 F#5 C#5 F#5 | E5 C#5 B4 A4:2 r |'
+     'G5 E5 D5 C5 D5 E5 | G5 E5 D5 C5 D5:.5 E5:.5 D5:.5 E5:.5 | G5 E5 G5 A5 E5 A5 | G5 E5 D5 C5:2 r |'
+     'A5 F5 E5 D5 E5 F5 | F5 D5 C5 Bb4 C5 D5 | E5 D5 C5 Bb4 A4 G4 | F4:3 r:3',
+     'F F Dm F A A F#m A C C Am C Dm Bb C7 F', 'six', env=0x85, henv=0x43)
+# ---- the title: Pachelbel, Canon in D, brisk
+_c = ('D', 'F#5 D5 A4 D5'), ('A', 'E5 C#5 A4 C#5'), ('Bm', 'D5 B4 F#4 B4'), ('F#m', 'C#5 A4 F#4 A4'), ('G', 'B4 G4 D4 G4'), ('D', 'A4 F#4 D4 F#4'), ('G', 'B4 G4 D4 G4'), ('A', 'C#5 A4 E4 A4')
+song('title', 7, 8, '|'.join(s16((a + ' ') * 2 + (b + ' ') * 2) for (_, a), (_, b) in zip(_c[::2], _c[1::2])) + '|'
+     'F#5:4 E5:4 | D5:4 C#5:4 | B4:4 A4:4 | B4:4 C#5:4 |'
+     'D5:2 F#5:2 A5:2 G5:2 | F#5:2 D5:2 F#5:2 E5:2 | D5:2 B4:2 D5:2 A5:2 | G5:2 B5:2 A5:2 G5:2 |' +
+     '|'.join(map(s16, ('A5:1 F#5 G5 A5:1 F#5 G5 A5 A4 B4 C#5 D5 E5 F#5 G5', 'F#5:1 D5 E5 F#5:1 F#4 G4 A4 B4 A4 G4 A4 F#4 G4 A4',
+                        'G4:1 B4 A4 G4:1 F#4 E4 F#4 E4 D4 E4 F#4 G4 A4 B4', 'G4:1 B4 A4 B4:1 C#5 D5 A4 B4 C#5 D5 E5 F#5 G5 A5'))),
+     'D,A Bm,F#m G,D G,A ' * 4, 'alberti ' * 4 + 'run ' * 4 + 'roll ' * 4 + 'alberti ' * 4, 'beat', env=0x95, henv=0x42, lo='F#3')
+# ---- the last level of a world: Beethoven, the Fifth
+song('boss', 5, 8, 'r G4 G4 G4 Eb4:3 r | r F4 F4 F4 D4:3 r | r G4 G4 G4 Eb4 Ab4 Ab4 Ab4 | G4 Eb5 Eb5 Eb5 C5:3 r | r G4 G4 G4 D4 Ab4 Ab4 Ab4 | G4 F5 F5 F5 D5:3 r |'
+     'r G5 G5 F5 Eb5 G5 G5 F5 | Eb5 G5 G5 F5 Eb5:2 C5:2 | r C5 C5 C5 Ab4 C5 C5 C5 | Bb4 D5 D5 D5 G4:3 r | r Eb5 Eb5 Eb5 C5 Eb5 Eb5 Eb5 | D5 F5 F5 F5 B4:3 r |'
+     'r Bb4 Bb4 Bb4 Eb4:3 r | F4:3 r Bb4:3 r | Bb4:2 Eb5:2 D5:2 Eb5:2 | F5:2 C5:2 C5:2 Bb4:2 | Bb4:2 Eb5:2 D5:2 Eb5:2 | F5:2 C5:2 C5:2 Bb4:2 |'
+     'C5:2 F5:2 E5:2 F5:2 | G5:2 D5:2 D5:2 C5:2 | Eb5:2 Ab5:2 G5:2 Ab5:2 | G5 G5 G5 D5 G5 G5 G5 B4 | r G5 G5 G5 Eb5 G5 G5 G5 | D5 G5 G5 G5 B4:2 r:2',
+     'Cm G7 Cm Cm G7 G7 Cm Cm Ab Gm Cm G7 Eb Bb Eb Bb Eb Bb F G Ab G Cm G7', 'pulse ' * 2 + 'chug ' * 12 + 'roll ' * 6 + 'chug ' * 4, 'drive', env=0xA3, henv=0x62, hduty=0x40,
+     drums=[[(1, 16)]] * 2 + ([[(1, 8), (2, 8)]] * 3 + [[(1, 8), (2, 4), (3, 2), (3, 2)]]) * 5 + [[(1, 4), (1, 4), (2, 8)], [(1, 4), (3, 4), (3, 2), (3, 2), (2, 4)]])
+# ---- the files: Bach, the first prelude. Its broken chords go from voice to voice, so that every note rings on
+_b = '''C4 E4 G4 C5 E5|C4 D4 A4 D5 F5|B3 D4 G4 D5 F5|C4 E4 G4 C5 E5|C4 E4 A4 E5 A5|C4 D4 F#4 A4 D5|B3 D4 G4 D5 G5|B3 C4 E4 G4 C5|A3 C4 E4 G4 C5|D3 A3 D4 F#4 C5|
+G3 B3 D4 G4 B4|G3 Bb3 E4 G4 C#5|F3 A3 D4 A4 D5|F3 Ab3 D4 F4 B4|E3 G3 C4 G4 C5|E3 F3 A3 C4 F4|D3 F3 A3 C4 F4|G2 D3 G3 B3 F4|C3 E3 G3 C4 E4'''.replace('\n', '').split('|')
+_b = [x.split() for x in _b]
+song('files', 12, 8, '|'.join(f'~ {c} {e} {d} ' * 2 for _, _, c, d, e in _b), h='|'.join(f'~:.5 {b} {d} {c} {e}:.5 ' * 2 for _, b, c, d, e in _b), b='|'.join(f'{a}:4 {a}:4' for a, *_ in _b),
+     env=0x74, henv=0x64)
+# ---- the hero's house: Mozart, the sonata for beginners (K. 545)
+_h = 'C5:3 r E5:2 G5:2 | B4:3 C5:.5 D5:.5 C5:2 r:2 | A5:3 r G5:2 C6:2 | G5:2 F5:.5 E5:.5 F5 E5:2 r:2 |'
+song('house', 8, 8, _h + '|'.join(map(s16, ('A4:1 B4 C5 D5 E5 F5 G5 A5 G5 F5 E5 D5 C5 B4 A4', 'G4:1 A4 B4 C5 D5 E5 F5 G5 F5 E5 D5 C5 B4 A4 G4', 'F4:1 G4 A4 B4 C5 D5 E5 F5 E5 D5 C5 B4 A4 G4 F4',
+     'E4:1 F4 G4 A4 B4 C5 D5 E5 D5 C5 B4 A4 G4 F4 E4'))) + '|' + _h + 'A4:2 C5:2 F5:2 A5:2 | G5:2 E5:2 C5:2 E5:2 | D5:2 F5:2 B4:2 D5:2 | C5:3 r:5',
+     'C G7,C F,C G,C F C Dm C C G7,C F,C G,C F C G7 C', 'alberti', env=0x84, henv=0x42)
+# ---- the library: Bach, the first cello suite
+_l = 'G3 D4 B4 A4 B4 D4 B4 D4', 'G3 E4 C5 B4 C5 E4 C5 E4', 'G3 F#4 C5 B4 C5 F#4 C5 F#4', 'G3 G4 B4 A4 B4 G4 B4 G4', 'G3 E4 B4 A4 B4 G4 F#4 G4', 'E4 G4 F#4 G4 B3 D4 C#4 B3', 'C#4 G4 A4 G4 A4 G4 A4 G4', \
+     'F#4 A4 D5 C#5 D5 A4 G4 A4', 'F#4 A4 G4 A4 D4 F#4 E4 D4', 'E4 G4 C5 B4 C5 G4 E4 G4', 'A3 E4 C5 B4 C5 E4 C5 E4', 'F#3 C4 A4 G4 A4 C4 A4 C4'
+song('library', 9, 8, '|'.join(s16(_l[a] + ' ' + _l[b]) for a, b in ((0, 0), (1, 1), (2, 2), (3, 3), (4, 5), (6, 6), (7, 8), (9, 9), (10, 10), (11, 11))),
+     'G C D7 G Em A7 D C Am D7', 'pluck', 'two', env=0x74, henv=0x33, lo='D4')
+# ---- the trophy room: Mussorgsky, Promenade (a walk through an exhibition). A bar is the whole phrase, five and six quarters
+_p = 'G4:2 F4:2 Bb4:2 C5 F5 D5:2 C5 F5 D5:2 Bb4:2 C5:2 G4:2 F4:2'; _q = 'D5:2 C5:2 F5:2 G5 C6 A5:2 G5 C6 A5:2 F5:2 G5:2 D5:2 C5:2'
+song('trophy', 8, 22, f'{_p}|{_p}|{_q}|{_p}', 'Gm,F,Bb,F,Bb,F,Bb,Gm,F,Gm,F Gm,F,Bb,F,Bb,F,Bb,Gm,F,Gm,F Dm,C,F,C,F,C,F,Dm,C,Dm,C Gm,F,Bb,F,Bb,F,Bb,Gm,F,Gm,F', 'pulse', 'one', env=0x95, henv=0x53)
+# ---- the shop: Bizet, Habanera
+_d, _D = 'D3:1.5 A3:.5 F3 A3 ' * 2, 'D3:1.5 A3:.5 F#3 A3 ' * 2
+song('shop', 8, 8, 'D5 C#5 C5 C5:.5 C5:.5 B4 Bb4 A4 A4:.5 A4:.5 | A4 G#4 G4 G4:.5 G4:.5 F4 G4 F4 E4 | D5 C#5 C5 C5:.5 C5:.5 B4 Bb4 A4 A4:.5 A4:.5 | G4 F4 E4 F4 D4:2 r:2 |'
+     'A4 D5:.5 E5:.5 F#5 E5 D5 C#5 B4 A4 | B4 C#5 D5 B4 A4:2 r:2 | A4 D5:.5 E5:.5 F#5 G5 F#5 E5 D5 B4 | A4 C#5 E5 C#5 D5:2 r:2',
+     'Dm Dm Dm A7,Dm D G,D D A7,D', 'off', b='|'.join([_d] * 4 + [_D] * 4), env=0x93, henv=0x42, hduty=0x40)
+# ---- the sandbox: Bach, the first invention
+song('sandbox', 9, 8, '|'.join(map(s16, ('r C4 D4 E4 F4 D4 E4 C4 G4:1 C5:1 B4:1 C5:1', 'r G4 A4 B4 C5 A4 B4 G4 D5:1 G5:1 F5:1 G5:1', 'E5 A5 G5 F5 E5 G5 F5 A5 G5 F5 E5 D5 C5 E5 D5 F5', 'E5 D5 C5 B4 A4 C5 B4 D5 C5 B4 A4 G4 F#4 A4 G4 B4',
+     'A4:1 D4:1 C5:1.5 D5 B4 A4 G4 F#4 E4 G4 F#4 A4', 'G4 B4 A4 C5 B4 D5 C5 E5 D5:2 r:2', 'r A4 B4 C5 D5 B4 C5 A4 E5:1 A5:1 G#5:1 A5:1', 'F5 E5 D5 C5 B4 D5 C5 E5 D5 C5 B4 A4 G4 B4 A4 C5',
+     'B4 D5 C5 E5 D5 F5 E5 D5 C5 E5 D5 F5 E5 G5 F5 E5', 'D5 F5 E5 D5 C5 D5 B4 D5 C5:2 r:2'))), 'C G C Am,D7 D7,G G Am G C G7,C', 'pluck',
+     b='|'.join(map(s16, ('r:4.5 C3 D3 E3 F3 D3 E3 C3', 'G3:1 G2:1 r:2.5 G3 A3 B3 C4 A3 B3 G3', 'C4:1 B3:1 C4:1 D4:1 E4:1 G3:1 A3:1 B3:1', 'C4:1 E3:1 F#3:1 G3:1 A3:1 B3:1 C4:2', 'F#3:1 A3:1 D3:1 F#3:1 G3:1 B3:1 C4:1 D4:1',
+     'B3:1 G3:1 D3:1 D4:1 G3:2 r:2', 'A3:2 r:2.5 A3 B3 C4 D4 B3 C4 A3', 'D4:1 C4:1 B3:1 A3:1 G3:1 F3:1 E3:1 D3:1', 'G3:1 A3:1 B3:1 G3:1 C4:1 B3:1 A3:1 G3:1', 'F3:1 D3:1 G3:1 G2:1 C3:2 r:2'))), env=0x83, henv=0x33)
 
 # ---- the worlds
-# the school: upright, a little ceremonious
-song('tutorial', 9, 8, 'D G Em A D Bm Em,A D A D Bm Em G D Em,A D', '''
-  D5:2 F#5:2 A5:2 F#5:2 | B5:3 A5 G5:2 F#5:2 | E5:2 G5:2 B5:2 G5:2 | A5:6 r:2 |
-  D5:2 F#5:2 A5:2 F#5:2 | B5:3 A5 F#5:2 D5:2 | G5:2 F#5:2 E5:2 C#5:2 | D5:6 r:2 |
-  E5:2 C#5:2 A4:2 C#5:2 | F#5:3 E5 D5:4 | F#5:2 D5:2 B4:2 D5:2 | G5:3 F#5 E5:4 |
-  B5:2 A5:2 G5:2 F#5:2 | A5:3 F#5 D5:4 | E5:2 G5:2 E5:2 C#5:2 | D5:6 r:2''', 'off', 'root5', 0x95, 0x52)
-# the hospital: a cradle song over a quiet heartbeat
-song('addition', 10, 6, 'F C Dm C Bb F Gm C F C Dm Bb Gm C F C', '''
-  C5:2 F5:2 A5:2 | G5:4 E5:2 | F5:2 E5:2 D5:2 | C5:5 r | D5:2 F5:2 Bb5:2 | A5:4 F5:2 | G5:2 F5:2 D5:2 | E5:5 r |
-  C5:2 F5:2 A5:2 | G5:4 E5:2 | F5:2 A5:2 G5:2 | F5:4 D5:2 | Bb5:2 A5:2 G5:2 | E5:4 C5:2 | F5:5 r | r:6''', 'slow', 'heart', 0x86, 0x44)
-# the mill: the wheel goes round and round
-song('multiplication', 7, 6, 'G C G D G C D G Em Bm C G Em C D G', '''
-  G4 B4 D5 G5:2 D5 | E5:2 D5 C5:3 | B4 D5 G5 B5:2 G5 | A5:5 r | G4 B4 D5 G5:2 D5 | E5:2 G5 E5:3 | D5 E5 F#5 A5:2 F#5 | G5:5 r |
-  E5:2 F#5 G5:3 | F#5:2 D5 B4:3 | C5:2 E5 G5:2 E5 | D5:5 r | E5:2 F#5 G5:2 B5 | G5:2 E5 C5:3 | D5:2 E5 F#5:2 A5 | G5:5 r''', 'arp', 'root5', 0x94, 0x43)
-# the dojo: plucked strings, five notes, much silence
-song('power', 11, 8, 'Am F Am E5 Am F E5 A5 F C F E5 Am F E5 A5', '''
-  A4:2 B4 C5 E5:4 | F5:2 E5:2 C5:4 | B4 C5 B4 A4 E5:4 | B4:6 r:2 |
-  A4:2 B4 C5 E5:2 A5:2 | F5 E5 C5:2 A4:4 | B4:2 C5:2 E5:2 B4:2 | A4:6 r:2 |
-  A5:3 F5 E5:4 | E5:3 C5 B4:4 | A5:3 F5 E5:2 C5:2 | B4:6 r:2 |
-  C5:2 E5:2 F5:2 E5:2 | A5:4 F5:2 E5:2 | B4:2 C5 B4 E5:2 B4:2 | A4:6 r:2''', 'pluck', 'long', 0xA3, 0x53, 0x40, 0x40)
-# the palace: a stately dance, one couple calls and the other answers
-song('implication', 9, 8, 'Bb Gm Eb F Bb Gm Cm,F Bb Eb Bb Cm Dm Eb Bb Cm,F Bb', '''
-  F5:2 D5:2 F5:4 | G5:2 F5:2 D5:4 | G5:2 Eb5:2 G5:2 Bb5:2 | A5:6 r:2 |
-  F5:2 D5:2 F5:4 | Bb5:2 A5:2 G5:4 | Eb5:2 G5:2 F5:2 C5:2 | Bb4:6 r:2 |
-  G5:3 F5 Eb5:2 G5:2 | F5:3 Eb5 D5:4 | Eb5:3 D5 C5:2 Eb5:2 | D5:4 A4:4 |
-  G5:3 F5 Eb5:2 G5:2 | D5:2 F5:2 Bb5:4 | G5:2 Eb5:2 C5:2 A4:2 | Bb4:6 r:2''', 'arp', 'root5', 0x95, 0x42)
-# the castle: an old song of knights, dorian
-song('advadd', 9, 6, 'Dm C Dm Am Dm G C Dm F C Dm Am F G Am Dm', '''
-  D5:3 E5 F5:2 | E5:2 C5:2 G4:2 | A4:2 D5:2 F5:2 | E5:5 r | D5:3 E5 F5:2 | G5:2 B5:2 G5:2 | E5:3 D5 C5:2 | D5:5 r |
-  A5:3 G5 F5:2 | G5:2 E5:2 C5:2 | F5:3 E5 D5:2 | E5:5 r | A5:3 G5 F5:2 | G5:2 D5:2 B4:2 | C5:2 E5:2 C5:2 | D5:5 r''', 'off', 'root5', 0xA5, 0x53)
-# the observatory: far away and very small, lydian
-song('le', 11, 8, 'F G F Em F G Am F Dm Em F G Dm Em F,G C', '''
-  C5:3 E5 G5:4 | B5:3 A5 G5:4 | A5:2 G5:2 E5:2 C5:2 | B4:6 r:2 | C5:3 E5 G5:4 | B5:3 D6 B5:4 | C6:2 B5:2 A5:2 E5:2 | G5:6 r:2 |
-  A5:3 F5 D5:4 | B5:3 G5 E5:4 | C6:3 A5 F5:2 A5:2 | B5:6 r:2 | A5:3 F5 D5:4 | G5:3 E5 B4:4 | A4:2 C5:2 D5:2 B4:2 | C5:6 r:2''', 'arp', 'long', 0x76, 0x43)
-# the laboratory: on tiptoe between the flasks
-song('advmul', 9, 8, 'Em Em Am B Em Em Am,B Em C G Am B C G Am,B Em', '''
-  E5 r G5 r F#5 r B4 r | E5 F#5 G5 A5 B5:3 r | C6 r A5 r B5 r E5 r | D#5:2 F#5:2 B4:3 r |
-  E5 r G5 r F#5 r B4 r | E5 F#5 G5 A5 B5:3 r | C6:2 A5:2 F#5:2 D#5:2 | E5:6 r:2 |
-  G5:3 E5 C5:4 | G5:3 D5 B4:4 | A5 G5 E5 C5 A4:2 C5:2 | B4 r D#5 r F#5:3 r |
-  G5:3 E5 C5:4 | D5:3 G5 B5:4 | A5:2 E5:2 F#5:2 D#5:2 | E5:6 r:2''', 'pluck', 'pulse', 0x93, 0x52, 0x40)
-# the computer hall: an even pulse, long notes above it
-song('algorithm', 8, 8, 'Am F C G Am F Dm E F G Em Am F G F,G Am', '''
-  E5:6 C5 D5 | C5:4 A4:4 | G5:6 E5 F5 | D5:6 r:2 | E5:6 C5 D5 | A5:4 F5:4 | A5:2 G5:2 F5:2 D5:2 | E5:6 r:2 |
-  A5:6 G5 F5 | G5:4 D5:4 | G5:6 E5 D5 | E5:6 r:2 | A5:6 G5 F5 | B5:4 G5:4 | A5:2 F5:2 G5:2 D5:2 | A5:6 r:2''', 'arp', 'pulse', 0x96, 0x42, 0x40, 0x00)
-# the bakery: a waltz from around the corner
-song('divisibility', 7, 6, 'G G G D D D D G G E Am Am C G D G', '''
-  D5:2 G5:2 B5:2 | A5 B5 A5 G5 D5:2 | B4:2 D5:2 G5:2 | F#5:5 r | D5:2 F#5:2 A5:2 | G5 A5 G5 F#5 D5:2 | A4:2 D5:2 F#5:2 | G5:5 r |
-  D5:2 G5:2 B5:2 | B5:4 G#5:2 | A5:2 E5:2 C5:2 | E5:5 r | G5:2 E5:2 C5:2 | B4:2 D5:2 G5:2 | A5:2 F#5:2 D5:2 | G5:5 r''', 'off', 'waltz', 0x95, 0x52, 0x40)
-# the temple: a slow hymn
-song('prime', 12, 8, 'Dm C Bb A5 Dm C Gm Dm F C Bb F Gm Dm C Dm', '''
-  D5:4 A5:4 | G5:4 E5:4 | F5:4 D5:4 | E5:6 r:2 | D5:4 A5:4 | C6:4 G5:4 | Bb5:4 G5:4 | A5:6 r:2 |
-  A5:4 C6:4 | G5:6 E5:2 | F5:4 Bb5:4 | A5:6 r:2 | G5:4 D5:4 | F5:4 A4:4 | E5:2 D5:2 E5:4 | D5:6 r:2''', 'sus', 'root5', 0x97, 0x57)
-WORLDS = ['tutorial', 'addition', 'multiplication', 'power', 'implication', 'advadd', 'le', 'advmul', 'algorithm', 'divisibility', 'prime']
-for w, u in zip(WORLDS, (12, 13, 12, 14, 12, 12, 14, 12, 12, 12, 14)): think(w, w + '_t', u, 'pluck' if w == 'power' else 'slow')
+# the school: what every pupil plays, the Minuet in G (Petzold, long taken for Bach's)
+_m = 'D5:2 G4 A4 B4 C5 | D5:2 G4:2 G4:2 | E5:2 C5 D5 E5 F#5 | G5:2 G4:2 G4:2 | C5:2 D5 C5 B4 A4 | B4:2 C5 B4 A4 G4 |'
+song('tutorial', 9, 6, _m + 'F#4:2 G4 A4 B4 G4 | A4:4 r:2 |' + _m + 'A4:2 B4 A4 G4 F#4 | G4:4 r:2 |'
+     'B5:2 G5 A5 B5 G5 | A5:2 D5 E5 F#5 D5 | G5:2 E5 F#5 G5 D5 | C#5:2 B4 C#5 A4:2 | A4 B4 C#5 D5 E5 F#5 | G5:2 F#5:2 E5:2 | F#5:2 A4:2 C#5:2 | D5:4 r:2 |'
+     'D5:2 G4 F#4 G4:2 | E5:2 G4 F#4 G4:2 | D5:2 C5:2 B4:2 | A4 G4 F#4 G4 A4:2 | D4 E4 F#4 G4 A4 B4 | C5:2 B4:2 A4:2 | B4 D5 G4:2 F#4:2 | G4:4 r:2',
+     'G G C G Am G D D G G C G Am G D G G D Em A7 A A7 D D G C G D D7 D7 G,D G', 'pah', 'waltz', env=0x84, henv=0x43)
+# the hospital: Brahms, the cradle song
+song('addition', 10, 6, 'G4:3 E4 E4:2 | G4:4 E4 G4 | C5:2 B4:3 A4 | A4:2 G4:2 D4 E4 | F4:2 D4:2 D4 E4 | F4:4 D4 F4 | B4 A4 G4:2 B4:2 | C5:4 C4 C4 |'
+     'C5:4 A4 F4 | G4:4 E4 C4 | F4:2 G4:2 A4:2 | G4:4 C4 C4 | C5:4 A4 F4 | G4:4 E4 C4 | F4 G4:.5 F4:.5 E4:2 D4:2 | C4:4 E4 E4', 'F F F C C C C F Bb F C F Bb F C F', 'waltz', 'waltz', env=0x85, henv=0x43, up=5, lo='F3')
+# the mill: Smetana, the Moldau; the river that turns the wheel
+_v = 'A4:2 B4 C5:2 D5 | E5:3 E5:2 r | F5:3 F5:2 r | E5:4 r E5 | D5:3 D5:2 D5 | C5:3 C5:2 C5 | B4:2 C5 B4:2 G#4 | A4:4 r E4 |'; _w = 'Am Am F Am Dm Am E Am '
+song('multiplication', 9, 6, _v + 'G5:3 E5:3 | F5:3 D5:3 | E5:3 C5:3 | B4:4 r E4 |' + _v, _w + 'C G7 Am E ' + _w, 'wave', 'one', env=0x95, henv=0x42, lo='E3')
+# the dojo: Sakura, the old song for the koto
+song('power', 10, 8, 'A4:2 A4:2 B4:4 | A4:2 A4:2 B4:4 | A4:2 B4:2 C5:2 B4:2 | A4:2 B4 A4 F4:4 | E4:2 C4:2 E4:2 F4:2 | E4:2 E4 C4 B3:4 | A4:2 B4:2 C5:2 B4:2 | A4:2 B4 A4 F4:4 |'
+     'E4:2 C4:2 E4:2 F4:2 | E4:2 E4 C4 B3:4 | A4:2 A4:2 B4:4 | A4:2 A4:2 B4:4 | E4:2 F4:2 B4 A4 F4:2 | E4:4 r:4', 'Dm Dm Dm Dm,Bb Dm Dm,A4 Dm Dm,Bb Dm Dm,A4 Dm Dm Dm,Bb A4', 'pluck', 'two', env=0x93, henv=0x53, duty=0x40, hduty=0x40, up=5)
+# the palace: Mozart, A Little Night Music: a call and its answer
+_n = 'D5 D5:3 F#5 E5 D5 r | D5 C#5:3 E5 G5 C#5 r | E5 D5:3 F#5 E5 D5 r |'
+song('implication', 8, 8, 'D5:2 r A4 D5:2 r A4 | D5 A4 D5 F#5 A5:2 r:2 | G5:2 r E5 G5:2 r E5 | G5 E5 C#5 E5 A4:2 r:2 |' + _n + 'D5 C#5 C#5 C#5 C#5 E5 G5 E5 |'
+     'F#5:3 G5 A5:2 F#5:2 | E5:3 F#5 G5:2 E5:2 | D5:2 F#5:2 B5:2 A5:2 | G5:2 E5:2 C#5:2 A4:2 |' + _n + 'E5 G5 E5 C#5 D5:2 r:2', 'D D A7 A7 D A7 D A7 D A7 Bm,D Em,A7 D A7 D A7,D', 'pulse ' * 8 + 'roll ' * 4 + 'pulse ' * 4,
+     'oom', env=0x94, henv=0x42)
+# the castle: Handel, Sarabande, then a variation
+_s = 'D5:2 D5:3 E5 | E5:2 E5:2 r:2 | F5:2 F5:3 G5 | G5:2 G5:2 r:2 | A5:2 A5:3 Bb5 | G5:2 G5:3 A5 |'
+song('advadd', 9, 6, _s + 'F5:2 F5:3 G5 | E5:2 E5:2 r:2 |' + _s + 'F5:2 E5:2 C#5:2 | D5:4 r:2 | D5 F5 E5 D5 C#5 D5 | E5 C#5 A4 C#5 E5 C#5 | F5 A5 G5 F5 E5 F5 | G5 E5 C5 E5 G5 E5 |'
+     'A5 C6 Bb5 A5 G5 A5 | G5 E5 C5 E5 G5 E5 | F5 D5 A4 E5 C#5 A4 | D5:4 r:2', 'Dm A Dm C F C Dm A Dm A Dm C F C Dm,A Dm Dm A Dm C F C Dm,A Dm', 'six', 'waltz', env=0x95, henv=0x43)
+# the observatory: Mozart's variations on what we know as Twinkle, Twinkle, Little Star
+_t = 'D5:2 D5:2 C5:2 C5:2 | B4:2 B4:2 A4:3 r |' * 2
+song('le', 9, 8, 'G4:2 G4:2 D5:2 D5:2 | E5:2 E5:2 D5:3 r | C5:2 C5:2 B4:2 B4:2 | A4:3 B4:.5 A4:.5 G4:3 r |' + _t +
+     '|'.join(map(s16, ('A4 G4 F#4 G4 F#4 G4 F#4 G4 E5 D5 C#5 D5 C#5 D5 C#5 D5', 'D#5 E5 G5 F#5 A5 G5 F#5 E5 E5 D5 B5 A5 G5 F#5 E5 D5', 'D5 C5 A5 G5 F#5 E5 D5 C5 C5 B4 G5 F#5 E5 D5 C5 B4', 'B4 A4 E5 D5 C5 B4 A4 F#4 G4:3 r:1'))) + '|' + _t,
+     'G C,G Am,G D7,G G,D7 G,D G,D7 G,D G C,G Am,G D7,G G,D7 G,D G,D7 G,D', 'roll ' * 8 + 'pluck ' * 4 + 'roll ' * 4, 'one', env=0x84, henv=0x43)
+# the laboratory: Grieg, In the Hall of the Mountain King, on tiptoe between the flasks
+def _g(o):
+    return '|'.join(' '.join(re.sub(r'^([A-G][#b]?)(\d)', lambda m: m[1] + str(int(m[2]) + o), x) for x in b.split()) for b in (
+        'A3 B3 C4 D4 E4 C4 E4:2 | D#4 B3 D#4:2 D4 Bb3 D4:2 | A3 B3 C4 D4 E4 C4 E4 A4 | G4 E4 C4 E4 G4:2 r:2 | E4 F#4 G#4 A4 B4 G#4 B4:2 | C5 G#4 C5:2 B4 G#4 B4:2 | E4 F#4 G#4 A4 B4 G#4 B4:2 | C5 G#4 C5:2 B4:2 r:2').split('|'))
+song('advmul', 7, 8, _g(0) + '|' + _g(1), 'Am B,Bb Am C E Am,E E Am,E ' * 2, 'off ' * 8 + 'pulse ' * 8, 'oom', env=0x92, henv=0x41, lo='A3')
+# the computer hall: Bach, the prelude in C minor
+_r = 'C5 Eb4 D4 Eb4 C4', 'C5 F4 E4 F4 C4', 'B4 F4 Eb4 F4 D4', 'C5 G4 F4 G4 Eb4', 'Eb5 Ab4 G4 Ab4 Eb4', 'D5 F#4 E4 F#4 D4', 'D5 G4 F#4 G4 D4', 'C5 E4 D4 E4 C4', 'C5 F4 E4 F4 C4', 'Bb4 F4 Eb4 F4 D4', 'Bb4 G4 F4 G4 Eb4', 'Ab4 G4 F4 G4 Eb4', 'Ab4 D4 C4 D4 Bb3', \
+     'G4 Eb4 D4 Eb4 Bb3', 'Ab4 F4 E4 F4 C4', 'B4 F4 Eb4 F4 D4'
+_a = 'C3 G3 F3 G3 Eb3', 'C3 Ab3 G3 Ab3 F3', 'C3 Ab3 G3 Ab3 F3', 'C3 G3 F3 G3 Eb3', 'C3 Ab3 G3 Ab3 Eb3', 'C3 A3 G3 A3 F#3', 'Bb2 Bb3 A3 Bb3 G3', 'Bb2 C4 Bb3 C4 G3', 'Ab2 Ab3 G3 Ab3 F3', 'Ab2 Bb3 Ab3 Bb3 F3', 'G2 Bb3 Ab3 Bb3 Eb3', 'C3 Ab3 G3 Ab3 Eb3', 'Bb2 F3 Eb3 F3 D3', \
+     'Eb3 Bb3 Ab3 Bb3 G3', 'F3 C4 Bb3 C4 Ab3', 'G2 G3 F3 G3 D3'
+def _x(q): q = q.split(); return s16(' '.join((q + q[1:4]) * 2))
+song('algorithm', 7, 8, '|'.join(map(_x, _r)), 'Cm Fm G7 Cm Ab D Gm C7 Fm Bb Eb Ab Bb7 Eb Fm G7', 'pah', b='|'.join(map(_x, _a)), env=0x82, henv=0x43)
+# the bakery: Strauss, The Blue Danube, from around the corner
+song('divisibility', 8, 6, 'C4:2 E4:2 G4:2 | G4:2 G5:2 G5:2 | r:2 E5:2 E5:2 | r:4 C4:2 | C4:2 E4:2 G4:2 | G4:2 G5:2 G5:2 | r:2 F5:2 F5:2 | r:4 B3:2 | B3:2 D4:2 A4:2 | A4:2 A5:2 A5:2 | r:2 F5:2 F5:2 | r:4 B3:2 |'
+     'B3:2 D4:2 A4:2 | A4:2 A5:2 A5:2 | r:2 E5:2 E5:2 | r:4 C4:2 | C4:2 E4:2 G4:2 | C5:2 C6:2 C6:2 | r:2 G5:2 G5:2 | r:4 C4:2 | C4:2 E4:2 G4:2 | C5:2 C6:2 C6:2 | r:2 A5:2 A5:2 | r:4 D4:2 |'
+     'D4:2 F4:2 A4:2 | A4:2 F#4:2 G4:2 | E5:4 r:2 | C5:4 r:2 | E4:4 D4:2 | A4:4 G4:2 | C4:4 r:2 | r:6', 'C C C C C C G7 G7 G7 G7 G7 G7 G7 G7 C C C C C C C C F F Dm Dm C C C G7 C C', 'pah', 'waltz', env=0x94, henv=0x43)
+# the temple: Satie, the first Gymnopedie
+_y = 'r:2 F#5:2 A5:2 | G5:2 F#5:2 C#5:2 | B4:2 C#5:2 D5:2 | A4:4 r:2 |'
+song('prime', 12, 6, 'r:6 | r:6 |' + _y + 'F#4:4 r:2 | r:6 | r:6 | r:6 |' + _y + 'C#5:4 r:2 | F#5:4 r:2 | E4:4 r:2 | r:6 | r:6 | r:6', 'Bm F#m ' * 7 + 'F#m Bm Em Em A7 A7', 'sway',
+     b='|'.join(['G2:4 r:2', 'D3:4 r:2'] * 7 + [x + ':4 r:2' for x in ('F#2', 'B2', 'E3', 'E3', 'A2', 'A2')]), env=0x96, henv=0x44, lo='A3')
+# ---- a level: Mozart, the great G minor symphony; between its phrases there is room to think
+_f = 'D5:2 Eb5 D5 D5:2 Eb5 D5 | D5:2 Bb5:2 r:2 Bb5 A5 | G5:2 G5 F5 Eb5:2 Eb5 D5 | C5:2 C5:2 r:2 D5 C5 | C5:2 D5 C5 C5:2 D5 C5 | C5:2 A5:2 r:2 A5 G5 | F#5:2 F#5 Eb5 D5:2 D5 C5 | Bb4:2 Bb4:2 r:4 |'
+_k = 'Gm Gm Eb Cm D7 D7 D7 Gm '
+song('battle', 7, 8, _f + 'G4:2 r:6 | r:8 | r:4 G4 A4 Bb4:2 | C5:3 r:5 | r:4 A4 Bb4 C5:2 | D5:3 r:5 | r:4 C5:2 Bb4:2 | A4:3 r:3 Eb5 D5 |' + _f + 'r:8 |' * 7 + 'r:6 Eb5 D5',
+     _k + 'Gm Eb Cm F F7 Bb Cm D ' + _k + 'Gm Eb Bb F Gm Cm D D7', ('pulse ' * 8 + 'roll ' * 8) * 2, 'beat', env=0x84, henv=0x42)
+# ---- the results: Beethoven, Ode to Joy
+_o = 'F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 |'
+song('victory', 5, 8, _o + 'F#5:3 E5 E5:2 r:2 |' + _o + 'E5:3 D5 D5:2 r:2 | E5:2 E5:2 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 E5:2 | D5:2 E5:2 A4:2 r:2 |' + _o + 'E5:3 D5 D5:2 r:2',
+     'D G,A Bm,D A7 D G,A Bm,D A7,D A7,D A7,D A7,D Bm,A D G,A Bm,D A7,D', 'run', 'walk', env=0xA4, henv=0x52, drums=[[(3, 4), (2, 4), (3, 4), (2, 4)]] * 3 + [[(3, 4), (2, 4), (3, 4), (2, 2), (2, 2)]])
+SONGS[-1]['d'] *= 4
+# ---- Claude: Tchaikovsky, the Dance of the Sugar Plum Fairy
+song('claude', 8, 8, 'G5:.5 E5:.5 G5 F#5 D#5 E5 D5:.5 D5:.5 D5 C#5:.5 C#5:.5 | C#5 C5:.5 C5:.5 C5 B4:.5 E5:.5 C5:.5 E5:.5 B4 r:2 | E5:.5 C5:.5 E5 D#5 B4 C5 B4:.5 B4:.5 B4 Bb4:.5 Bb4:.5 |'
+     'A4 F#4:.5 A4:.5 D#5 E5:.5 B4:.5 G4:.5 B4:.5 E4 r:2 | E5:.5 G5:.5 B5 r:2 D#5:.5 F#5:.5 A5 r:2 | D5:.5 F5:.5 Ab5 r:2 C5:.5 E5:.5 G5 r:2 | C5:.5 E5:.5 A5 r:2 B4:.5 D#5:.5 F#5 r:2 | E5 B4 G4 B4 E4:2 r:2',
+     'Em Em Am B7,Em Em,B Do,C Am,B Em', 'off', b='E3 r E3 r D3 r C#3 r | r C3 r:2 E3 r B2 r | A2 r A2 r G2 r G2 r | F#2 r B2 r E3 r E2 r | E3 r:3 D#3 r:3 | D3 r:3 C3 r:3 | A2 r:3 B2 r:3 | E3 r:3 E2 r:3', env=0x82, henv=0x31, duty=0x40)
 
-# ---- jingles: (note, frames) for melody, harmony and bass; all from the motif
+# ---- jingles: (note, frames) for melody, harmony and bass; most from the motif of counting, four steps up the scale (1 2 3 5). JG_* in common.h
 def j(text, low=3): return [(note(t.split(':')[0], low), int(t.split(':')[1])) for t in text.split()]
+# into a level: the motif of its music climbs, faster and faster; the last two notes (one, for a boss) are its upbeat
+def enter():
+    m = 'G4:7 A4:7 Bb4:7 A4:6 Bb4:6 C5:6 Bb4:5 C5:5 D5:5 C5:4 D5:4 Eb5:4 D5:3 Eb5:3 F#5:3 G5:3 A5:3 Bb5:3 C6:3 D6:12 Eb5:14 D5:14'
+    h = 'D4:21 Eb4:18 F#4:15 A4:12 C5:9 Eb5:12 F#5:12 r:28'; b = ' '.join(['D3:7'] * 3 + ['D3:6'] * 3 + ['D3:5'] * 3 + ['D3:4'] * 3 + ['D3:3'] * 7 + ['D3:12', 'r:28'])
+    return m, h, b, [(3, 21), (3, 18), (3, 15), (3, 12)] + [(2, 3)] * 7 + [(1, 40)]
+def enter_boss():
+    g = [('G4', 'C5', 6, 14), ('Ab4', 'D5', 5, 12), ('B4', 'F5', 5, 10), ('D5', 'Ab5', 4, 8), ('F5', 'B5', 3, 6), ('G5', 'C6', 3, 18)]
+    m = ' '.join(f'{a}:{n} {a}:{n} {a}:{n} {z}:{l}' for a, z, n, l in g); h = ' '.join(f'{x}:{3 * n} {y}:{l}' for (x, y), (_, _, n, l) in zip((('Eb4', 'Eb4'), ('F4', 'F4'), ('F4', 'Ab4'), ('Ab4', 'B4'), ('B4', 'D5'), ('Eb5', 'Eb5')), g))
+    b = ' '.join(f'{x}:{3 * n} {x}:{l}' for x, (_, _, n, l) in zip(('C3', 'B2', 'G2', 'B2', 'G2', 'C3'), g))
+    return m, h, b, [x for _, _, n, l in g for x in ((2, n), (2, n), (2, n), (1, l))]
 JINGLES = [
- ('clear', 'C5:6 D5:6 E5:6 G5:12 C6:28', 'E4:18 G4:12 E5:28', 'C3:18 G3:12 C3:28'),
+ ('enter', *enter()),
  ('world', 'C5:7 D5:7 E5:7 G5:14 A5:7 B5:7 C6:14 B5:7 C6:7 D6:14 C6:54', 'E4:21 E4:14 F4:14 E4:14 G4:14 F4:14 E4:54', 'C3:21 C3:14 F3:14 A3:14 G3:14 G3:14 C3:54'),
  ('start', 'C5:6 D5:6 E5:6 G5:28', 'r:18 E5:28', 'C3:18 C3:28'),
  ('perfect', 'G5:5 A5:5 B5:5 D6:26', 'r:15 B5:26', 'G3:15 G3:26'),
  ('unlock', 'r:6 G4:5 A4:5 B4:5 D5:5 G5:28', 'r:26 B4:28', 'r:6 G3:20 G3:28'),
- ('go', 'G4:6 A4:6 B4:6 D5:24', 'r:18 B4:24', 'G3:18 G3:24'),
+ ('enter_boss', *enter_boss()),
  ('medal', 'C5:8 C5:4 D5:4 E5:12 G5:12 F5:8 E5:8 F5:8 A5:12 G5:8 C6:50', 'E4:16 C4:12 E4:12 A4:24 C5:12 B4:8 E5:50', 'C3:16 C3:12 C3:12 F3:24 F3:12 G3:8 C3:50')]
 SFX = {'coin': 'B5:4 E6:12', 'bling': 'E6:2 B6:4', 'reveal': 'C6:3 E6:3 G6:3', 'magic': 'C6:3 G5:3 E6:3 C6:3 G6:3 E6:3 G6:12', 'goal': 'G5:4 C6:8',
        'fair': 'G5:12', 'good': 'G5:5 C6:14', 'great': 'G5:4 C6:4 E6:16', 'new': 'F5:5 A5:5 C6:5 A5:5 F6:22'}
@@ -235,9 +245,9 @@ def check():
     for s in SONGS:
         line = lambda v: [n for bar in s[v] for n, d in bar for _ in range(d)]
         m, h, b = line('m'), line('h'), line('b')
-        assert len(m) == len(h) == len(b) == 32 * s['per'], s['name']
-        bad = sum(1 for i in range(0, len(m), 4) if m[i] and (h[i] and (m[i] - h[i]) % 12 in (1, 6) or b[i] and (m[i] - b[i]) % 12 in (1, 6)))
-        notes = sum(1 for bar in s['m'] for n, _ in bar if n)
+        assert len(m) == len(h) == len(b), s['name']
+        bad = sum(1 for i in range(0, len(m), 4) if 0 < m[i] < HOLD and (0 < h[i] < HOLD and (m[i] - h[i]) % 12 in (1, 6) or b[i] and (m[i] - b[i]) % 12 in (1, 6)))
+        notes = sum(1 for bar in s['m'] for n, _ in bar if 0 < n < HOLD)
         sec = len(m) * s['unit'] / 59.7
         print(f"{s['name']:18} {sec:5.1f} s  {900 * 4 / s['unit'] / 4 * 59.7 / 60:4.0f} bpm  {notes / sec:4.1f} notes/s  clashes {bad}")
 
@@ -261,9 +271,10 @@ if __name__ == '__main__':
         return orders[k]
     songs = [f"    {{{{{o(s['m'])}, {o(s['h'])}, {o(s['b'])}, {o(s['d']) if s['d'] else 0}}}, {s['unit']}, 0x{s['env']:02X}, 0x{s['henv']:02X}, 0x{s['duty']:02X}, 0x{s['hduty']:02X}}},    /* {s['name']} */" for s in SONGS]
     jing = []
-    for n, m, h, b in JINGLES:
+    for n, m, h, b, *d in JINGLES:
         m, h, b = j(m), j(h), j(b, 2); assert len({sum(d for _, d in x) for x in (m, h, b)}) == 1, (n, [sum(d for _, d in x) for x in (m, h, b)])
-        jing.append(f"    {{{{{o([m])}, {o([h])}, {o([b])}, 0}}, 1, 0xB4, 0x63, 0x80, 0x40}},    /* {n} */")
+        assert not d or sum(q for _, q in d[0]) == sum(q for _, q in m), n
+        jing.append(f"    {{{{{o([m])}, {o([h])}, {o([b])}, {o(d) if d else 0}}}, 1, 0xB4, 0x63, 0x80, 0x40}},    /* {n} */")
     with open('gb/music.c', 'w') as f:
         f.write('#pragma bank 12\n/* generated by gen_music.py. A bar is (note, length) pairs up to 0xFF; a voice is a list of bars. player.c plays them. */\n'
                 '#include <stdint.h>\n#include "common.h"\n' + '\n'.join(out) + '\n')

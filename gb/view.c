@@ -167,7 +167,8 @@ void vw_add(uint8_t x, const uint8_t *s, uint8_t n) BANKED {
         x += a;
     }
 }
-/* copy the line buffer to one bit plane of a row of tiles: every second byte, when the screen lets us */
+/* copy the line buffer to one bit plane of a row of tiles: every second byte, when the screen lets us. One byte for every look at STAT: an interrupt
+   may come in between, and what is left of the time after it is enough for one only (a second write was lost now and then) */
 static void blit(uint8_t *vram, const uint8_t *src) __naked {
     vram; src;
 __asm
@@ -175,15 +176,11 @@ __asm
     ld l, e
     ld d, b
     ld e, c
-    ld b, #80
+    ld b, #160
 1$:
     ldh a, (_STAT_REG)
     and a, #0x02
     jr NZ, 1$
-    ld a, (de)
-    ld (hl+), a
-    inc hl
-    inc de
     ld a, (de)
     ld (hl+), a
     inc hl
@@ -215,13 +212,16 @@ __asm
     ld a, (de)
     ld (hl+), a
     inc de
+    ldh a, (_STAT_REG)
+    and a, #0x02
+    jr NZ, .-4
     ld a, (bc)
     ld (hl+), a
     inc bc
     .endm
     pop af
     dec a
-    jr NZ, 1$
+    jp NZ, 1$
     pop hl
     pop af
     jp (hl)

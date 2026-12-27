@@ -286,7 +286,7 @@ static void walk_edge(const Edge *e, uint8_t forward) {
             steps++;
             if (SKIP) { if (!(steps & 7)) cam_to(hx, hy); continue; }
             if ((steps & 7) == 0) hanim ^= 1;
-            if ((steps & 15) == 0) sfx(SFX_STEP);
+            if ((steps & (fast ? 31 : 15)) == 0) sfx(SFX_STEP);
             if (steps & (fast ? 3 : 1)) {
                 if (fast) continue;
                 k = key_down();
@@ -412,12 +412,14 @@ static void lm_build(uint8_t w) {
 void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
 #define lm_hud(k) lm_hud_b(lm_world, k)
 
-/* entering a level: the hero throws up both arms while the "let's go!" jingle plays */
-static void lets_go(void) {
-    jingle(JG_GO);
-    if (SKIP) return;
+/* entering a level: the hero throws up both arms, and the screen goes black in a circle while the music climbs up to that of the level */
+void sweep(uint8_t boss) BANKED;         /* sweep.c */
+static void lets_go(uint8_t boss) {
+    jingle(boss ? JG_ENTER_BOSS : JG_ENTER);
+    if (SKIP) { fade_out(); return; }
     hero_pose(1); hdir = 0; hanim = 0; hflip = 0; hero_show();
-    for (uint8_t j = 0; j < 44 && !getkey(); j++) ;       /* a button skips the wait */
+    pause_for(16);
+    sweep(boss);
 }
 /* the second file is for trying things out: A B A B wins the level (see cheat() in screens.c). Here, on its circle: 0 only A, 1 all four, 2 less */
 static uint8_t abab(void) {
@@ -490,8 +492,7 @@ static void level_map(uint8_t w) {
             if (cur_slot == CHEAT_SLOT) { quick = abab(); if (quick == 2) continue; }
             if (quick) { cheat_win(li); sv.last_world = w; sv.last_level = cur - 1; ok = 1; }
             else {
-                lets_go();
-                fade_out();
+                lets_go(boss_level(li));
                 hero_pose(0);
                 if (!warn_missing(li)) {
                     map_enter(hx, hy); lm_hud(cur); fade_in(); wait_release();
@@ -499,10 +500,10 @@ static void level_map(uint8_t w) {
                 }
                 sv.last_world = w; sv.last_level = cur - 1; slot_write();
                 text_mode();
-                music(boss_level(li) ? M_BOSS : M_PROOF + w);
+                music(boss_level(li) ? M_BOSS : M_BATTLE);
                 done_flags = sv.done;
                 ok = play_level(li);
-                if (!ok) music(M_LVL + w);        /* else once the results are shown */
+                if (!ok) music(M_LVL + w);        /* else after the results */
             }
             if (ok) {
                 if (!sv.done[li]) sv.done[li] = 1;
@@ -792,6 +793,7 @@ void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
 /* before the map fades in; he is where the hero will stand (at place n) once he is out of the door */
 static void visitor_here(uint8_t who, uint8_t n) {
     guard = who; guard_in = 1;
+    if (who == NPC_CLAUDE) music(M_CLAUDE);        /* until he has left (wm_reveal_new) */
     guard_x = nx[n] * 8 - 4; guard_y = ny[n] * 8 - 8;
     if (who == NPC_DOG) guard_y += 17; else guard_x += 18;
     npc_frame(who, 0);

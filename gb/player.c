@@ -7,6 +7,7 @@
 #include "common.h"
 
 #define END 0xFF
+#define HOLD 0xFE                          /* no new note: the one before rings on */
 #define NV 4
 /* periods from C3 up; the wave channel sounds an octave lower with the same number */
 static const uint16_t period[48] = {1046,1102,1155,1205,1253,1297,1339,1379,1417,1452,1486,1517,1547,1575,1602,1627,1650,1673,1694,1714,1732,1750,1767,1783,1797,1812,1825,1837,1849,1860,1871,1881,1890,1899,1907,1915,1923,1930,1936,1943,1949,1954,1959,1964,1969,1974,1978,1982};
@@ -21,6 +22,7 @@ uint8_t cnt[NV];
 uint8_t song_now = M_NONE;                /* (these are not static: the tests read them) */
 static uint8_t jbusy;
 static const uint8_t *fx, *nx;            /* effects: a melody on square 1, a sequence of noises */
+static uint8_t wt, w1, w2;                /* the bass is struck like a string: half as loud after w1 frames, a quarter after w2 */
 static uint8_t fxcnt, nxcnt, fxenv, hold, nhold;    /* hold: frames that square 1 / the noise channel still belong to an effect */
 
 static void sq1(uint8_t n, uint8_t duty, uint8_t env) {
@@ -28,8 +30,10 @@ static void sq1(uint8_t n, uint8_t duty, uint8_t env) {
     NR10_REG = 0; NR11_REG = duty; NR12_REG = env; NR13_REG = (uint8_t)f; NR14_REG = 0x80 | (uint8_t)(f >> 8);
 }
 static void noise(uint8_t env, uint8_t poly) { NR41_REG = 0; NR42_REG = env; NR43_REG = poly; NR44_REG = 0x80; }
-static void play(uint8_t v, uint8_t n) {
-    uint16_t f = n ? period[n - 1] : 0;
+static void play(uint8_t v, uint8_t n, uint8_t len) {
+    uint16_t f;
+    if (n == HOLD) return;
+    f = n ? period[n - 1] : 0;
     if (v == 0) {
         if (!n) { NR22_REG = 0; NR24_REG = 0x80; return; }
         NR21_REG = sg->duty; NR22_REG = sg->env; NR23_REG = (uint8_t)f; NR24_REG = 0x80 | (uint8_t)(f >> 8);
@@ -38,14 +42,18 @@ static void play(uint8_t v, uint8_t n) {
         if (n) sq1(n, sg->hduty, sg->henv); else { NR12_REG = 0; NR14_REG = 0x80; }
     } else if (v == 2) {
         NR30_REG = 0;
-        if (n) { NR30_REG = 0x80; NR32_REG = 0x40; NR33_REG = (uint8_t)f; NR34_REG = 0x80 | (uint8_t)(f >> 8); }
+        wt = 255;
+        if (n) {
+            NR30_REG = 0x80; NR32_REG = 0x20; NR33_REG = (uint8_t)f; NR34_REG = 0x80 | (uint8_t)(f >> 8);
+            wt = 0; w1 = len > 60 ? 20 : len / 3; w2 = len > 64 ? 48 : (len >> 1) + (len >> 2);
+        }
     } else if (n && !nhold && !nx) noise(noises[n - 1][0], noises[n - 1][1]);
 }
 static void start(const Song *s) {
     sg = s;
     for (uint8_t v = 0; v < NV; v++) { ord[v] = s->v[v]; if (ord[v]) vp[v] = *ord[v]; cnt[v] = 1; }
 }
-static void silence(void) { for (uint8_t v = 0; v < NV; v++) { ord[v] = 0; play(v, 0); } }
+static void silence(void) { for (uint8_t v = 0; v < NV; v++) { ord[v] = 0; play(v, 0, 0); } }
 
 void snd_tick(void) {
     uint8_t v;
@@ -59,6 +67,7 @@ void snd_tick(void) {
         if (*nx == END) nx = 0;
         else { noise(noises[nx[0] - 1][0], noises[nx[0] - 1][1]); nxcnt = nx[1]; nx += 2; }
     }
+    if (wt < 254) { wt++; if (wt == w1) NR32_REG = 0x40; if (wt == w2) NR32_REG = 0x60; }
     for (v = 0; v < NV; v++) {
         if (!ord[v] || --cnt[v]) continue;
         if (*vp[v] == END) {
@@ -72,8 +81,8 @@ void snd_tick(void) {
             }
             vp[v] = *ord[v];
         }
-        play(v, vp[v][0]);
         cnt[v] = vp[v][1] * sg->unit;
+        play(v, vp[v][0], cnt[v]);
         vp[v] += 2;
     }
 }
@@ -99,7 +108,7 @@ void p_sfx(uint8_t id) {
         case SFX_OK: ch1(0x15, 0xA2, 1750); break;
         case SFX_ERR: ch1(0x00, 0x93, 1180); ch4(0x92, 0x6E); break;
         case SFX_BACK: ch1(0x1D, 0x62, 1800); break;
-        case SFX_STEP: ch4(0x41, 0x31); break;
+        case SFX_STEP: ch4(0x21, 0x42); break;                       /* hardly more than a hint of a step */
         case SFX_GOAL: tune(s_goal, 0xC3); break;
         case SFX_UNDO: ch1(0x2E, 0x93, 1900); break;
         case SFX_COIN: tune(s_coin, 0xB2); break;
@@ -120,7 +129,7 @@ void p_sfx(uint8_t id) {
     }
 }
 void p_init(void) {
-    static const uint8_t wave[16] = {0x01,0x23,0x45,0x67,0x89,0xAB,0xCD,0xEF,0xFE,0xDC,0xBA,0x98,0x76,0x54,0x32,0x10};
+    static const uint8_t wave[16] = {0xAC,0xEF,0xFF,0xFE,0xEE,0xDD,0xCB,0xAA,0x98,0x77,0x65,0x43,0x21,0x00,0x13,0x58}      /* a sine with a little of the next two harmonics */;
     NR52_REG = 0x80; NR50_REG = 0x77; NR51_REG = 0xFF; NR30_REG = 0;
     for (uint8_t i = 0; i < 16; i++) ((volatile uint8_t *)0xFF30)[i] = wave[i];
 }

@@ -138,6 +138,7 @@ class Replay:
         self.actions = []
         self.anchors = []     # (goal snapshot)
         self.log = []
+        self.whole = False    # is repeat one step, or as many as it takes?
 
     # rule list as the GB shows it: hyps of current goal then lemmas
     def rules(self, g):
@@ -219,6 +220,15 @@ class Replay:
         if line.startswith('·'): line = line[1:].strip()
         if not line or line in ('Branch',): return
         m = re.match(r'repeat\s+(.*)', line)
+        if m and self.whole:                    # one step
+            if 'repeat' not in self.tacs: raise TacticError(f'repeat not available in level {self.idx}')
+            before = len(self.actions); self.whole = False
+            try: self.step(line)
+            finally: self.whole = True
+            new = self.actions[before:]; assert new, line
+            for k in range(before, len(self.actions)): last = self.post.pop(k, None)
+            self.actions[before:] = [('repeat', new[0][:-1], new[0][-1])]; self.post[before] = last
+            return
         if m:
             n = 0
             while n < 30:
@@ -462,6 +472,20 @@ def parse_items(items):
     return items
 
 def run_level(idx, verbose=False):
+    """the official proof and the hints. If the texts give another one away, that is it (proofs.py); the hints still follow the one in the source"""
+    from proofs import PROOFS, SHOWN_LOOSELY
+    R, hints = run_source(idx, verbose); l = LEVELS[idx]; p = PROOFS.get((l['wkey'], l['num']))
+    if p is None: return R, hints
+    flat = lambda t: re.sub(r'[\s{}]+', '', re.sub(r'--.*', '', t)); s = l['src']
+    texts = flat(s['introduction'] + s['conclusion'] + ''.join(q[2] for q in s['items'] if q[0] == 'hint'))
+    N = Replay(idx); N.whole = True
+    for line in p.split('|'):
+        if line not in SHOWN_LOOSELY and not all(flat(w) in texts for w in re.split(r' at ', line)[:1]): raise TacticError(f'level {idx}: no text shows {line}')
+        N.step(line)
+    if N.goals: raise TacticError(f'level {idx}: the proof in proofs.py leaves goals')
+    return N, hints
+
+def run_source(idx, verbose=False):
     l = LEVELS[idx]
     R = Replay(idx)
     raw = l['src']['items']

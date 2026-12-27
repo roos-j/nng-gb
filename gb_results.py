@@ -70,7 +70,7 @@ if __name__ == '__main__':
             check(n + ' steps', f'{steps} (par {PAR[i]})' in t[8], gb)
             check(n + ' style line', ('Style' in t[9]) == bool(bits or shop), gb)
             say = ' '.join(bytes(m[MMA + 968 + 40 * q + z] for z in range(40)).split(b'\0')[0].decode('latin1') for q in range(4) if t[12 + q].strip()) + ' '
-            check(n + ' says why', shop == ('Try without automation' in say) and (shop or bool(miss) == ('tyle' in say ) and 'xyzzy' not in say), gb)
+            check(n + ' says why', shop == ('Try without automation' in say) and (shop or bool(miss) == ('tyle' in say or 'Try ' in say) and 'xyzzy' not in say), gb)
             thm = RP.LEVELS[i].get('thm') or ''; check(n + ' the new theorem', old or (('New:' in say) >= bool(thm) and thm.replace('_', '') in say.replace('_', '').replace(' ', '')), gb)
             rows = [q for q in t[12:17] if q.strip()]; check(n + ' room for all lines', len(rows) <= 3 and not t[15].strip(), gb); len(rows) > 3 and print(repr(say)); most = max(most, len(rows))
             check(n + ' no face', gb.p.memory[0xFF40] & 2 == 0 or all(gb.p.memory[0xFE00 + 4 * q] == 0 for q in range(16)), gb)

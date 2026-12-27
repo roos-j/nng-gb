@@ -210,14 +210,12 @@ static void overview(void) {
 
 /* the menu over the map on the screen, whose song goes on. Returns 0 if the map is as it was; else a screen has taken its place */
 uint8_t map_menu(uint8_t song) BANKED {
-    static char back[8], title[8];
     uint8_t which = choose();
     if (which == MENU_RESUME) { wait_release(); return 0; }
     text_mode_b();
     done_flags = sv.done;
-    strcpy(back, "A:back"); strcpy(title, "About");      /* (show_text_id copies them) */
     if (which == MENU_LIBRARY) house_list(0);
-    else if (which == MENU_ABOUT) show_text_id(TEXT_GAME, title, back);
+    else if (which == MENU_ABOUT) show_text_id(TEXT_GAME, "About", "A:back");
     else if (which == MENU_FILE) overview();
     else if (which == MENU_SETTINGS) settings(song);
     else { slot_write(); HIDE_SPRITES; reset(); }

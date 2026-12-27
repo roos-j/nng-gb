@@ -32,6 +32,15 @@ for t in range(1, N):
     a = frame(); w = want(t); d = a != w; a = max(G.frames[min(t, G.FIRST - 1)][0] - G.DEEP, -99); d[:max(a + 8, 0), 120:] = False      # (the build number)
     if d.any(): bad.append((t, int(d.sum()), int(np.where(d.any(1))[0][0]), int(np.where(d.any(1))[0][-1])))
 check(f'{N} frames as they should be', not bad, (len(bad), bad[:8]))
+# START during the film: on to the finished title; the next one goes on
+g2 = GB.__new__(GB); g2.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); g2.p.set_emulation_speed(0); g0, gb = gb, g2
+for _ in range(400):
+    a = frame()
+    if (a != want(0)).mean() < .01: break
+for _ in range(60): a = frame()
+gb.p.button('start', 3); [frame() for _ in range(6)]; a = frame(); w = want(G.FIRST)
+check('START during the film: the finished title and PRESS START', (a[:72, :120] == w[:72, :120]).all() and (a[136:] == w[136:]).all(), (a[:72, :120] != w[:72, :120]).sum()); gb.tick(60); check('  and it waits there', not gb.has('PICK A FILE'))
+gb.press('a', 60); check('  the next press leads to the files', gb.has('PICK A FILE')); gb = g0
 from PIL import Image
 gb.shot('/tmp/title1.png')
 gb.press('start', 60); check('START leads to the files', gb.has('PICK A FILE'), gb.text()); gb.shot('/tmp/title2.png')

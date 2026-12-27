@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 68, 302 texts
+// Natural Number Game Boy, build 69, 302 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -232,7 +232,7 @@
 "Style             " = "Style             "
 "Coins              " = "Coins              "
 "Try without automation" = "Try without automation"
-"Style: use " = "Style: use "
+"Try " = "Try "
 "For full style, use " = "For full style, use "
 "no induction" = "no induction"
 "only rw with ←" = "only rw with ←"

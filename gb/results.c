@@ -309,7 +309,7 @@ static void hint(uint8_t brief) {
     if (last_feat & F_SHOP) { say("Try without automation"); return; }
     for (t = 0; t < 32; t++) {
         if (!((R.miss >> t) & 1)) continue;
-        strcpy(b, brief ? "Style: use " : "For full style, use ");
+        strcpy(b, brief ? "Try " : "For full style, use ");
         if (t == 27) {
             static const char *const rule[] = {"no induction", "only rw with \x02", "leave h as it is", "no simp", "add_zero c first"};
             strcpy(b, brief ? "Style: " : "For full style: "); strcat(b, rule[ls.rule - 1]);
@@ -473,7 +473,6 @@ static void show(void) {
     for (i = 0; i < 21; i++) USED[SPARE[i]] = 0;           /* the number stays as it is */
     facts();
     keys(17, read ? "A:map  SEL:read" : "A:map"); show_row(17);
-    music(M_LVL + who);
     wait_release();
     for (i = 0, k = 0; ; ) {
         uint8_t b = tick();
@@ -493,6 +492,7 @@ static void show(void) {
         }
     }
     skip = 0; shine = 0; res_on = 0;
+    music(M_LVL + who);
     for (i = SP_BAR; i < 40; i++) { gone(i); set_sprite_prop(i, 0); }
 }
 static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 1); m >>= 1; } return n; }
@@ -525,7 +525,7 @@ uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BAN
     sv.done[lvl] = R.score > old ? R.score : old;
     slot_write();          /* before the show: switching off during it must not lose the level */
     if (!quiet) {
-        music_stop(); jingle(JG_CLEAR);
+        music_stop(); music(M_VICTORY);
         skip = SKIP;
         do show(); while (skip == 2);
     }

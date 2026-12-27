@@ -47,7 +47,7 @@ gb = at_level(9); tac(gb, 'induction'); gb.press('down', 10); gb.press('a', 40);
 gb = at_level(71, 1); tac(gb, 'induction'); gb.press('a', 40); check('and with it where it is needed', gb.has('generalizing?'), gb)
 # ---- rwa
 os.environ['SHOP'] = '0x400'; i = 33; drive2.CUR_WORLD[0] = 4; gb = gb_with_progress(i); goto_level(gb, i); av = gb_avail(i) + ['rwa']
-a = RP.run_level(i)[0].actions; P = Player(gb); P.level_start(); P.do(a[0][:-1], av, a[0][-1], None); gb.tick(30)
+a = RP.run_source(i)[0].actions; P = Player(gb); P.level_start(); P.do(a[0][:-1], av, a[0][-1], None); gb.tick(30)
 P.choose_tactic(av, 'rwa'); _, enc, rev, li, cx = a[1][:-1]; P.term(enc, cx, a[1][-1], rev); P.choose_index(li); gb.tick(60)
 check('rwa: the last rw and exact in one', gb.has('LEVEL CLEAR'), gb); gb.tick(500); shot(gb)
 gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); before = gb.text()[1:5]

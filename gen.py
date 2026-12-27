@@ -269,8 +269,7 @@ for i, l in enumerate(LEVELS):
     PAR[i] = len(SOLUTIONS[i]); DIFF[i] = int(STARS[l['wkey']][l['num'] - 1])
 
 # ---------------------------------------------------------------- style: did the player use what the level teaches?
-# A level asks for a feature when its official solution uses it AND the level's own text (introduction or
-# hints) talks about it: the tactic, rewriting backwards (←), working at a hypothesis, generalizing, or a
+# A level asks for a feature when its official solution uses it AND the level's introduction (not a hint) talks about it: the tactic, rewriting backwards (←), working at a hypothesis, generalizing, or a
 # named theorem. Order never matters; only whether the feature was used somewhere in the proof.
 F_REV, F_AT, F_GEN, F_SHOP, F_RULE, F_KEY0 = 1 << 23, 1 << 24, 1 << 25, 1 << 26, 1 << 27, 1 << 28
 # Read by hand: instructions of a level that the features do not show. A rule is kept or broken as a whole (style_features in house.c)
@@ -281,20 +280,21 @@ RULES = {'rewriting backwards': R_ALLREV,         # "this time by changing succ 
          'Arguing backwards': R_GOAL,             # "manipulate the goal until it becomes our hypothesis"
          'add_left_comm': R_BYHAND}               # "we need to prove it manually"
 MUST = {'succ_add': 'induction', 'add_assoc (associativity of addition)': 'induction', 'decide again': 'decide', 'dvd_fact': 'induction'}
-FREE = ('add_left_cancel', 'mul_left_ne_zero')    # the text leaves the choice of the way: nothing is asked for
+FREE = ('add_left_cancel', 'mul_left_ne_zero', 'mul_ne_zero')    # the text leaves the choice of the way: nothing is asked for
 assert NCORE_TAC <= 24 and GB_TACTICS.index('xyzzy') == 23     # its bit is F_REV
 STYLE, KEYLEM = {}, {}
+flat_acts = lambda acts: [x for a in acts for x in ([('repeat',), a[1] + (a[2],)] if a[0] == 'repeat' else [a])]       # repeat, and what it repeats
 def _lemmas_in(enc, names, out):
     idx, args = enc
     if names[idx] is not None: out.add(names[idx])
     for a in args:
         if a[0] == 'p': _lemmas_in(a[1], names, out)
 for i, l in enumerate(LEVELS):
-    txt = l['src']['introduction'] + ' ' + ' '.join(it[2] for it in l['src']['items'] if it[0] == 'hint')
+    txt = l['src']['introduction']
     code = ' '.join(re.findall(r'`([^`]*)`', txt))          # only what the text shows as Lean
     words = set(re.findall(r'[A-Za-z_][A-Za-z_0-9]*', code))
     feat, used_lem = 0, set()
-    for a in SOLUTIONS[i]:
+    for a in flat_acts(SOLUTIONS[i]):
         k = a[0]
         t = {'have_prop': 'have', 'have_lemma': 'have'}.get(k, k)
         if t in GB_TACTICS: feat |= 1 << GB_TACTICS.index(t)
@@ -309,7 +309,7 @@ for i, l in enumerate(LEVELS):
     req = 0
     for t, name in enumerate(GB_TACTICS):
         if not (feat >> t) & 1 or name in ('rfl', 'repeat', 'xyzzy'): continue
-        if name in words: req |= 1 << t           # only what the level's help or hints tell you to use
+        if name in words: req |= 1 << t           # only what the introduction tells you to use
     if feat & F_REV and '←' in code: req |= F_REV
     if feat & F_AT and re.search(r'\bat\b', code): req |= F_AT
     if feat & F_GEN and 'generalizing' in words: req |= F_GEN
@@ -318,7 +318,7 @@ for i, l in enumerate(LEVELS):
     if l['title'] in MUST:
         t_ = GB_TACTICS.index(MUST[l['title']]); assert feat >> t_ & 1; req |= 1 << t_
     if l['title'] in RULES:
-        rw_ = [a for a in SOLUTIONS[i] if a[0] == 'rw']; tacs_ = [a[0] for a in SOLUTIONS[i]]
+        rw_ = [a for a in flat_acts(SOLUTIONS[i]) if a[0] == 'rw']; tacs_ = [a[0] for a in flat_acts(SOLUTIONS[i])]
         assert {R_NOIND: 'induction' not in tacs_, R_ALLREV: all(a[2] for a in rw_), R_GOAL: not feat & F_AT, R_BYHAND: 'simp' not in tacs_, R_FIRST: True}[RULES[l['title']]]
         req |= F_RULE
     if l['title'] in FREE: req = 0; keys = []
@@ -478,7 +478,7 @@ for i, l in enumerate(LEVELS):
 C.append(f'static const uint8_t disabled[][2] = {{' + ','.join(f'{{{a},{b}}}' for a, b in dis) + '};')
 def _used_in(i):
     out = set()
-    for a in SOLUTIONS[i]:
+    for a in flat_acts(SOLUTIONS[i]):
         if a[0] in ('rw', 'nth_rewrite', 'exact', 'apply', 'have_lemma'): _lemmas_in(a[2] if a[0] == 'nth_rewrite' else a[1], a[-2]['names'], out)
     return sorted(n for n in out if n in RP.LEMMAS)
 _lv_need, _lv_ix, _tacs = [], [], []
@@ -490,7 +490,7 @@ for i in range(len(LEVELS)):
         if L_ is not None and L_.intro != int(L_.intro) and n in LEM_INDEX: _lv_need.append(LEM_INDEX[n])
     R_, _ = RP.run_level(i)
     m = 0
-    for a in R_.actions:
+    for a in flat_acts(R_.actions):
         t = _kind2tac.get(a[0], a[0])
         if t in GB_TACTICS: m |= 1 << GB_TACTICS.index(t)
     _tacs.append(m)

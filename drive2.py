@@ -115,7 +115,9 @@ class GB:
             r = [m[MMADDR + k + i] for i in range(48)]; r = r[:r.index(0)] if 0 in r else r
             out.append(''.join(chr(c) for c in r))
         return out
-    def has(self, s): return any(s in r.replace('WORLD CLEAR', 'LEVEL CLEAR') for r in self.text())      # (a boss level says WORLD)
+    def has(self, s):
+        t = self.text()                           # (a boss level says WORLD; a perfect proof is one, too)
+        return any(s in r.replace('WORLD CLEAR', 'LEVEL CLEAR') for r in t) or s == 'LEVEL CLEAR' and 'PERFECT' in t[0]
     def shot(self, path): self.p.screen.image.convert('RGB').resize((320, 288), 0).save(path)
 
 # ---------------------------------------------------------------- automated play
@@ -218,11 +220,15 @@ class Player:
     def level_start(self):
         self.tac_cur = 0; self.rw_cur = 0
 
-    def choose_tactic(self, avail, name):
+    def choose_tactic(self, avail, name, again=False):
         """by what is on the screen: down to the row, then right to the variant"""
         gb = self.gb; import gen
         group = next(g for g in gen.TAC_GROUPS if name in g)
-        gb.press('a', 24)
+        if not again:
+            for _ in range(80):                       # repeat may take a while
+                if gb.text()[16].startswith(' A:tactic') or gb.has('CLEAR') or gb.has('PERFECT'): break
+                gb.tick(5)
+            gb.press('a', 24)
         for _ in range(60):
             row, side = tac_row(gb)
             if row in group: break
@@ -237,7 +243,7 @@ class Player:
         assert row == name, (name, gb.text())
         gb.press('a', 8)
         for _ in range(60):                       # until what comes next is there: buttons pressed before are lost
-            if not gb.text()[13].startswith('tactic:'): break
+            if not gb.text()[13].startswith(('tactic:', 'repeat')): break
             gb.tick()
 
     def choose_rule(self, ri, nrules, rev=None):
@@ -304,16 +310,22 @@ class Player:
         gb = self.gb
         for _ in range(30):                       # wait for the bottom chooser (it draws the proof first)
             t = gb.text()
-            if t[14].startswith('►') and not t[13].startswith('tactic:'): break
+            if t[14].startswith('►') and not t[13].startswith(('tactic:', 'repeat')): break
             gb.tick(4)
         move(gb, 0, i); gb.press('a', 8)
 
     def do(self, act, avail, vars_sorted, goal):
-        gb = self.gb; k = act[0]
+        gb = self.gb; k = act[0]; again = False
+        if k == 'repeat':                             # the same list once more
+            self.choose_tactic(avail, 'repeat'); again = True
+            for _ in range(60):
+                if gb.text()[13].startswith('repeat'): break
+                gb.tick()
+            gb.tick(10); act = act[1]; k = act[0]
         if k == 'xyzzy':
             for b in ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a']: gb.press(b, 6)
             gb.tick(10); return
-        self.choose_tactic(avail, 'have' if k.startswith('have') else k)
+        self.choose_tactic(avail, 'have' if k.startswith('have') else k, again)
         if k in ('rfl', 'intro', 'left', 'right', 'tauto', 'trivial', 'decide', 'simp_add', 'xyzzy', 'constructor'):
             return
         if k in ('rw', 'nth_rewrite'):

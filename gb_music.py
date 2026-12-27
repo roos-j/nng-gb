@@ -35,7 +35,7 @@ def boot(done, last_world=255):
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
-    gb.tick(60); gb.press('a', 40); gb.tick(700)
+    check('the files', song(gb) in ('files', 'jingle, then files'), gb); gb.tick(60); gb.press('a', 40); gb.tick(700)
     return gb
 
 done = [1 if l['world'] in (0, 1) else 0 for l in RP.LEVELS]
@@ -63,10 +63,10 @@ gb.press('start', 60); check('  and in the menu', song(gb) == 'multiplication', 
 # ---- let's go pose
 walk = tiles(gb, 0, 4)
 gb.press('a', 8)
-pose = tiles(gb, 0, 4)
+pose = tiles(gb, 0, 4); check('  the music climbs up to it', song(gb).startswith('jingle'), gb)
 check("let's go pose shown", pose != walk, gb)
 gb.shot('/home/claude/nng2/shots/lets_go.png')
-gb.tick(300); check('in a level: the thoughtful version', song(gb) == 'multiplication_t', gb); gb.press('select', 60); check('  also while reading the help', song(gb) == 'multiplication_t', gb); gb.press('b', 60)
+gb.tick(300); check('in a level: the battle', song(gb) == 'battle', gb); gb.press('select', 60); check('  also while reading the help', song(gb) == 'battle', gb); gb.press('b', 60)
 # ---- every room has a tune
 gb = boot([1 if l['world'] == 0 else 0 for l in RP.LEVELS])
 for _ in range(6):
@@ -107,5 +107,6 @@ check('each step moves one coin across', all(a + b == pairs[0][0] + pairs[0][1] 
       all(p2[1] == p1[1] - 1 for p1, p2 in zip(pairs, pairs[1:])), gb)
 check('"+ 0" disappears at the end', '+' not in nums[-1], gb)
 gb.shot('/home/claude/nng2/shots/coins_countdown.png')
-gb.tick(200); check("the world's tune after the victory", song(gb) == 'addition', gb)
+gb.tick(200); check('the victory theme with the results', song(gb) == 'victory', gb)
+gb.press('a', 200); check("the world's tune afterwards", song(gb) == 'addition', gb)
 print('ALL OK' if ok else 'SOME FAILED')
