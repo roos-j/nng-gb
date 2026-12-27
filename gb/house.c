@@ -22,6 +22,35 @@ extern uint8_t cur_level;
 static uint8_t *away_byte(uint8_t k) { k >>= 3; return k < 4 ? sv.away + k : sv.away2 + (k - 4); }
 uint8_t is_away(uint8_t k) BANKED { return (*away_byte(k) >> (k & 7)) & 1; }
 void flip_away(uint8_t k) BANKED { *away_byte(k) ^= 1 << (k & 7); }
+/* On the world map: for every world that is complete and has just been left for the first time so, put away the theorems that needed it last
+   (and a few tactics that others have taken the place of). It happens once, and without a word; the library can undo it */
+#include "retire.h"
+void retire(void) BANKED {
+    uint16_t done = 0, now;
+    uint8_t w, i, t;
+    if (!sv.fresh) return;
+    for (w = 0; w < NWORLDS; w++) {
+        for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) break;
+        if (i == worlds[w].first + worlds[w].count) done |= 1U << w;
+    }
+    now = done & sv.fresh;
+    if (!now) return;
+    for (i = 0; i < NLEMMAS; i++) if ((lem_need[i] & now) && !(lem_need[i] & ~done)) *away_byte(i) |= 1 << (i & 7);
+    for (i = 0; i < sizeof(tac_retire) / 2; i++) {
+        t = tac_retire[i][0];
+        if (!((now >> tac_retire[i][1]) & 1)) continue;
+        if (t >= NCORE_TAC && !((SHOP_BITS(&sv) >> (t - NCORE_TAC)) & 1)) continue;       /* not his */
+        t = AWAY_TAC(t);
+        *away_byte(t) |= 1 << (t & 7);
+    }
+    sv.fresh &= ~now;
+    slot_write();
+}
+/* a tactic is put away; the retired ones of Algorithm World (8) are in sight there */
+uint8_t tac_away(uint8_t t) BANKED {
+    if (levels[cur_level].world == 8 && (t == TAC_SIMP_ADD || t == TAC_TRIVIAL || t == TAC_CONTRAPOSE)) return 0;
+    return is_away(AWAY_TAC(t));
+}
 uint8_t lemma_away(uint8_t i) BANKED {
     uint8_t w;
     if (i == 255) { for (w = 0; w < AWAY_SMALL >> 3; w++) if (*away_byte(w << 3)) return 1; return *away_byte(AWAY_SMALL) & ((1 << (AWAY_SMALL & 7)) - 1); }
@@ -263,6 +292,7 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
     level_style(lvl, &ls);
     if (PRE_ALGO(levels[lvl].world) && (ct == TAC_SIMP || ct == TAC_SIMP_ADD || ct == TAC_DECIDE || ct == TAC_TAUTO || ct == TAC_TRIVIAL)) f = F_SHOP;
     if (ct == TAC_CLAUDE && lvl == FLT_LEVEL) f = 0;                  /* the only way there is: a perfect proof */
+    if (ct == TAC_EXACTQ || ct == TAC_APPLYQ) { ct = ct == TAC_EXACTQ ? TAC_EXACT : TAC_APPLY; f = 1UL << ct; }      /* what it found is in TT */
     if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
     if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;

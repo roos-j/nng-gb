@@ -95,8 +95,11 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   What is done of it can be used in every world after Implication World (`avail_item`).
 - The library (`house_list` in `gb/house.c`), also in the level menu: tactics, theorems by world, definitions. What is not equipped is in `away`, `away2`
   of the save (`AWAY_*`), a world's switch apart from the marks of its theorems. `build_rules` and `build_tactics` put it behind the rest, and the choosers show
-  it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The save is full now (4 + 14 bytes
-  were the last): `gb_library.py`.
+  it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The save has two bytes left in its first part, one in the second: `gb_library.py`.
+- Retiring (`retire` in `gb/house.c`, `gb/retire.h` from the end of `gen.py`): when a complete world is left for the first time (`fresh` in the save), theorems
+  whose last use was in complete worlds are put away, silently; also a few tactics. `BASICS` never retire, nor what the Temple needs. A retired
+  theorem is still in "More...", in its own world and in the library. Worlds complete in files older than NGBC retire nothing: `gb_retire.py`.
+- `exact?` and `apply?` are the entry "? search" in the list of theorems for exact and apply (`in_list`, `choose_rule` in `gb/main.c`), and count as those for style.
 - Perfect levels and worlds: a black disc of ten pixels. Its middle is the tile `MT_PERFECT`, its edge four sprites (`rims_show` in `gb/world.c`, sprites 12-27),
   which every panel, menu and text screen over the maps has to hide.
 - The settings lie at 0xA000 for all files, but the font size is a bit of the file (`AWAY_SMALL`, `opts_file` in `gb/menu.c`).

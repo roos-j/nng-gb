@@ -337,3 +337,9 @@ exact wording was not kept; they are summarized.
   - Our own mul_le_left_cancel is out of the game; it waits in `drafts/root_world` for a Root World. 101 levels, save format NGBC; older files are
     converted, and coins and hints of that level are not lost.
   - Decided, not built: theorems that no later world needs retire silently on leaving a completed world; no later theorems in old worlds.
+- **2026-12-27 02:34-03:11** — Build 63, with the changes to Advanced Multiplication World above:
+  - Theorems retire: 45 of them are put away, a few at a time, when a complete world is left for the first time. No message.
+  - Tactics retire: nth_rewrite after Addition; assumption, contradiction and exfalso after Advanced Multiplication (tauto); simp_add, trivial and contrapose after Algorithm World.
+  - Nothing happens for worlds that were complete before this build; that is still to be decided.
+  - exact? and apply? are the first entry, "? search", in the list of theorems for exact and apply. They cost no style marks, and are for sale after Algorithm World.
+  - ring is for sale after Power World, Fermat's Last Theorem or not; the map shows it when one leaves the world.

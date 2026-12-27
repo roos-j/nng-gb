@@ -33,16 +33,16 @@ uint16_t wallet_of(const Save *s) BANKED {
 #define PACK_1 NSHOP
 #define PACK_2 (NSHOP + 1)
 /* the order of the list */
-static const uint8_t shop_order[NITEMS] = {7, 10, 0, 8, 1, 9, 2, PACK_1, 3, 4, 5, PACK_2, 6};
+static const uint8_t shop_order[NITEMS] = {7, 10, 0, 8, 3, 1, 4, 5, 9, 2, PACK_1, PACK_2, 6};
 /* the tactics come on sale in batches, in this order as one goes through the worlds */
-static const uint8_t shop_batch[NITEMS] = {0, 1, 2, 3, 3, 3, 5, 0, 0, 2, 0, 2, 4};
+static const uint8_t shop_batch[NITEMS] = {0, 1, 2, 0, 1, 1, 5, 0, 0, 2, 0, 2, 4};
 static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list builds on is not named again) */
     0x010,      /* exfalso: Implication */
     0x108,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Power, Algorithm */
     0x140,      /* push_neg: Inequality, Algorithm */
-    0x188,      /* ring: Power, Adv. Mult., Algorithm */
-    0x188,      /* exact?: all of the original game */
-    0x188,      /* apply?: all of the original game */
+    0x008,      /* ring: Power (without Fermat's Last Theorem) */
+    0x100,      /* exact?: Algorithm */
+    0x100,      /* apply?: Algorithm */
     0x7FF,      /* claude: every level except Fermat's Last Theorem (see shop_lock) */
     0x010,      /* assumption: Implication */
     0x010,      /* contradiction: Implication */

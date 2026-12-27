@@ -771,6 +771,7 @@ static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(
 static void world_map(void) {
     uint8_t cur, out = 0, near;             /* near: standing before the guard; the way back */
     wm_build();
+    retire();
     shop_known = shop_open();
     cur = (sv.last_world < NWORLDS && ((sv.revealed >> sv.last_world) & 1)) ? wnode[sv.last_world] : 0;
     if (start_sandbox && ((sv.revealed >> OWN_SB) & 1)) { cur = sbnode; start_sandbox = 0; }
@@ -782,6 +783,7 @@ static void world_map(void) {
         map_enter(hx, hy); wm_hud(cur);
         fade_in();
         if (out) { sfx(SFX_CLOSE); stroll(J_DOWN, DOORSTEP); stand(); out = 0; }
+        retire();
         wm_reveal_new(cur);
         wait_release();
         uint8_t leave = 0;
@@ -881,7 +883,7 @@ static void make_cheat_save(void) {
     memset(t, 0, sizeof(*t));
     t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = 'C';
     strcpy(t->name, "Cheat");
-    t->revealed = 1; t->last_world = 255;
+    t->revealed = 1; t->last_world = 255; t->fresh = ALL_FRESH;
     slot_write_to(CHEAT_SLOT, t);
 }
 

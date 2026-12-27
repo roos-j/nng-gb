@@ -189,11 +189,13 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
 static uint8_t tac_avail[NTACTICS];
 static uint8_t ntac, tshown;            /* the first tshown are in the list, the rest is put away in the library and comes with "More..." */
 static const char more_txt[] = "More...";
+/* exact? and apply? are not in the list: they are the first entry where the theorem for exact and apply is chosen (if there is an exact) */
+static uint8_t in_list(uint8_t t) { return t == TAC_EXACTQ ? tactic_available(TAC_EXACT, cur_level) : t == TAC_APPLYQ && tactic_available(TAC_APPLY, cur_level); }
 void build_tactics(void) {
     ntac = 0;
     for (uint8_t p = 0; p < 2; p++) {
         for (uint8_t i = 0; i < NTACTICS; i++)
-            if (tactic_available(i, cur_level) && !tactic_hidden[i] && is_away(AWAY_TAC(i)) == p) tac_avail[ntac++] = i;
+            if (tactic_available(i, cur_level) && !tactic_hidden[i] && !in_list(i) && tac_away(i) == p) tac_avail[ntac++] = i;
         if (!p) tshown = ntac;
     }
 }
@@ -240,7 +242,9 @@ static uint8_t given(uint8_t ri) {           /* its place in cf.term, 0: not the
 }
 static const uint8_t hole_stmt[1] = {0};
 static const char no_rules[] = "no theorems yet";
-uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_hole) {
+/* with_hole 1: the first entry is _, 2: ? search (returned as 254, too) */
+static uint8_t choose_rule_in(const char *verb, uint8_t flags, uint8_t *rev, uint8_t hole) {
+    const uint8_t with_hole = hole != 0;
     uint8_t dirty = 1, n, i, args = 0, all, ismore;            /* all: also what is put away */
     const uint8_t can_flip = flags & CH_FLIP, multi = flags & CH_MULTI;
     if (multi) cf.term[0] = cf.nth = 0;
@@ -251,13 +255,13 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
     }
     all = nshown == nrules;
     n = with_hole + (all ? nrules : nshown + 1);
-    if (rw_cur >= n) { rw_cur = 0; rw_top = 0; }
+    if (rw_cur >= n) { rw_cur = hole == 2 && nrules; rw_top = 0; }
     wait_release();
     while (1) {
         ismore = !all && rw_cur == n - 1;
         if (dirty) {
             uint8_t ri = rw_cur - with_hole, ishole = with_hole && rw_cur == 0;
-            const char *nm = ishole ? "_" : ismore ? "" : rule_name(ri);
+            const char *nm = ishole ? hole == 2 ? "?" : "_" : ismore ? "" : rule_name(ri);
             cls(); bar(0);
             uint8_t x = 1;
             put(x, 0, verb, INV); x += strlen(verb);
@@ -272,7 +276,7 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             if (rw_cur >= rw_top + 10) rw_top = rw_cur - 9;
             for (i = 0; i < 10 && rw_top + i < n; i++) {
                 uint8_t it = rw_top + i;
-                const char *lab = (with_hole && it == 0) ? "_ (placeholder)" : !all && it == n - 1 ? more_txt : rule_name(it - with_hole);
+                const char *lab = (with_hole && it == 0) ? hole == 2 ? "? search" : "_ (placeholder)" : !all && it == n - 1 ? more_txt : rule_name(it - with_hole);
                 if (it == rw_cur) { bar(1 + i); putc_at(0, 1 + i, C_RTRI | INV); }
                 if (multi) {
                     uint8_t p = !all && it == n - 1 ? 0 : given(it);
@@ -291,7 +295,7 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
                 render_expr(e);
                 vw_begin(12, 4); vw_wrap(0, vw_last, pb, pbl); vw_end();
             }
-            keys(16, with_hole ? "A:ok" : args ? "A:run  START:inputs" : "A:run");
+            keys(16, hole == 1 ? "A:ok" : ishole ? "A:search" : args ? "A:run  START:inputs" : "A:run");
             keys(17, can_flip || multi ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
             if (multi) keys(16, !ismore && given(ri) ? "A:run  START:remove" : "A:run  START:add");
             if (ismore) { keys(16, "A:more"); keys(17, "B:back"); }
@@ -325,7 +329,8 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
         if ((k & (J_LEFT | J_RIGHT)) && can_flip) { *rev ^= 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_SELECT) {
             uint8_t ri = rw_cur - with_hole;
-            if (!(with_hole && rw_cur == 0) && rule_is_lemma[ri] && lemmas[rule_idx[ri]].doc != 0xFFFF) {
+            if (hole == 2 && !rw_cur) { ri = cf.t == TAC_EXACT ? TAC_EXACTQ : TAC_APPLYQ; show_text_id(tactic_docs[ri], tactic_names[ri], "A:back"); wait_release(); }
+            else if (!(with_hole && rw_cur == 0) && rule_is_lemma[ri] && lemmas[rule_idx[ri]].doc != 0xFFFF) {
                 show_text_id(lemmas[rule_idx[ri]].doc, lemmas[rule_idx[ri]].name, "A:back");
                 wait_release();
             } else sfx(SFX_ERR);
@@ -333,8 +338,15 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
         }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
         if (k & J_A) { sfx(SFX_MOVE); return (with_hole && rw_cur == 0) ? 254 : rw_cur - with_hole; }
-        if ((k & J_START) && !with_hole) { if (args) { sfx(SFX_MOVE); return 0x80 | rw_cur; } sfx(SFX_ERR); }
+        if ((k & J_START) && hole != 1) { if (args) { sfx(SFX_MOVE); return 0x80 | (rw_cur - with_hole); } sfx(SFX_ERR); }
     }
+}
+uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t hole) {
+    uint8_t r;
+    if (hole == 2) { rw_cur++; if (rw_top) rw_top++; }                       /* the cursor is where it was among the theorems */
+    r = choose_rule_in(verb, flags, rev, hole);
+    if (hole == 2) { if (rw_cur) rw_cur--; if (rw_top) rw_top--; }
+    return r;
 }
 
 #include "builder.h"
@@ -574,8 +586,10 @@ static void input_item(uint8_t i, char *out) {
 }
 /* choose the head and edit; returns 1 to run */
 static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
-    uint8_t ri = choose_rule(verb, can_flip, rev, 0), go = 1;
+    uint8_t q = cf.t == TAC_EXACT ? TAC_EXACTQ : cf.t == TAC_APPLY ? TAC_APPLYQ : 0, go = 1, ri;
+    ri = choose_rule(verb, can_flip, rev, q && tactic_available(q, cur_level) && !tac_away(q) ? 2 : 0);
     if (ri == 255) return 0;
+    if (ri == 254) { cf.t = q; return 1; }
     if (ri & 0x80) { ri &= 0x7F; go = 0; }
     TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP;
     TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
@@ -643,6 +657,7 @@ static uint8_t configure(uint8_t t) {
         return get_term(name, CH_ARGS, &cf.rev);
     case TAC_APPLY:
         if (!get_term(name, CH_ARGS, &cf.rev)) return 0;
+        if (cf.t == TAC_APPLYQ) return 1;
         return (cf.loc = choose_loc()) != 255;
     case TAC_SYMM:
         return (cf.loc = choose_loc()) != 255;

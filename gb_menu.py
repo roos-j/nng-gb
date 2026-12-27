@@ -32,7 +32,7 @@ def play(gb, i, n=None):
     """level i from its circle on the level map, up to the results"""
     P = Player(gb); P.level_start()
     for a in RP.run_level(i)[0].actions[:n]: P.do(a[:-1], gb_avail(i), a[-1], None)
-SHOP = 'assumption rwa exfalso contradiction norm_num obtain push_neg ring exact? apply? claude'.split()
+SHOP = 'assumption rwa exfalso contradiction ring norm_num exact? apply? obtain push_neg claude'.split()
 tiles = lambda v: v[24 * 16:128 * 16] + v[136 * 16:232 * 16]
 def overlay(gb, noise=100):
     """START and B: nothing moves, the left of the picture stays as it is, and afterwards everything is as before ('' if so)"""
@@ -160,8 +160,8 @@ def main():
             gb.press('down', 10)
         names.append(seen); shot(gb)
     print(names)
-    check('after the Tutorial: the first tactics, locked or not', set(names[0]) == set(SHOP[:4]), gb)
-    check('after Implication: what comes next', set(names[1]) == set(SHOP[:5]), gb)
+    check('after the Tutorial: the first tactics, locked or not', set(names[0]) == set(SHOP[:5]), gb)
+    check('after Implication: what comes next', set(names[1]) == set(SHOP[:8]), gb)
     check('near the end: all', set(names[2]) == set(SHOP), gb)
     return gb
 if __name__ == '__main__':

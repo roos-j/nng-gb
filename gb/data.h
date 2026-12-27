@@ -39,7 +39,7 @@
 #define NCORE_TAC 24
 #define NSHOP 11
 #define OWN_PACK1 11          /* bits of shop_owned behind the tactics: the simp packs */
-#define SHOP_AUTO 0x7a      /* the automation: no style marks, no bonus */
+#define SHOP_AUTO 0x4a      /* the automation: no style marks, no bonus */
 #define PRE_ALGO(w) ((w) < 5)      /* the worlds before Algorithm World: simp, simp_add, decide, tauto and trivial are automation there, too */
 #define TAC_RFL 0
 #define TAC_RW 1

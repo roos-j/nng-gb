@@ -16,6 +16,7 @@ typedef struct {
     uint8_t shop2;           /* the same for NCORE_TAC + 8 + k; then the simp packs (OWN_PACK1) */
     uint8_t hints[(NHINTS + 7) / 8];      /* bought hints, one bit each */
     uint8_t away[4];         /* the library: what is not equipped (AWAY_*), the first 32 bits; the others are behind best */
+    uint16_t fresh;          /* the worlds that have not been left complete yet: then theorems retire (retire() in house.c) */
     uint8_t best[NLEVELS];   /* fewest steps so far, 0: not recorded; + BEST_SHOP: only with a shop tactic */
     uint8_t away2[14];
 } Save;
@@ -24,6 +25,9 @@ typedef struct {
 #define AWAY_WORLD(w) (NLEMMAS + NTACTICS + (w))
 #define AWAY_SMALL (NLEMMAS + NTACTICS + NWORLDS)       /* not the library's: the small font. Three more bits are free */
 void flip_away(uint8_t k) BANKED;
+void retire(void) BANKED;                      /* on the world map: what no later world needs is put away, once */
+uint8_t tac_away(uint8_t t) BANKED;
+#define ALL_FRESH 0x7FF
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */
 uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in its own world. 255: anything at all */
 #define BEST_SHOP 0x80

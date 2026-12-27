@@ -201,10 +201,18 @@ class Player:
 
     def choose_tactic(self, avail, name):
         gb = self.gb
+        search = name[-1] == '?' and name[:-1] in avail        # exact? and apply? are in the list of theorems for exact and apply
+        if search: name = name[:-1]
+        avail = [t for t in avail if not (t[-1] == '?' and t[:-1] in avail)]
         gb.press('a', 24)
         idx = avail.index(name)
         self.tac_cur = move(gb, self.tac_cur, idx)
         gb.press('a', 8)
+        if search:
+            for _ in range(80):
+                if gb.has('A:search'): break
+                gb.press('up')
+            gb.press('a', 8); self.rw_cur = 0
 
     def choose_rule(self, ri, nrules, rev=None):
         gb = self.gb

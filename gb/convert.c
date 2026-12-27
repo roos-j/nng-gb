@@ -130,4 +130,5 @@ void convert(uint8_t s, Save *out) BANKED {              /* (out is empty) */
     if (r[3] > '7') reorder(s, out);
     else relocate(s, r, r[3] - '0', out);
     if (r[3] < '9') revalue(out);
+    for (s = 0; s < NLEVELS; s++) if (!out->done[s] && s != FLT_LEVEL) out->fresh |= 1U << levels[s].world;     /* nothing retires for worlds that are complete already */
 }
