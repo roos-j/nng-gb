@@ -154,7 +154,7 @@ This tactic is made up for this game: there is no `claude` tactic in Lean or Mat
 prove Fermat's Last Theorem in this game, much like in real life: in September 2026, Fermat's Last Theorem was proved
 in Lean by Claude.
 
-It costs 666 coins and goes on sale once you have finished every other level. It works in the game's levels only,
+It costs 666 coins and goes on sale once the Temple of Primes is complete. It works in the game's levels only,
 not in the sandbox. A proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
  'assumption': '''## Summary
 

@@ -248,6 +248,44 @@ FIG = [
   #-+##++##+-#  
    #++++++++#   
    ####  ####   
+''',
+# 13 Gregor before the laboratory's road: two strands of hair that will not lie down, rings under the eyes, a laptop
+'''
+  ##        ##  
+    #  ##  #    
+    ########    
+   ##########   
+   ##------##   
+   #--------#   
+   #-##--##-#   
+   #-++--++-#   
+   #--------#   
+    #--##--#    
+   ##########   
+  #++######++#  
+  #+#------#+#  
+  #-#------#-#  
+   ##########   
+   ####  ####   
+''',
+# 14 Claude: a speech bubble that has come to life
+'''
+                
+   ##########   
+  #----------#  
+ #------------# 
+ #--##----##--# 
+ #--##----##--# 
+ #------------# 
+ #---#----#---# 
+ #----####----# 
+ #------------# 
+  #----------#  
+   ###-######   
+    #-# # #     
+    ##  # #     
+       ## ##    
+                
 ''']
 DOG = {
 'side0': '''
@@ -539,4 +577,32 @@ def alfons():
     c.hl(11, 14, 15, 3); c.px(13, 16, 3); c.hl(18, 21, 14, 3); c.rect(19, 15, 20, 16, 3, None)
     c.vl(16, 16, 19, 2); c.px(17, 19, 2)
     c.hl(13, 18, 22, 3); c.px(19, 21, 3); c.px(20, 20, 3); return close(c)
-FACES = [zorn, rieux, mueller, sensei, count, lionheart, epsilon, merlin, thane, max_pain, octavia, bors, herr_k, alfons]
+def gregor():
+    """on the road to the laboratory: a hood, hair in all directions with two long strands, tired eyes"""
+    c = frame(2); shoulders(c, 1, 26, 3, 28); c.poly([(6, 28), (9, 20), (23, 20), (26, 28), (21, 31), (11, 31)], 1, 3)
+    oval(c, 16, 16, 7.8, 10, 0)
+    c.poly([(7, 16), (6, 9), (8, 5), (11, 7), (12, 3), (15, 6), (18, 2), (20, 6), (24, 4), (24, 8), (27, 9), (25, 16), (23, 11), (19, 10), (16, 12), (12, 10), (9, 12)], 3, 3)
+    for d in (-1, 1):
+        x = lambda k: 16 + d * k - (d < 0)
+        for a, b in (((3, 6), (5, 2)), ((5, 2), (9, 1)), ((9, 1), (12, 4))): c.line(x(a[0]), a[1], x(b[0]), b[1], 3)
+    eyes(c, 14); c.hl(10, 13, 13, 3); c.hl(18, 21, 13, 3); c.hl(10, 13, 18, 1); c.hl(18, 21, 18, 1); c.hl(11, 13, 19, 2); c.hl(18, 20, 19, 2)
+    c.vl(16, 17, 19, 2); c.hl(14, 18, 23, 3); c.px(13, 22, 3)
+    for q in ((12, 24), (14, 25), (17, 25), (20, 24), (11, 22), (21, 22)): c.px(*q, 1)
+    c.line(13, 27, 12, 31, 3); c.line(19, 27, 20, 31, 3); return close(c)
+def claude():
+    """a speech bubble that has come to life: two eyes, a friendly mouth, and a cursor that waits for the next word"""
+    c = frame(1); c.poly([(5, 5), (26, 5), (29, 8), (29, 21), (26, 24), (14, 24), (8, 29), (9, 24), (5, 24), (2, 21), (2, 8)], 0, 3)
+    c.hl(6, 25, 23, 1); c.vl(28, 9, 20, 1)
+    for x in (9, 20): c.rect(x, 10, x + 2, 14, 3, None); c.px(x, 10, 0); c.px(x + 2, 10, 0); c.px(x, 14, 0); c.px(x + 2, 14, 0); c.px(x + 1, 11, 0)
+    c.hl(7, 8, 16, 1); c.hl(23, 24, 16, 1)
+    c.hl(13, 18, 19, 3); c.px(12, 18, 3); c.px(19, 18, 3); c.rect(23, 19, 25, 20, 3, None); return close(c)
+def dog():
+    """Little Fermat: two hanging ears, a big nose, the tongue out"""
+    c = frame(1); c.poly([(9, 31), (10, 25), (22, 25), (23, 31)], 0, 3)
+    oval(c, 16, 15, 9.5, 10, 0); c.poly([(13, 6), (19, 6), (18, 13), (16, 15), (14, 13)], 0, None)
+    c.poly([(8, 6), (4, 7), (2, 13), (3, 20), (6, 22), (9, 17), (10, 9)], 2, 3); c.poly([(24, 6), (28, 7), (30, 13), (29, 20), (26, 22), (23, 17), (22, 9)], 2, 3)
+    c.disc(20, 12, 3.4, 1, None); eyes(c, 11, 11, 19); c.px(11, 11, 0); c.px(19, 11, 0)
+    oval(c, 16, 20, 5.5, 4.2, 0); c.poly([(13, 16), (19, 16), (18, 19), (14, 19)], 3, 3); c.hl(14, 15, 17, 1)
+    c.vl(16, 19, 21, 3); c.hl(13, 15, 22, 3); c.hl(17, 19, 22, 3); c.px(12, 21, 3); c.px(20, 21, 3); c.rect(15, 23, 17, 26, 2, 3)
+    return close(c)
+FACES = [zorn, rieux, mueller, sensei, count, lionheart, epsilon, merlin, thane, max_pain, octavia, bors, herr_k, gregor, claude, dog, alfons]

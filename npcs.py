@@ -78,10 +78,24 @@ NPC = [
  ('Sir Bors', 1050, ["Halt! I am sure you mean well, but the checks are still running."], None, None),
  # before the sandbox. Polite, official, faintly absurd. He says one line at a time, any one of these: not yet; his offer. Then: once he is paid
  ('Herr K.', 1400,
-  [["You may go in. Only not now.", "Some levels are not done yet. I was not told why.", "The gate is open, as always. That means nothing.",
-    "I wait here, you wait there. A system.", "Your file is not complete. Mine neither.", "I did nothing wrong. Still, here I stand."],
-   [f"This gate was only for you. {SANDBOX} coins, please.", f"You may go in now. The fee is {SANDBOX} coins.", f"All is in order, but for {SANDBOX} coins."]],
-  "Everything seems to be in order. I find that suspicious, but go ahead.", None),
+  [["It is possible. But not now.", "I am powerful. And I am only the lowest guard.", "What else do you want to know? You are insatiable.",
+    "Someone must have told lies about me.", "You need not think it true, only necessary.", "There is a goal, but no way.", "A cage went in search of a bird."],
+   [f"This gate was meant only for you. {SANDBOX} coins.", f"I take {SANDBOX} coins only so you miss nothing."]],
+  "It takes you in when you come and lets you go when you go.", None),
+ # on the road to the laboratory: he trains models and has not slept. Three talks when the road is open, beside it; then what he says while he blocks it:
+ # the observatory is not done; the mill is not done
+ ('Gregor', 1300,
+  ["One morning I woke up, and my model had changed overnight. Nobody had touched the weights.",
+   "I have been looking for the bug for days. By now I fear it is me.",
+   "My sister says I should sleep. But the loss is still going down."],
+  ["My model says you will pass here one day.", "But first you must know what is less and what is more. Look up at the stars."],
+  ["Behind me, everything gets multiplied. I could not sleep for the noise.", "You do not smell of flour. Have you never been to the mill?"]),
+ # who comes to the hero when the Temple is complete, and then waits in the shop
+ ('Claude', 1600,
+  [["You are absolutely right! There are infinitely many primes.", "And what a lovely proof. I would not change a thing.",
+    "One theorem here needs more than a margin. I am happy to help with it. Ask for me at the shop."]], None, None),
+ # the dog, when he follows the hero home from Addition World
+ ('Little Fermat', 1850, ["Woof! Woof, woof!"], None, None),
  # the shopkeeper; his lines are in gb/npc.c
  ('Alfons', 1080, [], None, None),
 ]
@@ -99,4 +113,4 @@ OFFER = [
     f"You look hungry for a hint. {HINT} coins, fresh from the oven?",
     f"You are looking for something. For {HINT} coins, I will point to it.",
 ]
-assert len(NPC) == 14 and len(OFFER) == 11
+assert len(NPC) == 17 and len(OFFER) == 11

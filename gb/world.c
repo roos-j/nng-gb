@@ -212,12 +212,12 @@ static uint8_t guard;            /* on the world map: NPC_ROAD, NPC_SB (the man 
 static uint8_t guard_x, guard_in; static uint16_t guard_y;      /* where he is; his tiles are loaded */
 static void npc_show(void) {
     static uint8_t clock;
-    uint8_t k, f = ++clock & 32 ? 4 : 0, x = 0, y = 0;
+    uint8_t k, f = ++clock & 32 && !(vmode && guard == NPC_GREGOR) ? 4 : 0, x = 0, y = 0;
     if (!vmode) { if (cam < NPC_X + 16) { x = NPC_X + 8 - (uint8_t)cam; y = NPC_Y + 16; } }
     else if (camy + 104 >= guard_y && camy < guard_y) {
         x = guard_x + 8 - (uint8_t)cam; y = (uint8_t)(guard_y - camy) + 16;
         /* further up the island other tiles use his slots (GUARD_FROM in gfx_maps.py) */
-        if (!guard_in) { npc_load(guard); guard_in = 1; }
+        if (!guard_in) { if (guard == NPC_GREGOR) npc_frame(guard, 0); else npc_load(guard); guard_in = 1; }
     } else guard_in = 0;
     for (k = 0; k < 4; k++) {
         set_sprite_tile(4 + k, NPC_SLOT + f + k);
@@ -351,10 +351,14 @@ static void num_str(char *b, uint16_t v) {
 }
 
 static uint8_t can_open(uint8_t o);
+static uint8_t gnode;          /* the stop beside Gregor */
+#define NORTH (hy < 300 && ((sv.revealed >> 6) & 1))          /* where he is in sight: he and the man in the south take turns with the tiles */
 static void set_guard(void) {
-    guard = !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.met & MET_SB ? 0 : NPC_SB;
+    guard = NORTH ? NPC_GREGOR : !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.met & MET_SB ? 0 : NPC_SB;
     guard_in = 0;
-    if (guard == NPC_ROAD) { guard_x = ROAD_X; guard_y = ROAD_Y; } else { guard_x = SB_X; guard_y = SB_Y; }
+    if (guard == NPC_GREGOR) {
+        if ((sv.revealed >> 7) & 1) { guard_x = GR_X2; guard_y = GR_Y2; } else { guard_x = GR_X; guard_y = GR_Y; }
+    } else if (guard == NPC_ROAD) { guard_x = ROAD_X; guard_y = ROAD_Y; } else { guard_x = SB_X; guard_y = SB_Y; }
 }
 /* leaves the picture blank if it was; the text at the bottom comes afterwards */
 static void map_enter(uint16_t px, uint16_t py) {
@@ -579,7 +583,7 @@ static void E(uint8_t i, uint8_t o) { evis[i] = (uint8_t)((sv.revealed >> o) & 1
    building's door.
        Prime─────Div────────┐            y 7
                             │
-     ┌──AdvAdd────≤──────AdvMul          y 20
+     ┌──AdvAdd────≤───.──AdvMul          y 20 (Gregor)
      └────────┐                          y 26
         Alg───┴───Imp───────┐            y 33 (Algorithm World is optional)
                             │            (a bridge)
@@ -627,7 +631,9 @@ static void wm_build(void) {
     wnode[6] = add_node(16, 20, 0);            /* <= */
     E(add_edge(wnode[5], wnode[6], J_RIGHT, J_LEFT, 0), 6);
     wnode[7] = add_node(24, 20, 0);            /* Advanced Multiplication */
-    E(add_edge(wnode[6], wnode[7], J_RIGHT, J_LEFT, 0), 7);
+    gnode = add_node(20, 20, 0);
+    E(add_edge(wnode[6], gnode, J_RIGHT, J_LEFT, 0), 7);
+    E(add_edge(gnode, wnode[7], J_RIGHT, J_LEFT, 0), 7);
     wnode[9] = add_node(20, 7, 0);             /* Divisibility */
     E(add_path(wnode[7], wnode[9], 2, 28, 20, 28, 7, J_RIGHT, J_RIGHT, 0), 9);
     wnode[10] = add_node(10, 7, 0);            /* Prime */
@@ -689,6 +695,8 @@ static void wm_reveal_new(uint8_t cur) {
     wm_hud(cur);
     music(M_MAP);
 }
+/* in front of somebody: who it is, and that one can talk to him */
+static void guard_hud(void) { char b[20]; npc_name(b, guard); hud(b, "\tA:talk"); }
 /* bottom line: always the wallet and a level count (the world's, or the whole game's) */
 static void wm_hud(uint8_t node) {
     char a[48], b[21];
@@ -700,6 +708,7 @@ static void wm_hud(uint8_t node) {
     if (c) { strcat(b, " "); num_str(b + strlen(b), avg_score(&sv, w)); strcat(b, "%"); }         /* the score so far */
     a[0] = 0;
     if (node == 255) { hud("", ""); return; }
+    if (node == gnode) { guard_hud(); return; }
     if (node == 0) { strcpy(a, "Home of "); strcat(a, sv.name); }
     else if (node == sbnode) strcpy(a, "Sandbox");
     else if (node == shopnode) strcpy(a, "Tactic shop");
@@ -763,15 +772,57 @@ static uint8_t sandbox_man(uint8_t cur) {
     }
     return ok;
 }
-/* in front of somebody who blocks the road: who it is, and that one can talk to him */
-static void guard_hud(void) { char b[20]; npc_name(b, guard); hud(b, "\tA:talk"); }
+/* somebody with a figure of one picture speaks (npc.h: talk_slot) */
+static void tight_talk(uint8_t who, uint8_t kind) {
+    uint8_t used[32], i, k, r = camy >> 3, x;
+    memset(used, 0, 32);
+    for (i = 0; i < 11; i++, r++) for (x = 0; x < 32; x++) { k = MB(r, x); used[k >> 3] |= 1 << (k & 7); }
+    for (i = 0, k = 255; i < 20 && k > 135; k--) if (!((used[k >> 3] >> (k & 7)) & 1) && (k < NPC_SLOT || k > NPC_SLOT + 3)) talk_slot[i++] = k;
+    talk_tight = 1;
+    npc_talk(who, kind);
+    talk_tight = 0;
+    hud("", "");
+    mg_full(tl_lo, tl_hi); npc_frame(who, 0);
+    win_slide(0);
+}
+static void gregor(void) { tight_talk(NPC_GREGOR, (sv.revealed >> 7) & 1 ? TALK_HINT : world_done(2) ? TALK_STARS : TALK_MILL); }
+/* Somebody comes along the road when a world is complete, stops before the hero, says something and is gone: the dog, who runs on to the hero's house,
+   and Claude */
+void dog_run(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
+static void walk_by(uint8_t dog, uint8_t x, uint8_t to) {
+    uint8_t k, f = 9, flip = dog && to < x, y = (uint8_t)(hy - camy) + 19, sx;
+    while (x != to) {
+        if (x < to) x++; else x--;
+        if (!(x & 15)) sfx(SFX_STEP);
+        if (SKIP && x != to) continue;
+        if (!dog || x & 1) wait_vbl_done();
+        if (!dog && x & 1) wait_vbl_done();
+        if (f != (x & 8)) { f = x & 8; if (dog) dog_run(NPC_SLOT, f); else npc_frame(NPC_CLAUDE, f); }
+        sx = x + 8 - (uint8_t)cam;
+        for (k = 0; k < 4; k++) {
+            set_sprite_tile(4 + k, NPC_SLOT + (flip ? k ^ 1 : k)); set_sprite_prop(4 + k, flip ? S_FLIPX : 0);
+            move_sprite(4 + k, sx + (k & 1) * 8, y + (k >> 1) * 8);
+        }
+    }
+}
+static void visitor(uint8_t who) {
+    uint8_t dog = who == NPC_DOG, k, at = hx - 8;
+    guard = 0; hud("", ""); stand(); pause_for(20);
+    walk_by(dog, (uint8_t)cam + 160, at);
+    npc_frame(who, 0);
+    for (k = 4; k < 8; k++) { set_sprite_tile(k, NPC_SLOT - 4 + k); set_sprite_prop(k, 0); }
+    pause_for(16);
+    tight_talk(who, 0);
+    walk_by(dog, at, dog ? (uint8_t)cam - 16 : (uint8_t)cam + 160);
+    for (k = 4; k < 8; k++) { move_sprite(k, 0, 0); set_sprite_prop(k, 0); }
+    set_guard();
+}
 static uint8_t start_sandbox;
 /* into a building; coming out again is in world_map */
 static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_OPEN); music_stop(); fade_out(); }
 static void world_map(void) {
     uint8_t cur, out = 0, near;             /* near: standing before the guard; the way back */
     wm_build();
-    retire();
     shop_known = shop_open();
     cur = (sv.last_world < NWORLDS && ((sv.revealed >> sv.last_world) & 1)) ? wnode[sv.last_world] : 0;
     if (start_sandbox && ((sv.revealed >> OWN_SB) & 1)) { cur = sbnode; start_sandbox = 0; }
@@ -783,7 +834,11 @@ static void world_map(void) {
         map_enter(hx, hy); wm_hud(cur);
         fade_in();
         if (out) { sfx(SFX_CLOSE); stroll(J_DOWN, DOORSTEP); stand(); out = 0; }
-        retire();
+        {
+            uint16_t now = retire();
+            if (now == 1U << 1 && !(sv.met & MET_DOG)) visitor(NPC_DOG);
+            if (now == 1U << 10) visitor(NPC_CLAUDE);
+        }
         wm_reveal_new(cur);
         wait_release();
         uint8_t leave = 0;
@@ -794,22 +849,29 @@ static void world_map(void) {
                 if (k & near) { stroll(near, near == J_DOWN ? 8 : 4); stand(); near = 0; wm_hud(cur); wait_release(); }
                 else if (k & J_A) {
                     if (guard == NPC_ROAD) npc_talk(NPC_ROAD, TALK_HINT);
+                    else if (guard == NPC_GREGOR) gregor();
                     else if (sandbox_man(cur)) { near = 0; wm_reveal_new(cur); wait_release(); continue; }
                     guard_hud(); wait_release();
                 }
                 k &= J_START;
             }
-            if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
+            if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || cur == gnode || node_world(cur) != 255)) k = J_A;      /* walk in */
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;
-                n2 = try_move(cur, d); fast = 0;
+                n2 = try_move(cur, d);
+                if (n2 == gnode && n2 != cur && !SKIP && (key_down() & d)) n2 = try_move(n2, d);      /* past Gregor with the button down */
+                fast = 0;
                 if (n2 != cur) {
-                    cur = n2; wm_hud(cur);
+                    cur = n2;
+                    if ((guard == NPC_GREGOR) != NORTH) set_guard();
+                    wm_hud(cur);
                     if (node_world(cur) != 255) sv.last_world = node_world(cur);
                 } else if (blocked && guard == NPC_ROAD && d == J_UP) {
                     stroll(J_UP, 8); near = J_DOWN; guard_hud();
                 } else if (blocked && guard == NPC_SB && d == J_RIGHT && nx[cur] == 13 && ny[cur] == 62) {
+                    stroll(J_RIGHT, 4); near = J_LEFT; guard_hud();
+                } else if (blocked && guard == NPC_GREGOR && d == J_RIGHT && cur == wnode[6]) {
                     stroll(J_RIGHT, 4); near = J_LEFT; guard_hud();
                 } else if (blocked) bump(d, 20);
                 else sfx(SFX_ERR);
@@ -841,6 +903,7 @@ static void world_map(void) {
                     sb_enter();       /* does not return */
                     leave = 1;
                 }
+                else if (cur == gnode) { hdir = 1; hero_show(); gregor(); wm_hud(cur); wait_release(); }
                 else if (w == 255) sfx(SFX_ERR);
                 else if (!world_unlocked(w)) {
                     locked_reason(w);

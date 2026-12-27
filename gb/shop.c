@@ -43,7 +43,7 @@ static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list b
     0x008,      /* ring: Power (without Fermat's Last Theorem) */
     0x100,      /* exact?: Algorithm */
     0x100,      /* apply?: Algorithm */
-    0x7FF,      /* claude: every level except Fermat's Last Theorem (see shop_lock) */
+    0x400,      /* claude: the Temple */
     0x010,      /* assumption: Implication */
     0x010,      /* contradiction: Implication */
     0x040,      /* obtain: Inequality */
@@ -98,13 +98,9 @@ static uint8_t world_complete(uint8_t w) {
     for (uint8_t i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) return 0;
     return 1;
 }
-/* a world still to finish before tactic k is for sale, 255 if none (254: claude, levels left) */
+/* a world still to finish before tactic k is for sale, 255 if none */
 static uint8_t shop_lock(uint8_t k) {
     uint8_t w;
-    if (k == TAC_CLAUDE - NCORE_TAC) {
-        for (w = 0; w < NLEVELS; w++) if (!sv.done[w] && w != FLT_LEVEL) return 254;
-        return 255;
-    }
     for (w = NWORLDS; w-- > 0;) if (((shop_needs[k] >> w) & 1) && !world_complete(w)) return w;
     return 255;
 }

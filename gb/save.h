@@ -25,7 +25,7 @@ typedef struct {
 #define AWAY_WORLD(w) (NLEMMAS + NTACTICS + (w))
 #define AWAY_SMALL (NLEMMAS + NTACTICS + NWORLDS)       /* not the library's: the small font. Three more bits are free */
 void flip_away(uint8_t k) BANKED;
-void retire(void) BANKED;                      /* on the world map: what no later world needs is put away, once */
+uint16_t retire(void) BANKED;                  /* on the world map: what no later world needs is put away, once. Which worlds have just been completed */
 #define ALL_FRESH 0x7FF
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */
 uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in its own world. 255: anything at all */

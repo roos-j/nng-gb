@@ -41,13 +41,13 @@ def land():
     for m, x, y in ((P.mountain(40, 24, 2), 3, 37), (P.mountain(40, 24, 2), 8, 38), (P.mountain(24, 16, 4), 2, 35), (P.mountain(24, 16, 4), 6, 35)): s.put(m, x, y)
     for x, y in ((15, 37), (16, 41)): s.put(Pn, x, y)
     # river country and the workshop
-    for x, y in ((25, 36), (19, 36), (21, 36), (23, 42), (25, 42), (16, 29), (24, 25)): s.put(T, x, y)
+    for x, y in ((25, 36), (19, 36), (21, 36), (23, 42), (25, 42), ): s.put(T, x, y)
     # the forest between the fortress and the dark keep
     for x in range(10, 27, 2):
         for y in (22, 24): s.put(L if x < 14 else Pn if x < 20 else P.DEAD, x + (y == 24), y)
-    for x, y in ((1, 15), (3, 14), (3, 16), (1, 17), (5, 23), (5, 26), (8, 25), (12, 13), (10, 12), (12, 11)): s.put(L, x, y)
-    for x, y in ((19, 13), (18, 11), (14, 11)): s.put(Pn, x, y)
-    for x, y in ((25, 12), (23, 12), (29, 15)): s.put(P.DEAD, x, y)
+    for x, y in ((3, 14), (1, 17), (5, 23)): s.put(L, x, y)
+    for x, y in ((19, 13), (14, 11)): s.put(Pn, x, y)
+    for x, y in ((29, 15),): s.put(P.DEAD, x, y)
     # north: the bakery and the marble coast
     for x, y in ((24, 3), (26, 1), (16, 9), (18, 10), (24, 9), (22, 10), (25, 5)): s.put((P.LOLLI, P.CUPCAKE)[(x + y) % 2], x, y)
     for x, y in ((2, 2), (4, 2), (14, 1), (5, 5), (3, 5), (15, 5), (2, 8), (6, 9), (9, 9), (13, 9)): s.put(P.CYPRESS if (x + y) % 3 else P.COLUMN, x, y)

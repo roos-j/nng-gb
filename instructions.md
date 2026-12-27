@@ -351,3 +351,11 @@ exact wording was not kept; they are summarized.
   - Tactics do not retire any more; those that build 63 had put away are back.
   - Older files catch up: the theorems of worlds that are complete already retire when the file is loaded. Save format NGBD.
   - Only considered: simpa for the shop.
+- **2026-12-27 04:42-05:24** — Build 65: more life on the island.
+  - The dog: when one leaves Addition World complete, he comes along the road, barks and runs on to the house.
+  - Claude: a small speech bubble that has come to life. It comes once when the Temple of Primes is complete, congratulates and goes ahead to the shop. `claude` is for sale from
+    then on (before: once every other level was done).
+  - Gregor, who trains models and does not sleep, blocks the road to Advanced Multiplication World and hints at what is missing (Multiplication World or Inequality World). When the road
+    is open he stands beside it and has three things to say.
+  - Herr K. has new lines, seven while one has to wait, two for his fee, one for afterwards.
+  - Twelve trees are gone from the map to make room for the new people's tiles.

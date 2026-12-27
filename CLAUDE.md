@@ -113,6 +113,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Error messages belong in `gb/msgs.c` (bank 0), never as literals in a banked file; at most 20 letters.
 - Style: what a level's text explicitly asks for must be needed for full style. Most follows from the solution and the text (`gen.py`); what does
   not is in `RULES`, `MUST` and `FREE` there and checked in `style_features` (`gb/house.c`): `gb_style.py`.
+- On the island (`gb/world.c`): Gregor blocks the road to Advanced Multiplication World and says what is missing; later he stands beside it (`gnode`, a stop on the
+  road; with the button held one walks past). The dog after Addition World and Claude after the Temple come to the hero once (`visitor`, on what `retire()` says has just
+  been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
+  makes sure of 20). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.
 - `term_builder` (`gb/builder.c`) builds numbers and statements from the outside in, offers only what fits the next gap, and is done when there

@@ -24,19 +24,20 @@ uint8_t is_away(uint8_t k) BANKED { return (*away_byte(k) >> (k & 7)) & 1; }
 void flip_away(uint8_t k) BANKED { *away_byte(k) ^= 1 << (k & 7); }
 /* On the world map: for every world that is complete and has just been left for the first time so, put away the theorems that needed it last. It happens once, and without a word; the library can undo it */
 #include "retire.h"
-void retire(void) BANKED {
+uint16_t retire(void) BANKED {
     uint16_t done = 0, now;
     uint8_t w, i;
-    if (!sv.fresh) return;
+    if (!sv.fresh) return 0;
     for (w = 0; w < NWORLDS; w++) {
         for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) break;
         if (i == worlds[w].first + worlds[w].count) done |= 1U << w;
     }
     now = done & sv.fresh;
-    if (!now) return;
+    if (!now) return 0;
     for (i = 0; i < NLEMMAS; i++) if ((lem_need[i] & now) && !(lem_need[i] & ~done)) *away_byte(i) |= 1 << (i & 7);
     sv.fresh &= ~now;
     slot_write();
+    return now;
 }
 uint8_t lemma_away(uint8_t i) BANKED {
     uint8_t w;

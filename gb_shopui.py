@@ -8,7 +8,7 @@ gb = GB.__new__(GB)
 gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
 m = gb.p.memory
 N = len(RP.LEVELS)
-done = [0 if l['world'] == 4 else 1 for l in RP.LEVELS]          # Implication not finished
+done = [0 if l['world'] in (4, 10) else 1 for l in RP.LEVELS]          # Implication not finished, nor the Temple
 data = [ord(c) for c in 'NGBD'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)

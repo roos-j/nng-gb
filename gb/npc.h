@@ -5,12 +5,15 @@
 #include "data.h"
 #include <gb/gb.h>
 typedef struct { const char *name; uint16_t pitch; const uint8_t *say[5]; } Npc;   /* TALK_* */
-extern const Npc npcs[14];                /* 11: the man at the road block on the world map, 12: the one before the sandbox */
-extern const uint8_t npc_fig[13][128], npc_face[14][256];
+extern const Npc npcs[17];                /* 0-10: one for each world; then those on the map */
+extern const uint8_t npc_fig[16][128], npc_face[17][256];
 #define NPC_BANK 15        /* the pictures */
 #define NPC_ROAD 11
 #define NPC_SB 12
-#define NPC_ALFONS 13      /* the shopkeeper: only a face */
+#define NPC_GREGOR 13      /* on the road to Advanced Multiplication World */
+#define NPC_CLAUDE 14      /* these two come to the hero once (visitor() in world.c) */
+#define NPC_DOG 15
+#define NPC_ALFONS 16      /* the shopkeeper: only a face */
 #define NPC_SLOT 232        /* the figure's two frames; the maps with people (gfx_maps.py) leave 232-255 free */
 #define FACE_SLOT 240
 #define NPC_X 20            /* where the person stands inside a world, in pixels: right above the first stop */
@@ -19,7 +22,16 @@ extern const uint8_t npc_fig[13][128], npc_face[14][256];
 #define ROAD_Y 536
 #define SB_X 120            /* on the road stub before the clouds that hide the sandbox */
 #define SB_Y 488
+#define GR_X 146            /* in the way, before the clouds; and beside the open road */
+#define GR_Y 152
+#define GR_X2 154
+#define GR_Y2 138
 void npc_load(uint8_t w) BANKED;
+void npc_frame(uint8_t w, uint8_t f) BANKED;    /* only one of the two pictures, in the first four of the slots */
+/* Up on the island the slots from 236 on are taken: there a portrait (16 tiles) and the figure's second picture are put into slots that the lines above the
+   panel do not use (talk_free() in world.c). The panel stays up afterwards, until the map's own tiles are back */
+extern uint8_t talk_tight;
+#define talk_slot (MM.raw + 3536)          /* 20 of them, before HUD_TXT (modemem.h) */
 void npc_name(char *b, uint8_t w) BANKED;
 uint16_t npc_pitch(uint8_t w) BANKED;
 #define TALK_HINT 5         /* about the world: 0-2 in turn */
@@ -29,6 +41,9 @@ uint16_t npc_pitch(uint8_t w) BANKED;
 #define TALK_LOCKED 0
 #define TALK_OFFER 1
 #define TALK_THANKS 3
+/* Gregor: 0-2 in turn when the road is open; why it is not */
+#define TALK_STARS 3
+#define TALK_MILL 4
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED;
 /* a portrait made of sprites beside the text from this row on, on a text screen that is already there (the proportional text
    is drawn anew afterwards) */

@@ -49,7 +49,7 @@ check('walks through the bend to Implication', 'Implication' in gb.hud()[0], gb)
 done2 = [1 if l['world'] in (0, 1, 2, 3, 4, 5, 6, 7, 8) else 0 for l in RP.LEVELS]
 g2 = boot(done2, last_world=6)
 check('starts at Inequality', 'Inequality' in g2.hud()[0], g2)
-g2.press('right', 400)
+g2.press('right', 400); check('stops beside Gregor', g2.hud()[0] == 'Gregor', g2); g2.press('right', 400)
 check('walks on to Adv. Multiplication', 'Multiplication' in g2.hud()[0], g2)
 g2.press('right', 700)
 check('...and on through the bend to Divisibility', 'Divisibility' in g2.hud()[0], g2)

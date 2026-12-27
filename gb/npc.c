@@ -15,6 +15,8 @@ static void load(uint8_t slot, uint8_t n, const uint8_t *src) {
     for (; n; n -= 2, slot += 2, src += 32) { far_copy(b, src, 32, NPC_BANK); set_sprite_data(slot, 2, b); }
 }
 void npc_load(uint8_t w) BANKED { load(NPC_SLOT, 8, npc_fig[w]); }
+void npc_frame(uint8_t w, uint8_t f) BANKED { load(NPC_SLOT, 4, npc_fig[w] + (f ? 64 : 0)); }
+uint8_t talk_tight;
 void npc_name(char *b, uint8_t w) BANKED { strcpy(b, npcs[w].name); }
 
 uint16_t npc_pitch(uint8_t w) BANKED { return npcs[w].pitch; }
@@ -50,7 +52,7 @@ void win_slide(uint8_t up) BANKED {
     if (!up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > 180) shadow_OAM[i].y -= 100;
 }
 
-static void bob(uint8_t f) { for (uint8_t k = 0; k < 4; k++) set_sprite_tile(4 + k, NPC_SLOT + (f ? 4 : 0) + k); }
+static void bob(uint8_t f) { for (uint8_t k = 0; k < 4; k++) set_sprite_tile(4 + k, !f ? NPC_SLOT + k : talk_tight ? talk_slot[16 + k] : NPC_SLOT + 4 + k); }
 static uint8_t chatn, held;
 static uint8_t pressed(void) {      /* newly pressed buttons */
     uint8_t k = key_down(), n = k & ~held;
@@ -72,9 +74,9 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
         for (last = y; y; p++) if (*p == 255) y--;
     }
 #define MORE (*p && !one)
-    load(FACE_SLOT, 16, npc_face[w]);
+    if (!talk_tight) load(FACE_SLOT, 16, npc_face[w]);
     memset(buf, ' ', sizeof(buf)); memset(buf, MT_BORDER, 20);
-    for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) buf[(uint16_t)(y + 2) * 20 + x] = FACE_SLOT + y * 4 + x;
+    for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) if (!talk_tight) buf[(uint16_t)(y + 2) * 20 + x] = FACE_SLOT + y * 4 + x;
     if (ask) {                                             /* what one has, below the portrait */
         uint16_t c = wallet_of(&sv), d = 1000; uint8_t *q = buf + 140;
         *q++ = C_COIN;
@@ -83,6 +85,13 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
     sfx(SFX_PAGE);
     win_slide(1);
+    if (talk_tight) {
+        for (i = 0; i < 20; i++) {
+            far_copy(buf, i < 16 ? npc_face[w] + i * 16 : npc_fig[w] + (i - 12) * 16, 16, NPC_BANK);
+            set_sprite_data(talk_slot[i], 1, buf);
+        }
+        for (i = 0; i < 16; i++) set_win_tile_xy(i & 3, 2 + (i >> 2), talk_slot[i]);
+    }
     held = 0xFF;
     while (1) {
         /* a page, letter by letter; a button shows the rest of it at once */
@@ -118,7 +127,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
         if ((i & J_B) || !MORE) break;
         p++;
     }
-    win_slide(0);
+    if (talk_tight) fill_win_rect(0, 2, 4, 4, ' '); else win_slide(0);
     wait_release();
     return !(i & J_B) && !MORE;
 }

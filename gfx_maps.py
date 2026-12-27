@@ -19,7 +19,13 @@ OUT = 'gb/'
 AHEAD = 1
 SLOTS = list(range(128 + 8, 256)) + list(range(24, 128))
 WORLD_SLOTS = list(range(24, 128)) + list(range(136, 232))       # 232-255 are for the person who lives there (npc.h)
-GUARD_FROM = 46        # from this line of the island on the road-block man or the man before the sandbox may be in sight (world.c)
+def people(st):
+    """the lines of the island on which somebody may be in sight (world.c): the road block or the man before the sandbox, and Little Fermat at Addition
+    World; Gregor on the way to Advanced Multiplication; and at the Temple the visitor who comes once it is complete.
+    The last two talk with their portraits in tiles that are free at the moment (talk_free in world.c)"""
+    r = [] if 'sand' in st else [(232, 255, 0 if len(st) == 2 else 46, 99)]             # slots, lines
+    if 6 in st: r.append((232, 235, 0 if 10 in st and 'sand' not in st else 4, 34))            # Gregor, the visitor: one picture at a time
+    return r
 def assign(lines, W, SLOTS=SLOTS, people_from=None):
     use = {}
     for i, l in enumerate(lines):
@@ -31,16 +37,40 @@ def assign(lines, W, SLOTS=SLOTS, people_from=None):
             if x - p >= W: spans.append([a, p, t]); a = x
             p = x
         spans.append([a, p, t])
-    spans.sort(key=lambda s: (s[0], -s[1])); last = {}
-    for s in spans:
-        best = None
-        for k in SLOTS:
-            if people_from is not None and k >= 232 and s[1] >= people_from: continue
-            if k not in last: best = best if best is not None else k; break
-            if s[0] - last[k] >= W and (best is None or last[k] > last.get(best, -1)): best = k
-        if best is None: raise SystemExit(f'too many tiles near line {s[0]}')
-        last[best] = s[1]; s.append(best)
-    return spans, len(last)
+    spans.sort(key=lambda s: (s[0], -s[1])); held = {k: [] for k in SLOTS}; where = {}
+    allowed = lambda s: [k for k in SLOTS if not any(m <= k <= n and s[1] >= a and s[0] <= b for m, n, a, b in people_from or ())]
+    clash = lambda s, k: [q for q in held[k] if s[0] - spans[q][1] < W and spans[q][0] - s[1] < W]
+    # above the panel of a talk up on the island 20 slots from 136 on have to be free (talk_slot)
+    k_low = lambda s: people_from is not None and len(people_from) and people_from[-1][1] == 235 and any(s[1] >= a and s[0] <= a + 10 for a in ((13, 0) if people_from[-1][2] == 0 else (13,)))
+    def put(i, depth, taboo):
+        """a slot for span i; if there is none, others make room (depth: how far that may go)"""
+        s = spans[i]; ks = [k for k in allowed(s) if k not in taboo]; free = [k for k in ks if not clash(s, k)]
+        if free:
+            low = k_low(s)
+            k = max(free, key=lambda k: (k < 128 if low else k >= 128, k >= 232 and people_from is not None and len(people_from) > 1, max([spans[q][1] for q in held[k] if spans[q][1] < s[0]] or [-99])))
+            held[k].append(i); where[i] = k; return True
+        if not depth: return False
+        for k in sorted(ks, key=lambda k: len(clash(s, k))):
+            cl = clash(s, k)
+            if len(cl) > 2: break
+            for q in cl: held[k].remove(q)
+            held[k].append(i); where[i] = k; done = []
+            for q in cl:
+                if not put(q, depth - 1, taboo | {k}): break
+                done.append(q)
+            else: return True
+            for q in done: held[where[q]].remove(q)
+            held[k].remove(i)
+            for q in cl: held[k].append(q); where[q] = k
+        return False
+    for i, s in enumerate(spans):
+        if not put(i, 2, frozenset()): raise SystemExit(f'too many tiles near line {s[0]} {people_from}')
+    for i, s in enumerate(spans): s.append(where[i])
+    for a in (0, 13):
+        if people_from and people_from[-1][1] == 235 and a >= people_from[-1][2]:
+            n = len(set(range(136, 256)) - set(range(232, 236)) - {where[i] for i, s in enumerate(spans) if s[1] >= a and s[0] <= a + 10}); print('  free above the panel', a, n)
+            if n < 20: raise SystemExit('too few')
+    return spans, len(set(where.values()))
 nums = lambda v: ','.join(map(str, v))
 BANKS = [17, 18, 20, 21, 22, 40, 50, 53, 57, 58, 59, 60, 61, 62, 63, 48, 49, 13, 25, 33, 55]
 room = {b: 10500 if b in (48, 49, 13, 25, 33, 55) else 16300 for b in BANKS}; src = {b: [] for b in BANKS}
@@ -81,7 +111,7 @@ NW = len(S.SCENES)
 def canvas(a):
     c = Cv(a.shape[1], a.shape[0]); c.p = a.tolist(); return c
 base = np.array(I.land().p)
-for st in I.STAGES: add_map(canvas(I.clouds(base, I.full(st))), 16 + AHEAD, True, None if 'sand' in st else 0 if len(st) == 2 else GUARD_FROM)
+for st in I.STAGES: add_map(canvas(I.clouds(base, I.full(st))), 16 + AHEAD, True, people(st))
 u = sorted({s[2] for m in maps[NW:] for s in m['spans']}); num = {t: k for k, t in enumerate(u)}; tb = pool('island_tiles', u)
 for k, st in enumerate(I.STAGES): write_map(NW + k, 'island_tiles', tb, num)
 print('island tiles', len(u), 'slots', [m['used'] for m in maps[NW:]])
