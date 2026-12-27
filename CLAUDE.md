@@ -79,6 +79,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
   and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBD; older files are converted when they are
   read (`gb/convert.c`, `reorder` for NGB8 to NGBB, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
+  Older saves may break: the game is not released yet, so a better save format goes before converting old files.
 - Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
   plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
   again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going. Tunes stay calm: slow, 16 bars, soft; only the boss is dramatic.
@@ -114,8 +115,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Style: what a level's text explicitly asks for must be needed for full style. Most follows from the solution and the text (`gen.py`); what does
   not is in `RULES`, `MUST` and `FREE` there and checked in `style_features` (`gb/house.c`): `gb_style.py`.
 - On the island (`gb/world.c`): Gregor blocks the road to Advanced Multiplication World and says what is missing; later he stands beside it (`gnode`, a stop on the
-  road; with the button held one walks past). The dog after Addition World and Claude after the Temple come to the hero once (`visitor`, on what `retire()` says has just
-  been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
+  road; with the button held one walks past). The dog after Addition World and Claude after the Temple stand on the road when the hero
+  comes out, speak once and go off along the road (`visitor_here`, `visitor`, on what `retire()` says has just been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
   makes sure of 20). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.

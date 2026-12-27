@@ -5,20 +5,20 @@ import math
 import numpy as np
 from art.px import Cv, sprite
 import art.props as P, art.buildings as B
-from art.scenes import Scene, LIGHT_TREE
+from art.scenes import Scene
 H = 77
 NODES = {'home': (7, 71), 0: (19, 71), 'shop': (7, 62), 'sand': (19, 62), 1: (13, 54), 2: (22, 46), 3: (12, 46), 4: (22, 33),
-         8: (12, 33), 5: (8, 20), 6: (16, 20), 7: (24, 20), 9: (20, 7), 10: (10, 7)}
+         8: (12, 33), 5: (5, 20), 6: (13, 20), 7: (24, 20), 9: (20, 7), 10: (10, 7)}
 # every road with the place whose uncovering opens it; it starts at the end that is reached first
 EDGES = [(0, [(7, 71), (19, 71)]), (1, [(13, 71), (13, 54)]), ('shop', [(13, 62), (7, 62)]), ('sand', [(13, 62), (19, 62)]),
          (2, [(13, 54), (28, 54), (28, 46), (22, 46)]), (3, [(22, 46), (12, 46)]), (4, [(28, 46), (28, 33), (22, 33)]),
-         (8, [(22, 33), (12, 33)]), (5, [(17, 33), (17, 26), (3, 26), (3, 20), (8, 20)]), (6, [(8, 20), (16, 20)]), (7, [(16, 20), (24, 20)]),
+         (8, [(22, 33), (12, 33)]), (5, [(17, 33), (17, 26), (3, 26), (3, 20), (5, 20)]), (6, [(5, 20), (13, 20)]), (7, [(13, 20), (24, 20)]),
          (9, [(24, 20), (28, 20), (28, 7), (20, 7)]), (10, [(20, 7), (10, 7)])]
 # what must be open before the beginning of a road can be seen
 SEEN = {1: 'home', 'shop': 1, 'sand': 1, 2: 1, 3: 2, 4: 2, 8: 4, 5: 4, 6: 5, 7: 6, 9: 7, 10: 9}
 
 def land():
-    s = Scene(32, H, 1, 29)
+    s = Scene(32, H, 1, 31)
     for _, r in EDGES: s.road(r)
     for p in NODES.values(): s.pad(*p); s.take(p[0] - 3, p[1] - 5, 7, 5)
     s.reserve_roads()
@@ -30,9 +30,9 @@ def land():
         if x > 118 and river(x) - 8 < y < river(x) + 8: return True                             # the river past Implication
         return ((x - 112) / 26) ** 2 + ((y - 318) / 13) ** 2 < 1
     s.shape(sea, 2, 0)
-    T, Pn, L = P.TREE, P.PINE, LIGHT_TREE
+    T, Pn = P.TREE, P.PINE
     # south: the village along the avenue
-    for y in (56, 58, 65): s.put(T, 11, y); s.put(T, 14, y)
+    for y in (58, 65): s.put(T, 11, y); s.put(T, 14, y)
     for x, y in ((26, 56), (28, 57), (26, 59), (28, 61), (26, 63), (2, 56), (4, 55), (1, 59), (26, 70), (28, 71), (27, 73), (1, 65),
                  (4, 49), (6, 48), (2, 47), (25, 48), (2, 42), (5, 43)): s.put(T, x, y)
     for x, y, w, h in ((18, 55, 5, 2), (25, 66, 4, 2), (18, 48, 4, 3)): s.field(x, y, w, h)
@@ -44,10 +44,7 @@ def land():
     for x, y in ((25, 36), (19, 36), (21, 36), (23, 42), (25, 42), ): s.put(T, x, y)
     # the forest between the fortress and the dark keep
     for x in range(10, 27, 2):
-        for y in (22, 24): s.put(L if x < 14 else Pn if x < 20 else P.DEAD, x + (y == 24), y)
-    for x, y in ((3, 14), (1, 17), (5, 23)): s.put(L, x, y)
-    for x, y in ((19, 13), (14, 11)): s.put(Pn, x, y)
-    for x, y in ((29, 15),): s.put(P.DEAD, x, y)
+        for y in (22, 24): s.put(Pn if x < 20 else P.DEAD, x + (y == 24), y)
     # north: the bakery and the marble coast
     for x, y in ((24, 3), (26, 1), (16, 9), (18, 10), (24, 9), (22, 10), (25, 5)): s.put((P.LOLLI, P.CUPCAKE)[(x + y) % 2], x, y)
     for x, y in ((2, 2), (4, 2), (14, 1), (5, 5), (3, 5), (15, 5), (2, 8), (6, 9), (9, 9), (13, 9)): s.put(P.CYPRESS if (x + y) % 3 else P.COLUMN, x, y)
@@ -95,7 +92,7 @@ def cover(stage):
         n = 0
         for x, y in seg(r):
             if min(math.hypot(x - a, y - b) - c for a, b, c in base) > -2: n += 1
-            if n > (20 if k == 'sand' else 2): break               # (there is a man standing on the one to the sandbox)
+            if n > {'sand': 20, 7: 14}.get(k, 2): break           # (there is a man standing on the one to the sandbox, and Gregor)
             pts.append((x, y, 12))
     puffs = {}; hidden = [p for k, p in NODES.items() if k not in stage]
     for j in range(-1, H + 2):

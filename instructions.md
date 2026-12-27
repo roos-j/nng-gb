@@ -359,3 +359,10 @@ exact wording was not kept; they are summarized.
     is open he stands beside it and has three things to say.
   - Herr K. has new lines, seven while one has to wait, two for his fee, one for afterwards.
   - Twelve trees are gone from the map to make room for the new people's tiles.
+- **2026-12-27 06:37-07:04** — Build 66: more room for Gregor, visitors on the road.
+  - Advanced Addition World and Inequality World moved three places to the west: a long straight road leads to Advanced Multiplication World. Gregor stands in its middle; while he
+    blocks it, the hero walks up to him, and later he stands beside it.
+  - The dog and Claude are already standing on the road when the hero comes back to the map, and leave along it: the dog down towards the house, Claude to the east.
+  - Eight more trees are gone, and the forest is all pines and dead trees, to stay within video memory.
+  - Claude's figure stays the speech bubble.
+  - Noted for the project: old saves may break, the game is not released yet. (The save format did not change this time.)

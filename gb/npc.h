@@ -22,9 +22,10 @@ extern const uint8_t npc_fig[16][128], npc_face[17][256];
 #define ROAD_Y 536
 #define SB_X 120            /* on the road stub before the clouds that hide the sandbox */
 #define SB_Y 488
-#define GR_X 146            /* in the way, before the clouds; and beside the open road */
+#define GR_X 144            /* in the way, before the clouds; and beside the open road */
 #define GR_Y 152
-#define GR_X2 154
+#define GR_STEPS 24         /* from Inequality World's disc up to him */
+#define GR_X2 144
 #define GR_Y2 138
 void npc_load(uint8_t w) BANKED;
 void npc_frame(uint8_t w, uint8_t f) BANKED;    /* only one of the two pictures, in the first four of the slots */

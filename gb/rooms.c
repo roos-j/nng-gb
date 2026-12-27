@@ -162,7 +162,7 @@ extern const uint8_t dog_tiles[];
 #define DOG 'D'
 #define DOG_SLOT 222          /* 8 frames (down, up, side, sitting), then a heart */
 /* running sideways, for the world map: one of two pictures */
-void dog_run(uint8_t slot, uint8_t f) BANKED { set_sprite_data(slot, 4, dog_tiles + (f ? 5 : 4) * 64); }
+void dog_frame(uint8_t slot, uint8_t f) BANKED { set_sprite_data(slot, 4, dog_tiles + f * 64); }
 static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, msg, pets;     /* gleft: steps, or how long he sits */
 static void dog_home(void) { gx = 96; gy = 60; gdir = 3; gflip = 0; gleft = 90; gfollow = 0; gheart = 0; }
 static uint8_t far(uint8_t a, uint8_t b) { return a > b ? a - b : b - a; }
