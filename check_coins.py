@@ -10,4 +10,4 @@ shop = [int(x) for x in re.search(r'shop_price\[NITEMS\] = \{(.*?)\}', open('gb/
 earn = d('START_COINS') + sum(10 * x for i, x in enumerate(diff) if i != flt)
 cost = sum(shop) + d('SB_PRICE') + nh * d('HINT_PRICE')
 if __name__ == '__main__': print(f'perfect proofs earn {earn}, everything costs {cost} (shop {sum(shop)}, sandbox {d("SB_PRICE")}, hints {nh * d("HINT_PRICE")}): {max(0, cost - earn)} bonus coins needed for all of it')
-assert len(diff) == 102 and sum(shop) + d('SB_PRICE') <= earn
+assert len(diff) == 101 and sum(shop) + d('SB_PRICE') <= earn

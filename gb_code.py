@@ -27,7 +27,7 @@ def small_rows(gb):
     return out
 for small in (0, 2):
     os.environ['OPTS'] = str(small)
-    for i, key in ((77, 'intro'), (81, 'intro')):
+    for i, key in ((76, 'intro'), (80, 'intro')):
         gb = gb_with_progress(i); goto_level(gb, i); gb.tick(30)
         while not gb.has('A:tactic') and not small: gb.press('b', 40)
         if small: gb.tick(100); gb.press('b', 60)
@@ -46,7 +46,7 @@ for small in (0, 2):
         check(f'level {i}, font {"small" if small else "normal"}: {len(want)} lines of code', all(w in got for w in want) and (small or got == ''.join(want)), (code, [w for w in want if w not in got]))
 os.environ['OPTS'] = '0'
 # add_comm b: every n, b + n, and not b + b
-i = 72; gb = gb_with_progress(i); goto_level(gb, i); gb.tick(30)
+i = 71; gb = gb_with_progress(i); goto_level(gb, i); gb.tick(30)
 while not gb.has('A:tactic'): gb.press('b', 40)
 R = RP.Replay(i); avail = [t for t in GB_TACTICS if t in R.tacs]; P = Player(gb); P.level_start(); P.choose_tactic(avail, 'exact')
 for _ in range(120):

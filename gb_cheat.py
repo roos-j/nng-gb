@@ -20,8 +20,8 @@ def done(gb, slot, i): return gb.p.memory[0, 0xA010 + 256 * slot + 13 + i]
 def coins(gb): return int(re.search(r'\d+', gb.hud()[1])[0])
 def abab(gb, n=10):
     for b in 'abab': gb.press(b, n)
-gb = boot(1); check('a file for trying things out', gb.has('Cheat') and gb.has('0/102'), gb)
-gb.press('a', 500); check('it starts at the beginning', 'Home of Cheat' in gb.hud()[0] and '0/102' in gb.hud()[1], gb)
+gb = boot(1); check('a file for trying things out', gb.has('Cheat') and gb.has('0/101'), gb)
+gb.press('a', 500); check('it starts at the beginning', 'Home of Cheat' in gb.hud()[0] and '0/101' in gb.hud()[1], gb)
 gb.press('right', 200); gb.press('right', 200); gb.press('a', 300)
 while gb.p.memory[0xFF4A] != 120: gb.press('b', 60)      # the greeting
 gb.press('right', 200); check('the first level', gb.hud()[0].startswith('1 '), gb)

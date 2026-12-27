@@ -4,7 +4,7 @@ import sys, os, re; sys.path.insert(0, '/home/claude/nng2')
 from debug_at import *
 D = open('/home/claude/nng2/gb/data9.c').read(); LS = [(int(a), [int(x) for x in b.split(',')], int(c)) for a, b, c in re.findall(r'\{(\d+)UL,\{([\d,]*)\},(\d+)\}', D[D.index('lstyle['):])]
 from check_coins import diff
-A = open('/home/claude/nng2/gb/data.c').read(); A = A[A.index('const Level levels'):].split('\n')[1:103]; PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A]
+A = open('/home/claude/nng2/gb/data.c').read(); A = A[A.index('const Level levels'):].split('\n')[1:102]; PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A]
 MAP = open('/home/claude/nng2/gb/nng4.map').read(); f = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16)
 FEAT, ENTRY, MMA, SV = f('_last_fea') & 0xFFFF, f('_level_re'), f('_MM') & 0xFFFF, f('_sv') & 0xFFFF
 F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999; most = 0
@@ -24,7 +24,7 @@ def run(gb, i, steps, miss, shop=False, old=0, was=0, most=1500):
         sp = gb.p.register_file.SP
         for k, v in enumerate((i, steps, old, 0)): m[sp + 6 + k] = v
         for k in range(4): m[FEAT + k] = feat >> 8 * k & 255
-        m[SV + 13 + 102 + i] = was; m[SV + 13 + 102 + 102 + 10 + 23 + i] = 0
+        m[SV + 13 + 101 + i] = was; m[SV + 13 + 101 + 101 + 10 + 23 + i] = 0
     gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
     for b in 'abab': gb.press(b, 10)
     for _ in range(most):
@@ -37,7 +37,7 @@ def check(name, c, gb):
     if not c: ok = False; print('FAIL', name); print('\n'.join(gb.text()))
 def boot(o=4):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
-    data = [ord(c) for c in 'NGBBTRY'] + [0] * 6 + [50] * 102 + [5] * 102 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
+    data = [ord(c) for c in 'NGBCTRY'] + [0] * 6 + [50] * 101 + [5] * 101 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
     for i, b in enumerate(data + [0] * (256 - len(data))): m[0, 0xA110 + i] = b
     for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b
     gb.tick(90)
@@ -57,7 +57,7 @@ def news(i):
     return out
 if __name__ == '__main__':
     gb = boot(); shots = 'shots' in sys.argv
-    for i in range(102):
+    for i in range(101):
         style, keys, rule = LS[i]; bits = [1 << b for b in range(32) if style >> b & 1]
         for name, steps, miss, shop, old, was in (('perfect', PAR[i], 0, 0, 0, 0), ('nothing', PAR[i] + max(1, PAR[i] // 2), style, 0, 0, 0), ('replay', PAR[i], bits[-1] if bits else 0, 0, 40, 3), ('under', max(1, PAR[i] - 1), 0, 0, 87, 9), ('auto', PAR[i], style, 1, 0, 0)):
             t = run(gb, i, steps, miss, shop, old, was); s, c = expect(i, steps, miss, shop, was); j = ' '.join(t); m = gb.p.memory

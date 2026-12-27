@@ -33,7 +33,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `gb/build.sh` builds `gb/nng4.gb`. `gb/sb/` is the Lean sandbox.
 - `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
   NNG4 Lean sources (an NNG4 checkout outside this repo); `newworlds/mk.py` writes our level files into it: Divisibility, Temple of Primes and
-  what is new or changed in the original worlds; `levels_src/` holds copies of them. All of them must compile in real Lean 4 with the
+  what is new or changed in the original worlds; `levels_src/` holds copies of them. `drafts/` holds levels that are not in the game yet (Root World). All of them must compile in real Lean 4 with the
   original project. The original's own help texts stay, apart from small additions (`overrides.py`, keys by level number: shift them when levels move).
 - `bosses.py`: the bosses are the levels the original calls so, and our own; only they get the music and the platform. `stars.py`: how hard each level is. The
   trophy stands at the end of every world.
@@ -77,8 +77,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   as it is, nothing of ours goes in front;
   the button is only there when there is one (`hints_here`).
 - Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
-  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBB; older files are converted when they are
-  read (`gb/convert.c`, `reorder` for the last change, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
+  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBC; older files are converted when they are
+  read (`gb/convert.c`, `reorder` for NGB8 to NGBB, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
 - Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
   plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
   again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going. Tunes stay calm: slow, 16 bars, soft; only the boss is dramatic.

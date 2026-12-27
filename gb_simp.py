@@ -17,7 +17,7 @@ CASES = [(E(EQ, mul(A, n(1)), A), ['mul_one']), (E(EQ, add(A, n(0), B), add(n(0)
          (E(EX, v('x'), E(EQ, add(A, n(0)), v('x'))), []), (E(EQ, add(A, B, C, A, B), add(B, A, B, C, A)), AC), (E(EQ, add(A, B), C), ['mul_one'])]
 def main(limit=1.3, packs=0):
     os.environ['SHOP'] = hex(packs << 11)
-    LV = 101; gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); bad = 0
+    LV = 100; gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); bad = 0
     P.level_start(); a = int(re.search(r'(\w{8})\s+_MM\s', MAPT)[1], 16) + 1280; m = gb.p.memory
     av = gb_avail(LV)
     L76 = RP.LEVELS[76]['goal']
@@ -45,7 +45,7 @@ def main(limit=1.3, packs=0):
         else: gb.press('b', 40)
     if packs: return bad
     # ---- choosing
-    LV = 101; gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); m = gb.p.memory; rules = ['h', 'k'] + RP.available(LV)[1]
+    LV = 100; gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); m = gb.p.memory; rules = ['h', 'k'] + RP.available(LV)[1]
     def put(goal, hyps):
         for i in range(48): m[a + 1 + i] = goal[i] if i < len(goal) else 0
         m[a] = 1; m[a + 49] = 3; m[a + 60] = len(hyps)

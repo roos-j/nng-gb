@@ -13,7 +13,7 @@ def note(gb, what):
     global worst
     a = low(gb); worst = min(worst, a)
     print(f'{what:32} deepest {0xE000 - a:4} bytes, {a - HEAP} free', flush=True)
-for i in ([int(x) for x in sys.argv[1:]] or [16, 30, 47, 59, 73, 76, 82, 92, 95, 99, 100, 101]):
+for i in ([int(x) for x in sys.argv[1:]] or [16, 30, 47, 59, 71, 72, 75, 81, 91, 94, 98, 99, 100]):
     drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
     gb = gb_with_progress(i); paint(gb); goto_level(gb, i)
     P = Player(gb); P.level_start(); av = gb_avail(i)
@@ -23,7 +23,7 @@ for i in ([int(x) for x in sys.argv[1:]] or [16, 30, 47, 59, 73, 76, 82, 92, 95,
     for a in Rf.actions: P.do(a[:-1], av, a[-1], None); gb.tick(20)
     note(gb, RP.LEVELS[i]['title'][:30])
 os.environ['SHOP'] = '0x7F'
-for i, tac in ((30, 'ring'), (100, 'exact?'), (73, 'apply?'), (16, 'norm_num'), (100, 'claude')):
+for i, tac in ((30, 'ring'), (99, 'exact?'), (72, 'apply?'), (16, 'norm_num'), (99, 'claude')):
     drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
     gb = gb_with_progress(i); paint(gb); goto_level(gb, i)
     P = Player(gb); P.level_start()

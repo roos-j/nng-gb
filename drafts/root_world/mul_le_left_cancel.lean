@@ -1,7 +1,9 @@
-import Game.Levels.AdvMultiplication.L10mul_left_cancel
+import Game.Levels.Prime
 
-World "AdvMultiplication"
-Level 11
+-- Draft for Root World: not in the game (it was level 10, then 11, of Advanced Multiplication World in builds 55 to 62)
+
+World "Root"
+Level 1
 Title "mul_le_left_cancel"
 
 TheoremTab "≤"
@@ -15,7 +17,7 @@ TheoremDoc MyNat.mul_le_left_cancel as "mul_le_left_cancel" in "≤"
 Introduction
 "
 If `a ≠ 0` you can cancel it in `a * b = a * c`. You can do the same with `≤`,
-and the last level will help you.
+and `mul_left_cancel` will help you.
 "
 
 Statement mul_le_left_cancel (a b c : ℕ) (ha : a ≠ 0) (h : a * b ≤ a * c) : b ≤ c := by
@@ -35,6 +37,4 @@ Statement mul_le_left_cancel (a b c : ℕ) (ha : a ≠ 0) (h : a * b ≤ a * c) 
 
 Conclusion "
 In Lean's library this theorem is called `le_of_mul_le_mul_left`.
-
-We now have all the tools necessary to set up the basic theory of divisibility of naturals.
 "

@@ -332,3 +332,8 @@ exact wording was not kept; they are summarized.
   - The builder's "proves" gives a quantifier another letter when an input uses the same one.
   - Advanced Multiplication World ends with its two hardest levels; mul_right_eq_self comes before them, with a proof of its own (par 12, three stars). Save format NGBB, older files are converted.
   - Only discussed: theorems of later levels in old worlds, bonus levels, shorter lists.
+- **2026-12-27 02:09-02:43** — For the next build (no numbered build yet):
+  - Advanced Multiplication World has the original's ten levels in the original's order again: mul_left_cancel, then mul_right_eq_self in two steps.
+  - Our own mul_le_left_cancel is out of the game; it waits in `drafts/root_world` for a Root World. 101 levels, save format NGBC; older files are
+    converted, and coins and hints of that level are not lost.
+  - Decided, not built: theorems that no later world needs retire silently on leaving a completed world; no later theorems in old worlds.

@@ -17,7 +17,7 @@ O = {
          ('|Now click on "Next" to learn about the rw tactic.', '')],
  'L0H0': [('you can enter it in the text box under the goal and hit "Execute".', 'press A and choose it from the list of tactics.')],
  # remarks without any help in them: not offered as hints, since hints cost coins
- 'L1H1': None, 'L2H1': None, 'L50H1': None, 'L79H2': None,
+ 'L1H1': None, 'L2H1': None, 'L50H1': None, 'L78H2': None,
  'L2I': [(' Check out the "012" tab under "Theorems" on the right for this and other proofs.', '')],
  'L3I': [(' Type and then hit the space bar to get this arrow.', ' In the lemma list, press LEFT or RIGHT to get this arrow.')],
  'L6I': [(' Switch between the + (addition) and 012 (numerals) tabs under "Theorems" on the right to see which proofs you can rewrite.', '')],
@@ -68,10 +68,10 @@ O = {
            "Kevin Buzzard, the author of this game, set out to translate the proof by Wiles and Taylor into Lean, a task expected to take many years. In September 2026, Fermat's Last Theorem was proved in Lean by Claude.|None of your tactics will get you there. But maybe there is a place in town that sells something stronger...")],
  'L31C': [("Either that, or you used magic...", "Or rather, Claude did. Either way, it is in Lean now.")],
 # (57 is not on the builder's palette)
- 'L95H3': [('have h3 : 3 ∣ 57', 'have h3 : 3 ∣ 57|You can copy the 57: in the builder, press SELECT, choose a hypothesis with A, and go down to the number.')],
- 'L95I': [('So start with intro h.', 'So start with intro h.|To calculate with numbers you need the decide tactic. It is taught in Algorithm World.')],
- 'L95H5': [('decide can calculate.', 'decide can calculate. It is taught in Algorithm World.')],
- 'L81C': [('by clicking on it in the top right.', 'in the Library.')],
+ 'L94H3': [('have h3 : 3 ∣ 57', 'have h3 : 3 ∣ 57|You can copy the 57: in the builder, press SELECT, choose a hypothesis with A, and go down to the number.')],
+ 'L94I': [('So start with intro h.', 'So start with intro h.|To calculate with numbers you need the decide tactic. It is taught in Algorithm World.')],
+ 'L94H5': [('decide can calculate.', 'decide can calculate. It is taught in Algorithm World.')],
+ 'L80C': [('by clicking on it in the top right.', 'in the Library.')],
  'D:TacticDoc:rw': [(' (changes Ys to Xs; get the back arrow by typing eft or .)', ' (changes Ys to Xs)'),
                     (' (changes Xs to Ys in two hypotheses and the goal; get the ⊢ symbol with |-.)', ' (changes Xs to Ys in two hypotheses and the goal)'),
                     ('|- rw [h1, h2] (a sequence of rewrites)', ''),

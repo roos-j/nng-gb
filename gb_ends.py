@@ -23,7 +23,7 @@ check('decide before Algorithm World is automation, too', 'Try without autom' in
 check('no total, no difficulty', 'Total' not in t and 'Diff' not in t, gb)
 gb, P, av = play(8, 0); s0 = gb.text(); P.choose_tactic(av, 'decide'); gb.tick(60)
 check('decide on 0 + n = n: fails, no step', gb.has('decide failed') and not gb.has('1 decide'), gb); gb.shot('/tmp/end_decide.png')
-gb, P, av = play(82, 0, 'decide'); t = end(gb, 'decide_ok'); check('decide where it is taught', 'PERFECT' in t and 'Try without autom' not in t, gb)
+gb, P, av = play(81, 0, 'decide'); t = end(gb, 'decide_ok'); check('decide where it is taught', 'PERFECT' in t and 'Try without autom' not in t, gb)
 # the last level before Fermat's Last Theorem: no medal yet; with Fermat: the medal
 F = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
 for i in (F - 1, F):

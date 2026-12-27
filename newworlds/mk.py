@@ -820,58 +820,6 @@ f2 = added('LessOrEqual', 13, f, dict(name='lt_or_eq_of_le', title='lt_or_eq_of_
     concl='Nice!\n' + END.replace('\\\\', '\\')))
 change('LessOrEqual.lean', ('import Game.Levels.LessOrEqual.L11le_two\n', f'import Game.Levels.LessOrEqual.L11le_two\nimport Game.Levels.LessOrEqual.{f}\nimport Game.Levels.LessOrEqual.{f2}\n'))
 
-# Advanced Multiplication World ends with its two hardest levels. The original's last one, mul_right_eq_self, comes before them, with a proof that
-# does without mul_left_cancel
-g = added('AdvMultiplication', 9, 'L08mul_eq_zero', dict(name='mul_right_eq_self', title='mul_right_eq_self', tab='*',
-    docs=thmdoc('mul_right_eq_self', '`mul_right_eq_self a b` is a proof that if `a ≠ 0` and `a * b = a` then `b = 1`.', '*'),
-    intro='''
-The lemma proved in this level will be helpful
-in Divisibility World.
-''',
-    stmt='mul_right_eq_self (a b : ℕ) (ha : a ≠ 0) (h : a * b = a) : b = 1',
-    proof='''  Hint (hidden := true) "Split into cases `b = 0` and `b = succ d` with `cases b with d`."
-  cases b with d
-  · rw [mul_zero] at h
-    symm at h
-    tauto
-  · Hint (hidden := true) "Start with `rw [mul_succ] at h`. Then `add_left_eq_self` and `mul_eq_zero` will help you."
-    rw [mul_succ] at h
-    apply add_left_eq_self at h
-    apply mul_eq_zero at h
-    cases h with h1 h2
-    · tauto
-    · rw [h2]
-      rw [one_eq_succ_zero]
-      rfl''',
-    concl=''))
-g2 = 'L10mul_left_cancel'
-f = added('AdvMultiplication', 11, g2, dict(name='mul_le_left_cancel', title='mul_le_left_cancel', tab='≤',
-    docs=thmdoc('mul_le_left_cancel', '`mul_le_left_cancel a b c` is a proof that if `a ≠ 0` and `a * b ≤ a * c` then `b ≤ c`.', '≤'),
-    intro='''
-If `a ≠ 0` you can cancel it in `a * b = a * c`. You can do the same with `≤`,
-and the last level will help you.
-''',
-    stmt='mul_le_left_cancel (a b c : ℕ) (ha : a ≠ 0) (h : a * b ≤ a * c) : b ≤ c',
-    proof='''  Hint "Either `{b} ≤ {c}` or `{c} ≤ {b}`: `have k := le_total {b} {c}`."
-  have k := le_total b c
-  cases k with k k
-  · exact k
-  · Hint "In this case the two products are less than or equal to each other. So they are equal."
-    Hint (hidden := true) "`apply mul_le_mul_right {c} {b} {a} at {k}`"
-    apply mul_le_mul_right c b a at k
-    rw [mul_comm c a, mul_comm b a] at k
-    Hint (hidden := true) "`have h2 := le_antisymm ({a} * {b}) ({a} * {c}) {h} {k}`"
-    have h2 := le_antisymm (a * b) (a * c) h k
-    apply mul_left_cancel a b c ha at h2
-    rw [h2]
-    exact le_refl c''',
-    concl="In Lean's library this theorem is called `le_of_mul_le_mul_left`.\n\nWe now have all the tools necessary to set up the basic theory of divisibility of naturals."))
-change('AdvMultiplication/L09mul_left_cancel.lean', ('Level 9\n', 'Level 10\n'), ('import Game.Levels.AdvMultiplication.L08mul_eq_zero', f'import Game.Levels.AdvMultiplication.{g}'), to=f'AdvMultiplication/{g2}.lean')
-change('AdvMultiplication.lean', ('import Game.Levels.AdvMultiplication.L09mul_left_cancel\nimport Game.Levels.AdvMultiplication.L10mul_right_eq_self\n',
-       ''.join(f'import Game.Levels.AdvMultiplication.{x}\n' for x in (g, g2, f))))
-for x in ('L09mul_left_cancel', 'L10mul_right_eq_self', 'L10mul_le_left_cancel', 'L11mul_right_eq_self'):
-    if os.path.exists(f'{BASE}/AdvMultiplication/{x}.lean'): os.remove(f'{BASE}/AdvMultiplication/{x}.lean')
-
 # Tutorial World: 2 + 2 = 4 in six steps
 change('Tutorial/L08twoaddtwo.lean', ('''  rw [one_eq_succ_zero]
   rw [add_succ]

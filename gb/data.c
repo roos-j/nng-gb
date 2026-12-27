@@ -27,169 +27,167 @@ static const uint8_t LS22[] = {7,15,1,14,0};
 static const uint8_t LS23[] = {7,15,2,65,13,0};
 static const uint8_t LS24[] = {7,6,2,65,65,0};
 static const uint8_t LS25[] = {7,3,65,3,66,67,3,66,3,65,67,0};
-static const uint8_t LS26[] = {12,8,65,1,12,9,4,65,66,4,65,67,9,66,67,0};
+static const uint8_t LS26[] = {12,8,65,1,12,7,4,65,66,65,7,66,129,0};
 static const uint8_t LS27[] = {12,8,65,1,12,7,4,65,66,4,65,67,7,66,67,0};
-static const uint8_t LS28[] = {12,8,65,1,12,7,4,65,66,65,7,66,129,0};
-static const uint8_t LS29[] = {12,7,4,65,66,1,10,7,65,1,7,66,1,0};
-static const uint8_t LS30[] = {12,8,65,1,12,8,66,1,8,4,65,66,1,0};
-static const uint8_t LS31[] = {12,7,4,65,66,129,7,65,129,0};
-static const uint8_t LS32[] = {12,8,4,65,66,1,9,65,4,65,66,0};
-static const uint8_t LS33[] = {12,8,65,1,9,129,65,0};
-static const uint8_t LS34[] = {12,8,65,1,16,110,7,65,2,110,0};
-static const uint8_t LS35[] = {12,8,4,65,66,1,8,66,1,0};
-static const uint8_t LS36[] = {12,9,65,66,9,4,65,67,4,66,67,0};
-static const uint8_t LS37[] = {12,9,65,66,10,22,65,66,7,65,66,0};
-static const uint8_t LS38[] = {22,65,2,65,0};
-static const uint8_t LS39[] = {12,9,65,130,10,7,65,1,10,7,65,129,7,65,130,0};
-static const uint8_t LS40[] = {12,9,65,129,10,7,65,1,7,65,129,0};
-static const uint8_t LS41[] = {12,9,2,65,2,66,9,65,66,0};
-static const uint8_t LS42[] = {10,9,65,66,9,66,65,0};
-static const uint8_t LS43[] = {12,9,65,66,12,9,66,65,7,65,66,0};
-static const uint8_t LS44[] = {12,9,65,1,7,65,1,0};
-static const uint8_t LS45[] = {12,9,65,66,12,9,66,67,9,65,67,0};
-static const uint8_t LS46[] = {9,65,2,65,0};
-static const uint8_t LS47[] = {9,1,65,0};
-static const uint8_t LS48[] = {9,65,65,0};
-static const uint8_t LS49[] = {12,7,3,65,66,1,11,7,65,1,7,66,1,0};
-static const uint8_t LS50[] = {12,7,3,65,66,1,7,66,1,0};
-static const uint8_t LS51[] = {12,7,3,65,66,1,7,65,1,0};
-static const uint8_t LS52[] = {12,7,3,65,66,65,7,66,1,0};
-static const uint8_t LS53[] = {12,7,3,65,66,66,7,65,1,0};
-static const uint8_t LS54[] = {12,7,3,67,65,3,67,66,7,65,66,0};
-static const uint8_t LS55[] = {12,7,3,65,67,3,66,67,7,65,66,0};
-static const uint8_t LS56[] = {8,129,1,0};
-static const uint8_t LS57[] = {8,1,129,0};
-static const uint8_t LS58[] = {8,1,2,65,0};
-static const uint8_t LS59[] = {12,7,2,65,2,66,7,65,66,0};
-static const uint8_t LS60[] = {7,5,3,65,66,130,3,3,5,65,130,5,66,130,4,4,130,65,66,0};
-static const uint8_t LS61[] = {7,5,5,65,66,67,5,65,4,66,67,0};
-static const uint8_t LS62[] = {7,5,4,65,66,67,4,5,65,67,5,66,67,0};
-static const uint8_t LS63[] = {7,5,65,3,66,67,4,5,65,66,5,65,67,0};
-static const uint8_t LS64[] = {7,5,65,130,4,65,65,0};
-static const uint8_t LS65[] = {7,5,129,65,129,0};
-static const uint8_t LS66[] = {7,5,65,129,65,0};
-static const uint8_t LS67[] = {7,5,1,2,65,1,0};
-static const uint8_t LS68[] = {7,5,65,2,66,4,5,65,66,65,0};
-static const uint8_t LS69[] = {7,5,1,1,129,0};
-static const uint8_t LS70[] = {7,5,65,1,129,0};
-static const uint8_t LS71[] = {7,4,4,65,66,67,4,65,4,66,67,0};
-static const uint8_t LS72[] = {7,4,3,65,66,67,3,4,65,67,4,66,67,0};
-static const uint8_t LS73[] = {7,4,65,3,66,67,3,4,65,66,4,65,67,0};
-static const uint8_t LS74[] = {7,4,130,65,3,65,65,0};
-static const uint8_t LS75[] = {7,4,129,65,65,0};
-static const uint8_t LS76[] = {7,4,65,66,4,66,65,0};
-static const uint8_t LS77[] = {7,4,2,65,66,3,4,65,66,66,0};
-static const uint8_t LS78[] = {7,4,1,65,1,0};
-static const uint8_t LS79[] = {7,4,65,129,65,0};
-static const uint8_t LS80[] = {7,4,65,1,1,0};
-static const uint8_t LS81[] = {7,4,65,2,66,3,4,65,66,65,0};
-static const uint8_t LS82[] = {7,3,3,65,66,67,3,3,65,67,66,0};
-static const uint8_t LS83[] = {7,3,3,65,66,67,3,65,3,66,67,0};
-static const uint8_t LS84[] = {7,3,65,66,3,66,65,0};
-static const uint8_t LS85[] = {7,3,2,65,66,2,3,65,66,0};
-static const uint8_t LS86[] = {7,3,1,65,65,0};
-static const uint8_t LS87[] = {7,2,65,3,65,129,0};
-static const uint8_t LS88[] = {7,3,65,2,66,2,3,65,66,0};
-static const uint8_t LS89[] = {7,3,65,1,65,0};
-static const uint8_t LS90[] = {7,130,2,129,0};
-static const uint8_t LS91[] = {7,131,2,130,0};
-static const uint8_t LS92[] = {7,129,2,1,0};
-static const uint8_t LS93[] = {7,132,2,131,0};
+static const uint8_t LS28[] = {12,7,4,65,66,1,10,7,65,1,7,66,1,0};
+static const uint8_t LS29[] = {12,8,65,1,12,8,66,1,8,4,65,66,1,0};
+static const uint8_t LS30[] = {12,7,4,65,66,129,7,65,129,0};
+static const uint8_t LS31[] = {12,8,4,65,66,1,9,65,4,65,66,0};
+static const uint8_t LS32[] = {12,8,65,1,9,129,65,0};
+static const uint8_t LS33[] = {12,8,65,1,16,110,7,65,2,110,0};
+static const uint8_t LS34[] = {12,8,4,65,66,1,8,66,1,0};
+static const uint8_t LS35[] = {12,9,65,66,9,4,65,67,4,66,67,0};
+static const uint8_t LS36[] = {12,9,65,66,10,22,65,66,7,65,66,0};
+static const uint8_t LS37[] = {22,65,2,65,0};
+static const uint8_t LS38[] = {12,9,65,130,10,7,65,1,10,7,65,129,7,65,130,0};
+static const uint8_t LS39[] = {12,9,65,129,10,7,65,1,7,65,129,0};
+static const uint8_t LS40[] = {12,9,2,65,2,66,9,65,66,0};
+static const uint8_t LS41[] = {10,9,65,66,9,66,65,0};
+static const uint8_t LS42[] = {12,9,65,66,12,9,66,65,7,65,66,0};
+static const uint8_t LS43[] = {12,9,65,1,7,65,1,0};
+static const uint8_t LS44[] = {12,9,65,66,12,9,66,67,9,65,67,0};
+static const uint8_t LS45[] = {9,65,2,65,0};
+static const uint8_t LS46[] = {9,1,65,0};
+static const uint8_t LS47[] = {9,65,65,0};
+static const uint8_t LS48[] = {12,7,3,65,66,1,11,7,65,1,7,66,1,0};
+static const uint8_t LS49[] = {12,7,3,65,66,1,7,66,1,0};
+static const uint8_t LS50[] = {12,7,3,65,66,1,7,65,1,0};
+static const uint8_t LS51[] = {12,7,3,65,66,65,7,66,1,0};
+static const uint8_t LS52[] = {12,7,3,65,66,66,7,65,1,0};
+static const uint8_t LS53[] = {12,7,3,67,65,3,67,66,7,65,66,0};
+static const uint8_t LS54[] = {12,7,3,65,67,3,66,67,7,65,66,0};
+static const uint8_t LS55[] = {8,129,1,0};
+static const uint8_t LS56[] = {8,1,129,0};
+static const uint8_t LS57[] = {8,1,2,65,0};
+static const uint8_t LS58[] = {12,7,2,65,2,66,7,65,66,0};
+static const uint8_t LS59[] = {7,5,3,65,66,130,3,3,5,65,130,5,66,130,4,4,130,65,66,0};
+static const uint8_t LS60[] = {7,5,5,65,66,67,5,65,4,66,67,0};
+static const uint8_t LS61[] = {7,5,4,65,66,67,4,5,65,67,5,66,67,0};
+static const uint8_t LS62[] = {7,5,65,3,66,67,4,5,65,66,5,65,67,0};
+static const uint8_t LS63[] = {7,5,65,130,4,65,65,0};
+static const uint8_t LS64[] = {7,5,129,65,129,0};
+static const uint8_t LS65[] = {7,5,65,129,65,0};
+static const uint8_t LS66[] = {7,5,1,2,65,1,0};
+static const uint8_t LS67[] = {7,5,65,2,66,4,5,65,66,65,0};
+static const uint8_t LS68[] = {7,5,1,1,129,0};
+static const uint8_t LS69[] = {7,5,65,1,129,0};
+static const uint8_t LS70[] = {7,4,4,65,66,67,4,65,4,66,67,0};
+static const uint8_t LS71[] = {7,4,3,65,66,67,3,4,65,67,4,66,67,0};
+static const uint8_t LS72[] = {7,4,65,3,66,67,3,4,65,66,4,65,67,0};
+static const uint8_t LS73[] = {7,4,130,65,3,65,65,0};
+static const uint8_t LS74[] = {7,4,129,65,65,0};
+static const uint8_t LS75[] = {7,4,65,66,4,66,65,0};
+static const uint8_t LS76[] = {7,4,2,65,66,3,4,65,66,66,0};
+static const uint8_t LS77[] = {7,4,1,65,1,0};
+static const uint8_t LS78[] = {7,4,65,129,65,0};
+static const uint8_t LS79[] = {7,4,65,1,1,0};
+static const uint8_t LS80[] = {7,4,65,2,66,3,4,65,66,65,0};
+static const uint8_t LS81[] = {7,3,3,65,66,67,3,3,65,67,66,0};
+static const uint8_t LS82[] = {7,3,3,65,66,67,3,65,3,66,67,0};
+static const uint8_t LS83[] = {7,3,65,66,3,66,65,0};
+static const uint8_t LS84[] = {7,3,2,65,66,2,3,65,66,0};
+static const uint8_t LS85[] = {7,3,1,65,65,0};
+static const uint8_t LS86[] = {7,2,65,3,65,129,0};
+static const uint8_t LS87[] = {7,3,65,2,66,2,3,65,66,0};
+static const uint8_t LS88[] = {7,3,65,1,65,0};
+static const uint8_t LS89[] = {7,130,2,129,0};
+static const uint8_t LS90[] = {7,131,2,130,0};
+static const uint8_t LS91[] = {7,129,2,1,0};
+static const uint8_t LS92[] = {7,132,2,131,0};
 const Lemma lemmas[NLEMMAS] = {
-  {"infinite_primes", LS0, 1, 101, 1, 560},
-  {"exists_prime_factor", LS1, 1, 100, 1, 561},
-  {"prime_or_dvd", LS2, 1, 99, 1, 562},
-  {"not_prime_mul", LS3, 2, 98, 1, 563},
-  {"prime_two", LS4, 0, 97, 1, 564},
-  {"eq_of_prime_dvd", LS5, 2, 96, 1, 565},
-  {"dvd_fact", LS6, 2, 94, 1, 566},
-  {"fact_ne_zero", LS7, 1, 93, 1, 567},
-  {"fact_zero", LS8, 0, 93, 0, 568},
-  {"fact_succ", LS9, 1, 93, 0, 569},
-  {"dvd_add_right", LS10, 3, 92, 1, 570},
-  {"dvd_antisymm", LS11, 2, 91, 1, 571},
-  {"dvd_bounds", LS12, 2, 90, 1, 572},
-  {"dvd_one", LS13, 1, 89, 1, 573},
-  {"dvd_add", LS14, 3, 88, 1, 574},
-  {"dvd_trans", LS15, 3, 87, 1, 575},
-  {"eq_zero_of_zero_dvd", LS16, 1, 86, 1, 576},
-  {"dvd_mul_right", LS17, 2, 85, 1, 577},
-  {"dvd_zero", LS18, 1, 84, 1, 578},
-  {"dvd_refl", LS19, 1, 83, 1, 579},
-  {"succ_ne_succ", LS20, 2, 80, 1, 580},
-  {"succ_ne_zero", LS21, 1, 79, 1, 581},
-  {"is_zero_zero", LS22, 0, 79, 0, 582},
-  {"is_zero_succ", LS23, 1, 79, 0, 583},
-  {"pred_succ", LS24, 1, 78, 0, 584},
-  {"add_left_comm", LS25, 3, 74, 1, 585},
-  {"mul_le_left_cancel", LS26, 3, 73, 1, 586},
-  {"mul_left_cancel", LS27, 3, 72, 1, 587},
-  {"mul_right_eq_self", LS28, 2, 71, 1, 588},
-  {"mul_eq_zero", LS29, 2, 70, 1, 589},
-  {"mul_ne_zero", LS30, 2, 69, 1, 590},
-  {"mul_right_eq_one", LS31, 2, 68, 1, 591},
-  {"le_mul_right", LS32, 2, 67, 1, 592},
-  {"one_le_of_ne_zero", LS33, 1, 66, 1, 593},
-  {"eq_succ_of_ne_zero", LS34, 1, 65, 1, 594},
-  {"mul_left_ne_zero", LS35, 2, 64, 1, 595},
-  {"mul_le_mul_right", LS36, 3, 63, 1, 596},
-  {"lt_or_eq_of_le", LS37, 2, 62, 1, 597},
-  {"lt_succ_self", LS38, 1, 61, 1, 598},
-  {"le_two", LS39, 1, 60, 1, 599},
-  {"le_one", LS40, 1, 59, 1, 600},
-  {"le_of_succ_le_succ", LS41, 2, 58, 1, 601},
-  {"le_total", LS42, 2, 57, 1, 602},
-  {"le_antisymm", LS43, 2, 55, 1, 603},
-  {"le_zero", LS44, 1, 54, 1, 604},
-  {"le_trans", LS45, 3, 53, 1, 605},
-  {"le_succ_self", LS46, 1, 52, 1, 606},
-  {"zero_le", LS47, 1, 51, 1, 607},
-  {"le_refl", LS48, 1, 50, 1, 608},
-  {"add_eq_zero", LS49, 2, 49, 1, 609},
-  {"add_left_eq_zero", LS50, 2, 48, 1, 610},
-  {"add_right_eq_zero", LS51, 2, 47, 1, 611},
-  {"add_right_eq_self", LS52, 2, 46, 1, 612},
-  {"add_left_eq_self", LS53, 2, 45, 1, 613},
-  {"add_left_cancel", LS54, 3, 44, 1, 614},
-  {"add_right_cancel", LS55, 3, 43, 1, 615},
-  {"one_ne_zero", LS56, 0, 41, 1, 616},
-  {"zero_ne_one", LS57, 0, 40, 1, 617},
-  {"zero_ne_succ", LS58, 1, 40, 0, 618},
-  {"succ_inj", LS59, 2, 35, 0, 619},
-  {"add_sq", LS60, 2, 30, 1, 620},
-  {"pow_pow", LS61, 3, 29, 1, 621},
-  {"mul_pow", LS62, 3, 28, 1, 622},
-  {"pow_add", LS63, 3, 27, 1, 623},
-  {"pow_two", LS64, 1, 26, 1, 624},
-  {"one_pow", LS65, 1, 25, 1, 625},
-  {"pow_one", LS66, 1, 24, 1, 626},
-  {"zero_pow_succ", LS67, 1, 23, 1, 627},
-  {"pow_succ", LS68, 2, 23, 0, 628},
-  {"zero_pow_zero", LS69, 0, 22, 1, 629},
-  {"pow_zero", LS70, 1, 22, 0, 630},
-  {"mul_assoc", LS71, 3, 21, 1, 631},
-  {"add_mul", LS72, 3, 20, 1, 632},
-  {"mul_add", LS73, 3, 19, 1, 633},
-  {"two_mul", LS74, 1, 18, 1, 634},
-  {"one_mul", LS75, 1, 17, 1, 635},
-  {"mul_comm", LS76, 2, 16, 1, 636},
-  {"succ_mul", LS77, 2, 15, 1, 637},
-  {"zero_mul", LS78, 1, 14, 1, 638},
-  {"mul_one", LS79, 1, 13, 1, 639},
-  {"mul_zero", LS80, 1, 13, 0, 640},
-  {"mul_succ", LS81, 2, 13, 0, 641},
-  {"add_right_comm", LS82, 3, 12, 1, 642},
-  {"add_assoc", LS83, 3, 11, 1, 643},
-  {"add_comm", LS84, 2, 10, 1, 644},
-  {"succ_add", LS85, 2, 9, 1, 645},
-  {"zero_add", LS86, 1, 8, 1, 646},
-  {"succ_eq_add_one", LS87, 1, 6, 1, 647},
-  {"add_succ", LS88, 2, 6, 0, 648},
-  {"add_zero", LS89, 1, 4, 0, 649},
-  {"two_eq_succ_one", LS90, 0, 2, 0, 650},
-  {"three_eq_succ_two", LS91, 0, 2, 0, 651},
-  {"one_eq_succ_zero", LS92, 0, 2, 0, 652},
-  {"four_eq_succ_three", LS93, 0, 2, 0, 653},
+  {"infinite_primes", LS0, 1, 100, 1, 551},
+  {"exists_prime_factor", LS1, 1, 99, 1, 552},
+  {"prime_or_dvd", LS2, 1, 98, 1, 553},
+  {"not_prime_mul", LS3, 2, 97, 1, 554},
+  {"prime_two", LS4, 0, 96, 1, 555},
+  {"eq_of_prime_dvd", LS5, 2, 95, 1, 556},
+  {"dvd_fact", LS6, 2, 93, 1, 557},
+  {"fact_ne_zero", LS7, 1, 92, 1, 558},
+  {"fact_zero", LS8, 0, 92, 0, 559},
+  {"fact_succ", LS9, 1, 92, 0, 560},
+  {"dvd_add_right", LS10, 3, 91, 1, 561},
+  {"dvd_antisymm", LS11, 2, 90, 1, 562},
+  {"dvd_bounds", LS12, 2, 89, 1, 563},
+  {"dvd_one", LS13, 1, 88, 1, 564},
+  {"dvd_add", LS14, 3, 87, 1, 565},
+  {"dvd_trans", LS15, 3, 86, 1, 566},
+  {"eq_zero_of_zero_dvd", LS16, 1, 85, 1, 567},
+  {"dvd_mul_right", LS17, 2, 84, 1, 568},
+  {"dvd_zero", LS18, 1, 83, 1, 569},
+  {"dvd_refl", LS19, 1, 82, 1, 570},
+  {"succ_ne_succ", LS20, 2, 79, 1, 571},
+  {"succ_ne_zero", LS21, 1, 78, 1, 572},
+  {"is_zero_zero", LS22, 0, 78, 0, 573},
+  {"is_zero_succ", LS23, 1, 78, 0, 574},
+  {"pred_succ", LS24, 1, 77, 0, 575},
+  {"add_left_comm", LS25, 3, 73, 1, 576},
+  {"mul_right_eq_self", LS26, 2, 72, 1, 577},
+  {"mul_left_cancel", LS27, 3, 71, 1, 578},
+  {"mul_eq_zero", LS28, 2, 70, 1, 579},
+  {"mul_ne_zero", LS29, 2, 69, 1, 580},
+  {"mul_right_eq_one", LS30, 2, 68, 1, 581},
+  {"le_mul_right", LS31, 2, 67, 1, 582},
+  {"one_le_of_ne_zero", LS32, 1, 66, 1, 583},
+  {"eq_succ_of_ne_zero", LS33, 1, 65, 1, 584},
+  {"mul_left_ne_zero", LS34, 2, 64, 1, 585},
+  {"mul_le_mul_right", LS35, 3, 63, 1, 586},
+  {"lt_or_eq_of_le", LS36, 2, 62, 1, 587},
+  {"lt_succ_self", LS37, 1, 61, 1, 588},
+  {"le_two", LS38, 1, 60, 1, 589},
+  {"le_one", LS39, 1, 59, 1, 590},
+  {"le_of_succ_le_succ", LS40, 2, 58, 1, 591},
+  {"le_total", LS41, 2, 57, 1, 592},
+  {"le_antisymm", LS42, 2, 55, 1, 593},
+  {"le_zero", LS43, 1, 54, 1, 594},
+  {"le_trans", LS44, 3, 53, 1, 595},
+  {"le_succ_self", LS45, 1, 52, 1, 596},
+  {"zero_le", LS46, 1, 51, 1, 597},
+  {"le_refl", LS47, 1, 50, 1, 598},
+  {"add_eq_zero", LS48, 2, 49, 1, 599},
+  {"add_left_eq_zero", LS49, 2, 48, 1, 600},
+  {"add_right_eq_zero", LS50, 2, 47, 1, 601},
+  {"add_right_eq_self", LS51, 2, 46, 1, 602},
+  {"add_left_eq_self", LS52, 2, 45, 1, 603},
+  {"add_left_cancel", LS53, 3, 44, 1, 604},
+  {"add_right_cancel", LS54, 3, 43, 1, 605},
+  {"one_ne_zero", LS55, 0, 41, 1, 606},
+  {"zero_ne_one", LS56, 0, 40, 1, 607},
+  {"zero_ne_succ", LS57, 1, 40, 0, 608},
+  {"succ_inj", LS58, 2, 35, 0, 609},
+  {"add_sq", LS59, 2, 30, 1, 610},
+  {"pow_pow", LS60, 3, 29, 1, 611},
+  {"mul_pow", LS61, 3, 28, 1, 612},
+  {"pow_add", LS62, 3, 27, 1, 613},
+  {"pow_two", LS63, 1, 26, 1, 614},
+  {"one_pow", LS64, 1, 25, 1, 615},
+  {"pow_one", LS65, 1, 24, 1, 616},
+  {"zero_pow_succ", LS66, 1, 23, 1, 617},
+  {"pow_succ", LS67, 2, 23, 0, 618},
+  {"zero_pow_zero", LS68, 0, 22, 1, 619},
+  {"pow_zero", LS69, 1, 22, 0, 620},
+  {"mul_assoc", LS70, 3, 21, 1, 621},
+  {"add_mul", LS71, 3, 20, 1, 622},
+  {"mul_add", LS72, 3, 19, 1, 623},
+  {"two_mul", LS73, 1, 18, 1, 624},
+  {"one_mul", LS74, 1, 17, 1, 625},
+  {"mul_comm", LS75, 2, 16, 1, 626},
+  {"succ_mul", LS76, 2, 15, 1, 627},
+  {"zero_mul", LS77, 1, 14, 1, 628},
+  {"mul_one", LS78, 1, 13, 1, 629},
+  {"mul_zero", LS79, 1, 13, 0, 630},
+  {"mul_succ", LS80, 2, 13, 0, 631},
+  {"add_right_comm", LS81, 3, 12, 1, 632},
+  {"add_assoc", LS82, 3, 11, 1, 633},
+  {"add_comm", LS83, 2, 10, 1, 634},
+  {"succ_add", LS84, 2, 9, 1, 635},
+  {"zero_add", LS85, 1, 8, 1, 636},
+  {"succ_eq_add_one", LS86, 1, 6, 1, 637},
+  {"add_succ", LS87, 2, 6, 0, 638},
+  {"add_zero", LS88, 1, 4, 0, 639},
+  {"two_eq_succ_one", LS89, 0, 2, 0, 640},
+  {"three_eq_succ_two", LS90, 0, 2, 0, 641},
+  {"one_eq_succ_zero", LS91, 0, 2, 0, 642},
+  {"four_eq_succ_three", LS92, 0, 2, 0, 643},
 };
 static const uint8_t LG0[] = {7,3,4,135,120,113,3,4,135,120,113,0};
 static const uint8_t LH0[] = {0};
@@ -333,68 +331,66 @@ static const uint8_t LG69[] = {8,4,97,98,1,0};
 static const uint8_t LH69[] = {8,97,1,8,98,1,0};
 static const uint8_t LG70[] = {10,7,97,1,7,98,1,0};
 static const uint8_t LH70[] = {7,4,97,98,1,0};
-static const uint8_t LG71[] = {7,98,129,0};
-static const uint8_t LH71[] = {8,97,1,7,4,97,98,97,0};
-static const uint8_t LG72[] = {7,98,99,0};
-static const uint8_t LH72[] = {8,97,1,7,4,97,98,4,97,99,0};
-static const uint8_t LG73[] = {9,98,99,0};
-static const uint8_t LH73[] = {8,97,1,9,4,97,98,4,97,99,0};
-static const uint8_t LG74[] = {7,3,97,3,98,99,3,98,3,97,99,0};
+static const uint8_t LG71[] = {7,98,99,0};
+static const uint8_t LH71[] = {8,97,1,7,4,97,98,4,97,99,0};
+static const uint8_t LG72[] = {7,98,129,0};
+static const uint8_t LH72[] = {8,97,1,7,4,97,98,97,0};
+static const uint8_t LG73[] = {7,3,97,3,98,99,3,98,3,97,99,0};
+static const uint8_t LH73[] = {0};
+static const uint8_t LG74[] = {7,3,3,97,98,3,99,100,3,3,3,97,99,100,98,0};
 static const uint8_t LH74[] = {0};
-static const uint8_t LG75[] = {7,3,3,97,98,3,99,100,3,3,3,97,99,100,98,0};
+static const uint8_t LG75[] = {7,3,3,3,100,102,3,104,3,97,99,3,3,103,101,98,3,3,3,3,3,3,3,97,98,99,100,101,102,103,104,0};
 static const uint8_t LH75[] = {0};
 static const uint8_t LG76[] = {7,3,3,3,100,102,3,104,3,97,99,3,3,103,101,98,3,3,3,3,3,3,3,97,98,99,100,101,102,103,104,0};
 static const uint8_t LH76[] = {0};
-static const uint8_t LG77[] = {7,3,3,3,100,102,3,104,3,97,99,3,3,103,101,98,3,3,3,3,3,3,3,97,98,99,100,101,102,103,104,0};
-static const uint8_t LH77[] = {0};
-static const uint8_t LG78[] = {7,97,98,0};
-static const uint8_t LH78[] = {7,2,97,2,98,0};
-static const uint8_t LG79[] = {8,2,97,1,0};
-static const uint8_t LH79[] = {0};
-static const uint8_t LG80[] = {8,2,109,2,110,0};
-static const uint8_t LH80[] = {8,109,110,0};
-static const uint8_t LG81[] = {7,3,148,148,168,0};
+static const uint8_t LG77[] = {7,97,98,0};
+static const uint8_t LH77[] = {7,2,97,2,98,0};
+static const uint8_t LG78[] = {8,2,97,1,0};
+static const uint8_t LH78[] = {0};
+static const uint8_t LG79[] = {8,2,109,2,110,0};
+static const uint8_t LH79[] = {8,109,110,0};
+static const uint8_t LG80[] = {7,3,148,148,168,0};
+static const uint8_t LH80[] = {0};
+static const uint8_t LG81[] = {8,3,130,130,133,0};
 static const uint8_t LH81[] = {0};
-static const uint8_t LG82[] = {8,3,130,130,133,0};
+static const uint8_t LG82[] = {18,97,97,0};
 static const uint8_t LH82[] = {0};
-static const uint8_t LG83[] = {18,97,97,0};
+static const uint8_t LG83[] = {18,97,1,0};
 static const uint8_t LH83[] = {0};
-static const uint8_t LG84[] = {18,97,1,0};
+static const uint8_t LG84[] = {18,97,4,97,98,0};
 static const uint8_t LH84[] = {0};
-static const uint8_t LG85[] = {18,97,4,97,98,0};
-static const uint8_t LH85[] = {0};
-static const uint8_t LG86[] = {7,97,1,0};
-static const uint8_t LH86[] = {18,1,97,0};
-static const uint8_t LG87[] = {18,97,99,0};
-static const uint8_t LH87[] = {18,97,98,18,98,99,0};
-static const uint8_t LG88[] = {18,97,3,98,99,0};
-static const uint8_t LH88[] = {18,97,98,18,97,99,0};
-static const uint8_t LG89[] = {7,97,129,0};
-static const uint8_t LH89[] = {18,97,129,0};
-static const uint8_t LG90[] = {11,9,129,97,9,97,98,0};
-static const uint8_t LH90[] = {18,97,98,8,98,1,0};
-static const uint8_t LG91[] = {7,97,98,0};
-static const uint8_t LH91[] = {18,97,98,18,98,97,0};
-static const uint8_t LG92[] = {18,97,99,0};
-static const uint8_t LH92[] = {18,97,98,18,97,3,98,99,0};
-static const uint8_t LG93[] = {8,20,110,1,0};
-static const uint8_t LH93[] = {0};
-static const uint8_t LG94[] = {18,97,20,110,0};
-static const uint8_t LH94[] = {9,129,97,9,97,110,0};
-static const uint8_t LG95[] = {12,19,185,13,0};
-static const uint8_t LH95[] = {0};
-static const uint8_t LG96[] = {7,112,113,0};
-static const uint8_t LH96[] = {19,112,19,113,18,112,113,0};
-static const uint8_t LG97[] = {19,130,0};
-static const uint8_t LH97[] = {0};
-static const uint8_t LG98[] = {12,19,4,97,98,13,0};
-static const uint8_t LH98[] = {8,97,129,8,98,129,0};
-static const uint8_t LG99[] = {10,19,110,16,97,11,18,97,110,11,22,129,97,22,97,110,0};
+static const uint8_t LG85[] = {7,97,1,0};
+static const uint8_t LH85[] = {18,1,97,0};
+static const uint8_t LG86[] = {18,97,99,0};
+static const uint8_t LH86[] = {18,97,98,18,98,99,0};
+static const uint8_t LG87[] = {18,97,3,98,99,0};
+static const uint8_t LH87[] = {18,97,98,18,97,99,0};
+static const uint8_t LG88[] = {7,97,129,0};
+static const uint8_t LH88[] = {18,97,129,0};
+static const uint8_t LG89[] = {11,9,129,97,9,97,98,0};
+static const uint8_t LH89[] = {18,97,98,8,98,1,0};
+static const uint8_t LG90[] = {7,97,98,0};
+static const uint8_t LH90[] = {18,97,98,18,98,97,0};
+static const uint8_t LG91[] = {18,97,99,0};
+static const uint8_t LH91[] = {18,97,98,18,97,3,98,99,0};
+static const uint8_t LG92[] = {8,20,110,1,0};
+static const uint8_t LH92[] = {0};
+static const uint8_t LG93[] = {18,97,20,110,0};
+static const uint8_t LH93[] = {9,129,97,9,97,110,0};
+static const uint8_t LG94[] = {12,19,185,13,0};
+static const uint8_t LH94[] = {0};
+static const uint8_t LG95[] = {7,112,113,0};
+static const uint8_t LH95[] = {19,112,19,113,18,112,113,0};
+static const uint8_t LG96[] = {19,130,0};
+static const uint8_t LH96[] = {0};
+static const uint8_t LG97[] = {12,19,4,97,98,13,0};
+static const uint8_t LH97[] = {8,97,129,8,98,129,0};
+static const uint8_t LG98[] = {10,19,110,16,97,11,18,97,110,11,22,129,97,22,97,110,0};
+static const uint8_t LH98[] = {9,130,110,0};
+static const uint8_t LG99[] = {16,112,11,19,112,18,112,110,0};
 static const uint8_t LH99[] = {9,130,110,0};
-static const uint8_t LG100[] = {16,112,11,19,112,18,112,110,0};
-static const uint8_t LH100[] = {9,130,110,0};
-static const uint8_t LG101[] = {16,112,11,9,110,112,19,112,0};
-static const uint8_t LH101[] = {0};
+static const uint8_t LG100[] = {16,112,11,9,110,112,19,112,0};
+static const uint8_t LH100[] = {0};
 const Level levels[NLEVELS] = {
   {0, 1, "The rfl tactic", "", 2, "xq", 0, "", LH0, LG0, 12, 13, 0, 1, 1, 1},
   {0, 2, "the rw tactic", "", 2, "xy", 1, "h", LH1, LG1, 16, 17, 1, 2, 2, 1},
@@ -467,37 +463,36 @@ const Level levels[NLEVELS] = {
   {7, 6, "mul_right_eq_one", "mul_right_eq_one", 2, "xy", 1, "h", LH68, LG68, 316, 317, 90, 5, 11, 3},
   {7, 7, "mul_ne_zero", "mul_ne_zero", 2, "ab", 2, "ha hb", LH69, LG69, 328, 329, 95, 1, 10, 3},
   {7, 8, "mul_eq_zero", "mul_eq_zero", 2, "ab", 1, "h", LH70, LG70, 332, 333, 96, 2, 2, 2},
-  {7, 9, "mul_right_eq_self", "mul_right_eq_self", 2, "ab", 2, "ha h", LH71, LG71, 338, 339, 98, 2, 12, 3},
-  {7, 10, "mul_left_cancel", "mul_left_cancel", 3, "abc", 2, "ha h", LH72, LG72, 344, 345, 100, 4, 19, 5},
-  {7, 11, "mul_le_left_cancel", "mul_le_left_cancel", 3, "abc", 2, "ha h", LH73, LG73, 353, 354, 104, 4, 10, 4},
-  {8, 1, "add_left_comm", "add_left_comm", 3, "abc", 0, "", LH74, LG74, 362, 363, 108, 0, 4, 2},
-  {8, 2, "making life easier", "", 4, "abcd", 0, "", LH75, LG75, 364, 365, 108, 4, 6, 2},
-  {8, 3, "making life simple", "", 8, "abcdefgh", 0, "", LH76, LG76, 373, 374, 112, 1, 1, 1},
-  {8, 4, "the simplest approach", "", 8, "abcdefgh", 0, "", LH77, LG77, 377, 378, 113, 0, 1, 1},
-  {8, 5, "pred", "", 2, "ab", 1, "h", LH78, LG78, 379, 380, 113, 1, 4, 2},
-  {8, 6, "is_zero", "succ_ne_zero", 1, "a", 0, "", LH79, LG79, 383, 384, 114, 2, 5, 2},
-  {8, 7, "An algorithm for equality", "succ_ne_succ", 2, "mn", 1, "h", LH80, LG80, 389, 390, 116, 0, 2, 1},
-  {8, 8, "decide", "", 0, "", 0, "", LH81, LG81, 391, 392, 116, 0, 1, 1},
-  {8, 9, "decide again", "", 0, "", 0, "", LH82, LG82, 393, 394, 116, 0, 1, 1},
-  {9, 1, "dvd_refl", "dvd_refl", 1, "a", 0, "", LH83, LG83, 395, 396, 116, 2, 3, 1},
-  {9, 2, "dvd_zero", "dvd_zero", 1, "a", 0, "", LH84, LG84, 401, 402, 118, 1, 3, 1},
-  {9, 3, "dvd_mul_right", "dvd_mul_right", 2, "ab", 0, "", LH85, LG85, 405, 406, 119, 1, 2, 1},
-  {9, 4, "eq_zero_of_zero_dvd", "eq_zero_of_zero_dvd", 1, "a", 1, "h", LH86, LG86, 409, 410, 120, 1, 3, 1},
-  {9, 5, "dvd_trans", "dvd_trans", 3, "abc", 2, "h1 h2", LH87, LG87, 413, 414, 121, 3, 7, 2},
-  {9, 6, "dvd_add", "dvd_add", 3, "abc", 2, "h1 h2", LH88, LG88, 421, 422, 124, 1, 7, 2},
-  {9, 7, "dvd_one", "dvd_one", 1, "a", 1, "h", LH89, LG89, 425, 426, 125, 1, 4, 2},
-  {9, 8, "dvd_bounds", "dvd_bounds", 2, "ab", 2, "h1 h2", LH90, LG90, 429, 430, 126, 2, 10, 3},
-  {9, 9, "dvd_antisymm", "dvd_antisymm", 2, "ab", 2, "h1 h2", LH91, LG91, 435, 436, 128, 5, 17, 4},
-  {9, 10, "dvd_add_right", "dvd_add_right", 3, "abc", 2, "h1 h2", LH92, LG92, 447, 448, 133, 3, 21, 5},
-  {9, 11, "Factorials", "fact_ne_zero", 1, "n", 0, "", LH93, LG93, 455, 456, 136, 3, 8, 2},
-  {9, 12, "dvd_fact", "dvd_fact", 2, "an", 2, "h1 h2", LH94, LG94, 463, 464, 139, 3, 19, 4},
-  {10, 1, "Not prime", "", 0, "", 0, "", LH95, LG95, 471, 472, 142, 7, 7, 3},
-  {10, 2, "Two primes", "eq_of_prime_dvd", 2, "pq", 3, "hp hq h", LH96, LG96, 486, 487, 149, 4, 8, 3},
-  {10, 3, "Two is prime", "prime_two", 0, "", 0, "", LH97, LG97, 496, 497, 153, 6, 14, 4},
-  {10, 4, "Products", "not_prime_mul", 2, "ab", 2, "ha hb", LH98, LG98, 509, 510, 159, 4, 13, 4},
-  {10, 5, "Prime or composite", "prime_or_dvd", 1, "n", 1, "h1", LH99, LG99, 518, 519, 163, 6, 27, 5},
-  {10, 6, "Strong induction", "exists_prime_factor", 1, "n", 1, "h", LH100, LG100, 532, 533, 169, 4, 17, 4},
-  {10, 7, "Euclid's theorem", "infinite_primes", 1, "n", 0, "", LH101, LG101, 542, 543, 173, 8, 27, 5},
+  {7, 9, "mul_left_cancel", "mul_left_cancel", 3, "abc", 2, "ha h", LH71, LG71, 338, 339, 98, 4, 19, 5},
+  {7, 10, "mul_right_eq_self", "mul_right_eq_self", 2, "ab", 2, "ha h", LH72, LG72, 347, 348, 102, 2, 2, 2},
+  {8, 1, "add_left_comm", "add_left_comm", 3, "abc", 0, "", LH73, LG73, 353, 354, 104, 0, 4, 2},
+  {8, 2, "making life easier", "", 4, "abcd", 0, "", LH74, LG74, 355, 356, 104, 4, 6, 2},
+  {8, 3, "making life simple", "", 8, "abcdefgh", 0, "", LH75, LG75, 364, 365, 108, 1, 1, 1},
+  {8, 4, "the simplest approach", "", 8, "abcdefgh", 0, "", LH76, LG76, 368, 369, 109, 0, 1, 1},
+  {8, 5, "pred", "", 2, "ab", 1, "h", LH77, LG77, 370, 371, 109, 1, 4, 2},
+  {8, 6, "is_zero", "succ_ne_zero", 1, "a", 0, "", LH78, LG78, 374, 375, 110, 2, 5, 2},
+  {8, 7, "An algorithm for equality", "succ_ne_succ", 2, "mn", 1, "h", LH79, LG79, 380, 381, 112, 0, 2, 1},
+  {8, 8, "decide", "", 0, "", 0, "", LH80, LG80, 382, 383, 112, 0, 1, 1},
+  {8, 9, "decide again", "", 0, "", 0, "", LH81, LG81, 384, 385, 112, 0, 1, 1},
+  {9, 1, "dvd_refl", "dvd_refl", 1, "a", 0, "", LH82, LG82, 386, 387, 112, 2, 3, 1},
+  {9, 2, "dvd_zero", "dvd_zero", 1, "a", 0, "", LH83, LG83, 392, 393, 114, 1, 3, 1},
+  {9, 3, "dvd_mul_right", "dvd_mul_right", 2, "ab", 0, "", LH84, LG84, 396, 397, 115, 1, 2, 1},
+  {9, 4, "eq_zero_of_zero_dvd", "eq_zero_of_zero_dvd", 1, "a", 1, "h", LH85, LG85, 400, 401, 116, 1, 3, 1},
+  {9, 5, "dvd_trans", "dvd_trans", 3, "abc", 2, "h1 h2", LH86, LG86, 404, 405, 117, 3, 7, 2},
+  {9, 6, "dvd_add", "dvd_add", 3, "abc", 2, "h1 h2", LH87, LG87, 412, 413, 120, 1, 7, 2},
+  {9, 7, "dvd_one", "dvd_one", 1, "a", 1, "h", LH88, LG88, 416, 417, 121, 1, 4, 2},
+  {9, 8, "dvd_bounds", "dvd_bounds", 2, "ab", 2, "h1 h2", LH89, LG89, 420, 421, 122, 2, 10, 3},
+  {9, 9, "dvd_antisymm", "dvd_antisymm", 2, "ab", 2, "h1 h2", LH90, LG90, 426, 427, 124, 5, 17, 4},
+  {9, 10, "dvd_add_right", "dvd_add_right", 3, "abc", 2, "h1 h2", LH91, LG91, 438, 439, 129, 3, 21, 5},
+  {9, 11, "Factorials", "fact_ne_zero", 1, "n", 0, "", LH92, LG92, 446, 447, 132, 3, 8, 2},
+  {9, 12, "dvd_fact", "dvd_fact", 2, "an", 2, "h1 h2", LH93, LG93, 454, 455, 135, 3, 19, 4},
+  {10, 1, "Not prime", "", 0, "", 0, "", LH94, LG94, 462, 463, 138, 7, 7, 3},
+  {10, 2, "Two primes", "eq_of_prime_dvd", 2, "pq", 3, "hp hq h", LH95, LG95, 477, 478, 145, 4, 8, 3},
+  {10, 3, "Two is prime", "prime_two", 0, "", 0, "", LH96, LG96, 487, 488, 149, 6, 14, 4},
+  {10, 4, "Products", "not_prime_mul", 2, "ab", 2, "ha hb", LH97, LG97, 500, 501, 155, 4, 13, 4},
+  {10, 5, "Prime or composite", "prime_or_dvd", 1, "n", 1, "h1", LH98, LG98, 509, 510, 159, 6, 27, 5},
+  {10, 6, "Strong induction", "exists_prime_factor", 1, "n", 1, "h", LH99, LG99, 523, 524, 165, 4, 17, 4},
+  {10, 7, "Euclid's theorem", "infinite_primes", 1, "n", 0, "", LH100, LG100, 533, 534, 169, 8, 27, 5},
 };
 const World worlds[NWORLDS] = {
   {"Tutorial World", "Tut", "Tutorial", 0, 8, 0, 1},
@@ -507,17 +502,17 @@ const World worlds[NWORLDS] = {
   {"Implication World", "Imp", "Implication", 32, 11, 3, 5},
   {"Advanced Addition World", "AdvAdd", "Adv. Addition", 43, 7, 19, 6},
   {"Inequality World", "\x0d""", "Inequality", 50, 13, 51, 7},
-  {"Advanced Multiplication World", "AdvMul", "Adv. Mult.", 63, 11, 119, 8},
-  {"Algorithm World", "Alg", "Algorithm", 74, 9, 19, 9},
-  {"Divisibility World", "Div", "Divisibility", 83, 12, 247, 10},
-  {"Temple of Primes", "Prime", "Primes", 95, 7, 759, 11},
+  {"Advanced Multiplication World", "AdvMul", "Adv. Mult.", 63, 10, 119, 8},
+  {"Algorithm World", "Alg", "Algorithm", 73, 9, 19, 9},
+  {"Divisibility World", "Div", "Divisibility", 82, 12, 247, 10},
+  {"Temple of Primes", "Prime", "Primes", 94, 7, 759, 11},
 };
 const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","constructor","by_cases","strong_induction","xyzzy","exfalso","norm_num","push_neg","ring","exact?","apply?","claude","assumption","contradiction","obtain","rwa"};
-const uint16_t tactic_docs[NTACTICS] = {654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683,684,685,686,687,688};
+const uint16_t tactic_docs[NTACTICS] = {644,645,646,647,648,649,650,651,652,653,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678};
 const uint8_t tactic_hidden[NTACTICS] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0};
-const Def defs[NDEFS] = {{"\x13""",2,689},{"a+b",4,690},{"a*b",13,691},{"a^b",22,692},{"a\x0c""b",39,693},{"a\x0d""b",50,694},{"a<b",61,695},{"a|b",83,696},{"n!",93,697},{"prime p",95,698}};
-static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,76,77,79,80,81,5,49,99,100,31,255,255,255,255,255,255,255,255,255,255,255};
-static const uint8_t disabled[][2] = {{78,59}};
+const Def defs[NDEFS] = {{"\x13""",2,679},{"a+b",4,680},{"a*b",13,681},{"a^b",22,682},{"a\x0c""b",39,683},{"a\x0d""b",50,684},{"a<b",61,685},{"a|b",82,686},{"n!",92,687},{"prime p",94,688}};
+static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,75,76,78,79,80,5,49,98,99,31,255,255,255,255,255,255,255,255,255,255,255};
+static const uint8_t disabled[][2] = {{77,58}};
 
 #define W_ALGO 8
 #define W_IMP 4
@@ -555,6 +550,6 @@ uint8_t lemma_available(uint8_t i, uint8_t lvl) {
     if (lemmas[i].strict && !(done_flags && done_flags[lemmas[i].intro])) return 0;
     return 1;
 }
-const uint32_t world_req_tacs[] = {0UL,2UL,10UL,10UL,2UL,126UL,442UL,1018UL,82UL,1061882UL,1064946UL};
+const uint32_t world_req_tacs[] = {0UL,2UL,10UL,10UL,2UL,126UL,442UL,1022UL,82UL,1061882UL,1064946UL};
 uint8_t def_available(uint8_t d, uint8_t lvl) { return avail_item(defs[d].intro, 0, lvl); }
 

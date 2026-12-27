@@ -29,7 +29,7 @@ for t in ('x ≤ y and y ≤ z', 'dvd_trans'):
     P.choose_tactic(av, 'obtain'); gb.tick(20); gb.press('a', 80); check(f'obtain one: {it(gb)}', sum('=' in r and not r.startswith('⊢') for r in it(gb)) == 1, gb)
 P.choose_tactic(av, 'contradiction'); gb.tick(60); check('contradiction fails without one', gb.has('no contradiction'), gb)
 # nested: by_cases h : ∃ x, 1 ≤ x ∧ (x = 2 ∧ 3 ∣ x)
-L = 98; gb, P, av, R = start(L); vs = sorted(k for k in ''.join(r.split(':')[0].replace(' ', '') for r in screen_items(gb)[:1] if 'ℕ' in r))
+L = 97; gb, P, av, R = start(L); vs = sorted(k for k in ''.join(r.split(':')[0].replace(' ', '') for r in screen_items(gb)[:1] if 'ℕ' in r))
 x = [ord('X')]; k0 = len(it(gb))
 have(gb, P, L, [EX, ord('X')] + E_(AND, E_(LE, n(1), x), E_(AND, E_(EQ, x, n(2)), E_(DVD, n(3), x))), vs, 'by_cases'); nh = sum(':' in r and 'ℕ' not in r and not r.startswith('⊢') for r in it(gb))
 P.choose_tactic(av, 'obtain'); gb.tick(20)
@@ -43,6 +43,6 @@ F3 = [FACT] + n(3)
 for nm, t, tac, good in (('1 ≠ 2', E_(NE, n(1), n(2)), 'tauto', 1), ('2 ≤ 5', E_(LE, n(2), n(5)), 'tauto', 0), ('1 < 2', E_(LT, n(1), n(2)), 'tauto', 0), ('1 + 1 ≠ 3', E_(NE, E_(ADD, n(1), n(1)), n(3)), 'tauto', 0),
                       ('1 < 2 → 2 ≤ 2 (the same by definition)', E_(IMP, E_(LT, n(1), n(2)), E_(LE, n(2), n(2))), 'tauto', 0), ('prime 2 → prime 2', E_(IMP, E_(PRIME, n(2)), E_(PRIME, n(2))), 'tauto', 1),
                       ('3! = 6', E_(EQ, F3, n(6)), 'decide', 1), ('3! ≠ 5', E_(NE, F3, n(5)), 'decide', 1), ('2 ≤ 5', E_(LE, n(2), n(5)), 'decide', 0)):
-    gb, P, av, R = start(98); g0 = len(it(gb)); have(gb, P, 98, t, ['a', 'b']); check(f'  have {nm}', gb.has('Goal 1/2'), gb)
+    gb, P, av, R = start(97); g0 = len(it(gb)); have(gb, P, 97, t, ['a', 'b']); check(f'  have {nm}', gb.has('Goal 1/2'), gb)
     P.choose_tactic(av, tac); gb.tick(80); check(f'{tac} on {nm}: {"proves" if good else "fails"}', gb.has('Goal 1/2') != bool(good) and gb.has('failed') != bool(good), gb)
 print('ALL OK' if ok else 'SOME FAILED')

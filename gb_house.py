@@ -26,7 +26,7 @@ while not gb.has('A:tactic'): gb.press('b', 40)
 gb.press('select', 40); gb.press('select', 40); gb.settle()
 check('the hint stays bought', gb.has('First execute') and spent(gb) == 5, gb)
 
-def boot(done, coins=5, magic='NGBB'):
+def boot(done, coins=5, magic='NGBC'):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory

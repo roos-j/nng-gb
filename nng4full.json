@@ -3287,82 +3287,8 @@
      "name": "mul_eq_zero"
     },
     {
-     "file": "L09mul_right_eq_self",
+     "file": "L09mul_left_cancel",
      "level": 9,
-     "title": "mul_right_eq_self",
-     "introduction": "\nThe lemma proved in this level will be helpful\nin Divisibility World.\n",
-     "conclusion": "\n\n",
-     "statement": "mul_right_eq_self (a b : ℕ) (ha : a ≠ 0) (h : a * b = a) : b = 1",
-     "items": [
-      [
-       "hint",
-       true,
-       "Split into cases `b = 0` and `b = succ d` with `cases b with d`."
-      ],
-      [
-       "tac",
-       "cases b with d"
-      ],
-      [
-       "tac",
-       "· rw [mul_zero] at h"
-      ],
-      [
-       "tac",
-       "symm at h"
-      ],
-      [
-       "tac",
-       "tauto"
-      ],
-      [
-       "hint",
-       true,
-       "Start with `rw [mul_succ] at h`. Then `add_left_eq_self` and `mul_eq_zero` will help you."
-      ],
-      [
-       "tac",
-       "rw [mul_succ] at h"
-      ],
-      [
-       "tac",
-       "apply add_left_eq_self at h"
-      ],
-      [
-       "tac",
-       "apply mul_eq_zero at h"
-      ],
-      [
-       "tac",
-       "cases h with h1 h2"
-      ],
-      [
-       "tac",
-       "· tauto"
-      ],
-      [
-       "tac",
-       "· rw [h2]"
-      ],
-      [
-       "tac",
-       "rw [one_eq_succ_zero]"
-      ],
-      [
-       "tac",
-       "rfl"
-      ]
-     ],
-     "newtactic": [],
-     "newtheorem": [],
-     "newdef": [],
-     "disabled": [],
-     "disabledtac": [],
-     "name": "mul_right_eq_self"
-    },
-    {
-     "file": "L10mul_left_cancel",
-     "level": 10,
      "title": "mul_left_cancel",
      "introduction": "\nIn this level we prove that if `a * b = a * c` and `a ≠ 0` then `b = c`. It is tricky, for\nseveral reasons. One of these is that\nwe need to introduce a new idea: we will need to understand the concept of\nmathematical induction a little better.\n\nStarting with `induction b with d hd` is too naive, because in the inductive step\nthe hypothesis is `a * d = a * c → d = c` but what we know is `a * succ d = a * c`,\nso the induction hypothesis does not apply!\n\nAssume `a ≠ 0` is fixed. The actual statement we want to prove by induction on `b` is\n\"for all `c`, if `a * b = a * c` then `b = c`\". This *can* be proved by induction,\nbecause we now have the flexibility to change `c`.\n",
      "conclusion": "",
@@ -3465,68 +3391,30 @@
      "name": "mul_left_cancel"
     },
     {
-     "file": "L11mul_le_left_cancel",
-     "level": 11,
-     "title": "mul_le_left_cancel",
-     "introduction": "\nIf `a ≠ 0` you can cancel it in `a * b = a * c`. You can do the same with `≤`,\nand the last level will help you.\n",
-     "conclusion": "\nIn Lean's library this theorem is called `le_of_mul_le_mul_left`.\n\nWe now have all the tools necessary to set up the basic theory of divisibility of naturals.\n",
-     "statement": "mul_le_left_cancel (a b c : ℕ) (ha : a ≠ 0) (h : a * b ≤ a * c) : b ≤ c",
+     "file": "L10mul_right_eq_self",
+     "level": 10,
+     "title": "mul_right_eq_self",
+     "introduction": "The lemma proved in the final level of this world will be helpful\nin Divisibility World.\n",
+     "conclusion": "\nA two-line proof is\n\n```\nnth_rewrite 2 [← mul_one a] at h\nexact mul_left_cancel a b 1 ha h\n```\n\nWe now have all the tools necessary to set up the basic theory of divisibility of naturals.\n",
+     "statement": "mul_right_eq_self (a b : ℕ) (ha : a ≠ 0) (h : a * b = a) : b = 1",
      "items": [
       [
        "hint",
-       false,
-       "Either `{b} ≤ {c}` or `{c} ≤ {b}`: `have k := le_total {b} {c}`."
+       true,
+       "Reduce to the previous lemma with `nth_rewrite 2 [← mul_one a] at h`"
       ],
       [
        "tac",
-       "have k := le_total b c"
-      ],
-      [
-       "tac",
-       "cases k with k k"
-      ],
-      [
-       "tac",
-       "· exact k"
-      ],
-      [
-       "hint",
-       false,
-       "In this case the two products are less than or equal to each other. So they are equal."
+       "nth_rewrite 2 [← mul_one a] at h"
       ],
       [
        "hint",
        true,
-       "`apply mul_le_mul_right {c} {b} {a} at {k}`"
+       "You can now `apply mul_left_cancel at h`"
       ],
       [
        "tac",
-       "apply mul_le_mul_right c b a at k"
-      ],
-      [
-       "tac",
-       "rw [mul_comm c a, mul_comm b a] at k"
-      ],
-      [
-       "hint",
-       true,
-       "`have h2 := le_antisymm ({a} * {b}) ({a} * {c}) {h} {k}`"
-      ],
-      [
-       "tac",
-       "have h2 := le_antisymm (a * b) (a * c) h k"
-      ],
-      [
-       "tac",
-       "apply mul_left_cancel a b c ha at h2"
-      ],
-      [
-       "tac",
-       "rw [h2]"
-      ],
-      [
-       "tac",
-       "exact le_refl c"
+       "exact mul_left_cancel a b 1 ha h"
       ]
      ],
      "newtactic": [],
@@ -3534,7 +3422,7 @@
      "newdef": [],
      "disabled": [],
      "disabledtac": [],
-     "name": "mul_le_left_cancel"
+     "name": "mul_right_eq_self"
     }
    ]
   },
@@ -5684,10 +5572,10 @@
    "as": "mul_right_eq_one",
    "tab": "*"
   },
-  "TheoremDoc:mul_le_left_cancel": {
-   "text": "`mul_le_left_cancel a b c` is a proof that if `a ≠ 0` and `a * b ≤ a * c` then `b ≤ c`.",
-   "as": "mul_le_left_cancel",
-   "tab": "≤"
+  "TheoremDoc:mul_left_cancel": {
+   "text": "`mul_left_cancel a b c` is a proof that if `a ≠ 0` and `a * b = a * c` then `b = c`.",
+   "as": "mul_left_cancel",
+   "tab": "*"
   },
   "TheoremDoc:mul_left_ne_zero": {
    "text": "`mul_left_ne_zero a b` is a proof that `a * b ≠ 0 → b ≠ 0`.",
@@ -5713,11 +5601,6 @@
    "text": "`eq_succ_of_ne_zero a` is a proof that `a ≠ 0 → ∃ n, a = succ n`.",
    "as": "eq_succ_of_ne_zero",
    "tab": "≤"
-  },
-  "TheoremDoc:mul_left_cancel": {
-   "text": "`mul_left_cancel a b c` is a proof that if `a ≠ 0` and `a * b = a * c` then `b = c`.",
-   "as": "mul_left_cancel",
-   "tab": "*"
   },
   "TheoremDoc:le_mul_right": {
    "text": "`le_mul_right a b` is a proof that `a * b ≠ 0 → a ≤ a * b`.\n\nIt's one way of saying that a divisor of a positive number\nhas to be at most that number.",

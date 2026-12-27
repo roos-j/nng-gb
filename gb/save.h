@@ -48,8 +48,7 @@ void cheat_win(uint8_t lvl) BANKED;
 uint16_t wallet_of(const Save *s) BANKED;
 uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */
 uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BANKED;     /* score, coins, best steps, the save, and the screen that shows them */
-void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of a build up to NGB8 */
-void reorder(Save *s) BANKED;                         /* and what NGB9 and NGBA need */
+void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build: NGB2 to NGBB */
 extern Save sv;
 extern uint8_t cur_slot;
 #define SHOP_BITS(s) ((s)->shop | (uint16_t)(s)->shop2 << 8)

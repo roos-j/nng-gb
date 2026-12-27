@@ -1,12 +1,13 @@
 #pragma bank 9
-/* Files of older builds become NGBB when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
+/* Files of older builds become NGBC when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
    NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where NGB4 has one
    strong-induction level: 96 (exists_prime_factor) became 95, 97 became 96);  NGB4 to NGB7: 97 levels
    NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps)
    Up to NGB7 "constructor" was for sale: the first bit of the shop. It is taught in a level now
    Up to NGB8 done was 1, or 2 for a perfect proof, a perfect level earned 22 coins more, and everything cost about twice as much
    NGB9: without the library's marks (slot_read in shop.c)
-   Up to NGBA the last levels of Advanced Multiplication World were in another order, and level 7 of Algorithm World had two hints (reorder) */
+   NGB8 to NGBB: 102 levels. Advanced Multiplication World ended with 9 mul_left_cancel, 10 mul_le_left_cancel, 11 mul_right_eq_self; in NGBB with
+   9 mul_right_eq_self, 10 mul_left_cancel, 11 mul_le_left_cancel. That one is gone. Up to NGBA level 7 of Algorithm World had two hints */
 #include <gb/gb.h>
 #include <string.h>
 #include "data.h"
@@ -15,7 +16,7 @@
 #include "oldsave.h"
 #define SRAM ((uint8_t *)0xA000)
 #define OLD_EXT (OLD_HB + OLD_LEVELS)
-/* 79 to 98 levels: where things are in a file of 102 */
+/* 79 to 98 levels: where things are in a file now */
 static void relocate(uint8_t s, const uint8_t *r, uint8_t v, Save *out) {
     uint8_t n_old = v == 3 ? 98 : v == 2 ? 79 : 97, i, j, k;
     const uint8_t *d = r + 13, *c = d + n_old, *t = c + n_old;
@@ -47,27 +48,60 @@ static void relocate(uint8_t s, const uint8_t *r, uint8_t v, Save *out) {
         if (out->best[FLT_LEVEL]) out->best[FLT_LEVEL] &= ~BEST_SHOP;
     }
 }
-/* NGBA to NGBB: mul_right_eq_self is before mul_left_cancel and mul_le_left_cancel */
-#define ADV9 71                   /* (they were 73, 71, 72) */
-static void last_first(uint8_t *a) { uint8_t t = a[2]; a[2] = a[1]; a[1] = a[0]; a[0] = t; }
-#define HB(h) ((s->hints[(h) >> 3] >> ((h) & 7)) & 1)
-#define AB(k) ((s->away[(k) >> 3] >> ((k) & 7)) & 1)
-void reorder(Save *s) BANKED {
-    uint8_t new[sizeof(s->hints)], i, k;
-    last_first(s->done + ADV9); last_first(s->coins + ADV9); last_first(s->best + ADV9);
-    k = s->best[ADV9] & ~BEST_SHOP;                       /* it was two steps with mul_left_cancel */
-    if (k && k < levels[ADV9].par) s->best[ADV9] += levels[ADV9].par - k;
-    if (s->last_world == 7 && s->last_level > 7) s->last_level = s->last_level == 10 ? 8 : s->last_level + 1;
-    memset(new, 0, sizeof(new));
-    for (i = 0; i < NHINTS + 2; i++) if (HB(i)) {
-        if (i == 116 || i == 117) { if (s->spent >= HINT_PRICE) s->spent -= HINT_PRICE; continue; }      /* the text says it now */
-        k = i > 117 ? i - 2 : i == 106 || i == 107 ? i - 8 : i > 97 && i < 106 ? i + 2 : i;
-        new[k >> 3] |= 1 << (k & 7);
+/* NGB8 to NGBB: where a level, a hint and a mark of the library are now; 255: gone */
+#define N_B 102
+#define HINTS_B 183
+#define MARKS_B 146               /* 94 theorems, then the rest (AWAY_*) */
+#define L_ADV9 71
+static uint8_t is_b;              /* it is NGBB */
+static uint8_t new_level(uint8_t i) {
+    if (i > 73) return i - 1;
+    if (i < 71) return i;
+    if (is_b) return i == 73 ? 255 : i == 71 ? 72 : 71;
+    return i == 72 ? 255 : i == 73 ? 72 : 71;
+}
+static uint8_t new_hint(uint8_t i) {
+    if (is_b) return i < 98 ? i : i < 100 ? i + 4 : i < 104 ? i - 2 : i < 108 ? 255 : i - 4;
+    return i < 102 ? i : i < 106 ? 255 : i < 116 ? i - 4 : i < 118 ? 255 : i - 6;
+}
+static uint8_t new_mark(uint8_t i) {      /* newest first: 26 mul_right_eq_self, 27 mul_left_cancel */
+    if (i < 26) return i;
+    if (i > 28) return i - 1;
+    if (is_b) return i == 26 ? 255 : i == 27 ? 27 : 26;
+    return i == 27 ? 255 : i == 26 ? 26 : 27;
+}
+static void reorder(uint8_t s, Save *out) {
+    const uint8_t *r = SRAM + 16 + (uint16_t)s * 256, *t = r + 13 + 2 * N_B, *e = SRAM + 0x310 + (uint16_t)s * EXT_STRIDE;
+    uint8_t i, k, back = 0;
+    is_b = r[3] == 'B';
+    memcpy(out, r, 13);
+    memcpy(&out->revealed, t, 10);                        /* up to shop2 */
+    for (i = 0; i < N_B; i++) {
+        k = new_level(i);
+        if (k == 255) { back = r[13 + N_B + i]; continue; }
+        out->done[k] = r[13 + i]; out->coins[k] = r[13 + N_B + i]; out->best[k] = e[i];
     }
-    memcpy(s->hints, new, sizeof(new));
-    /* the theorems, newest first: 26 27 28 were mul_right_eq_self, mul_le_left_cancel, mul_left_cancel */
-    k = AB(27) << 2 | AB(28) << 3 | AB(26) << 4;
-    s->away[3] = (s->away[3] & 0xE3) | k;
+    if (out->last_world == 7 && out->last_level > 7) {
+        k = new_level(out->last_level + 63);
+        out->last_level = k == 255 ? 8 : k - 63;
+    }
+    for (i = 0; i < HINTS_B; i++) if ((t[10 + (i >> 3)] >> (i & 7)) & 1) {
+        k = new_hint(i);
+        if (k != 255) out->hints[k >> 3] |= 1 << (k & 7); else back += HINT_PRICE;
+    }
+    if (r[3] == '8') return;                              /* (what is spent is reckoned anew there) */
+    /* the coins of the level stay, and its hints are paid back */
+    if (out->spent >= back) out->spent -= back;
+    else { out->coins[L_ADV9] += back - (uint8_t)out->spent; out->spent = 0; }
+    if (r[3] == '9') return;                              /* builds 57 and 58: everything is equipped */
+    for (i = 0; i < MARKS_B; i++) {
+        k = i >> 3;
+        k = k < 4 ? t[33 + k] : e[N_B - 4 + k];
+        if (!((k >> (i & 7)) & 1)) continue;
+        k = new_mark(i);
+        if (k == 255) continue;
+        if (k < 32) out->away[k >> 3] |= 1 << (k & 7); else out->away2[(k >> 3) - 4] |= 1 << (k & 7);
+    }
 }
 /* scores from what was earned, new coins from the scores, and new prices for what is bought */
 static void revalue(Save *s) {
@@ -91,9 +125,9 @@ static void revalue(Save *s) {
     if (s->met & MET_SB) spent += SB_PRICE;
     s->spent = spent > earned ? earned : spent;           /* nobody has less than nothing */
 }
-void convert(uint8_t s, Save *out) BANKED {
+void convert(uint8_t s, Save *out) BANKED {              /* (out is empty) */
     const uint8_t *r = SRAM + 16 + (uint16_t)s * 256;
-    if (r[3] == '8') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, SRAM + 0x310 + (uint16_t)s * EXT_STRIDE, SAVE_EXT); }
+    if (r[3] > '7') reorder(s, out);
     else relocate(s, r, r[3] - '0', out);
-    reorder(out); revalue(out);
+    if (r[3] < '9') revalue(out);
 }

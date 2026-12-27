@@ -52,7 +52,7 @@ def house(done):
 def main():
     # ---- the overlay, everywhere on the island: the map comes back as it was
     random.seed(5); bad = 0; n = 0
-    for upto in (0, 8, 13, 22, 33, 43, 63, 83, N):
+    for upto in (0, 8, 13, 22, 33, 43, 63, 82, N):
         gb = boot([1 if k < upto else 0 for k in range(N)], last_world=255, revealed=0, wait=200)
         for _ in range(3000 // 50):
             gb.tick(50)
