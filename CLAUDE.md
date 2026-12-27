@@ -47,6 +47,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - World map: `gfx_maps.py` makes one map per stage of `island.py` and, for every step between two stages, a script of tile
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
+- `texts/*.txt` hold every word of the game for the user to edit, what comes from the original (lightly edited counts) apart from what was written for this game.
+  `python3 texts.py export` writes them (every release does), `python3 texts.py import FILES` takes edited copies over: level and library texts to `texts/edits.json`,
+  which `gen.py` applies last and which stops the build when the text under an edit has changed; the rest into `npcs.py` and the C files. Read the remarks it prints
+  (lines with `//` in the files) and check the result: proofs must stay playable, lines on the screen fit. `python3 texts.py check`. New C files with words go into its lists.
 - Texts: a proof in a text must be playable. `split_rw` (`gen.py`) turns `rw [a, b]` into two steps. A listing of real Lean (`convert.py`) has its lines
   marked (C_CODE) and is always in the small font (`vw_code` in `gb/view.c`): `gb_code.py`.
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the

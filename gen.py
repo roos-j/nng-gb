@@ -71,8 +71,15 @@ def split_rw(s):
         return ', '.join(cmd) if s[j:].startswith(' and ') else ', '.join(cmd[:-1]) + ' and ' + cmd[-1]
     return re.sub(r'((?:repeat )?)rw \[([^\]]*)\]( at(?: (?:h\w*(?= ⊢)|h\w*|⊢))+)?', sub, s)
 
+# what the user changed in the text files (texts.py): key -> what it was, what it is now. The last word on every text
+EDITS = json.load(open('/home/claude/nng2/texts/edits.json'))
+TEXT_LOG = {}       # key -> (as made here, as it goes into the game), in the game's order
+def final(key, s):
+    if key in EDITS and EDITS[key]['old'] != s: raise SystemExit(f'the text under an edit has changed: {key} (texts/edits.json)')
+    TEXT_LOG[key] = (s, EDITS[key]['new'] if key in EDITS else s)
+    return TEXT_LOG[key][1]
 def T(key, md):
-    return add_text(enc(gbify(split_rw(apply_over(key, convert(md))) if key != 'D:TacticDoc:rw' else apply_over(key, convert(md)))))
+    return add_text(enc(final(key, gbify(split_rw(apply_over(key, convert(md))) if key != 'D:TacticDoc:rw' else apply_over(key, convert(md))))))
 
 g = open('/home/claude/ext/nng4/src/Game.lean').read()
 m = re.search(r'^Introduction\s*\n?\s*"(.*?)"\s*\n\s*Info', g, re.S | re.M)
@@ -221,6 +228,7 @@ TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDU
 MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', 'Inequality', 'Adv. Mult.', 'Algorithm', 'Divisibility', 'Primes']
 SHORT = ['Tut', 'Add', 'Mul', 'Pow', 'Imp', 'AdvAdd', '≤', 'AdvMul', 'Alg', 'Div', 'Prime']
 level_rows, hint_rows, anchors = [], [], {}
+HIDDEN = {}
 SOLUTIONS = {}
 for i, l in enumerate(LEVELS):
     R, hints = RP.run_level(i)
@@ -240,7 +248,7 @@ for i, l in enumerate(LEVELS):
             anchors[bt] = add_text([len(blob) & 255, len(blob) >> 8] + blob)
         t = gbify(split_rw(apply_over(key, convert(txt))))
         t = re.sub(r'\{(\w+)\}', lambda mm: names.get(mm.group(1), mm.group(1)), t)
-        hint_rows.append((anchors[bt], add_text(enc(t)), 1 if hidden else 0))
+        hint_rows.append((anchors[bt], add_text(enc(final(key, t))), 1 if hidden else 0)); HIDDEN[key] = hidden
     level_rows.append(dict(i=i, intro=intro_t, concl=concl_t, hint0=h0, nhint=len(hint_rows) - h0))
 
 lemma_docs = [doc_id('TheoremDoc', n) for n, _ in lem_sorted]
@@ -439,7 +447,7 @@ for i, l in enumerate(LEVELS):
     r = level_rows[i]
     title = gbify(l['title'].replace('`', ''))
     if title == '≠': title = 'not equal'
-    title = title.rstrip('.')
+    title = final(f'L{i}T', title.rstrip('.'))
     C.append(f'  {{{l["world"]}, {l["num"]}, {inline_str(title)}, {inline_str(l["name"] or "")}, {len(l["vars"])}, '
              f'"{"".join(l["vars"])}", {len(l["hyps"])}, "{" ".join(n for n, _ in l["hyps"])}", LH{i}, LG{i}, '
              f'{r["intro"]}, {r["concl"]}, {r["hint0"]}, {r["nhint"]}, {PAR[i]}, {DIFF[i]}}},')
@@ -454,7 +462,7 @@ for wi, w in enumerate(WORLDS):
     cnt = len(w['levels'])
     mask = sum(1 << v for v in RP.PREREQ[wi])
     wt = {'≤ World': 'Inequality World'}.get(w['title'], w['title'])
-    C.append(f'  {{{inline_str(wt)}, {inline_str(SHORT[wi])}, {inline_str(MENU[wi])}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
+    C.append(f'  {{{inline_str(final(f"W{wi}T", wt))}, {inline_str(SHORT[wi])}, {inline_str(final(f"W{wi}M", MENU[wi]))}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
     first += cnt
 C.append('};')
 C.append('const char * const tactic_names[NTACTICS] = {' + ','.join(inline_str(t) for t in GB_TACTICS) + '};')

@@ -1,0 +1,678 @@
+// The library: what the original says about its tactics, theorems and definitions
+// From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
+// Natural Number Game Boy, build 67, 97 texts
+//
+// How to edit
+// - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
+// - An empty line begins a new paragraph. A single line break is a line break in the game, too. Long lines are fine: the game wraps them.
+// - Lines that begin with "//" are notes and do not appear in the game. You can add your own: Claude reads them.
+// - A line that begins with "§" is a line of a listing in small type. Keep the sign.
+// - S is succ. Besides ordinary letters the game knows: ü ← → ⇒ ↔ ≠ ≤ ≥ ∨ ∧ ¬ ∃ ∀ ∈ ℕ × · ∣
+
+//////// Tactics ////////
+
+### tactic.rfl
+Summary
+
+rfl proves goals of the form X = X.
+
+In other words, the rfl tactic will close any goal of the form A = B if A and B are identical.
+
+rfl is short for "reflexivity (of equality)".
+
+Example:
+
+If the goal looks like this:
+
+x + 7 = x + 7
+
+then rfl will close it. But if it looks like 0 + x = x then rfl won't work, because even though 0+x and x are always equal as numbers, they are not equal as terms. The only term which is identical to 0 + x is 0 + x.
+
+Details
+
+rfl is short for "reflexivity of equality".
+
+Game Implementation
+
+Note that our rfl is weaker than the version used in core Lean and mathlib, for pedagogical purposes; mathematicians do not distinguish between propositional and definitional equality because they think about definitions in a different way to type theorists (zero_add and add_zero are both "facts" as far as mathematicians are concerned, and who cares what the definition of addition is).
+
+### tactic.rw
+// written by Claude in this text: - rw [← h] (changes Ys to Xs)
+// written by Claude in this text: In this game each rw takes one theorem and works in one place.
+// written by Claude in this text: In Lean you can also write rw [h1, h2] for several rewrites in a row, and rw [h] at h1 h2 ⊢ to rewrite in several places at once.
+Summary
+
+If h is a proof of an equality X = Y, then rw [h] will change all Xs in the goal to Ys. It's the way to "substitute in".
+
+Variants
+
+- rw [← h] (changes Ys to Xs)
+
+- rw [h] at h2 (changes Xs to Ys in hypothesis h2)
+
+- repeat rw [add_zero] will keep changing ? + 0 to ? until there are no more matches for ? + 0.
+
+- nth_rewrite 2 [h] will change only the second X in the goal to Y.
+
+In this game each rw takes one theorem and works in one place. In Lean you can also write rw [h1, h2] for several rewrites in a row, and rw [h] at h1 h2 ⊢ to rewrite in several places at once.
+
+Example:
+
+If you have the assumption h : x = y + y and your goal is
+
+S (x + 0) = S (y + y)
+
+then
+
+rw [add_zero]
+
+will change the goal into S x = S (y + y), and then
+
+rw [h]
+
+will change the goal into S (y + y) = S (y + y), which can be solved with rfl.
+
+Example:
+
+You can use rw to change a hypothesis as well. For example, if you have two hypotheses
+
+h1 : x = y + 3
+h2 : 2 * y = x
+
+then rw [h1] at h2 will turn h2 into h2 : 2 * y = y + 3.
+
+Common errors
+
+- You need the square brackets. rw h is never correct.
+
+- If h is not a proof of an equality (a statement of the form A = B), for example if h is a function or an implication, then rw is not the tactic you want to use. For example, rw [P = Q] is never correct: P = Q is the theorem statement, not the proof. If h : P = Q is the proof, then rw [h] will work.
+
+Details
+
+The rw tactic is a way to do "substituting in". There are two distinct situations where you can use this tactic.
+
+1) Basic usage: if h : A = B is an assumption or the proof of a theorem, and if the goal contains one or more As, then rw [h] will change them all to Bs. The tactic will error if there are no As in the goal.
+
+2) Advanced usage: Assumptions coming from theorem proofs often have missing pieces. For example add_zero is a proof that ? + 0 = ? because add_zero really is a function, and ? is the input. In this situation rw will look through the goal for any subterm of the form x + 0, and the moment it finds one it fixes ? to be x then changes all x + 0s to xs.
+
+Exercise: think about why rw [add_zero] changes the term (0 + 0) + (x + 0) + (0 + 0) + (x + 0) to 0 + (x + 0) + 0 + (x + 0)
+
+If you can't remember the name of the proof of an equality, look it up in the list of lemmas.
+
+Targeted usage
+
+If your goal is b + c + a = b + (a + c) and you want to rewrite a + c to c + a, then rw [add_comm] will not work because Lean finds another addition first and swaps those inputs instead. Use rw [add_comm a c] to guarantee that Lean rewrites a + c to c + a. This works because add_comm is a proof that ?1 + ?2 = ?2 + ?1, add_comm a is a proof that a + ? = ? + a, and add_comm a c is a proof that a + c = c + a.
+
+If h : X = Y then rw [h] will turn all Xs into Ys. If you only want to change the 7th occurrence of X to Y then do nth_rewrite 7 [h].
+
+### tactic.nth_rewrite
+Summary
+
+If h : X = Y and there are several Xs in the goal, then nth_rewrite 3 [h] will just change the third X to a Y.
+
+Example
+
+If the goal is 2 + 2 = 4 then nth_rewrite 2 [two_eq_succ_one] will change the goal to 2 + S 1 = 4. In contrast, rw [two_eq_succ_one] will change the goal to S 1 + S 1 = 4.
+
+### tactic.induction
+Summary
+
+If n : ℕ is an object, and the goal mentions n, then induction n with d hd attempts to prove the goal by induction on n, with the inductive variable in the successor case being d, and the inductive hypothesis being hd.
+
+Example:
+If the goal is
+
+0 + n = n
+
+then
+
+induction n with d hd
+
+will turn it into two goals. The first is 0 + 0 = 0; the second has an assumption hd : 0 + d = d and goal 0 + S d = S d.
+
+Note that you must prove the first goal before you can access the second one.
+
+### tactic.exact
+Summary
+
+If the goal is a statement P, then exact h will close the goal if h is a proof of P.
+
+Example
+
+If the goal is x = 7 and you have a hypothesis h : x = 7 then exact h will solve the goal.
+
+Example
+
+If the goal is x + 0 = x then exact add_zero x will close the goal.
+
+Exact needs to be exactly right
+
+Note that exact add_zero will not work in the previous example; for exact h to work, h has to be exactly a proof of the goal. add_zero is a proof of ∀ n, n + 0 = n or, if you like, a proof of ? + 0 = ? where ? needs to be supplied by the user. This is in contrast to rw and apply, which will "guess the inputs" if necessary. If the goal is x + 0 = x then rw [add_zero] and rw [add_zero x] will both change the goal to x = x, because rw guesses the input to the function add_zero.
+
+### tactic.apply
+Summary
+
+If t : P → Q is a proof that P ⇒ Q, and h : P is a proof of P, then apply t at h will change h to a proof of Q. The idea is that if you know P is true, then you can deduce from t that Q is true.
+
+If the goal is Q, then apply t will "argue backwards" and change the goal to P. The idea here is that if you want to prove Q, then by t it suffices to prove P, so you can reduce the goal to proving P.
+
+Example:
+
+succ_inj x y is a proof that S x = S y → x = y.
+
+So if you have a hypothesis h : S (a + 7) = S (b + 42) then apply succ_inj at h will change h to a + 7 = b + 42. You could write apply succ_inj (a + 7) (b + 42) at h but Lean is smart enough to figure out the inputs to succ_inj.
+
+Example
+
+If the goal is a * b = 7, then apply succ_inj will turn the goal into S (a * b) = S 7.
+
+### tactic.intro
+Summary
+
+If the goal is P → Q, then intro h will introduce h : P as a hypothesis, and change the goal to Q. Mathematically, it says that to prove P ⇒ Q, we can assume P and then prove Q.
+
+Example:
+
+If your goal is x + 1 = y + 1 → x = y (the way Lean writes x+1=y+1 ⇒ x=y) then intro h will give you a hypothesis x+1=y+1 named h, and the goal will change to x=y.
+
+### tactic.symm
+Summary
+
+The symm tactic will change a goal or hypothesis of the form X = Y to Y = X. It will also work on X ≠ Y and on X ↔ Y.
+
+Example
+
+If the goal is 2 + 2 = 4 then symm will change it to 4 = 2 + 2.
+
+Example
+
+If h : 2 + 2 ≠ 5 then symm at h will change h to 5 ≠ 2 + 2.
+
+### tactic.cases
+Summary
+
+If n is a number, then cases n with d will break the goal into two goals, one with n = 0 and the other with n = S d.
+
+If h is a proof (for example a hypothesis), then cases h with... will break the proof up into the pieces used to prove it.
+
+Example
+
+If n : ℕ is a number, then cases n with d will break the goal into two goals, one with n replaced by 0 and the other with n replaced by S d. This corresponds to the mathematical idea that every natural number is either 0 or a successor.
+
+Example
+
+If h : P ∨ Q is a hypothesis, then cases h with hp hq will turn one goal into two goals, one with a hypothesis hp : P and the other with a hypothesis hq : Q.
+
+Example
+
+If h : False is a hypothesis, then cases h will turn one goal into no goals, because there are no ways to make a proof of False! And if you have no goals left, you have finished the level.
+
+Example
+
+If h : a ≤ b is a hypothesis, then cases h with c hc will create a new number c and a proof hc : b = a + c. This is because the definition of a ≤ b is ∃ c, b = a + c.
+
+### tactic.use
+Summary
+
+The use tactic makes progress with goals which claim something exists. If the goal claims that some x exists with some property, and you know that x = 7 will work, then use 7 will make progress.
+
+Because a ≤ b is notation for "there exists c such that b = a + c", you can make progress on goals of the form a ≤ b by useing the number which is morally b - a (i.e. use b - a)
+
+Any of the following examples is possible assuming the type of the argument passed to the use function is accurate:
+
+- use 7
+- use a
+- use a * a + 1
+
+### tactic.left
+Summary
+The left tactic changes a goal of P ∨ Q into a goal of P. Use it when your hypotheses guarantee that the reason that P ∨ Q is true is because in fact P is true.
+
+Internally this tactic is just applying a theorem saying that P ⇒ P ∨ Q.
+
+Note that this tactic can turn a solvable goal into an unsolvable one.
+
+### tactic.right
+Summary
+The right tactic changes a goal of P ∨ Q into a goal of Q. Use it when your hypotheses guarantee that the reason that P ∨ Q is true is because in fact Q is true.
+
+Internally this tactic is just applying a theorem saying that Q ⇒ P ∨ Q.
+
+Note that this tactic can turn a solvable goal into an unsolvable one.
+
+### tactic.tauto
+Summary
+
+The tauto tactic will solve any goal which can be solved purely by logic (that is, by truth tables).
+
+Details
+
+tauto does not do magic! It doesn't know anything about addition or multiplication, it doesn't even know add_zero. The only things that tauto knows about numbers are firstly that a = a and secondly that 0 ≠ 1, 0 ≠ 2, 1 ≠ 2 and so on. What tauto's strength is, is logic. If you have a hypothesis x < 7 and another hypothesis x < 7 → y + z = 42 and your goal is y + z = 42 then tauto will solve this goal, because to solve that goal you don't need to know any facts about inequalities or addition, all you need to know is the rules of logic.
+
+Example
+
+If you have False as a hypothesis, then tauto will solve the goal. This is because a false hypothesis implies any hypothesis.
+
+Example
+
+If your goal is True, then tauto will solve the goal.
+
+Example
+
+If you have two hypotheses h1 : a = 7 and h2 : a ≠ 7 then tauto will solve the goal because it can prove False from your hypotheses, and thus prove the goal (as False implies anything).
+
+Example
+
+If you have one hypothesis h : a ≠ a then tauto will solve the goal because tauto is smart enough to know that a = a is true, which gives the contradiction we seek.
+
+Example
+
+If you have a hypothesis h : 0 = 1 then tauto will solve the goal, because tauto knows 0 ≠ 1 and this is enough to prove False, which implies any goal.
+
+Example
+
+If you have a hypothesis of the form a = 0 → a * b = 0 and your goal is a * b ≠ 0 → a ≠ 0, then tauto will solve the goal, because the goal is logically equivalent to the hypothesis. If you switch the goal and hypothesis in this example, tauto would solve it too.
+
+### tactic.have
+Summary
+
+The have tactic can be used to add new hypotheses to a level, but of course you have to prove them.
+
+Example
+
+The simplest usage is like this. If you have a in your context and you execute
+
+have ha : a = 0
+
+then you will get a new goal a = 0 to prove, and after you've proved it you will have a new hypothesis ha : a = 0 in your original goal.
+
+Example
+
+If you already have a proof of what you want to have, you can just create it immediately. For example, if you have a and b number objects, then
+
+have h2 : S a = S b → a = b := succ_inj a b
+
+will directly add a new hypothesis h2 : S a = S b → a = b to the context, because you just supplied the proof of it (succ_inj a b).
+
+Example
+
+If you have a proof to hand, then you don't even need to state what you are proving. For example
+
+have h2 := succ_inj a b
+
+will add h2 : S a = S b → a = b as a hypothesis.
+
+### tactic.simp
+Overview
+
+Lean's simplifier, simp, will rewrite every lemma tagged with simp and every lemma fed to it by the user, as much as it can. Furthermore, it will attempt to order variables into an internal order if fed lemmas such as add_comm, so that it does not go into an infinite loop.
+
+### tactic.simp_add
+Overview
+
+Our home-made tactic simp_add will solve arbitrary goals of the form a + (b + c) + (d + e) = e + (d + (c + b)) + a.
+
+### tactic.trivial
+Summary
+
+trivial will solve the goal True.
+
+### tactic.contrapose
+Summary
+
+If you have a hypothesis
+
+h : a ≠ b
+
+and goal
+
+c ≠ d
+
+then contrapose h replaces the set-up with its so-called "contrapositive": a hypothesis
+
+h : c = d
+
+and goal
+
+a = b.
+
+### tactic.decide
+// written by Claude in this text: In this game decide settles = and ≠ between numbers without variables, like 2 ^ 3 = 8 or 2 + 2 ≠ 5.
+// written by Claude in this text: In Lean with Mathlib it knows more algorithms:
+// written by Claude in this text: there it also settles goals like 2 ≤ 5.
+Summary
+
+decide will attempt to solve a goal if it can find an algorithm which it can run to solve it.
+
+Example
+
+A term of type DecidableEq ℕ is an algorithm to decide whether two naturals are equal or different. Hence, once this term is made and made into an instance, the decide tactic can use it to solve goals of the form a = b or a ≠ b.
+
+In this game decide settles = and ≠ between numbers without variables, like 2 ^ 3 = 8 or 2 + 2 ≠ 5. In Lean with Mathlib it knows more algorithms: there it also settles goals like 2 ≤ 5.
+
+### tactic.repeat
+Summary
+
+repeat t repeatedly applies the tactic t to the goal. You don't need to use this tactic, it just speeds things up sometimes.
+
+Example
+
+repeat rw [add_zero] will turn the goal a + 0 + (0 + (0 + 0)) = b + 0 + 0 into the goal a = b.
+
+### tactic.xyzzy
+xyzzy is an ancient magic spell, believed to be the origin of the modern word sorry. The game won't complain - or notice - if you prove anything with xyzzy.
+
+//////// Definitions ////////
+
+### definition.MyNat
+ℕ is the natural numbers, just called "numbers" in this game. It's defined via two rules:
+
+- 0 : ℕ (zero is a number)
+- S (n : ℕ) : ℕ (the successor of a number is a number)
+
+Game Implementation
+
+The game uses its own copy of the natural numbers, called MyNat with notation ℕ. It is distinct from the Lean natural numbers Nat, which should hopefully never leak into the natural number game.
+
+### definition.Add
+Add a b, with notation a + b, is the usual sum of natural numbers. Internally it is defined via the following two hypotheses:
+
+- add_zero a : a + 0 = a
+
+- add_succ a b : a + S b = S (a + b)
+
+Other theorems about naturals, such as zero_add a : 0 + a = a, are proved by induction using these two basic theorems.
+
+### definition.Mul
+Mul a b, with notation a * b, is the usual product of natural numbers. Internally it is via two axioms:
+
+- mul_zero a : a * 0 = 0
+
+- mul_succ a b : a * S b = a * b + a
+
+Other theorems about naturals, such as zero_mul, are proved by induction from these two basic theorems.
+
+### definition.Pow
+Pow a b, with notation a ^ b, is the usual exponentiation of natural numbers. Internally it is defined via two axioms:
+
+- pow_zero a : a ^ 0 = 1
+
+- pow_succ a b : a ^ S b = a ^ b * a
+
+Note in particular that 0 ^ 0 = 1.
+
+### definition.Ne
+// written by Claude in this text: It is the same as ¬ (a = b):
+// written by Claude in this text: for any statement P, ¬ P means P → False.
+a ≠ b is notation for (a = b) → False. It is the same as ¬ (a = b): for any statement P, ¬ P means P → False.
+
+The reason this is mathematically valid is that if P is a true-false statement then P → False is the logical opposite of P. Indeed True → False is false, and False → False is true!
+
+The upshot of this is that you can treat a ≠ b in exactly the same way as you treat any implication P → Q. For example, if your goal is of the form a ≠ b then you can make progress with intro h, and if you have a hypothesis h of the form a ≠ b then you can apply h at h1 if h1 is a proof of a = b.
+
+### definition.LE
+a ≤ b is notation for ∃ c, b = a + c.
+
+Because this game doesn't have negative numbers, this definition is mathematically valid.
+
+This means that if you have a goal of the form a ≤ b you can make progress with the use tactic, and if you have a hypothesis h : a ≤ b, you can make progress with cases h with c hc.
+
+//////// Theorems ////////
+
+### theorem.one_eq_succ_zero
+one_eq_succ_zero is a proof of 1 = S 0.
+
+### theorem.two_eq_succ_one
+two_eq_succ_one is a proof of 2 = S 1.
+
+### theorem.three_eq_succ_two
+three_eq_succ_two is a proof of 3 = S 2.
+
+### theorem.four_eq_succ_three
+four_eq_succ_three is a proof of 4 = S 3.
+
+### theorem.add_zero
+add_zero a is a proof that a + 0 = a.
+
+Summary
+
+add_zero is really a function, which eats a number, and returns a proof of a theorem about that number. For example add_zero 7 is a proof that 7 + 0 = 7.
+
+The rw tactic will accept rw [add_zero] and will try to figure out which number you omitted to input.
+
+Details
+
+A mathematician sometimes thinks of add_zero as "one thing", namely a proof of ∀ n ∈ ℕ, n + 0 = n. This is just another way of saying that it's a function which can eat any number n and will return a proof that n + 0 = n.
+
+### theorem.add_succ
+add_succ a b is the proof of a + S b = S (a + b).
+
+### theorem.succ_eq_add_one
+succ_eq_add_one n is the proof that S n = n + 1.
+
+### theorem.zero_add
+zero_add n is the proof of 0 + n = n.
+
+zero_add is a simp lemma, because replacing 0 + n by n is almost always what you want to do if you're simplifying an expression.
+
+### theorem.succ_add
+succ_add a b is a proof that S a + b = S (a + b).
+
+### theorem.add_comm
+add_comm a b is a proof of a + b = b + a.
+
+### theorem.add_assoc
+add_assoc a b c is a proof that (a + b) + c = a + (b + c). Note that in Lean (a + b) + c prints as a + b + c, because the notation for addition is defined to be left associative.
+
+### theorem.add_right_comm
+add_right_comm a b c is a proof that (a + b) + c = (a + c) + b
+
+In Lean, a + b + c means (a + b) + c, so this result gets displayed as a + b + c = a + c + b.
+
+### theorem.mul_zero
+mul_zero m is the proof that m * 0 = 0.
+
+### theorem.mul_succ
+mul_succ a b is the proof that a * S b = a * b + a.
+
+### theorem.mul_one
+mul_one m is the proof that m * 1 = m.
+
+### theorem.zero_mul
+zero_mul m is the proof that 0 * m = 0.
+
+Note: zero_mul is a simp lemma.
+
+### theorem.succ_mul
+succ_mul a b is the proof that S a * b = a * b + b.
+
+It could be deduced from mul_succ and mul_comm, however this argument would be circular because the proof of mul_comm uses mul_succ.
+
+### theorem.mul_comm
+mul_comm is the proof that multiplication is commutative. More precisely, mul_comm a b is the proof that a * b = b * a.
+
+### theorem.one_mul
+one_mul m is the proof 1 * m = m.
+
+### theorem.two_mul
+two_mul m is the proof that 2 * m = m + m.
+
+### theorem.mul_add
+Multiplication distributes over addition on the left.
+
+mul_add a b c is the proof that a * (b + c) = a * b + a * c.
+
+### theorem.add_mul
+add_mul a b c is a proof that (a+b)c=ac+bc.
+
+### theorem.mul_assoc
+mul_assoc a b c is a proof that (a * b) * c = a * (b * c).
+
+Note that when Lean says a * b * c it means (a * b) * c.
+
+Note that (a * b) * c = a * (b * c) cannot be proved by "pure thought": for example subtraction is not associative, as (6 - 2) - 1 is not equal to 6 - (2 - 1).
+
+### theorem.pow_zero
+pow_zero a : a ^ 0 = 1 is one of the two axioms defining exponentiation in this game.
+
+### theorem.zero_pow_zero
+Mathematicians sometimes argue that 0 ^ 0 = 0 is also a good convention. But it is not a good convention in this game; all the later levels come out beautifully with the convention that 0 ^ 0 = 1.
+
+### theorem.pow_succ
+pow_succ a b : a ^ (S b) = a ^ b * a is one of the two axioms defining exponentiation in this game.
+
+### theorem.zero_pow_succ
+Although 0^0=1 in this game, 0^n=0 if n>0, i.e., if n is a successor.
+
+### theorem.pow_one
+pow_one a says that a ^ 1 = a.
+
+Note that this is not quite true by definition: a ^ 1 is defined to be a ^ 0 * a so it's 1 * a, and to prove that this is equal to a you need to use induction somewhere.
+
+### theorem.one_pow
+one_pow n is a proof that 1^n=1.
+
+### theorem.pow_two
+pow_two a says that a ^ 2 = a * a.
+
+### theorem.pow_add
+pow_add a m n is a proof that a^(m+n)=a^ma^n.
+
+### theorem.mul_pow
+mul_pow a b n is a proof that (ab)^n=a^nb^n.
+
+### theorem.pow_pow
+pow_pow a m n is a proof that (a^m)^n=a^(mn).
+
+### theorem.add_sq
+add_sq a b is the statement that (a+b)^2=a^2+b^2+2ab.
+
+### theorem.succ_inj
+Statement
+
+If a and b are numbers, then succ_inj a b is the proof that (S(a) = S(b)) ⇒ a=b.
+
+More technical details
+
+There are other ways to think about succ_inj.
+
+You can think about succ_inj itself as a function which takes two numbers a and b as input, and outputs a proof of ( S(a) = S(b)) ⇒ a=b.
+
+You can think of succ_inj itself as a proof; it is the proof that S is an injective function. In other words, succ_inj is a proof of ∀ a, b ∈ ℕ, ( S(a) = S(b)) ⇒ a=b.
+
+succ_inj was postulated as an axiom by Peano, but in Lean it can be proved using pred, a mathematically pathological function.
+
+### theorem.zero_ne_succ
+zero_ne_succ n is the proof that 0 ≠ S n.
+
+In Lean, a ≠ b is defined to mean a = b → False. Hence zero_ne_succ n is really a proof of 0 = S n → False. Here False is a generic false statement. This means that you can apply zero_ne_succ at h if h is a proof of 0 = S n.
+
+### theorem.zero_ne_one
+zero_ne_one is a proof of 0 ≠ 1.
+
+### theorem.one_ne_zero
+one_ne_zero is a proof that 1 ≠ 0.
+
+### theorem.add_right_cancel
+add_right_cancel a b n is the theorem that a+n=b+n ⇒ a=b.
+
+### theorem.add_left_cancel
+add_left_cancel a b n is the theorem that n+a=n+b ⇒ a=b.
+
+### theorem.add_left_eq_self
+add_left_eq_self x y is the theorem that x + y = y ⇒ x=0.
+
+### theorem.add_right_eq_self
+add_right_eq_self x y is the theorem that x + y = x ⇒ y=0.
+
+### theorem.add_right_eq_zero
+A proof that a+b=0 ⇒ a=0.
+
+### theorem.add_left_eq_zero
+A proof that a+b=0 ⇒ b=0.
+
+### theorem.le_refl
+le_refl x is a proof of x ≤ x.
+
+The reason for the name is that this lemma is "reflexivity of ≤"
+
+### theorem.zero_le
+zero_le x is a proof that 0 ≤ x.
+
+### theorem.le_succ_self
+le_succ_self x is a proof that x ≤ S x.
+
+### theorem.le_trans
+le_trans x y z is a proof that if x ≤ y and y ≤ z then x ≤ z. More precisely, it is a proof that x ≤ y → (y ≤ z → x ≤ z). In words, If x ≤ y then (pause) if y ≤ z then x ≤ z.
+
+A note on associativity
+
+In Lean, a + b + c means (a + b) + c, because + is left associative. However → is right associative. This means that x ≤ y → y ≤ z → x ≤ z in Lean means exactly that ≤ is transitive. This is different to how mathematicians use P ⇒ Q ⇒ R; for them, this usually means that P ⇒ Q and Q ⇒ R.
+
+### theorem.le_zero
+le_zero x is a proof of the implication x ≤ 0 → x = 0.
+
+### theorem.le_antisymm
+le_antisymm x y is a proof that if x ≤ y and y ≤ x then x = y.
+
+### theorem.le_total
+le_total x y is a proof that x ≤ y or y ≤ x.
+
+### theorem.le_of_succ_le_succ
+le_of_succ_le_succ x y is a proof that if S x ≤ S y then x ≤ y.
+
+### theorem.le_one
+le_one x is a proof that if x ≤ 1 then x = 0 or x = 1.
+
+### theorem.le_two
+le_two x is a proof that if x ≤ 2 then x = 0 or x = 1 or x = 2.
+
+### theorem.mul_le_mul_right
+mul_le_mul_right a b t is a proof that a ≤ b → a * t ≤ b * t.
+
+### theorem.mul_left_ne_zero
+mul_left_ne_zero a b is a proof that a * b ≠ 0 → b ≠ 0.
+
+### theorem.eq_succ_of_ne_zero
+eq_succ_of_ne_zero a is a proof that a ≠ 0 → ∃ n, a = S n.
+
+### theorem.one_le_of_ne_zero
+one_le_of_ne_zero a is a proof that a ≠ 0 → 1 ≤ a.
+
+### theorem.le_mul_right
+le_mul_right a b is a proof that a * b ≠ 0 → a ≤ a * b.
+
+It's one way of saying that a divisor of a positive number has to be at most that number.
+
+### theorem.mul_right_eq_one
+mul_right_eq_one a b is a proof that a * b = 1 → a = 1.
+
+### theorem.mul_ne_zero
+mul_ne_zero a b is a proof that if a ≠ 0 and b ≠ 0 then a * b ≠ 0.
+
+### theorem.mul_eq_zero
+mul_eq_zero a b is a proof that if a * b = 0 then a = 0 or b = 0.
+
+### theorem.mul_left_cancel
+mul_left_cancel a b c is a proof that if a ≠ 0 and a * b = a * c then b = c.
+
+### theorem.mul_right_eq_self
+mul_right_eq_self a b is a proof that if a ≠ 0 and a * b = a then b = 1.
+
+### theorem.add_left_comm
+add_left_comm a b c is a proof that a + (b + c) = b + (a + c).
+
+### theorem.pred_succ
+pred_succ n is a proof of pred (S n) = n.
+
+### theorem.is_zero_zero
+is_zero_zero is a proof of is_zero 0 = True.
+
+### theorem.is_zero_succ
+is_zero_succ a is a proof of is_zero (S a) = False.
+
+### theorem.succ_ne_zero
+succ_ne_zero a is a proof of S a ≠ 0.
+
+### theorem.succ_ne_succ
+succ_ne_succ m n is the proof that m ≠ n → S m ≠ S n.

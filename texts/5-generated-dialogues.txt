@@ -1,0 +1,520 @@
+// What the people say
+// Written by Claude for this game, not part of the original Natural Number Game.
+// Natural Number Game Boy, build 67, 116 texts
+//
+// How to edit
+// - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
+// - An empty line is a pause: where the text does not fit on one page, the next page begins there. (A page is 5 lines of 15 letters.)
+// - Lines that begin with "//" are notes and do not appear in the game. You can add your own: Claude reads them.
+// - {HINT} and {SANDBOX} are prices. The game puts in the number.
+// - Besides ordinary letters the game knows: ü ← → ⇒ ↔ ≠ ≤ ≥ ∨ ∧ ¬ ∃ ∀ ∈ ℕ × · ∣
+
+//////// Prof. van Zorn (Tutorial World) ////////
+
+### zorn.name
+Prof. van Zorn
+
+### zorn.talk1
+If both sides look the same to you, rfl will gladly confirm it.
+
+### zorn.talk2
+An equation lets you exchange one thing for another. That is what rw is for.
+
+### zorn.talk3
+Should you get stuck, press SELECT in a level. I am never far away.
+
+### zorn.greeting
+// the first time one meets this person
+Good day, and welcome. We study the natural numbers here.
+
+We take nobody's word for anything.
+
+Do follow the corridor. Each circle is a level.
+
+### zorn.complete
+// once the world is complete
+Lean is a bit like a pedantic uncle who always wants to know all the details. And the worst part is, he is usually right.
+
+### zorn.offers-a-hint
+I would gladly give you a hint. It is {HINT} coins, if you wish.
+
+//////// Dr. Rieux (Addition World) ////////
+
+### rieux.name
+Dr. Rieux
+
+### rieux.talk1
+Look after zero first, then see how each number leads to the next. You will meet this pattern everywhere.
+
+### rieux.talk2
+Adding on the right is easy by definition. On the left, somebody has to do the work.
+
+### rieux.talk3
+Keep what you prove. It has a way of coming back when you need it.
+
+### rieux.complete
+// once the world is complete
+Others study things. I study how everything is connected, and then how the connections are connected.
+
+### rieux.offers-a-hint
+You have been at this for a while. Shall I help, for {HINT} coins?
+
+//////// Der Müller (Multiplication World) ////////
+
+### mueller.name
+Der Müller
+
+### mueller.talk1
+My wheel does the same thing every time round, you know. Your induction is no different.
+
+### mueller.talk2
+Well now, what worked for sums will do for products.
+
+### mueller.talk3
+I still use my old tools, add_comm and add_assoc. Never let me down.
+
+### mueller.complete
+// once the world is complete
+I built an oven, you see. Not for bread, for making ovens. Took me a good while.
+
+Now I can finally get back to baking. Meta bread, mostly.
+
+### mueller.offers-a-hint
+Jammed, is it? Happens to every mill. {HINT} coins and I have a look.
+
+//////// Sensei (Power World) ////////
+
+### sensei.name
+Sensei
+
+### sensei.talk1
+People get terribly worried about 0 ^ 0. We just say it is 1 and get on with it. Isn't that wonderful?
+
+### sensei.talk2
+One more in the exponent is one more factor. Honestly, that is the whole secret.
+
+### sensei.talk3
+Have you seen the last level? A child could understand it. The question, I mean.
+
+### sensei.greeting
+// about Fermat's Last Theorem
+Ah, this one! ****************************************************************
+
+And then one day somebody had simply written down the whole proof. And it compiled!
+
+Not a human, by the way. You might want to ask Alfons.
+
+### sensei.complete
+// once the world is complete
+****************************************
+
+**********************************************************************************************
+
+Come and watch!
+
+### sensei.offers-a-hint
+A question! Excellent. That will be {HINT} coins.
+
+//////// The Count (Implication World) ////////
+
+### count.name
+The Count
+
+### count.talk1
+Whoever has my invitation may enter. It does not follow that everyone in here was invited.
+
+### count.talk2
+One assumes the first part and sees where it leads. In good society we call that intro.
+
+### count.talk3
+I asked for exactly this, and you bring me nearly this. Do take it back.
+
+### count.complete
+// once the world is complete
+**************************************************************
+
+I am told no good house is without it. You shall have my own copy.
+
+### count.offers-a-hint
+A count never sells anything. But if {HINT} coins were to lie on this table, then so might a hint.
+
+//////// Lionheart (Advanced Addition World) ////////
+
+### lionheart.name
+Lionheart
+
+### lionheart.talk1
+What stands on both sides of the wall can be taken away, and the wall stays level.
+
+### lionheart.talk2
+If all of it together is nothing, then every part was nothing. There is no hiding from that.
+
+### lionheart.talk3
+When something is too strong for you, divide it: zero on one side, a successor on the other.
+
+### lionheart.complete
+// once the world is complete
+My first castle was fine, and so were the second and the third.
+
+But the fourth I built with tools made in the castle itself.
+
+### lionheart.offers-a-hint
+No one here has to fight alone. My counsel costs {HINT} coins.
+
+//////// Lord of Epsilon (Inequality World) ////////
+
+### epsilon.name
+Lord of Epsilon
+
+### epsilon.talk1
+Between a and b there is always something to add, even if it is nothing. I collect such things.
+
+### epsilon.talk2
+You only have to say how far it is. use will take your word for it, and then ask for proof.
+
+### epsilon.talk3
+When they give you an inequality, open it carefully. There is a number inside.
+
+### epsilon.complete
+// once the world is complete
+The age of heroes may be over, but the history of mathematics has only just begun. Exciting!
+
+### epsilon.offers-a-hint
+You are much nearer than you think. For {HINT} coins I show you how near.
+
+//////// Merlin (Advanced Multiplication World) ////////
+
+### merlin.name
+Merlin
+
+### merlin.talk1
+Never put zero into the cauldron. Or do, but then everything else is gone, and don't say I didn't warn you.
+
+### merlin.talk2
+If the product has vanished, one of the ingredients must have been zero. I checked twice.
+
+### merlin.talk3
+To show that two things differ, pretend they are the same and wait for the bang.
+
+### merlin.complete
+// once the world is complete
+*****************************************************************************
+
+************************************************** The spell was fine.
+
+### merlin.offers-a-hint
+I have a recipe for this somewhere. {HINT} coins, and I will find it.
+
+//////// Thane (Algorithm World) ////////
+
+### thane.name
+Thane
+
+### thane.talk1
+I give an order once. The machines repeat it until nothing changes.
+
+### thane.talk2
+You are still doing that by hand? How charming.
+
+### thane.talk3
+Some questions need no idea at all. They only need to be decided.
+
+### thane.complete
+// once the world is complete
+********************************************************************
+
+You would not believe how much bad temper that has prevented.
+
+### thane.offers-a-hint
+I know the answer. {HINT} coins, and so do you.
+
+//////// Max Pain (Divisibility World) ////////
+
+### max-pain.name
+Max Pain
+
+### max-pain.talk1
+Mon ami, a good baker leaves nothing on the board. Not a crumb!
+
+### max-pain.talk2
+You say it divides? Then tell me how many pieces, and I believe you.
+
+### max-pain.talk3
+One goes into everything, and everything goes into zero. Even my cousin's baguettes.
+
+### max-pain.complete
+// once the world is complete
+Anyone can bake a cake that is correct.
+
+But a cake that is correct, and beautiful, and that everyone can understand?
+
+For this, mon ami, they come to me.
+
+### max-pain.offers-a-hint
+You look hungry for a hint. {HINT} coins, fresh from the oven?
+
+//////// Octavia (Temple of Primes) ////////
+
+### octavia.name
+Octavia
+
+### octavia.talk1
+You may count them for as long as you like. They will not run out.
+
+### octavia.talk2
+Only one and itself may enter. That is what makes it whole.
+
+### octavia.talk3
+In every number above one, a prime is waiting to be found.
+
+### octavia.complete
+// once the world is complete
+***********************************************************************************************************
+
+You would need a larger kitchen.
+
+### octavia.offers-a-hint
+You are looking for something. For {HINT} coins, I will point to it.
+
+//////// Sir Bors (the road block at the beginning) ////////
+
+### bors.name
+Sir Bors
+
+### bors.halt
+Halt! I am sure you mean well, but the checks are still running.
+
+//////// Herr K. (before the sandbox) ////////
+
+### herr-k.name
+Herr K.
+
+### herr-k.not-yet
+// he says one of these at a time; an empty line separates them. Adapted from literature
+It is possible. But not now.
+
+I am powerful. And I am only the lowest guard.
+
+What else do you want to know? You are insatiable.
+
+Someone must have told lies about me.
+
+You need not think it true, only necessary.
+
+There is a goal, but no way.
+
+A cage went in search of a bird.
+
+### herr-k.offer
+// he says one of these; an empty line separates them. Adapted from literature
+This gate was meant only for you. {SANDBOX} coins.
+
+I take {SANDBOX} coins only so you miss nothing.
+
+### herr-k.paid
+// adapted from literature
+It takes you in when you come and lets you go when you go.
+
+//////// Gregor (on the road to Advanced Multiplication World) ////////
+
+### gregor.name
+Gregor
+
+### gregor.open1
+// the road is open
+One morning I woke up, and my model had changed overnight. Nobody had touched the weights.
+
+### gregor.open2
+I have been looking for the bug for days. By now I fear it is me.
+
+### gregor.open3
+My sister says I should sleep. But the loss is still going down.
+
+### gregor.blocked-by-inequality
+// he blocks the road: Inequality World is not complete
+My model says you will pass here one day.
+
+But first you must know what is less and what is more. Look up at the stars.
+
+### gregor.blocked-by-multiplication
+// he blocks the road: Multiplication World is not complete
+Behind me, everything gets multiplied. I could not sleep for the noise.
+
+You do not smell of flour. Have you never been to the mill?
+
+//////// Claude (comes once the Temple is complete) ////////
+
+### claude.name
+Claude
+
+### claude.visit
+You are absolutely right! There are infinitely many primes.
+
+And what a lovely proof. I would not change a thing.
+
+One theorem here needs more than a margin. I am happy to help with it. Ask for me at the shop.
+
+//////// Little Fermat (after Addition World) ////////
+
+### dog.name
+Little Fermat
+
+### dog.visit
+Woof! Woof, woof!
+
+//////// Alfons (the shop) ////////
+
+### alfons.name
+Alfons
+
+### alfons.first-visit
+Welcome. You have surely heard of me.
+
+I sell tactics. The best there are, of course.
+
+What do you want to buy?
+
+### alfons.later-visit
+Back again? A wise decision.
+
+What do you want to buy?
+
+### alfons.everything-sold
+You own all my tactics now. My talent is not for sale.
+
+### alfons.already-yours
+You already bought this one.
+
+### alfons.sold.exfalso
+exfalso.
+
+From False follows everything. Used well, it is elegant.
+
+### alfons.sold.norm_num
+norm_num.
+
+It calculates almost as fast as I do.
+
+### alfons.sold.push_neg
+push_neg.
+
+It puts every ¬ in its place. A fine choice.
+
+### alfons.sold.ring
+ring.
+
+I would not multiply out by hand either.
+
+### alfons.sold.exact?
+exact?
+
+It finds the theorem you need. I know them all by heart.
+
+### alfons.sold.apply?
+apply?
+
+When you have no idea what to do. I cannot imagine it.
+
+### alfons.sold.claude
+claude. Now we are talking.
+
+****************************************************
+
+I had the idea. Claude did the rest.
+
+Next to that, any goal of yours is easy.
+
+### alfons.sold.assumption
+assumption.
+
+The answer was there all along. I saw it at once, of course.
+
+### alfons.sold.contradiction
+contradiction.
+
+If two facts clash, you win. I like to win.
+
+### alfons.sold.obtain
+obtain.
+
+It opens everything. Nothing stays hidden now.
+
+From me it never did.
+
+### alfons.sold.rwa
+rwa.
+
+It rewrites and is done at once.
+
+I work like that, too.
+
+### alfons.sold.simp-pack-1
+Now simp knows more about * and ≤.
+
+Not as much as I do, but more than you.
+
+### alfons.sold.simp-pack-2
+Now simp knows its way around divisors.
+
+You are welcome.
+
+### alfons.not-yet.exfalso
+// a tactic that cannot be bought yet
+That one leads into the absurd. Only a few come back. I did.
+
+### alfons.not-yet.norm_num
+// a tactic that cannot be bought yet
+Numbers are afraid of it. More I will not say.
+
+### alfons.not-yet.push_neg
+// a tactic that cannot be bought yet
+Nobody says no as well as this one. Except me.
+
+### alfons.not-yet.ring
+// a tactic that cannot be bought yet
+No, it is not jewellery. Ask again when you know why.
+
+### alfons.not-yet.exact?
+// a tactic that cannot be bought yet
+It finds what you are looking for.
+
+But what are you looking for?
+
+### alfons.not-yet.apply?
+// a tactic that cannot be bought yet
+It is for people without a plan. I never needed it.
+
+### alfons.not-yet.claude
+// a tactic that cannot be bought yet
+Ah. My old partner. We did something big together. Later, perhaps.
+
+### alfons.not-yet.assumption
+// a tactic that cannot be bought yet
+Sometimes the answer is in front of you. I always see it.
+
+### alfons.not-yet.contradiction
+// a tactic that cannot be bought yet
+Not everything can be true at once.
+
+I rarely have that problem.
+
+### alfons.not-yet.obtain
+// a tactic that cannot be bought yet
+There is more inside than you think. That is true of me as well.
+
+### alfons.not-yet.rwa
+// a tactic that cannot be bought yet
+One letter more, one step less.
+
+You will understand it one day.
+
+### alfons.not-yet.simp-pack-1
+// a tactic that cannot be bought yet
+simp is a good pupil. I could teach it a little more. Later.
+
+### alfons.not-yet.simp-pack-2
+// a tactic that cannot be bought yet
+Even a good pupil can learn more. From me, of course.
+
+### alfons.asked-about-?????
+That? It is not on the shelf yet, and I do not talk about it.

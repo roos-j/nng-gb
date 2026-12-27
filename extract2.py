@@ -1,6 +1,7 @@
 """Full extraction: per-level texts, hints with positions, docs."""
-import re, json, os, glob
-BASE = '/home/claude/ext/nng4/src/Game'
+import re, json, os, glob, sys
+BASE = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/ext/nng4/src/Game'         # (texts.py reads the untouched original with it)
+OUT = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/nng2/nng4full.json'
 WORLDS = ['Tutorial','Addition','Multiplication','Power','Implication','AdvAddition','LessOrEqual','AdvMultiplication','Algorithm','Divisibility','Prime']
 def strlit(s, i):
     j = i+1; out=''
@@ -18,6 +19,7 @@ for f in glob.glob(BASE+'/**/*.lean', recursive=True):
         docs[key[0]+':'+key[1]] = {'text': m.group(1).strip(), 'as': m.group(5), 'tab': m.group(7)}
 out = []
 for w in WORLDS:
+    if not os.path.exists(f'{BASE}/Levels/{w}.lean'): continue
     wl = open(f'{BASE}/Levels/{w}.lean').read()
     imps = re.findall(r'import Game\.Levels\.'+w+r'\.(\w+)', wl)
     m = re.search(r'^Title "([^"]*)"', wl, re.M); wt = m.group(1) if m else w
@@ -63,5 +65,5 @@ for w in WORLDS:
         lvs.append(d)
     lvs.sort(key=lambda x: x['level'])
     out.append({'world': w, 'title': wt, 'intro': wi, 'levels': lvs})
-json.dump({'worlds': out, 'docs': docs}, open('/home/claude/nng2/nng4full.json','w'), indent=1, ensure_ascii=False)
+json.dump({'worlds': out, 'docs': docs}, open(OUT,'w'), indent=1, ensure_ascii=False)
 print(sum(len(w['levels']) for w in out), 'levels', len(docs), 'docs')

@@ -804,7 +804,7 @@ static void visitor(uint8_t who) {
         if (dog) guard_y++; else guard_x++;
         if (!(n & 15)) sfx(SFX_STEP);
         if (SKIP) continue;
-        if (!dog || n & 1) wait_vbl_done();
+        wait_vbl_done();                    /* (the dog as fast as everybody walks; Claude strolls) */
         if (!dog && n & 1) wait_vbl_done();
         if (f != (n & 8)) { f = n & 8; if (dog) dog_frame(NPC_SLOT, f >> 3); else npc_frame(NPC_CLAUDE, f); }
         npc_show();

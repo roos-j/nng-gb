@@ -366,3 +366,8 @@ exact wording was not kept; they are summarized.
   - Eight more trees are gone, and the forest is all pines and dead trees, to stay within video memory.
   - Claude's figure stays the speech bubble.
   - Noted for the project: old saves may break, the game is not released yet. (The save format did not change this time.)
+- **2026-12-27 07:21-07:26** — Build 67: all texts as files for editing.
+  - `texts/`: seven text files with every word of the game, two from the original (levels, library), five written for this game (levels, library, dialogues, screens, sandbox). What is
+    original is found by comparing with the untouched source; whole sentences added to an original text are noted there.
+  - `texts.py` writes them and takes edited copies back; every release writes them anew.
+  - The dog leaves at walking speed.
