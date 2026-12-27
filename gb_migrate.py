@@ -1,4 +1,4 @@
-"""Files of older versions load: NGB3 (98 levels), NGB4, NGB5 and NGB7 (97 levels, "constructor" for sale) and NGB8 (102 levels; done 1 or 2) into NGBC; NGBA and NGBB (102 levels, one of them gone):
+"""Files of older versions load: NGB3 (98 levels), NGB4, NGB5 and NGB7 (97 levels, "constructor" for sale) and NGB8 (102 levels; done 1 or 2) into NGBD; NGBA and NGBB (102 levels, one of them gone):
 scores, new coins, new prices."""
 import sys, re; sys.path.insert(0, '/home/claude/nng2')
 from pyboy import PyBoy
@@ -16,6 +16,7 @@ HTA = lambda h: h if h < 102 else None if h < 106 else h - 4 if h < 116 else Non
 HTB = lambda h: h if h < 98 else h + 4 if h < 100 else h - 2 if h < 104 else None if h < 108 else h - 4
 MA = lambda k: k - (k > 27) if k != 27 else None
 MB = lambda k: {26: None, 27: 27, 28: 26}.get(k, k - (k > 28))
+import gen; NEED = [gen.RETIRE[n] for n, _ in gen.lem_sorted]
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
 def run(ver, done, coins, spent, shop, hints=(), best=None, world=255, level=0):
@@ -48,7 +49,7 @@ def worth(i, d, c, b):
 def spent_of(own, hints, sb): return sum(p for k, p in enumerate(PRICE) if own >> k & 1) + len(hints) * D('HINT_PRICE') + (D('SB_PRICE') if sb else 0)
 # NGB3: the last two of the Temple were one level more
 x = run(3, [1] * 95 + [1, 1, 0], [3] * 95 + [10, 20, 30], 7, 0)
-check('NGB3', x['magic'] == b'NGBC' and x['done'][99:] == [score(99, 1, 20), 0] and x['shop'] == 0, x)
+check('NGB3', x['magic'] == b'NGBD' and x['done'][99:] == [score(99, 1, 20), 0] and x['shop'] == 0, x)
 check('  new levels are open to be played', [i for i in range(N) if not x['done'][i]] == sorted(set(range(N)) - {v for v in LV if v != 255} | {100}), x)
 # NGB5 and 7: everything done, perfect here and there; constructor, push_neg, claude and rwa bought
 d = [1 + (i % 3 == 0) for i in range(97)]; d[FLT] = 1; c = [5 + i % 7 for i in range(97)]; shop = 1 | 1 << 3 | 1 << 7 | 1 << 11
@@ -58,7 +59,7 @@ for ver, sh, sp in ((4, shop & 255, 0), (5, shop & 255, 1099), (7, shop, 1139)):
     for i in range(97):
         if LV[i] != 255: dd[LV[i]] = d[i]; cc[LV[i]] = c[i]; bb[LV[i]] = i + 1 if ver > 5 else 0
     dd[FLT] = 2
-    check(f'NGB{ver}: scores', x['magic'] == b'NGBC' and x['done'] == [score(i, dd[i], cc[i]) for i in range(N)], x)
+    check(f'NGB{ver}: scores', x['magic'] == b'NGBD' and x['done'] == [score(i, dd[i], cc[i]) for i in range(N)], x)
     want = [worth(i, dd[i], cc[i], bb[i]) for i in range(N)]
     check('  coins', x['coins'] == want, [(i, a, b) for i, (a, b) in enumerate(zip(x['coins'], want)) if a != b])
     check('  constructor is gone from the shop, the others stay', x['shop'] == sh >> 1, x)
@@ -80,7 +81,7 @@ def run8():
     r = [m[0, 0xA010 + i] for i in range(256)]; o = 13 + 2 * N
     return dict(magic=bytes(r[:4]), done=r[13:13 + N], coins=r[13 + N:o], spent=r[o + 6] + 256 * r[o + 7], best=[m[0, 0xA310 + i] for i in range(N)])
 x = run8(); d, c, b = move(d), move(c), move(b); want = [worth(i, d[i], c[i], 0 if b[i] & 0x80 else b[i]) for i in range(N)]
-check('NGB8: scores, coins, best steps', x['magic'] == b'NGBC' and x['done'] == [score(i, d[i], c[i]) for i in range(N)] and x['coins'] == want and x['best'] == b, x)
+check('NGB8: scores, coins, best steps', x['magic'] == b'NGBD' and x['done'] == [score(i, d[i], c[i]) for i in range(N)] and x['coins'] == want and x['best'] == b, x)
 check('  spent', x['spent'] == min(sum(want) + 30, spent_of(0x205, [0, 7], 1)), x['spent'])
 # NGBA and NGBB: the last levels of Advanced Multiplication World, hints, the library's marks
 def run10(ver, level, hints, away, spent=100):
@@ -101,13 +102,13 @@ def run10(ver, level, hints, away, spent=100):
     r = [m[0, 0xA010 + i] for i in range(256)]; e = [m[0, 0xA310 + i] for i in range(116)]; o = 13 + 2 * N
     on = lambda a: [k for k in range(len(a) * 8) if a[k >> 3] >> (k & 7) & 1]
     back = c[lost] + 5 * sum(ht(h) is None for h in hints); cc = mv(c); cc[71] += max(0, back - spent)
-    check(f'NGB{ver}, level {level + 1}: scores, coins, steps', r[:4] == list(b'NGBC') and r[13:13 + N] == mv(d) and r[13 + N:o] == cc and e[:N] == mv(b), [r[13 + N + 68:13 + N + 76], cc[68:76]])
+    check(f'NGB{ver}, level {level + 1}: scores, coins, steps', r[:4] == list(b'NGBD') and r[13:13 + N] == mv(d) and r[13 + N:o] == cc and e[:N] == mv(b), [r[13 + N + 68:13 + N + 76], cc[68:76]])
     want = {'A': {7: 7, 8: 8, 9: 8, 10: 9}, 'B': {7: 7, 8: 9, 9: 8, 10: 8}}[ver][level]
     check('  he stands at the same level', r[o + 2] == 7 and r[o + 3] == want, r[o + 3])
     check('  the coins and the hints of the level that is gone are paid back', r[o + 6] == max(0, spent - back) and r[o + 8:o + 10] == [5, 2], r[o + 6])
     check('  hints', on(r[o + 10:o + 33]) == sorted(ht(h) for h in hints if ht(h) is not None), on(r[o + 10:o + 33]))
-    check('  what is put away', on(r[o + 33:o + 37] + e[N:N + 14]) == sorted(mk(k) for k in away if mk(k) is not None), on(r[o + 33:o + 37] + e[N:N + 14]))
-    f = r[o + 37] | r[o + 38] << 8; check('  worlds that are complete already will not retire anything', f == sum(1 << w for w in set(l['world'] for k, l in enumerate(RP.LEVELS) if not r[13 + k] and k != FLT)), f)
+    c = [w for w in range(11) if all(r[13 + k] for k, l in enumerate(RP.LEVELS) if l['world'] == w and k != FLT)]; f = r[o + 37] | r[o + 38] << 8; check('  complete worlds have retired', f == 0x7FF & ~sum(1 << w for w in c), f)
+    check('  what is put away', on(r[o + 33:o + 37] + e[N:N + 14]) == sorted({mk(k) for k in away if mk(k) is not None} | {k for k, x in enumerate(NEED) if x and not x & ~sum(1 << w for w in c)}), on(r[o + 33:o + 37] + e[N:N + 14]))
     check('  the next file is untouched', [m[0, 0xA310 + 116 + i] for i in range(116)] == list(range(116)))
 for ver, H, W in (('A', [0, 97, 98, 101, 102, 105, 106, 115, 116, 118, 182], [3, 25, 26, 32, 93, 94, 128, 139, 140]), ('B', [97, 98, 99, 100, 103, 104, 107, 108, 180], [26, 28, 29, 31, 32, 33, 127, 140])):
     for lv in (7, 8, 9, 10): run10(ver, lv, H if lv % 2 else H[::2], W if lv < 9 else [27], 100 if lv < 10 else 7)

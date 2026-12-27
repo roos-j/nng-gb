@@ -1,5 +1,5 @@
 #pragma bank 9
-/* Files of older builds become NGBC when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
+/* Files of older builds become NGBD when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
    NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where NGB4 has one
    strong-induction level: 96 (exists_prime_factor) became 95, 97 became 96);  NGB4 to NGB7: 97 levels
    NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps)
@@ -7,7 +7,8 @@
    Up to NGB8 done was 1, or 2 for a perfect proof, a perfect level earned 22 coins more, and everything cost about twice as much
    NGB9: without the library's marks (slot_read in shop.c)
    NGB8 to NGBB: 102 levels. Advanced Multiplication World ended with 9 mul_left_cancel, 10 mul_le_left_cancel, 11 mul_right_eq_self; in NGBB with
-   9 mul_right_eq_self, 10 mul_left_cancel, 11 mul_le_left_cancel. That one is gone. Up to NGBA level 7 of Algorithm World had two hints */
+   9 mul_right_eq_self, 10 mul_left_cancel, 11 mul_le_left_cancel. That one is gone. Up to NGBA level 7 of Algorithm World had two hints
+   NGBC (build 63): worlds that had been complete before did not retire their theorems, and seven tactics retired, too */
 #include <gb/gb.h>
 #include <string.h>
 #include "data.h"
@@ -126,9 +127,16 @@ static void revalue(Save *s) {
     s->spent = spent > earned ? earned : spent;           /* nobody has less than nothing */
 }
 void convert(uint8_t s, Save *out) BANKED {              /* (out is empty) */
+    static const uint8_t back[] = {TAC_NTH, TAC_SIMP_ADD, TAC_TRIVIAL, TAC_CONTRAPOSE, TAC_ASSUMPTION, TAC_CONTRADICTION, TAC_EXFALSO};
     const uint8_t *r = SRAM + 16 + (uint16_t)s * 256;
+    if (r[3] == 'C') {
+        memcpy(out, r, SAVE_MAIN); memcpy(out->best, SRAM + 0x310 + (uint16_t)s * EXT_STRIDE, SAVE_EXT);
+        for (s = 0; s < sizeof(back); s++) { uint8_t k = AWAY_TAC(back[s]); out->away2[(k >> 3) - 4] &= ~(1 << (k & 7)); }
+        out->fresh = ALL_FRESH;
+        return;
+    }
     if (r[3] > '7') reorder(s, out);
     else relocate(s, r, r[3] - '0', out);
     if (r[3] < '9') revalue(out);
-    for (s = 0; s < NLEVELS; s++) if (!out->done[s] && s != FLT_LEVEL) out->fresh |= 1U << levels[s].world;     /* nothing retires for worlds that are complete already */
+    out->fresh = ALL_FRESH;                               /* worlds that are complete retire their theorems now */
 }

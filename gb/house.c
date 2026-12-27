@@ -22,12 +22,11 @@ extern uint8_t cur_level;
 static uint8_t *away_byte(uint8_t k) { k >>= 3; return k < 4 ? sv.away + k : sv.away2 + (k - 4); }
 uint8_t is_away(uint8_t k) BANKED { return (*away_byte(k) >> (k & 7)) & 1; }
 void flip_away(uint8_t k) BANKED { *away_byte(k) ^= 1 << (k & 7); }
-/* On the world map: for every world that is complete and has just been left for the first time so, put away the theorems that needed it last
-   (and a few tactics that others have taken the place of). It happens once, and without a word; the library can undo it */
+/* On the world map: for every world that is complete and has just been left for the first time so, put away the theorems that needed it last. It happens once, and without a word; the library can undo it */
 #include "retire.h"
 void retire(void) BANKED {
     uint16_t done = 0, now;
-    uint8_t w, i, t;
+    uint8_t w, i;
     if (!sv.fresh) return;
     for (w = 0; w < NWORLDS; w++) {
         for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) break;
@@ -36,20 +35,8 @@ void retire(void) BANKED {
     now = done & sv.fresh;
     if (!now) return;
     for (i = 0; i < NLEMMAS; i++) if ((lem_need[i] & now) && !(lem_need[i] & ~done)) *away_byte(i) |= 1 << (i & 7);
-    for (i = 0; i < sizeof(tac_retire) / 2; i++) {
-        t = tac_retire[i][0];
-        if (!((now >> tac_retire[i][1]) & 1)) continue;
-        if (t >= NCORE_TAC && !((SHOP_BITS(&sv) >> (t - NCORE_TAC)) & 1)) continue;       /* not his */
-        t = AWAY_TAC(t);
-        *away_byte(t) |= 1 << (t & 7);
-    }
     sv.fresh &= ~now;
     slot_write();
-}
-/* a tactic is put away; the retired ones of Algorithm World (8) are in sight there */
-uint8_t tac_away(uint8_t t) BANKED {
-    if (levels[cur_level].world == 8 && (t == TAC_SIMP_ADD || t == TAC_TRIVIAL || t == TAC_CONTRAPOSE)) return 0;
-    return is_away(AWAY_TAC(t));
 }
 uint8_t lemma_away(uint8_t i) BANKED {
     uint8_t w;

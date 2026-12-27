@@ -129,6 +129,14 @@ def move(gb, cur, target, up='up', down='down'):
     while cur > target: gb.press(up); cur -= 1
     return target
 
+def tac_row(gb):
+    """the row of the tactic list that the cursor is on, and whether it has variants"""
+    m = gb.p.memory
+    for i in range(14, 18):
+        if m[0x9800 + 32 * i + 18] >= 128 and m[0x9800 + 32 * i + 16] >= 128:
+            r = gb.text()[i]; return r.strip('◄►↑↓ ?'[:-1]), '◄' in r
+    return '', False
+
 CUR_WORLD = [0]
 FACT_THERE = [False]       # the last two levels of Divisibility World have !
 LT_THERE = [False]         # the last two levels of Inequality World have <, too
@@ -200,19 +208,23 @@ class Player:
         self.tac_cur = 0; self.rw_cur = 0
 
     def choose_tactic(self, avail, name):
-        gb = self.gb
-        search = name[-1] == '?' and name[:-1] in avail        # exact? and apply? are in the list of theorems for exact and apply
-        if search: name = name[:-1]
-        avail = [t for t in avail if not (t[-1] == '?' and t[:-1] in avail)]
+        """by what is on the screen: down to the row, then right to the variant"""
+        gb = self.gb; import gen
+        group = next(g for g in gen.TAC_GROUPS if name in g)
         gb.press('a', 24)
-        idx = avail.index(name)
-        self.tac_cur = move(gb, self.tac_cur, idx)
+        for _ in range(60):
+            row, side = tac_row(gb)
+            if row in group: break
+            if row == 'More...': gb.press('a', 24); continue
+            gb.press('down', 6)
+        else: raise Exception(f'no {name}: ' + '\n'.join(gb.text()))
+        for _ in range(8):
+            row, side = tac_row(gb)
+            if row == name: break
+            if not side: gb.press('down', 6)          # (what is put away is not in the rows)
+            else: gb.press('right', 6)
+        assert row == name, (name, gb.text())
         gb.press('a', 8)
-        if search:
-            for _ in range(80):
-                if gb.has('A:search'): break
-                gb.press('up')
-            gb.press('a', 8); self.rw_cur = 0
 
     def choose_rule(self, ri, nrules, rev=None):
         gb = self.gb

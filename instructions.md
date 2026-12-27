@@ -343,3 +343,11 @@ exact wording was not kept; they are summarized.
   - Nothing happens for worlds that were complete before this build; that is still to be decided.
   - exact? and apply? are the first entry, "? search", in the list of theorems for exact and apply. They cost no style marks, and are for sale after Algorithm World.
   - ring is for sale after Power World, Fermat's Last Theorem or not; the map shows it when one leaves the world.
+- **2026-12-27 03:31-03:57** — Build 64: the tactic list has 17 rows instead of up to 34.
+  - Left and right on a row choose among its variants: rw, rwa, nth_rewrite; induction, strong_induction; exact, exact?, assumption; apply, apply?; cases, obtain, by_cases;
+    left, right; tauto, decide, contradiction, exfalso, trivial; simp, simp_add, norm_num, ring; contrapose, push_neg. The others are alone.
+  - A level that brings a new tactic begins with it. Otherwise a row keeps the last choice until the level ends.
+  - exact? and apply? are variants now, no longer an entry in the list of theorems.
+  - Tactics do not retire any more; those that build 63 had put away are back.
+  - Older files catch up: the theorems of worlds that are complete already retire when the file is loaded. Save format NGBD.
+  - Only considered: simpa for the shop.

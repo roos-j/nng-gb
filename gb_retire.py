@@ -1,5 +1,5 @@
 """What no later world needs is put away when a complete world is left for the first time: silently, once, not for worlds that were complete before
-(older files). Ring is for sale when Power World is left, Fermat's Last Theorem or not. exact? counts like exact."""
+(older files catch up when they are read). Ring is for sale when Power World is left, Fermat's Last Theorem or not."""
 import sys, re; sys.path.insert(0, '/home/claude/nng2')
 from pyboy import PyBoy
 from drive2 import GB, sym
@@ -8,11 +8,11 @@ N = len(RP.LEVELS); W = [l['world'] for l in RP.LEVELS]; FLT = 31; ok = True
 names = [n for n, _ in gen.lem_sorted]; TACS = gen.GB_TACTICS + gen.SHOP_TACTICS
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
-def boot(done, world, level, fresh=0x7FF, shop=0, away=()):
+def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='D'):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     d = [100 if i in done else 0 for i in range(N)]; bits = [sum(1 << (b & 7) for b in away if b >> 3 == k) for k in range(18)]
     rev = sum(1 << w for w in range(11) if all(i in done or i == FLT for i in range(N) if W[i] in RP.PREREQ[w])) | 1
-    data = [ord(c) for c in 'NGBCCHEAT'] + [0] * 4 + d + [5 if x else 0 for x in d] + [rev & 255, rev >> 8, world, level, 0xFF, 0x7F, 0, 0, shop & 255, shop >> 8] + [0] * 23 + bits[:4] + [fresh & 255, fresh >> 8]
+    data = [ord(c) for c in f'NGB{ver}CHEAT'] + [0] * 4 + d + [5 if x else 0 for x in d] + [rev & 255, rev >> 8, world, level, 0xFF, 0x7F, 0, 0, shop & 255, shop >> 8] + [0] * 23 + bits[:4] + [fresh & 255, fresh >> 8]
     for i, b in enumerate(data): m[0, 0xA110 + i] = b
     for i, b in enumerate([0] * N + bits[4:]): m[0, 0xA310 + 116 + i] = b
     m[0, 0xA000], m[0, 0xA001], m[0, 0xA002], m[0, 0xA003] = 79, 80, 4, 251         # no waiting
@@ -57,25 +57,17 @@ if __name__ == '__main__':
             gb.press('right', 160)
         at = gb.hud()
         a0 = state(gb); abab(gb); done = gb.p.memory[sym('sv') + 13 + L]; a1 = state(gb)
-        seen = leave(gb); a2 = state(gb); want = expected(w, ws); tw = {t for t, x in gen.TAC_RETIRE.items() if x == 1 << w}
+        seen = leave(gb); a2 = state(gb); want = expected(w, ws)
         check(f'{RP.LEVELS[L]["wkey"]}: nothing before one leaves', done == 100 and a0[:2] == a1[:2] == (set(), set()), (done, a0, a1, at))
-        check(f'  then {len(want)} theorems, {len(tw)} tactics', a2[0] == want and a2[1] == tw and a2[2] == fr & ~(1 << w), (a2, want, gb.hud()))
+        check(f'  then {len(want)} theorems', a2[0] == want and not a2[1] and a2[2] == fr & ~(1 << w), (a2, want, gb.hud()))
         if w == 3: check('  ring is for sale: the map goes to the shop', seen, gb.hud())
         told |= want
     check('all in all', told == {n for n, x in gen.RETIRE.items() if x}, told ^ {n for n, x in gen.RETIRE.items() if x}); print(len(told))
+    # build 63: worlds that had been complete before did not retire anything; and it had put away tactics
+    T = lambda *ts: [len(names) + TACS.index(t) for t in ts]
+    ws = [0, 1, 2, 4, 3]; gb = boot(upto(ws), 255, 0, 0, 0, away=T('nth_rewrite', 'exfalso', 'symm') + [names.index('add_comm')], ver='C')
+    want = {n for n, x in gen.RETIRE.items() if x and not x & ~sum(1 << w for w in ws)}
+    check(f'build 63 catches up: {len(want)} theorems, the tactics are back', state(gb) == (want | {'add_comm'}, {'symm'}, 0x7FF & ~0x1F), state(gb))
     gb = boot(upto(order), 255, 0, 0, 0x7FF); gb.tick(300); check('worlds that were complete before: nothing happens', state(gb) == (set(), set(), 0), state(gb))
     gb = boot(upto([0, 1]), 255, 0, 0x7FC, away=[names.index('add_comm')]); gb.press('up', 200); check("one's own choice stays", state(gb)[0] == {'add_comm'}, state(gb))
-    # ---- exact? is in the list of exact, and costs nothing
-    import os; os.environ['SHOP'] = '0x30'
-    from debug_at import *
-    from PIL import Image
-    for i, t in ((32, 'exact?'), (34, 'apply?')):
-        gb = gb_with_progress(i); goto_level(gb, i); gb.p.memory[0xA000] = 0; P = Player(gb); P.level_start(); av = gb_avail(i) + ['exact?', 'apply?']
-        gb.press('a', 30); check(f'{t}: not among the tactics', not gb.has(t), gb.text()); gb.press('b', 20)
-        P.choose_tactic(av, t[:-1]); gb.tick(20); r = gb.text(); check('  the list begins with ? search, the cursor is on a theorem', '? search' in r[1] and '►' not in r[1], r); gb.press('b', 20)
-        P.tac_cur = av.index(t[:-1]); P.choose_tactic(av, t); gb.tick(300)
-        if i == 32: gb.tick(900); check('  a perfect proof', gb.has('PERFECT'), gb.text())
-        else: check('  it applies something', gb.has('Found: apply'), gb.text())
-        gb.shot(f'/tmp/{t[:-1]}q.png')
-    gb = gb_with_progress(32); goto_level(gb, 32); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(32) + ['exact?', 'apply?'], 'exact'); gb.press('up', 20); gb.tick(20); gb.shot('/tmp/search.png')
     print('ALL OK' if ok else 'FAILED')

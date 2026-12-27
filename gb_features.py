@@ -26,7 +26,7 @@ def at_level(i, others=0):
 def tac(gb, name):
     gb.press('a', 24)
     for _ in range(30):
-        if any(r.startswith('►' + name) and r.split()[0] == '►' + name for r in gb.text()[14:]): break
+        if drive2.tac_row(gb)[0] == name: break
         gb.press('down', 8)
     gb.press('a', 30)
 gb = at_level(1); tac(gb, 'rw'); t = gb.text()

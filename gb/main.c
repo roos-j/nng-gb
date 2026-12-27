@@ -156,6 +156,7 @@ uint8_t hints_here(void) BANKED;
 /* items via callback; returns index or 255 */
 typedef void (*item_fn)(uint8_t i, char *out);
 static uint8_t in_editor;
+static void (*side_fn)(uint8_t cur, uint8_t left);       /* what left and right do with a row, or 0 */
 uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
     uint8_t cur = start < n ? start : 0, top = 0, dirty = 2;
     char buf[21];
@@ -171,7 +172,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
             for (uint8_t i = 0; i < 4 && top + i < n; i++) {
                 fn(top + i, buf);
                 if (top + i == cur) { bar(14 + i); putc_at(0, 14 + i, C_RTRI | INV); }
-                put(1, 14 + i, buf, top + i == cur ? INV : 0);
+                put(buf[0] != C_LTRI, 14 + i, buf, top + i == cur ? INV : 0);
             }
             if (top > 0) putc_at(19, 14, C_UP);
             if (top + 4 < n) putc_at(19, 17, C_DOWN);
@@ -180,6 +181,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
         uint8_t k = getkey();
         if (k & J_UP) { cur = cur ? cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { cur = cur + 1 < n ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
+        if (side_fn && (k & (J_LEFT | J_RIGHT))) { side_fn(cur, k & J_LEFT); sfx(SFX_MOVE); dirty = 1; }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
         if (k & J_A) { sfx(SFX_MOVE); return cur; }
     }
@@ -189,27 +191,71 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
 static uint8_t tac_avail[NTACTICS];
 static uint8_t ntac, tshown;            /* the first tshown are in the list, the rest is put away in the library and comes with "More..." */
 static const char more_txt[] = "More...";
-/* exact? and apply? are not in the list: they are the first entry where the theorem for exact and apply is chosen (if there is an exact) */
-static uint8_t in_list(uint8_t t) { return t == TAC_EXACTQ ? tactic_available(TAC_EXACT, cur_level) : t == TAC_APPLYQ && tactic_available(TAC_APPLY, cur_level); }
+#include "tacrows.h"
+/* A row of the list holds the variants of a tactic; they are together in tac_avail, and the first one is shown. Left and right turn them round, and so
+   they stay until the level ends. What is put away is not in the rows, but comes behind them one by one */
+static uint8_t tac_all;                /* also what is put away */
+static uint8_t row_end(uint8_t i) {
+    uint8_t r = tac_row[tac_avail[i++]];
+    if (i <= tshown) while (i < tshown && tac_row[tac_avail[i]] == r) i++;
+    return i;
+}
+static uint8_t row_at(uint8_t r) { uint8_t i = 0; while (r--) i = row_end(i); return i; }
+static void turn(uint8_t r, uint8_t back) {
+    uint8_t i = row_at(r), e, t;
+    if (i >= tshown) return;
+    e = row_end(i) - 1;
+    if (back) { t = tac_avail[e]; for (; e > i; e--) tac_avail[e] = tac_avail[e - 1]; }
+    else { t = tac_avail[i]; for (; i < e; i++) tac_avail[i] = tac_avail[i + 1]; }
+    tac_avail[i] = t;
+}
 void build_tactics(void) {
+    uint8_t i, j, t;
     ntac = 0;
     for (uint8_t p = 0; p < 2; p++) {
-        for (uint8_t i = 0; i < NTACTICS; i++)
-            if (tactic_available(i, cur_level) && !tactic_hidden[i] && !in_list(i) && tac_away(i) == p) tac_avail[ntac++] = i;
+        for (j = 0; j < NTACTICS; j++) {
+            i = tac_order[j];
+            if (tactic_available(i, cur_level) && !tactic_hidden[i] && is_away(AWAY_TAC(i)) == p) tac_avail[ntac++] = i;
+        }
         if (!p) tshown = ntac;
     }
+    /* a level that brings a tactic begins with it */
+    for (j = 0; j < NTACTICS; j++) {
+        t = tac_order[NTACTICS - 1 - j];
+        if (tactic_intro_level(t) != cur_level) continue;
+        for (i = 0; i < tshown && tac_avail[i] != t; i++) ;
+        if (i == tshown) continue;
+        for (t = 0; row_at(t + 1) <= i; t++) ;
+        for (i -= row_at(t); i--;) turn(t, 0);
+    }
 }
-static void tac_item(uint8_t i, char *out) { strcpy(out, tactic_names[tac_avail[i]]); }
-static void tac_short(uint8_t i, char *out) { if (i == tshown) strcpy(out, more_txt); else tac_item(i, out); }
+static void tac_item(uint8_t r, char *out) {
+    uint8_t i = row_at(r), v;
+    if (i == tshown && !tac_all) { strcpy(out, " More..."); return; }
+    v = row_end(i) - i > 1;
+    out[0] = v ? C_LTRI : ' '; out[1] = 0;
+    if (v) strcat(out, " ");
+    strcat(out, tactic_names[tac_avail[i]]);
+    if (v) { i = strlen(out); out[i] = ' '; out[i + 1] = C_RTRI; out[i + 2] = 0; }
+}
+/* the index in tac_avail */
 static uint8_t choose_tactic(const char *title, uint8_t start) {
-    uint8_t k;
-    if (tshown == ntac) return choose_bottom(title, ntac, tac_item, start);
+    uint8_t k = 0, n, i;
+    for (tac_all = tshown == ntac || start >= tshown; row_at(k) < start && row_at(k) < ntac; k++) ;
     while (1) {
-        k = choose_bottom(title, tshown + 1, tac_short, start);
-        if (k != tshown) return k;
-        k = choose_bottom(title, ntac, tac_item, k);
-        if (k != 255) return k;
-        start = tshown;
+        for (n = i = 0; i < (tac_all ? ntac : tshown); n++) i = row_end(i);
+        side_fn = turn;
+        k = choose_bottom(title, n + !tac_all, tac_item, k);
+        side_fn = 0;
+        if (k == 255) {
+            if (!tac_all || tshown == ntac) return 255;
+            tac_all = 0;                                      /* back to the short list */
+            for (k = 0; row_at(k) < tshown; k++) ;
+            continue;
+        }
+        i = row_at(k);
+        if (i < tshown || tac_all) return i;
+        tac_all = 1; sfx(SFX_MOVE);
     }
 }
 
@@ -242,9 +288,7 @@ static uint8_t given(uint8_t ri) {           /* its place in cf.term, 0: not the
 }
 static const uint8_t hole_stmt[1] = {0};
 static const char no_rules[] = "no theorems yet";
-/* with_hole 1: the first entry is _, 2: ? search (returned as 254, too) */
-static uint8_t choose_rule_in(const char *verb, uint8_t flags, uint8_t *rev, uint8_t hole) {
-    const uint8_t with_hole = hole != 0;
+uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_hole) {
     uint8_t dirty = 1, n, i, args = 0, all, ismore;            /* all: also what is put away */
     const uint8_t can_flip = flags & CH_FLIP, multi = flags & CH_MULTI;
     if (multi) cf.term[0] = cf.nth = 0;
@@ -255,13 +299,13 @@ static uint8_t choose_rule_in(const char *verb, uint8_t flags, uint8_t *rev, uin
     }
     all = nshown == nrules;
     n = with_hole + (all ? nrules : nshown + 1);
-    if (rw_cur >= n) { rw_cur = hole == 2 && nrules; rw_top = 0; }
+    if (rw_cur >= n) { rw_cur = 0; rw_top = 0; }
     wait_release();
     while (1) {
         ismore = !all && rw_cur == n - 1;
         if (dirty) {
             uint8_t ri = rw_cur - with_hole, ishole = with_hole && rw_cur == 0;
-            const char *nm = ishole ? hole == 2 ? "?" : "_" : ismore ? "" : rule_name(ri);
+            const char *nm = ishole ? "_" : ismore ? "" : rule_name(ri);
             cls(); bar(0);
             uint8_t x = 1;
             put(x, 0, verb, INV); x += strlen(verb);
@@ -276,7 +320,7 @@ static uint8_t choose_rule_in(const char *verb, uint8_t flags, uint8_t *rev, uin
             if (rw_cur >= rw_top + 10) rw_top = rw_cur - 9;
             for (i = 0; i < 10 && rw_top + i < n; i++) {
                 uint8_t it = rw_top + i;
-                const char *lab = (with_hole && it == 0) ? hole == 2 ? "? search" : "_ (placeholder)" : !all && it == n - 1 ? more_txt : rule_name(it - with_hole);
+                const char *lab = (with_hole && it == 0) ? "_ (placeholder)" : !all && it == n - 1 ? more_txt : rule_name(it - with_hole);
                 if (it == rw_cur) { bar(1 + i); putc_at(0, 1 + i, C_RTRI | INV); }
                 if (multi) {
                     uint8_t p = !all && it == n - 1 ? 0 : given(it);
@@ -295,7 +339,7 @@ static uint8_t choose_rule_in(const char *verb, uint8_t flags, uint8_t *rev, uin
                 render_expr(e);
                 vw_begin(12, 4); vw_wrap(0, vw_last, pb, pbl); vw_end();
             }
-            keys(16, hole == 1 ? "A:ok" : ishole ? "A:search" : args ? "A:run  START:inputs" : "A:run");
+            keys(16, with_hole ? "A:ok" : args ? "A:run  START:inputs" : "A:run");
             keys(17, can_flip || multi ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
             if (multi) keys(16, !ismore && given(ri) ? "A:run  START:remove" : "A:run  START:add");
             if (ismore) { keys(16, "A:more"); keys(17, "B:back"); }
@@ -329,8 +373,7 @@ static uint8_t choose_rule_in(const char *verb, uint8_t flags, uint8_t *rev, uin
         if ((k & (J_LEFT | J_RIGHT)) && can_flip) { *rev ^= 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_SELECT) {
             uint8_t ri = rw_cur - with_hole;
-            if (hole == 2 && !rw_cur) { ri = cf.t == TAC_EXACT ? TAC_EXACTQ : TAC_APPLYQ; show_text_id(tactic_docs[ri], tactic_names[ri], "A:back"); wait_release(); }
-            else if (!(with_hole && rw_cur == 0) && rule_is_lemma[ri] && lemmas[rule_idx[ri]].doc != 0xFFFF) {
+            if (!(with_hole && rw_cur == 0) && rule_is_lemma[ri] && lemmas[rule_idx[ri]].doc != 0xFFFF) {
                 show_text_id(lemmas[rule_idx[ri]].doc, lemmas[rule_idx[ri]].name, "A:back");
                 wait_release();
             } else sfx(SFX_ERR);
@@ -338,15 +381,8 @@ static uint8_t choose_rule_in(const char *verb, uint8_t flags, uint8_t *rev, uin
         }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
         if (k & J_A) { sfx(SFX_MOVE); return (with_hole && rw_cur == 0) ? 254 : rw_cur - with_hole; }
-        if ((k & J_START) && hole != 1) { if (args) { sfx(SFX_MOVE); return 0x80 | (rw_cur - with_hole); } sfx(SFX_ERR); }
+        if ((k & J_START) && !with_hole) { if (args) { sfx(SFX_MOVE); return 0x80 | rw_cur; } sfx(SFX_ERR); }
     }
-}
-uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t hole) {
-    uint8_t r;
-    if (hole == 2) { rw_cur++; if (rw_top) rw_top++; }                       /* the cursor is where it was among the theorems */
-    r = choose_rule_in(verb, flags, rev, hole);
-    if (hole == 2) { if (rw_cur) rw_cur--; if (rw_top) rw_top--; }
-    return r;
 }
 
 #include "builder.h"
@@ -586,10 +622,8 @@ static void input_item(uint8_t i, char *out) {
 }
 /* choose the head and edit; returns 1 to run */
 static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
-    uint8_t q = cf.t == TAC_EXACT ? TAC_EXACTQ : cf.t == TAC_APPLY ? TAC_APPLYQ : 0, go = 1, ri;
-    ri = choose_rule(verb, can_flip, rev, q && tactic_available(q, cur_level) && !tac_away(q) ? 2 : 0);
+    uint8_t ri = choose_rule(verb, can_flip, rev, 0), go = 1;
     if (ri == 255) return 0;
-    if (ri == 254) { cf.t = q; return 1; }
     if (ri & 0x80) { ri &= 0x7F; go = 0; }
     TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP;
     TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
@@ -657,7 +691,6 @@ static uint8_t configure(uint8_t t) {
         return get_term(name, CH_ARGS, &cf.rev);
     case TAC_APPLY:
         if (!get_term(name, CH_ARGS, &cf.rev)) return 0;
-        if (cf.t == TAC_APPLYQ) return 1;
         return (cf.loc = choose_loc()) != 255;
     case TAC_SYMM:
         return (cf.loc = choose_loc()) != 255;

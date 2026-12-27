@@ -77,7 +77,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   as it is, nothing of ours goes in front;
   the button is only there when there is one (`hints_here`).
 - Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
-  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBC; older files are converted when they are
+  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBD; older files are converted when they are
   read (`gb/convert.c`, `reorder` for NGB8 to NGBB, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
 - Music: `gen_music.py` holds every tune (melody and chords; harmony and bass follow in a style) and writes `gb/music.c`; `gb/player.c`
   plays it, with the effects, once per frame. `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins
@@ -97,9 +97,11 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   of the save (`AWAY_*`), a world's switch apart from the marks of its theorems. `build_rules` and `build_tactics` put it behind the rest, and the choosers show
   it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The save has two bytes left in its first part, one in the second: `gb_library.py`.
 - Retiring (`retire` in `gb/house.c`, `gb/retire.h` from the end of `gen.py`): when a complete world is left for the first time (`fresh` in the save), theorems
-  whose last use was in complete worlds are put away, silently; also a few tactics. `BASICS` never retire, nor what the Temple needs. A retired
-  theorem is still in "More...", in its own world and in the library. Worlds complete in files older than NGBC retire nothing: `gb_retire.py`.
-- `exact?` and `apply?` are the entry "? search" in the list of theorems for exact and apply (`in_list`, `choose_rule` in `gb/main.c`), and count as those for style.
+  whose last use was in complete worlds are put away, silently. `BASICS` never retire, nor what the Temple needs. A retired
+  theorem is still in "More...", in its own world and in the library. Older files catch up when they are read. Tactics do not retire: `gb_retire.py`.
+- The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
+  begins with it, and the choice stays until the level ends. `exact?` and `apply?` count as exact and apply for style: `gb_rows.py`. The tests find a tactic by what is
+  on the screen (`choose_tactic` in `drive2.py`).
 - Perfect levels and worlds: a black disc of ten pixels. Its middle is the tile `MT_PERFECT`, its edge four sprites (`rims_show` in `gb/world.c`, sprites 12-27),
   which every panel, menu and text screen over the maps has to hide.
 - The settings lie at 0xA000 for all files, but the font size is a bit of the file (`AWAY_SMALL`, `opts_file` in `gb/menu.c`).

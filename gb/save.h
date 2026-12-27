@@ -26,7 +26,6 @@ typedef struct {
 #define AWAY_SMALL (NLEMMAS + NTACTICS + NWORLDS)       /* not the library's: the small font. Three more bits are free */
 void flip_away(uint8_t k) BANKED;
 void retire(void) BANKED;                      /* on the world map: what no later world needs is put away, once */
-uint8_t tac_away(uint8_t t) BANKED;
 #define ALL_FRESH 0x7FF
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */
 uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in its own world. 255: anything at all */
@@ -52,7 +51,7 @@ void cheat_win(uint8_t lvl) BANKED;
 uint16_t wallet_of(const Save *s) BANKED;
 uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */
 uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BANKED;     /* score, coins, best steps, the save, and the screen that shows them */
-void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build: NGB2 to NGBB */
+void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build: NGB2 to NGBC */
 extern Save sv;
 extern uint8_t cur_slot;
 #define SHOP_BITS(s) ((s)->shop | (uint16_t)(s)->shop2 << 8)

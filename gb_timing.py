@@ -10,7 +10,7 @@ def boot(done, last_world=255, last_level=0):
     gb = GB.__new__(GB)
     gb.p = PyBoy(ROM, window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in 'NGBC'] + [ord(c) for c in 'TIME'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, last_world, last_level, 0, 0, 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in 'NGBD'] + [ord(c) for c in 'TIME'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, last_world, last_level, 0, 0, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     return gb
 def until(gb, cond, lim=2000):

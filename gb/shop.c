@@ -57,11 +57,11 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > 'C') ok = 0;
-    else if (r[3] == 'C') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > 'D') ok = 0;
+    else if (r[3] == 'D') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
     else convert(s, out);
     DISABLE_RAM;
-    out->magic[3] = 'C';
+    out->magic[3] = 'D';
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
