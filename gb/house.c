@@ -107,7 +107,7 @@ static void put_statement(uint8_t i, uint8_t r0, uint8_t r1) {
         rbuf[n++] = ' '; rbuf[n++] = ':'; rbuf[n++] = ' ';
     }
     n += render_to(lemmas[i].stmt, rbuf + n, sizeof(rbuf) - n);
-    vw_begin(r0, r1 - r0 + 1); vw_wrap(0, vw_last, rbuf, n); vw_end();
+    vw_plain = 1; vw_begin(r0, r1 - r0 + 1); vw_wrap(0, vw_last, rbuf, n); vw_end();
 }
 static void lemma_detail(uint8_t i) {
     uint8_t k;

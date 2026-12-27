@@ -307,7 +307,7 @@ static uint8_t elab_node(uint8_t node, uint8_t d, uint8_t upto) {
                 }
                 ES->nenv = 0; outA = outB = 0;
                 if (!assign(m, prem, ES->envA)) { err_msg = M_LONG; return 0; }
-            } else if (a->kind != TK_HOLE) { err_msg = M_APPMIS; return 0; }
+            } else if (a->kind != TK_HOLE && !lenient) { err_msg = M_APPMIS; return 0; }
         } else {
             memcpy(ty, rest, tlen(rest));
             if (a->kind == TK_HOLE) {

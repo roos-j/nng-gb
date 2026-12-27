@@ -43,7 +43,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   `island.py` (the world map: the land, and the clouds that cover it at every stage of the game),
   `states.py` (hero, map marks). `gfx_maps.py` cuts the pictures into tiles and writes `gb/maps_*.c`, `maptab.c`, `mapgfx.h` and `hero.c`; the ROM loads the tiles line by line while the camera moves (`mg_line`).
   Run `gfx_maps.py` first, then `gen_rooms.py` (the house). `fontart.py` is the hand-drawn font: after a change run
-  `gen.py`, then `gen_vwf.py` (the proportional font). Also `gen_digits.py` (the score's digits), `gen_medals.py`, `gen_logo.py`, `gen_music.py` (sound).
+  `gen.py`, then `gen_vwf.py` (the proportional font). Also `gen_digits.py` (the score's digits), `gen_medals.py`, `gen_title.py` (the title screen), `gen_music.py` (sound).
 - World map: `gfx_maps.py` makes one map per stage of `island.py` and, for every step between two stages, a script of tile
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
@@ -93,7 +93,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The region of proportional text (`vw_a`, `vw_n`) belongs to the screen being made; what is on the screen is `vs_a`, `vs_n`, taken over
   by the interrupts between two pictures. `flush()` blanks the old and the new place while the region moves. Interrupts must not wait: the
   music's tick lets the raster interrupt in (`snd_lock`), so do not wrap long work in CRITICAL.
-- The builders show the context of the goal below the term (`view_ctx` in `gb/view.c`); inputs are chosen in the list below it, the hypotheses first (`input_item`).
+- The builders show the context of the goal below the term (`view_ctx` in `gb/view.c`); inputs are chosen in the list below it: a number or theorem, the hypotheses, `_` (`input_item`).
 - In the tactic builders A runs what is there and START adds inputs. `rw` grows with the Tutorial (`RW_*_LEVEL`, `knows` in `gb/main.c`), and
   induction asks for "generalizing" from `GEN_LEVEL` on.
 - Algorithm World (`W_ALGO`) is optional: no world requires it (`replay.py`). The reference proofs, and so the pars, may use it all the same.
@@ -129,6 +129,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   can write any quantified statement, so every tactic must keep bound variables apart (`avoid_capture`, `apart`): run `fuzz/engine`.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
+- The title screen: `gen_title.py` makes the data (pictures in `art/title.py`, the code that runs up the screen in `art/title.lean`: 80 lines of 20 characters at most,
+  and real Lean must accept it after `namespace X`, `notation "ℕ" => Nat`, `abbrev S := Nat.succ`), `gb/title.c` plays it, `split_on` 2 in `gb/common.c` scrolls its four strips. The code moves one pixel in every frame, always. `gb_title.py`.
+- Syntax highlighting (`rows()` in `gb/view.c`, `OPT_PLAIN` switches it off): names, the goal and tactics are black, statements and inputs grey. Two shades (`vw_want` 2) need 240 tiles, so
+  the inverse font is gone meanwhile: `flush_b` inverts whole rows by their palette and gives odd letters one of 16 tiles. `scr` still holds what is meant, and the tests read that.
+  Everything outside a proof sets `vw_plain` before `vw_begin`. `gb_syntax.py`.
+- An input in the term editor is what the player chose, even if it does not fit (running it is an error), and `_` is always in the list.
 - `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`). With the small font (`font6.py`,
   lines of 7 pixels; `tile_font` is its companion for everything on the 8 x 8 grid) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` sets whole pages of text with it.
 - START on the world map, in the worlds and in the house: `map_menu` (`gb/menu.c`) lays the window over the picture, which does not move, and

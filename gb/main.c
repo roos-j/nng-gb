@@ -513,7 +513,6 @@ uint8_t term_editor(const char *verb) {
             /* result of the whole term */
             { uint8_t kk, tmp[ML + 8]; ed_ok = elab_preview(0, 0, &kk, tmp, ed_res); }
             dirty = 0;
-            if (first && !st.g[0].nh) { k = J_START; goto start; }          /* the number builder comes at once: nothing to see here yet */
             cls(); header(verb);
             pr_metaq = 1;
             rbl = 0; rnode(0);
@@ -531,7 +530,6 @@ uint8_t term_editor(const char *verb) {
             if (!first) flush();
         }
         k = first ? J_START : getkey();
-    start:
         first = 0;
         if (!k) continue;
         if (k & J_LEFT) { if (npos) { cur = cur ? cur - 1 : npos - 1; ed_node = pos_n[cur]; ed_slot = pos_s[cur]; } sfx(SFX_MOVE); dirty = 1; }
@@ -552,35 +550,14 @@ uint8_t term_editor(const char *verb) {
             if (ed_slot == t->nargs) {
                 if (t->nargs >= MAXARG || (n = node_alloc()) == 255) { sfx(SFX_ERR); continue; }
             } else n = t->arg[ed_slot];
-            if ((kind == 2 || ed_slot == t->nargs) && st.g[0].nh) {
-                /* the hypotheses, with the term and the context still in view. For a number input choosing one fills this and the
-                   following number inputs with _ and puts the hypothesis into the next proof input (succ_inj _ _ h) */
-                uint8_t c, node = ed_node;
-                in_editor = 1; c = choose_bottom("input", st.g[0].nh + kind, input_item, kind - 1); in_editor = 0;
+            {   /* a number or a theorem to be chosen next, the hypotheses, and _; the term and the context are still in view. What is
+                   chosen is put in as it is, even if it does not fit: Lean says so when the step is run */
+                uint8_t c;
+                in_editor = 1; c = choose_bottom("input", st.g[0].nh + 2, input_item, kind == 2 && st.g[0].nh); in_editor = 0;
                 if (c == 255) continue;
-                if (kind == 2) {
-                    if (c) {
-                        TT->tn[n].kind = c > st.g[0].nh ? TK_HOLE : TK_HYP; TT->tn[n].ref = c - 1; TT->tn[n].nargs = 0;
-                        goto put_in;
-                    }
-                } else if (c > 0) {
-                    uint8_t kk, ok2 = 0;
-                    while (TT->tn[node].nargs < MAXARG) {
-                        elab_preview(node, TT->tn[node].nargs, &kk, ed_slot_ty, ed_res);
-                        if (kk == 0) break;
-                        if ((n = node_alloc()) == 255) break;
-                        if (kk == 2) {
-                            TT->tn[n].kind = TK_HYP; TT->tn[n].ref = c - 1; TT->tn[n].nargs = 0;
-                            TT->tn[node].arg[TT->tn[node].nargs++] = n; ok2 = 1; break;
-                        }
-                        TT->tn[n].kind = TK_HOLE; TT->tn[n].nargs = 0;
-                        TT->tn[node].arg[TT->tn[node].nargs++] = n;
-                    }
-                    if (!ok2) { sfx(SFX_ERR); }
-                    npos = 0; collect(0);
-                    cur = npos ? npos - 1 : 0;
-                    if (npos) { ed_node = pos_n[cur]; ed_slot = pos_s[cur]; }
-                    continue;
+                if (c) {
+                    TT->tn[n].kind = c > st.g[0].nh ? TK_HOLE : TK_HYP; TT->tn[n].ref = c - 1; TT->tn[n].nargs = 0;
+                    goto put_in;
                 }
             }
             if (kind == 1) {
@@ -912,7 +889,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             draw_proof();
             /* a message may take two lines */
             if (msg) {
-                static char mbuf2[48];
+                char *mbuf2 = (char *)MM.p.abuf;
                 uint8_t ml;
                 strncpy(mbuf2, msg, 47); mbuf2[47] = 0; ml = strlen(mbuf2);      /* RAM copy for the banked wrapper */
                 wrap_buf(mbuf2, ml, 14, 15);

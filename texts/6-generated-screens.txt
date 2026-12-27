@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 67, 304 texts
+// Natural Number Game Boy, build 68, 302 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -8,12 +8,8 @@
 // - The screen is 20 letters wide and most of these stand on one line, so keep them about as long as they are. Spaces count.
 // - A text that occurs in several places is listed once, where it occurs first. \n is a line break, ⇥ puts what follows at the right edge.
 
-//////// Title screen, and the warning before a level that needs theorems not proved yet ////////
+//////// The warning before a level that needs theorems not proved yet ////////
 
-"NATURAL NUMBER" = "NATURAL NUMBER"
-"GAME" = "GAME"
-"PRESS START" = "PRESS START"
-"build " = "build "
 "Warning" = "Warning"
 "This level needs" = "This level needs"
 "theorems you have" = "theorems you have"
@@ -46,11 +42,13 @@
 "Music" = "Music"
 "Font size" = "Font size"
 "Animations" = "Animations"
+"Syntax" = "Syntax"
 "on" = "on"
 "off" = "off"
 "normal" = "normal"
 "small" = "small"
 "skip" = "skip"
+"highlight" = "highlight"
 "◄►:change  B:back" = "◄►:change  B:back"
 "Levels" = "Levels"
 "Perfect" = "Perfect"

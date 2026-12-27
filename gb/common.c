@@ -101,7 +101,8 @@ void snd_init(void) {
     CRITICAL { TMA_REG = 256 - 69; TAC_REG = 0; add_VBL(snd_isr); add_TIM(snd_isr); }
 }
 /* the screen off for a big change; meanwhile the timer (4096 Hz / 69) keeps the music going in place of the screen refresh */
-void lcd_off(void) { DISPLAY_OFF; TIMA_REG = 256 - 69; TAC_REG = 4; IF_REG &= ~TIM_IFLAG; IE_REG |= TIM_IFLAG; }
+/* (a long tick of the music would last through the whole blank, which DISPLAY_OFF waits for: it is left out once) */
+void lcd_off(void) { snd_lock = 1; DISPLAY_OFF; snd_lock = 0; TIMA_REG = 256 - 69; TAC_REG = 4; IF_REG &= ~TIM_IFLAG; IE_REG |= TIM_IFLAG; }
 void lcd_on(void) { IE_REG &= ~TIM_IFLAG; TAC_REG = 0; DISPLAY_ON; }
 
 /* ------------------------------------------------------------ graphics loaders (data lives in bank 8) */
@@ -112,28 +113,35 @@ extern const uint8_t hero_tiles[];
 /* ------------------------------------------------------------ map mode: raster split + landmark pools */
 #include "mapgfx.h"
 volatile uint8_t split_on;
-/* Raster effects, one at a time. On maps the bottom three rows (the window) use the font tiles instead of the map
-   tiles. In text mode, rows vw_a .. vw_a+vw_n-1 can show the proportional text drawn by view.c: its bitmap is in the
-   120 tiles at 0x8000, the first six rows in bit plane 0 and the next six in plane 1, picked with the palette. */
-volatile uint8_t vw_on;            /* 0 off, 1 shown, 2 blank (while a screen is being changed) */
-uint8_t vw_want, vw_a = 1, vw_n = 12;      /* the region of the screen being made */
-static volatile uint8_t vs_a, vs_n;        /* the region on the screen, with vw_on; the interrupts take it over ... */
-static uint8_t r_on, r_a, r_n, vstage;     /* ... between two pictures, never in the middle of one */
+/* Raster effects, one at a time (split_on, vw_next). On maps (1) the bottom three rows (the window) use the font tiles instead of the map
+   tiles. The title screen (2) has strips that scroll on their own. In text mode, rows vw_a .. vw_a+vw_n-1 can show the proportional text drawn by
+   view.c, whose bitmap is at 0x8000, and any row can be inverted (vw_tab). */
+volatile uint8_t vw_on;
+uint8_t vw_want, vw_a = 1, vw_n = 12;      /* the region of the screen being made; vw_want: 1 one shade, 2 two */
+uint8_t vw_tab[2][VR_LEN];
+uint8_t *volatile vw_next; uint8_t *volatile vw_cur;
+uint8_t *volatile title_tab;
+static uint8_t *tp;                 /* the next change on this picture */
 volatile uint8_t map_wx = 7;        /* where the window begins above the bottom lines: the menu over the map (menu.c) */
 volatile uint8_t map_scx, map_scy;  /* the maps' scroll position, taken over between two pictures (never in the middle of one) */
 #define HBL while (STAT_REG & 3)
+static const uint8_t vr_bgp[6] = {0xE4, 0x1B, 0, 0xCC, 0xF0, 0xF8};
 static void lcd_isr(void) {
-    if (split_on) { HBL; LCDC_REG &= ~0x10; WX_REG = 7; return; }
-    if (!r_on) return;
-    HBL;
-    if (!vstage) {
-        LCDC_REG |= 0x10; BGP_REG = r_on == 1 ? 0xCC : 0;
-        LYC_REG = r_a * 8 + (r_n > 6 ? 47 : r_n * 8 - 1);
-        vstage = r_n > 6 ? 1 : 2;
-    } else if (vstage == 1) {
-        BGP_REG = r_on == 1 ? 0xF0 : 0;
-        LYC_REG = (r_a + r_n) * 8 - 1; vstage = 2;
-    } else { LCDC_REG &= ~0x10; BGP_REG = 0xE4; }
+    if (split_on == 1) { HBL; LCDC_REG &= ~0x10; WX_REG = 7; return; }
+    if (split_on) {
+        uint8_t y = tp[1], x = tp[2], l = tp[3];
+        HBL; SCY_REG = y; SCX_REG = x; LCDC_REG = l;
+        tp += 4;
+    } else {
+        uint8_t c, l;
+        if (!vw_next) return;
+        c = tp[1]; l = LCDC_REG & ~0x10;
+        if (c >= VR_PLANE0) l |= 0x10;
+        c = vr_bgp[c];
+        HBL; LCDC_REG = l; BGP_REG = c;
+        tp += 2;
+    }
+    LYC_REG = tp[0];
 }
 /* the bar of the results screen: a pixel in every frame, whatever else is going on. bar_tab: for each column 16 bytes of its tiles (modemem.h) */
 uint8_t bar_at, bar_end;
@@ -146,11 +154,12 @@ static void bar_vbl(void) {
 }
 static void vbl_split(void) {
     bar_vbl();
-    if (split_on) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; WX_REG = map_wx; }
-    else {
-        if (r_on | vw_on) { LCDC_REG &= ~0x10; BGP_REG = 0xE4; vstage = 0; }
-        r_on = vw_on; r_a = vs_a; r_n = vs_n;
-        if (r_on) LYC_REG = r_a * 8 - 1;
+    if (split_on == 1) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; WX_REG = map_wx; }
+    else if (split_on) { tp = title_tab; SCY_REG = tp[1]; SCX_REG = tp[2]; LCDC_REG = tp[3]; tp += 4; LYC_REG = tp[0]; }
+    else if (vw_next) {
+        vw_cur = tp = vw_next;
+        LCDC_REG &= ~0x10; BGP_REG = vr_bgp[tp[1]];
+        tp += 2; LYC_REG = tp[0];
     }
 }
 void split_init(void) {
@@ -161,25 +170,12 @@ void split_init(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
 }
 void split_set(uint8_t on) {
-    CRITICAL { vw_on = 0; r_on = 0; vw_want = 0; split_on = on; LYC_REG = 119; map_wx = 7; }
-    if (!on) LCDC_REG &= ~0x10;
+    CRITICAL { vw_on = 0; vw_next = 0; vw_want = 0; split_on = on; LYC_REG = 119; map_wx = 7; }
+    if (!on) LCDC_REG &= ~0x18;
 }
-static void vw_arm(uint8_t v, uint8_t a, uint8_t n) { CRITICAL { vw_on = v; vs_a = a; vs_n = n; } }
-/* the region moves (vw_begin): its rows are blank from now on, still in the old place, which is where their cells are */
-void vw_hide(void) { if (vw_on == 1 && (vw_a != vs_a || vw_n != vs_n)) { vw_arm(2, vs_a, vs_n); wait_vbl_done(); } }
-/* the whole text screen. When proportional text appears, goes away or moves, the rows where it was and those where it will be
-   stay blank until the new screen is complete: a cell means something else in the other half of the tile memory */
-void flush(void) {
-    uint8_t w = vw_want, change = w != vw_on || (w && (vw_a != vs_a || vw_n != vs_n));
-    if (change) {
-        uint8_t a = vw_a, e = vw_a + vw_n;
-        if (!w) { a = vs_a; e = vs_a + vs_n; }
-        else if (vw_on) { if (vs_a < a) a = vs_a; if (vs_a + vs_n > e) e = vs_a + vs_n; }
-        vw_arm(2, a, e - a); wait_vbl_done();
-    }
-    set_bkg_tiles(0, 0, 20, 18, &scr[0][0]);
-    if (change) { vw_arm(w, vw_a, vw_n); wait_vbl_done(); }
-}
+/* the whole text screen (view.c) */
+void flush_b(void) BANKED;
+void flush(void) { flush_b(); }
 /* or a 8 x 8 glyph, shifted already, into two neighbouring 8-byte columns: dst |= src, 16 bytes */
 static void vw_or(uint8_t *dst, const uint8_t *src) NAKED {
     dst; src;

@@ -138,19 +138,20 @@ static void opts_save(void) {
     DISABLE_RAM;
 }
 static void settings(uint8_t song) {
-    static const char *const name[3] = {"Music", "Font size", "Animations"};
-    static const char *const val[3][2] = {{"on", "off"}, {"normal", "small"}, {"normal", "skip"}};
+    static const char *const name[4] = {"Music", "Font size", "Animations", "Syntax"};
+    static const char *const val[4][2] = {{"on", "off"}, {"normal", "small"}, {"normal", "skip"}, {"on", "off"}};
     uint8_t cur = 0, dirty = 1, i, k;
     wait_release();
     while (1) {
         if (dirty) {
             cls(); header("Settings");
-            frame(0, 2, 19, 10);
-            for (i = 0; i < 3; i++) {
+            frame(0, 2, 19, 13);
+            for (i = 0; i < 4; i++) {
                 uint8_t y = 4 + i * 2;
                 const char *v = val[i][(opts >> i) & 1];
                 if (i == cur) putc_at(1, y, C_RTRI);
                 put(2, y, name[i], 0);
+                if (i == 3) put(3, ++y, "highlight", 0);
                 k = strlen(v);
                 put(19 - k, y, v, i == cur ? INV : 0);
             }
@@ -158,8 +159,8 @@ static void settings(uint8_t song) {
             flush(); dirty = 0;
         }
         k = getkey();
-        if (k & J_UP) { cur = cur ? cur - 1 : 2; sfx(SFX_MOVE); dirty = 1; }
-        if (k & J_DOWN) { cur = cur < 2 ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
+        if (k & J_UP) { cur = cur ? cur - 1 : 3; sfx(SFX_MOVE); dirty = 1; }
+        if (k & J_DOWN) { cur = cur < 3 ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
         if (k & (J_LEFT | J_RIGHT | J_A)) {
             opts ^= 1 << cur;
             if (cur == 1) { flip_away(AWAY_SMALL); slot_write(); text_mode_b(); }            /* the other font */

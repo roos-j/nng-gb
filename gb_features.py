@@ -39,7 +39,8 @@ for _ in range(20):
     if 'add_zero' in gb.text()[0]: break
     gb.press('down', 8)
 check('Precision rewriting brings the inputs', gb.has('START:inputs'), gb); shot(gb)
-gb.press('start', 30); check('  START asks for the first one at once', gb.has('number input'), gb)
+gb.press('start', 30); check('  START asks for the first one at once', gb.has('a number...') and gb.has('(placeholder)'), gb)
+gb.press('a', 40); check('  a number', gb.has('number input'), gb)
 gb.press('a', 40); check('  then A runs', gb.has('A:run') and gb.has('add_zero a'), gb); shot(gb)
 gb.press('a', 40); check('  in the Tutorial not at a hypothesis', gb.has('A:tactic'), gb)
 gb = at_level(9); tac(gb, 'induction'); gb.press('down', 10); gb.press('a', 40); check('induction without generalizing', gb.has('A:tactic') and not gb.has('generalizing'), gb)

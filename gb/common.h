@@ -54,6 +54,7 @@ extern uint8_t scr[18][20];
 #define OPT_QUIET 1             /* no music */
 #define OPT_SMALL 2             /* the small font for proofs and long texts */
 #define OPT_SKIP 4              /* no animations one has to wait for */
+#define OPT_PLAIN 8             /* proofs without syntax highlighting */
 extern uint8_t opts;
 #define SKIP (opts & OPT_SKIP)
 void pause_for(uint8_t frames);
@@ -136,13 +137,19 @@ void gfx_states(void) BANKED;      /* the tiles that every map screen keeps load
 #define VW_BANK 54          /* glyphs shifted by 0-7 pixels: exactly one bank */
 #define VW_W 160
 extern volatile uint8_t map_scx, map_scy, map_wx, snd_lock;
-extern volatile uint8_t vw_on;
+extern volatile uint8_t vw_on;            /* 0 off, 1 shown, 2 blank (while a screen is being changed) */
+/* the look of the rows of the text screen, from top to bottom: pairs (the line before the change, one of these), the first for the top, 0xFF at the end */
+enum { VR_FONT, VR_INVERSE, VR_WHITE, VR_PLANE0, VR_PLANE1, VR_TWO };        /* from VR_PLANE0 on: proportional text */
+#define VR_LEN 20
+extern uint8_t vw_tab[2][VR_LEN];
+extern uint8_t *volatile vw_next; extern uint8_t *volatile vw_cur;           /* for the next picture (0: none), and the one in use */
+extern uint8_t *volatile title_tab;       /* title.c: from line n + 1 on SCY, SCX, LCDC */
 extern uint8_t vw_want, vw_a, vw_n;
 #define VW6_BANK 41
 void vw_glyphs6(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line);
 /* with small text the region has more lines than rows: vw_last is the number of its last line. vw_big = 1 before vw_begin: the normal
-   font all the same */
-extern uint8_t vw_last, vw_big;
+   font all the same. vw_plain = 1: never in two shades (needed when more than six rows share the screen with the inverse font) */
+extern uint8_t vw_last, vw_big, vw_plain;
 /* a page of text in the small font, on screen rows 3-14: from s, n characters; who: a person tells it (npc.h) or 255. Returns how many
    characters it holds; draw 0: only that. page_key: the button that cut the telling short */
 uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED;
@@ -151,7 +158,6 @@ extern uint8_t page_key;
 #define CTX_BUILT J_A
 void view_ctx(uint8_t r, uint8_t k) BANKED;       /* in a region: a line and the context of the goal, from row r on */
 #define PAGE_MAX 700
-void vw_hide(void);
 void vw_glyphs(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line);
 void vw_begin(uint8_t row, uint8_t rows) BANKED;       /* screen rows row.. (up to 12) will show proportional text */
 void vw_end(void) BANKED;                              /* blank the rows of the region that were not drawn */

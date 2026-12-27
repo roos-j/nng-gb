@@ -154,7 +154,7 @@ def c_encode(s, utf8):
         else: raise ValueError(f'the game has no letter {ch!r}')
     out = '"' + out + '"'
     return re.sub(r'""(?=")', '', re.sub(r'(\\x[0-9a-f]{2})""(?=[^0-9a-fA-F"])', r'\1', out))
-SCREENS = [('Title screen, and the warning before a level that needs theorems not proved yet', ['screens.c']), ('Choosing a file', ['files.c']), ('START menu, settings, statistics', ['menu.c']),
+SCREENS = [('The warning before a level that needs theorems not proved yet', ['screens.c']), ('Choosing a file', ['files.c']), ('START menu, settings, statistics', ['menu.c']),
            ('The island', ['world.c']), ('New places and tactics', ['reveal.c']), ('Inside a level', ['main.c']), ('Building a statement, number or proof', ['builder.c']), ('Why a step fails', ['msgs.c']),
            ('Hints and talks', ['hints.c', 'npc.c']), ('Results', ['results.c']), ('The library, and entering a name', ['house.c']), ("The hero's house, trophies and the dog", ['rooms.c']), ('The shop, and what its tactics report', ['shop.c'])]
 SANDBOX_C = [('Menus and the editor', ['sb/sb_ui.c', 'sb/sb_ui2.c']), ("What the checker reports. Messages are often put together from pieces: a piece may end with a space or a line break",

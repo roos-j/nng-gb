@@ -13,6 +13,7 @@ def setup(idx, nact):
 
 def msg(gb): gb.tick(60); return gb.text()[14].strip()
 
+from drive2 import move
 ok = True
 def check(name, cond, gb):
     global ok
@@ -42,14 +43,19 @@ P.do(('exact', (1, [('n', [ord('x')]), ('n', [NUM0 + 4]), ('p', (0, []))]), cx),
 check('exact succ_inj x 4 h is rejected', msg(gb) != '', gb)
 P.do(('apply', (1, []), 0, cx), avail, vs, None)
 check('apply succ_inj works', msg(gb) == '' and gb.has('⊢ S x=S 3'), gb)
-# a number input offers the hypotheses: picking h gives succ_inj _ _ h
+# an input is what was chosen, even if it does not fit: h where a number belongs, and running it is an error
 gb, P, avail, Rf = setup(35, 2)
 P.choose_tactic(avail, 'exact'); P.cursor_to(1, cx['nrules']); gb.press('start', 60)
-check('number input offers hypotheses', gb.has('a number...'), gb)
-gb.press('down', 8); gb.press('a', 40)
-check('picking h fills succ_inj _ _ h', gb.has('succ_inj _ _ h'), gb)
+check('number input offers hypotheses and _', gb.has('a number...') and gb.has('(placeholder)'), gb)
+gb.press('down', 8); gb.press('a', 60)
+check('picking h gives succ_inj h', gb.has('succ_inj h') and not gb.has('_ h'), gb)
+gb.press('a', 60); check('  which is refused', msg(gb) != '' and gb.has('A:tactic'), gb)
+# _ _ h, each chosen from the list
+P.choose_tactic(avail, 'exact'); P.cursor_to(1, cx['nrules'])
+for k in (2, 2, 1): gb.press('start', 60); move(gb, 1 if k == 1 else 0, k); gb.press('a', 60)
+check('succ_inj _ _ h from the list', gb.has('succ_inj _ _ h'), gb)
 gb.press('a', 30); gb.tick(200)
-check('succ_inj _ _ h via hypothesis pick solves the level', gb.has('LEVEL CLEAR'), gb)
+check('  solves the level', gb.has('LEVEL CLEAR'), gb)
 gb.tick(400); gb.shot('/home/claude/nng2/shots/coin_tip.png')
 print('ALL OK' if ok else 'SOME FAILED')
 

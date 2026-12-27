@@ -371,3 +371,10 @@ exact wording was not kept; they are summarized.
     original is found by comparing with the untouched source; whole sentences added to an original text are noted there.
   - `texts.py` writes them and takes edited copies back; every release writes them anew.
   - The dog leaves at walking speed.
+- **2026-12-27 12:08-16:51** — Build 68: a new title screen, syntax highlighting, inputs as chosen.
+  - The title screen, after many drafts as pictures: Lean code scrolls upwards at one steady speed from the start; after about a second clouds bring down the blackboard N and the title in
+    small capitals like Computer Modern's. No shade under the clouds; the black bar with PRESS START is one line taller than the text. The build number is small, in the top right corner.
+  - Syntax highlighting in the proofs, the variant "goal first": the names of the hypotheses, the goal and the tactics are black, what the hypotheses say and what a tactic is given is grey.
+    A setting switches it off; it is on by default.
+  - The builder of terms for exact, apply, rw: an input is exactly what was chosen, also a hypothesis where a number belongs (running it is an error then). The placeholder _ is an entry of its own in
+    every list of inputs.

@@ -1,44 +1,10 @@
 #pragma bank 13
-/* Text screens moved out of the full banks: title screen, the locked door, missing-theorem warning. */
+/* Text screens moved out of the full banks: the locked door, missing-theorem warning. */
 #include <gb/gb.h>
 #include <string.h>
 #include "common.h"
 #include "data.h"
 void text_mode_b(void) BANKED;
-extern const uint8_t logo_tiles[];   /* logo.c, this bank */
-
-void title_screen_b(void) BANKED {
-    text_mode_b();
-    cls();
-    /* the logo: 63 tiles over the inverse font (the title screen uses none of it; the file select reloads it).
-       Slots 160-222 leave out the border tiles at 128, 138, 159 and 255. */
-    set_bkg_data(160, 63, logo_tiles);
-    for (uint8_t y = 0; y < 7; y++) for (uint8_t x = 0; x < 9; x++) scr[1 + y][5 + x] = 160 + y * 9 + x;
-    frame(2, 9, 17, 13);
-    put(3, 10, "NATURAL NUMBER", 0);
-    put(8, 12, "GAME", 0);
-    put(4, 15, "PRESS START", 0);
-    {   /* the build number, top right */
-        char b[10] = "build ";
-        uint8_t n = BUILD_NO, i = 6;
-        if (n >= 100) b[i++] = '0' + n / 100;
-        if (n >= 10) b[i++] = '0' + n / 10 % 10;
-        b[i++] = '0' + n % 10; b[i] = 0;
-        put(20 - i, 0, b, 0);
-    }
-    flush();
-    music(M_TITLE);
-    wait_release();
-    uint8_t t = 0;
-    while (1) {
-        uint8_t k = getkey();
-        if (k & (J_START | J_A)) { music(M_FILES); jingle(JG_START); break; }
-        t++;
-        if (t == 30) { put(4, 15, "           ", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); }
-        if (t == 60) { put(4, 15, "PRESS START", 0); set_bkg_tiles(0, 15, 20, 1, &scr[15][0]); t = 0; }
-    }
-    for (uint8_t j = 0; j < 12; j++) wait_vbl_done();
-}
 
 uint8_t warn_missing_b(uint8_t li) BANKED {
     uint8_t ms[8], n, i, k;

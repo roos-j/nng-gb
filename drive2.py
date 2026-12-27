@@ -8,7 +8,7 @@ import re as _re, os as _os
 def sym(name, mapfile=None):
     m = _re.search(r'([0-9A-F]{8})\s+_' + name[:8] + r'\b', open(mapfile or '/home/claude/nng2/gb/nng4.map').read())
     return int(m.group(1), 16) & 0xFFFF
-try: VW = {k: sym(k) for k in ('vw_on', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM')}
+try: VW = {k: sym(k) for k in ('vw_on', 'vw_want', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM', 'vw_odd', 'vw_cur')}
 except AttributeError: VW = None
 RES_ON, SCR = sym('res_on'), sym('scr')
 VTEXT = 1280 + (1 + 3 * (48 + 1 + 10 + 1 + 6 * 52) + 4) + 160      # ModeMem: scratch, the proof state, pb, then vlines
@@ -51,21 +51,32 @@ class GB:
                 r += GLY.get(c, chr(c) if 32 <= c < 127 else '?')
             rows.append(r)
         m = self.p.memory
+        if VW and m[VW['vw_on']] == 1 and m[VW['vw_want']] == 2:       # odd letters are in tiles of their own
+            for y in range(18): rows[y] = ''.join(GLY.get(c, chr(c) if 32 <= c < 127 else '?') for c in [c & 0x7F if c < 0xF0 else m[VW['vw_odd'] + c - 0xF0] for c in m[0x9800 + y * 32:0x9814 + y * 32]])
         if VW and m[VW['vw_on']] == 1:            # proportional text: read it back from the bitmap
             a, n = m[VW['vw_a']], m[VW['vw_n']]
             rows[a:a + n] = [r.ljust(20) for r in self.ocr(n)]
         return rows
+    def inverse(self, y):
+        """is this row light on dark from end to end (but for an arrow at its edge)?"""
+        m = self.p.memory
+        if VW and m[VW['vw_on']] and m[VW['vw_want']] == 2:            # its palette is
+            p = m[VW['vw_cur']] + 256 * m[VW['vw_cur'] + 1]; c = m[p + 1]
+            while m[p + 2] < y * 8: p += 2; c = m[p + 1]
+            return c == 1
+        return sum(c >= 0x80 for c in m[0x9800 + y * 32:0x9814 + y * 32]) >= 18
     def ocr(self, n=12):
         """the proportional rows as text, matched against the glyphs of gen_vwf.py"""
-        raw = bytes(self.p.memory[0x8000:0x8000 + 1920])
+        two = self.p.memory[VW['vw_want']] == 2                  # two shades: every row has its own tiles
+        raw = bytes(self.p.memory[0x8000:0x8000 + (3840 if two else 1920)])
         if (raw, n) == getattr(self, '_key', None): return self._rows
         out = []
         for r in range(n):
-            pl = r >= 6; base = (r % 6) * 320 + pl
+            pl = r >= 6; base = r * 320 if two else (r % 6) * 320 + pl
             cols = [0] * 168                                        # one byte per pixel column, top row = bit 0
             for c in range(20):
                 for y in range(8):
-                    v = raw[base + c * 16 + 2 * y]
+                    v = raw[base + c * 16 + 2 * y] | (raw[base + c * 16 + 2 * y + 1] if two else 0)
                     for b in range(8):
                         if v >> (7 - b) & 1: cols[c * 8 + b] |= 1 << y
             if not any(cols): out.append(''); continue
@@ -133,7 +144,7 @@ def tac_row(gb):
     """the row of the tactic list that the cursor is on, and whether it has variants"""
     m = gb.p.memory
     for i in range(14, 18):
-        if m[0x9800 + 32 * i + 18] >= 128 and m[0x9800 + 32 * i + 16] >= 128:
+        if gb.inverse(i):
             r = gb.text()[i]; return r.strip('◄►↑↓ ?'[:-1]), '◄' in r
     return '', False
 
@@ -225,6 +236,9 @@ class Player:
             else: gb.press('right', 6)
         assert row == name, (name, gb.text())
         gb.press('a', 8)
+        for _ in range(60):                       # until what comes next is there: buttons pressed before are lost
+            if not gb.text()[13].startswith('tactic:'): break
+            gb.tick()
 
     def choose_rule(self, ri, nrules, rev=None):
         gb = self.gb
@@ -259,10 +273,10 @@ class Player:
                 for _ in range(10):                                # the chooser draws the proof first
                     if gb.has('a number...') or gb.has('a theorem...') or gb.has('number input') or gb.has('choose'): break
                     gb.tick(5)
-                if gb.has('a number...'): gb.press('a', 10)      # number input: hypotheses are offered first
-                if gb.has('a theorem...'):                         # a proof input: the hypotheses, a theorem, _
-                    nh = cx['nh']; hyp = a[0] != '_' and a[1][0] < nh
-                    move(gb, 1, nh + 1 if a[0] == '_' else a[1][0] + 1 if hyp else 0); gb.press('a', 40)
+                proof = gb.has('a theorem...')                     # the list: a number or a theorem to be chosen next, the hypotheses, _
+                if proof or gb.has('a number...'):
+                    nh = cx['nh']; hyp = a[0] not in '_n' and a[1][0] < nh
+                    move(gb, 1 if proof and nh else 0, nh + 1 if a[0] == '_' else a[1][0] + 1 if hyp else 0); gb.press('a', 40)
                     if a[0] == '_': continue
                     if hyp:
                         fill(a[1][1])
@@ -422,7 +436,7 @@ def nav_to_world(gb, w):
 
 def cursor_row(gb):
     for y in range(1, 16):
-        if all(gb.p.memory[0x9800 + y * 32 + x] & 0x80 for x in range(20)):
+        if gb.inverse(y):
             return y - 1
     return -1
 

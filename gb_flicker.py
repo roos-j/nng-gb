@@ -27,7 +27,7 @@ def watch(gb, name, key=None, frames=60, hold=3):
         n = 0
         for y in range(18):
             for c in {old[y], new[y]}:
-                if c[0] % 20 or c != bytes(range(c[0], c[0] + 20)) or c[0] >= 120: continue
+                if c[0] % 20 or c[0] >= 120 or c != bytes(range(c[0], c[0] + 20)): continue
                 if c not in FONT: FONT[c] = np.logical_or(*tiles(m, 0, c, True))
                 F = FONT[c]; S = img[y * 8:y * 8 + 8]
                 n += sum(1 for k in range(8) if F[k].sum() > 12 and (F[k] == S[k]).all())

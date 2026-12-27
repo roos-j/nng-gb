@@ -1,8 +1,11 @@
 #pragma bank 55
 /* Proportional text and the proof view.
    The font's letters are 6 pixels wide in 8-pixel cells. Here every glyph takes only the room it needs, and a space
-   is 4 pixels, so formulas get about a third more on a line. A region of up to 12 text rows is a bitmap in the 120
-   tiles at 0x8000 (six rows per bit plane); common.c switches to it with raster interrupts (vw_on). */
+   is 4 pixels, so formulas get about a third more on a line. A region of up to 12 text rows is a bitmap in the
+   tiles at 0x8000; common.c switches to it with raster interrupts (vw_tab).
+   With one shade (vw_want 1) it takes 120 tiles, six rows per bit plane. With two (2: the proof, unless the settings say no) every row has
+   tiles of its own, 240 of them, and the inverse font has to go: rows that are mostly inverse are then written with the normal font and inverted by
+   their palette, and what inverse letters are left (or, in such a row, normal ones) get one of the last 16 tiles each. */
 #include <gb/gb.h>
 #include <gb/hardware.h>
 #include <string.h>
@@ -19,11 +22,14 @@
 #define LB ((uint8_t *)MM.p.atoms)          /* the row being drawn: 21 columns of 8 bytes */
 #define CH (LB + 168)                       /* its characters */
 #define XP (CH + 80)                        /* and their x positions */
+#define CO (XP + 80)                        /* and their shades: 0 black, 1 grey */
 #define MAXC 80
+#define LG (MM.p.abuf)                      /* the row's grey letters, like LB */
 static uint8_t nc;
 static uint16_t rowsum[17];                 /* what each row shows (a checksum; 0: unknown) */
 static uint32_t drawn;                      /* rows drawn since vw_begin */
-uint8_t vw_last, vw_big;
+uint8_t vw_last, vw_big, vw_plain;
+static uint8_t col;                         /* the shade for vw_add */
 static uint8_t vw_small;                    /* 1 before vw_begin: the small font whatever the settings say */
 /* the font: the normal one on lines of 8 pixels, or the small one on lines of 7 */
 static uint8_t small;
@@ -36,17 +42,110 @@ static void pick_font(void) {
 }
 
 void vw_forget(void) BANKED { memset(rowsum, 0, sizeof(rowsum)); }
+
+/* ------------------------------------------------------------ what the rows of the screen look like (VR_*, common.h) */
+static uint8_t vs_m, vs_a, vs_n;            /* the region on the screen; vs_m 2: the inverse font is gone */
+static void rows_now(uint8_t *k) {
+    const uint8_t *p = vw_next;
+    uint8_t r, c = VR_FONT;
+    if (!p) { memset(k, VR_FONT, 18); return; }
+    c = p[1]; p += 2;
+    for (r = 0; r < 18; r++) {
+        if (r * 8 - 1 == *p) { c = p[1]; p += 2; }
+        k[r] = c;
+    }
+}
+static void show_rows(const uint8_t *k) {
+    uint8_t *t = vw_next == vw_tab[0] ? vw_tab[1] : vw_tab[0], *p = t, r;
+    if (vw_cur == t) wait_vbl_done();       /* still in use */
+    p[0] = 0; p[1] = k[0]; p += 2;
+    for (r = 1; r < 18; r++) if (k[r] != k[r - 1] && p < t + VR_LEN - 2) { p[0] = r * 8 - 1; p[1] = k[r]; p += 2; }
+    *p = 0xFF;
+    vw_next = t;
+}
+/* white until the next flush: rows a to e - 1 */
+static void white(uint8_t a, uint8_t e) {
+    uint8_t k[18];
+    rows_now(k);
+    for (; a < e; a++) k[a] = VR_WHITE;
+    vw_on = 2;
+    show_rows(k); wait_vbl_done();
+}
+/* the 16 tiles at 0x8F00 */
+uint8_t vw_odd[16];                         /* (the tests read it) */
+static uint16_t odd_used, odd_shown;        /* on the screen being made, and on the one before */
+extern const uint8_t font1bpp[], font1bpp_small[];
+static uint8_t odd(uint8_t c) {
+    uint8_t i, g[8], t[16];
+    uint16_t b;
+    for (i = 0, b = 1; i < 16; i++, b <<= 1) if (vw_odd[i] == c) { odd_used |= b; return 0xF0 + i; }
+    for (i = 0, b = 1; i < 16; i++, b <<= 1) if (!((odd_used | odd_shown) & b)) break;
+    if (i == 16) for (i = 0, b = 1; i < 16; i++, b <<= 1) if (!(odd_used & b)) break;
+    if (i == 16) return c;
+    odd_used |= b; vw_odd[i] = c;
+    far_copy(g, (small ? font1bpp_small : font1bpp) + (uint16_t)c * 8, 8, 8);
+    for (c = 0; c < 8; c++) t[2 * c] = t[2 * c + 1] = ~g[c];
+    set_sprite_data(0xF0 + i, 1, t);        /* (always counts from 0x8000) */
+    return 0xF0 + i;
+}
 void vw_begin(uint8_t row, uint8_t rows) BANKED {
-    uint8_t r, c, t = 0;
+    static uint8_t mode;                    /* what the tiles hold */
+    uint8_t r, c, t = 0, m = vw_plain || vw_small || vw_big || (opts & OPT_PLAIN) ? 1 : 2;
     if (rows > 12) rows = 12;
-    pick_font(); vw_big = vw_small = 0;
+    pick_font(); vw_big = vw_small = vw_plain = 0;
     vw_last = (small ? (uint8_t)(rows * 8 - 2) / 7 : rows) - 1;
-    vw_a = row; vw_n = rows; vw_want = 1; drawn = 0; nc = 0;
-    vw_hide();                                      /* if the region moves: blank until the next flush */
+    vw_a = row; vw_n = rows; vw_want = m; drawn = 0; nc = 0; col = 0;
+    if (!vw_on) vs_m = vs_n = 0;
+    /* the tiles of what is on the screen are about to change: blank until the next flush */
+    if (m != vs_m && (m == 2 || vs_m == 2)) {
+        white(0, 18);
+        if (m == 2) { vs_m = 2; vs_n = 0; for (c = 0; c < 16; c++) vw_odd[c] = 0x70 + c; odd_shown = 0; }       /* (the last ones of the inverse font) */
+    } else if (vw_on == 1 && (vw_a != vs_a || vw_n != vs_n)) white(vs_a, vs_a + vs_n);
+    if (m != mode) { mode = m; vw_forget(); }
     for (r = 0; r < rows; r++) {
-        if (r == 6) t = 0;
+        if (r == 6 && m == 1) t = 0;
         for (c = 0; c < 20; c++) scr[row + r][c] = t++;
     }
+}
+void lcd_off(void); void lcd_on(void);
+/* the whole text screen. When proportional text appears, goes away or moves, the rows where it was and those where it will be
+   stay blank until the new screen is complete: a cell means something else in the other half of the tile memory */
+void flush_b(void) BANKED {
+    uint8_t k[18], b[20], r, x, c, inv, m = vw_want, change;
+    if (!vw_on) { vs_m = vs_n = 0; if (!m) { set_bkg_tiles(0, 0, 20, 18, &scr[0][0]); return; } }
+    change = vw_on != 1 || m != vs_m || vw_a != vs_a || vw_n != vs_n;
+    if (change) {
+        if (m != vs_m && (m == 2 || vs_m == 2)) white(0, 18);
+        else {
+            uint8_t a = m ? vw_a : vs_a, e = a + (m ? vw_n : vs_n);
+            if (vs_n && vs_a < a) a = vs_a;
+            if (vs_n && vs_a + vs_n > e) e = vs_a + vs_n;
+            white(a, e);
+        }
+        if (vs_m == 2 && m != 2) { lcd_off(); gfx_font(1); lcd_on(); vw_forget(); }
+    }
+    odd_used = 0;
+    if (m != 2) set_bkg_tiles(0, 0, 20, 18, &scr[0][0]);
+    for (r = 0; r < 18; r++) {
+        const uint8_t *s = scr[r];
+        k[r] = VR_FONT;
+        if (m && r >= vw_a && r < vw_a + vw_n) {
+            k[r] = m == 2 ? VR_TWO : r - vw_a < 6 ? VR_PLANE0 : VR_PLANE1;
+            if (m == 2 && change) set_bkg_tiles(0, r, 20, 1, s);
+        } else if (m == 2) {
+            uint8_t *d = b;
+            inv = (s[0] & s[9]) | (s[9] & s[18]);              /* (a title is shorter than that) */
+            inv &= INV;
+            if (inv) k[r] = VR_INVERSE;
+            for (x = 20; x; x--) { c = *s++ ^ inv; if (c & 0x80) c = odd(c & 0x7F); *d++ = c; }
+            set_bkg_tiles(0, r, 20, 1, b);
+        }
+    }
+    odd_shown = odd_used;
+    show_rows(k);
+    if (change) wait_vbl_done();
+    if (!m) { vw_next = 0; vw_on = 0; vs_m = vs_n = 0; return; }
+    vw_on = 1; vs_m = m; vs_a = vw_a; vs_n = vw_n;
 }
 uint8_t vw_width(const uint8_t *s, uint8_t n) BANKED {
     uint8_t w = 0, a;
@@ -64,7 +163,7 @@ void vw_add(uint8_t x, const uint8_t *s, uint8_t n) BANKED {
     while (n-- && nc < MAXC) {
         uint8_t c = *s++, a = adv[c & 0x7F];
         if (x + a > VW_W + 1 || x + a < x) break;
-        CH[nc] = c; XP[nc] = x; nc++;
+        CH[nc] = c; XP[nc] = x; CO[nc] = col && !(c & INV); nc++;
         x += a;
     }
 }
@@ -92,6 +191,40 @@ __asm
     dec b
     jr NZ, 1$
     ret
+__endasm;
+}
+/* both bit planes: grey is colour 1, black colour 2 (VR_TWO) */
+static void blit2(uint8_t *vram, const uint8_t *black, const uint8_t *grey) __naked {
+    vram; black; grey;
+__asm
+    ldhl sp, #2
+    ld a, (hl+)
+    ld h, (hl)
+    ld l, a
+    push hl
+    ld h, d
+    ld l, e
+    pop de
+    ld a, #20
+1$:
+    push af
+    .rept 8
+    ldh a, (_STAT_REG)
+    and a, #0x02
+    jr NZ, .-4
+    ld a, (de)
+    ld (hl+), a
+    inc de
+    ld a, (bc)
+    ld (hl+), a
+    inc bc
+    .endm
+    pop af
+    dec a
+    jr NZ, 1$
+    pop hl
+    pop af
+    jp (hl)
 __endasm;
 }
 /* one scan line of the small font: one byte into each of 20 tiles */
@@ -126,14 +259,19 @@ __endasm;
 }
 void vw_row(uint8_t row) BANKED {
     uint16_t sum = 1;
-    uint8_t i, j, x;
-    for (i = 0; i < nc; i++) sum = (sum << 5) - sum + CH[i] + ((uint16_t)XP[i] << 8);
+    uint8_t i, j, x, two = vw_want == 2;
+    for (i = 0; i < nc; i++) sum = (sum << 5) - sum + CH[i] + ((uint16_t)(XP[i] ^ (CO[i] ? 0x55 : 0)) << 8);
     if (!sum) sum = 1;
     drawn |= 1UL << row;
     if (sum != rowsum[row]) {
         rowsum[row] = sum;
         memset(LB, 0, 168);
-        if (small) vw_glyphs6(CH, XP, nc, LB); else vw_glyphs(CH, XP, nc, LB);
+        if (two) memset(LG, 0, 168);
+        for (i = 0; i < nc; i = j) {                         /* runs of one shade */
+            uint8_t *to = two && CO[i] ? LG : LB;
+            for (j = i + 1; j < nc && CO[j] == CO[i]; j++) ;
+            if (small) vw_glyphs6(CH + i, XP + i, j - i, to); else vw_glyphs(CH + i, XP + i, j - i, to);
+        }
         for (i = 0; i < nc; i++) if (CH[i] & INV) {          /* light on dark, from one pixel before the glyph */
             uint8_t a = adv[CH[i] & 0x7F];
             x = XP[i];
@@ -149,9 +287,15 @@ void vw_row(uint8_t row) BANKED {
         if (small) for (j = 0, x = row * 7 + 2; j < (row > vw_last ? 8 : 7); j++, x++) {
             if (x == vw_n * 8) x = 0;
             if (row > vw_last && x == 2) break;
+            if (two) {
+                uint8_t *v = (uint8_t *)0x8000 + (uint16_t)(x >> 3) * 320 + (x & 7) * 2;
+                blit1(v, LG + j); blit1(v + 1, LB + j);
+                continue;
+            }
             uint8_t y = x < 48 ? x : x - 48;
             blit1((uint8_t *)0x8000 + (uint16_t)(y >> 3) * 320 + (y & 7) * 2 + (x < 48 ? 0 : 1), LB + j);
-        } else blit((uint8_t *)0x8000 + (uint16_t)(row < 6 ? row : row - 6) * 320 + (row < 6 ? 0 : 1), LB);
+        } else if (two) blit2((uint8_t *)0x8000 + (uint16_t)row * 320, LB, LG);
+        else blit((uint8_t *)0x8000 + (uint16_t)(row < 6 ? row : row - 6) * 320 + (row < 6 ? 0 : 1), LB);
     }
     nc = 0;
 }
@@ -266,12 +410,27 @@ static void layout(void) {
 }
 #define CTX_MOVES (nctx > ctx_r)
 #define STEPS_MOVE (nvl - nctx > step_r)
+/* Syntax highlighting: black are the names, the goal and the tactics; grey what the hypotheses say and what a tactic is given */
+static void piece(uint8_t *x, const uint8_t *s, uint8_t n, uint8_t grey) { col = grey; vw_add(*x, s, n); col = 0; *x += vw_width(s, n); }
+static uint8_t is_word(const uint8_t *s, uint8_t n, char a, char b, char c, char d) {      /* " at " or " with ": the words between the inputs */
+    if (n < 4 || s[0] != ' ' || s[1] != a || s[2] != b) return 0;
+    if (!c) return s[3] == ' ' ? 4 : 0;
+    return n > 5 && s[3] == c && s[4] == d && s[5] == ' ' ? 6 : 0;
+}
 static void rows(uint8_t r, uint8_t n, uint8_t from) {
     for (; n; n--, r++, from++) {
         uint16_t o = V->off[from];
-        uint8_t c = V->off[from + 1] - o, *p = V->t + o;
-        if (c > 1 && p[0] == ' ' && p[1] == ' ') vw_put(r, X1, p + 2, c - 2);
-        else vw_put(r, X0, p, c);
+        uint8_t c = V->off[from + 1] - o, *p = V->t + o, x = X0, k = 0, w, stmt = from < nctx;
+        if (c > 1 && p[0] == ' ' && p[1] == ' ') { x = X1; p += 2; c -= 2; }
+        else for (; k < c && p[k] != (stmt ? ':' : ' '); k++) ;               /* the names, or the tactic */
+        if (stmt && from >= goal_row) k = c;
+        piece(&x, p, k, 0);
+        for (p += k, c -= k; c; p += k, c -= k) {
+            for (k = w = 0; k < c; k++) if (!stmt && ((w = is_word(p + k, c - k, 'a', 't', 0, 0)) || (w = is_word(p + k, c - k, 'w', 'i', 't', 'h')))) break;
+            piece(&x, p, k, 1);
+            if (w) { piece(&x, p + k, w, 0); k += w; }
+        }
+        vw_row(r);
     }
 }
 /* the ends of the rule under a window: arrows where there is more, and, if both windows move, which one the pad moves */
@@ -386,7 +545,7 @@ static uint16_t flow(const char *s, uint16_t n, uint8_t who, uint8_t draw) {
     return i;
 }
 uint16_t vw_page(const char *s, uint16_t n, uint8_t who, uint8_t draw) BANKED {
-    vw_begin(3, 12);
+    vw_plain = 1; vw_begin(3, 12);
     page_key = 0; only_code = 0; cut_off = n == PAGE_MAX;
     if (draw && who != 255) { vw_end(); flush(); if (draw == 2) face_show(who, 3); wait_release(); }
     return flow(s, n, who, draw);
