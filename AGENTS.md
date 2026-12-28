@@ -88,7 +88,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBE; older files are converted when they are
   read (`gb/convert.c`, `reorder` for NGB8 to NGBB, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
   Older saves may break: the game is not released yet, so a better save format goes before converting old files.
-- Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `gb/music.c` (longer pieces note by note in `music_bach.py`); `gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
+- Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `gb/music.c` (longer pieces note by note in `music_notes.py`); `gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
   beautiful: tones that are struck and fade, no long notes that just stand there, little above C6; levels have a battle theme that leaves room to think, bosses a dramatic one.
   `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going.
 - Into a level: `sweep()` (`gb/sweep.c`) blackens the screen like a clock's hand while JG_ENTER climbs; the level's song is asked for meanwhile and follows by itself.

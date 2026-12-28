@@ -8,7 +8,7 @@ A piece is written as bars of melody, one chord (or several, with commas) per ba
 note by note. Lengths are in eighths: 'C5' 'C5:2' 'C5:.5' 'r'; '~' lets the note before ring on. A song's unit is the length of a sixteenth in frames.
 Identical bars are stored once."""
 import re
-import music_bach
+import music_notes
 
 SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 HOLD = 0x7E
@@ -128,11 +128,8 @@ _h = 'C5:3 r E5:2 G5:2 | B4:3 C5:.5 D5:.5 C5:2 r:2 | A5:3 r G5:2 C6:2 | G5:2 F5:
 song('house', 8, 8, _h + '|'.join(map(s16, ('A4:1 B4 C5 D5 E5 F5 G5 A5 G5 F5 E5 D5 C5 B4 A4', 'G4:1 A4 B4 C5 D5 E5 F5 G5 F5 E5 D5 C5 B4 A4 G4', 'F4:1 G4 A4 B4 C5 D5 E5 F5 E5 D5 C5 B4 A4 G4 F4',
      'E4:1 F4 G4 A4 B4 C5 D5 E5 D5 C5 B4 A4 G4 F4 E4'))) + '|' + _h + 'A4:2 C5:2 F5:2 A5:2 | G5:2 E5:2 C5:2 E5:2 | D5:2 F5:2 B4:2 D5:2 | C5:3 r:5',
      'C G7,C F,C G,C F C Dm C C G7,C F,C G,C F C G7 C', 'alberti', env=0x84, henv=0x42)
-# ---- the shop: Bizet, Habanera
-_d, _D = 'D3:1.5 A3:.5 F3 A3 ' * 2, 'D3:1.5 A3:.5 F#3 A3 ' * 2
-song('shop', 8, 8, 'D5 C#5 C5 C5:.5 C5:.5 B4 Bb4 A4 A4:.5 A4:.5 | A4 G#4 G4 G4:.5 G4:.5 F4 G4 F4 E4 | D5 C#5 C5 C5:.5 C5:.5 B4 Bb4 A4 A4:.5 A4:.5 | G4 F4 E4 F4 D4:2 r:2 |'
-     'A4 D5:.5 E5:.5 F#5 E5 D5 C#5 B4 A4 | B4 C#5 D5 B4 A4:2 r:2 | A4 D5:.5 E5:.5 F#5 G5 F#5 E5 D5 B4 | A4 C#5 E5 C#5 D5:2 r:2',
-     'Dm Dm Dm A7,Dm D G,D D A7,D', 'off', b='|'.join([_d] * 4 + [_D] * 4), env=0x93, henv=0x42, hduty=0x40)
+# ---- the shop: Tarrega, Capricho arabe; a bazaar with shady dealings
+song('shop', 5, 16, music_notes.CAPRICHO[0], h=music_notes.CAPRICHO[1], b=music_notes.CAPRICHO[2], env=0x96, henv=0x43)
 # ---- the sandbox: Bach, the first invention
 song('sandbox', 9, 8, '|'.join(map(s16, ('r C4 D4 E4 F4 D4 E4 C4 G4:1 C5:1 B4:1 C5:1', 'r G4 A4 B4 C5 A4 B4 G4 D5:1 G5:1 F5:1 G5:1', 'E5 A5 G5 F5 E5 G5 F5 A5 G5 F5 E5 D5 C5 E5 D5 F5', 'E5 D5 C5 B4 A4 C5 B4 D5 C5 B4 A4 G4 F#4 A4 G4 B4',
      'A4:1 D4:1 C5:1.5 D5 B4 A4 G4 F#4 E4 G4 F#4 A4', 'G4 B4 A4 C5 B4 D5 C5 E5 D5:2 r:2', 'r A4 B4 C5 D5 B4 C5 A4 E5:1 A5:1 G#5:1 A5:1', 'F5 E5 D5 C5 B4 D5 C5 E5 D5 C5 B4 A4 G4 B4 A4 C5',
@@ -148,7 +145,7 @@ song('tutorial', 9, 6, _m + 'F#4:2 G4 A4 B4 G4 | A4:4 r:2 |' + _m + 'A4:2 B4 A4 
      'D5:2 G4 F#4 G4:2 | E5:2 G4 F#4 G4:2 | D5:2 C5:2 B4:2 | A4 G4 F#4 G4 A4:2 | D4 E4 F#4 G4 A4 B4 | C5:2 B4:2 A4:2 | B4 D5 G4:2 F#4:2 | G4:4 r:2',
      'G G C G Am G D D G G C G Am G D G G D Em A7 A A7 D D G C G D D7 D7 G,D G', 'pah', 'waltz', env=0x84, henv=0x43)
 # the hospital: Bach, the Air on the G string
-song('addition', 7, 16, music_bach.AIR[0], h=music_bach.AIR[1], b=music_bach.AIR[2], env=0xA7, henv=0x65)
+song('addition', 7, 16, music_notes.AIR[0], h=music_notes.AIR[1], b=music_notes.AIR[2], env=0xA7, henv=0x65)
 # the mill: Smetana, the Moldau; the river that turns the wheel
 _v = 'A4:2 B4 C5:2 D5 | E5:3 E5:2 r | F5:3 F5:2 r | E5:4 r E5 | D5:3 D5:2 D5 | C5:3 C5:2 C5 | B4:2 C5 B4:2 G#4 | A4:4 r E4 |'; _w = 'Am Am F Am Dm Am E Am '
 song('multiplication', 9, 6, _v + 'G5:3 E5:3 | F5:3 D5:3 | E5:3 C5:3 | B4:4 r E4 |' + _v, _w + 'C G7 Am E ' + _w, 'wave', 'one', env=0x95, henv=0x42, lo='E3')
@@ -161,7 +158,7 @@ song('implication', 8, 8, 'D5:2 r A4 D5:2 r A4 | D5 A4 D5 F#5 A5:2 r:2 | G5:2 r 
      'F#5:3 G5 A5:2 F#5:2 | E5:3 F#5 G5:2 E5:2 | D5:2 F#5:2 B5:2 A5:2 | G5:2 E5:2 C#5:2 A4:2 |' + _n + 'E5 G5 E5 C#5 D5:2 r:2', 'D D A7 A7 D A7 D A7 D A7 Bm,D Em,A7 D A7 D A7,D', 'pulse ' * 8 + 'roll ' * 4 + 'pulse ' * 4,
      'oom', env=0x94, henv=0x42)
 # the castle: Bach, the famous toccata, but steady
-song('advadd', 2, 48, music_bach.TOCCATA[0], h=music_bach.TOCCATA[1], b=music_bach.TOCCATA[2], env=0xA5, henv=0x54, hduty=0x40)
+song('advadd', 2, 48, music_notes.TOCCATA[0], h=music_notes.TOCCATA[1], b=music_notes.TOCCATA[2], env=0xA5, henv=0x54, hduty=0x40)
 # the observatory: Beethoven, the Moonlight Sonata, first movement, the first 28 bars. A quarter is three 'eighths' here: the triplets
 _t=lambda *g:' '.join(' '.join([x]*n) for x,n in g); _q='G#4:2.5 G#4:.5'
 _m=['r:12']*4+['r:9 '+_q,'G#4:9 '+_q,'G#4:6 A4:6','G#4:6 F#4:3 B4:3','E4:3 r:9','r:9 G4:2.5 G4:.5','G4:9 G4:2.5 G4:.5','G4:9 F#4:3','F#4:6 G4:3 E4:3','F#4:6 F#4:6',

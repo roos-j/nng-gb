@@ -461,3 +461,5 @@ exact wording was not kept; they are summarized.
   - The Toccata: strict time, no silences; the three calls over running notes, the cascade, then the beginning of the fugue, which leads back to the opening.
   - Music takes a third less room: a length is only stored where it changes.
 - **2026-12-28 16:28-16:35** — The user heard the shop's music again and wants proposals for another one: smooth, and like a shop.
+- **2026-12-28 16:40-16:48** — More proposals for the shop's music: a Turkish bazaar with shady dealings, mischievous pieces, and The Entertainer in several arrangements (smooth, capricious, slower).
+- **2026-12-28 16:52** — Build 82: the shop has Tárrega's Capricho árabe in place of the Habanera.
