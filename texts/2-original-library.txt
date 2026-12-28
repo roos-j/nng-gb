@@ -1,6 +1,6 @@
 // The library: what the original says about its tactics, theorems and definitions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 78, 97 texts
+// Natural Number Game Boy, build 79, 97 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.

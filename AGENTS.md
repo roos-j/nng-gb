@@ -158,7 +158,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
 - The title screen: `gen_title.py` makes the data (pictures in `art/title.py`), `gb/title.c` plays it, `split_on` 2 in `gb/common.c` scrolls its four strips. The code that runs up
-  the screen is every level with its proof, without a gap and over and over: `sandbox/title_code.py` lays `sandbox/levels` out for 20 characters. Run alone, it has the sandbox's
+  the screen is every level with its proof, without a gap and over and over, from Addition World on (Tutorial World comes last): `sandbox/title_code.py` lays `sandbox/levels` out for 20 characters. Run alone, it has the sandbox's
   Lean check the result (real Lean takes it, too). After a change of levels: `gen_levels.py`, then `gen_title.py`. The code moves one pixel in every frame, always. `gb_title.py`
   (with 11500 as its argument: the whole round).
 - The file picker (`gb/files.c`) belongs to it: the same clouds, letters and strips; its pictures are in `gb/filedata.c`, also from `gen_title.py`.

@@ -450,3 +450,4 @@ exact wording was not kept; they are summarized.
 - **2026-12-28 09:32-09:35** — Build 78: the code on the title screen is every level of the game with its proof, from the first of Tutorial World to Euclid's theorem.
   - One seamless scroll, without imports or any other sign of where a file ends; after three minutes it begins again.
   - Laid out for 20 characters; names of more than 15 letters are shortened (`succ` is S, `zero` is 0). Real Lean accepts the text; Fermat's Last Theorem is `sorry`.
+- **2026-12-28 13:22** — Build 79: the scroll on the title screen begins with `zero_add`; the levels of Tutorial World come at the end of the round, after Euclid's theorem.

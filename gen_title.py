@@ -30,7 +30,8 @@ def shades(s):
     return out
 bk = cells(bank()); assert len({c for c in bk[0][15:]}) == 1, 'the build number goes there'
 edge = cells(rim()); bar = np.full((8, 160), 3, np.int8); s = 'PRESS START'; bar[:, 36:36 + 88] = text(s, [0] * 11, 3); bar = cells(bar)[0]
-src = rows(); LINES = len(src)
+src = rows(); k = src.index('theorem zero_add'); src = src[k:] + src[:k]         # it begins behind Tutorial World, which comes after Euclid's theorem then
+LINES = len(src)
 code = [cells(text(l.ljust(20), shades(l.ljust(20))))[0] for l in src]; assert max(map(len, code)) == 20
 # the code, packed: symbols are cells, or pairs of symbols; 0 ends a line, the blanks at its end are left out
 sym = sorted({c for r in code for c in r}); num = {c: i + 1 for i, c in enumerate(sym)}; BLANK = tile(np.zeros((8, 8))); lines = []; pairs = []
