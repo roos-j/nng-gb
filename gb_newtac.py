@@ -48,4 +48,24 @@ gb.press('left', 10); check('to the left of rw', drive2.tac_row(gb)[0] == 'repea
 rules = RP.available(5)[1]; P.choose_tactic(None, 'repeat_rw'); gb.tick(20); check('the list says what is done', gb.text()[0].strip().startswith('repeat rw ['), gb.text()); P.cursor_to(rules.index('add_zero'), len(rules)); gb.press('a', 60)
 if gb.has('where?'): gb.press('a', 60)
 check('repeat rw [add_zero]: both at once, one step', line('repeat rw [add_zero]') and steps() == 1 and '0' not in ''.join(r for r in gb.text() if r.startswith('⊢')), gb.text())
+# ---- names of new facts: in the title, the steps and the context alike
+start(33)
+for k, d in enumerate('23'):
+    P.choose_tactic(None, 'by_cases'); gb.tick(40); check(f'by_cases h{d} in the title', gb.text()[0].strip().startswith(f'by_cases h{d} :'), gb.text())
+    drive2.enter_term(gb, [drive2.EQ, ord('x'), drive2.ZERO], 1, ['x', 'y']); gb.tick(60)
+    check(f'  and in the steps', line(f'by_cases h{d} : x=0') and any(r.startswith(f'h{d}') for r in gb.text()), gb.text())
+# ---- apply?: a proposal that proves the goal leaves another one, with other hypotheses, on the screen: the list is still that of this goal
+start(72); v = [r for r in gb.text() if 'ℕ' in r][0].split(':')[0].split()
+P.choose_tactic(None, 'have'); P.choose_index(0); gb.tick(40); drive2.enter_term(gb, [drive2.LE, drive2.ZERO, ord(v[0])], 1, v); gb.tick(60)
+for _ in range(2):                                                 # two more hypotheses in this goal than in the one behind it
+    P.choose_tactic(None, 'have'); P.choose_index(1); gb.tick(40); gb.press('a', 60)
+T_ = gb.text(); P.choose_tactic(None, 'apply?'); gb.tick(900); seen = []
+for _ in range(6): r = [r for r in gb.text()[14:18] if r.startswith('►')]; seen.append((r[0][1:].strip() if r else '', gb.text()[14:18])); gb.press('down', 60)
+print(T_[:8], [a for a, _ in seen]); gb.shot('/tmp/ap1.png')
+rows = {}
+check('apply? with goals behind: at least two', 'Try apply' in gb.text()[13] and len({a for a, _ in seen}) > 1, gb.text())
+for _ in range(6): gb.press('up', 60)
+again = []
+for _ in range(6): r = [r for r in gb.text()[14:18] if r.startswith('►')]; again.append((r[0][1:].strip() if r else '', gb.text()[14:18])); gb.press('down', 60)
+check('  every row keeps its name while the state above changes', all(set(x.replace('►', ' ').strip() for x in b) <= {a for a, _ in seen} | {''} for _, b in seen) and [a for a, _ in seen] == [a for a, _ in again], (seen, again))
 print('ALL OK' if ok else 'FAILED')

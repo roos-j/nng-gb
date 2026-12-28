@@ -996,7 +996,7 @@ void ui_main(void) BANKED {
     }
     title_screen_b();
     file_select_b();
-    opts_file();
     fade_out();
+    opts_file(); text_mode();     /* the font is the file's */
     world_map();
 }

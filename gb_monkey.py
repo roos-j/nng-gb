@@ -1,0 +1,79 @@
+"""Random buttons in random levels: gb_monkey.py SEED SECONDS. After each burst: the state is well formed, the menu looks as it always does, the screen is the
+same after it, and the stack had 50 bytes left. Not part of the suite. OPTS 2 in debug_at.py is the small font."""
+import sys,os,random,time; sys.path.insert(0,'/home/claude/nng2')
+seed=int(sys.argv[1]); T=float(sys.argv[2]); R=random.Random(seed)
+import numpy as np, re
+from PIL import Image
+REF={}
+os.environ['SHOP']='0x7FBF'
+from debug_at import *
+import drive2
+from eng import tlen
+HEAP=int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b',open('gb/nng4.map').read())[1],16)
+src=open('gb/engine.h').read(); C=lambda n:int(re.search(r'#define '+n+r' (\d+)',src)[1])
+ML,MAXH,MAXG,MAXV=map(C,('ML','MAXH','MAXG','MAXV'))
+MM=drive2.VW['MM']+1280; t0=time.time(); bugs=0; nlev=0; nchk=0
+K=['a']*8+['down']*5+['up']*2+['left','right','right','start','select','b','b']
+def state(gb):
+    m=gb.p.memory; a=MM; ng=m[a]; a+=1; G=[]
+    if ng>MAXG: return None,'ng %d'%ng
+    for g in range(ng):
+        t=m[a:a+ML]; a+=ML; nv=m[a]; vs=m[a+1:a+1+MAXV]; a+=1+MAXV; nh=m[a]; a+=1; H=[]
+        if nv>MAXV or nh>MAXH: return None,'nv/nh %d %d'%(nv,nh)
+        for h in range(MAXH):
+            nm=''.join(chr(c) for c in m[a:a+4]).split('\0')[0]; e=m[a+4:a+4+ML]; a+=4+ML
+            if h<nh: H.append((nm,list(e)))
+        G.append((list(t),list(vs[:nv]),H))
+    return G,None
+def inv(gb):
+    G,e=state(gb)
+    if e: return e
+    for t,vs,H in G:
+        for nm,x in H+[('goal',t)]:
+            try: l=tlen(x,0)
+            except Exception as ex: return 'parse %s %s'%(nm,x)
+            if l>ML: return 'len %s'%nm
+        n=[h[0] for h in H]
+        if len(set(n))<len(n) or '' in n: return 'names %s'%n
+        if len(set(vs))<len(vs): return 'vars %s'%vs
+def pic(gb): gb.p.tick(1,True); return gb.p.screen.ndarray[:,:,0].copy()
+def report(gb,what,log,i,op,extra=None):
+    global bugs; bugs+=1; print('BUG',what,'seed',seed,'level',i,'opts',op,'log',log[-40:],flush=True); gb.shot(f'/tmp/mk_{seed}_{bugs}.png')
+    if extra is not None:
+        from PIL import Image; Image.fromarray(extra).resize((320,288),0).save(f'/tmp/mk_{seed}_{bugs}b.png')
+while time.time()-t0<T:
+    i=R.randrange(101); op=R.choice([0,0,0,8,2,10]); os.environ['OPTS']=str(op)
+    drive2.CUR_WORLD[0]=RP.LEVELS[i]['world']; gb=gb_with_progress(i); sp=gb.p.register_file.SP
+    for a in range(HEAP,sp-40): gb.p.memory[a]=0xA5
+    goto_level(gb,i); nlev+=1; log=[]
+    for _ in range(12):
+        if gb.p.memory[MM]==0: break
+        gb.press('b',30)
+    for rnd in range(12):
+        for _ in range(R.randrange(4,40)):
+            k=R.choice(K); w=R.choice([4,6,10,20,40]); log.append((k,w)); gb.press(k,w)
+        gb.tick(240)
+        # back to the proof view (small font cannot be read: by the look of the menu instead)
+        ok=False
+        for _ in range(8):
+            t=gb.text()
+            if 'A:tactic' in t[16]: ok=True; break
+            if any('LEVEL CLEAR' in x or 'WORLD CLEAR' in x or 'PERFECT' in x for x in t): break
+            gb.press('b',60)
+        if not ok:
+            gb.tick(300); t=gb.text()
+            if 'A:tactic' not in t[16]: break
+        e=inv(gb)
+        if e: report(gb,e,log,i,op); break
+        gb.press('up',40); gb.tick(30); p=pic(gb); gb.press('start',60); 
+        if not any('Restart' in x for x in gb.text()): report(gb,'no menu',log,i,op,p); break
+        men=pic(gb)[113:144]
+        gb.press('b',60); gb.tick(20); q=pic(gb); nchk+=1
+        kk=(op&2,); REF.setdefault(kk,men)
+        if (REF[kk]!=men).any(): report(gb,'menu looks odd %d'%(REF[kk]!=men).sum(),log,i,op,Image.fromarray and np.pad(men,((113,0),(0,0))))
+        d=(p!=q); d[112:128]=False
+        if d.any(): report(gb,'redraw %d'%d.sum(),log,i,op,p); 
+    lo=next(a for a in range(HEAP,0xE000) if gb.p.memory[a]!=0xA5)-HEAP
+    if lo<50: report(gb,'stack %d'%lo,log,i,op)
+    gb.p.stop(save=False)
+print('levels',nlev,'checks',nchk,'bugs',bugs)

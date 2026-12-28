@@ -739,7 +739,11 @@ static uint8_t configure(uint8_t t) {
         if (k == 255) return 0;
         cf.k = k;
         if (k == 0) return term_builder(TB_HAVE, cf.term);
-        return get_term("have h :=", CH_ARGS, &cf.rev);
+        {
+            char vb[11];
+            strcpy(vb, "have h2 :="); vb[6] = new_digit();
+            return get_term(vb, CH_ARGS, &cf.rev);
+        }
     case TAC_BY_CASES:
         return term_builder(TB_CASES, cf.term);
     case TAC_STRONG:

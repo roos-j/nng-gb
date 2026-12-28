@@ -340,7 +340,7 @@ pick:
 
 /* what: TB_*. A number, one with _ allowed, or a statement. Done as soon as no gap is left. Returns 0 if cancelled */
 uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
-    static const char *const prompts[] = {"number input", "use", "have h :", "by_cases h :"};
+    static const char *const prompts[] = {"number input", "use", "have h2 :", "by_cases h2 :"};
     uint8_t mode = what == TB_NUM ? 2 : what == TB_USE ? 0 : 1;
     uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4, built = 0, dial = 0;
     char vs[MAXV], lb[3];
@@ -361,6 +361,7 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
                     if (cur[stmt] >= npal) cur[stmt] = 0;
                 }
                 cls(); header(prompts[what]);
+                if (what >= TB_HAVE) { i = what == TB_HAVE ? 7 : 11; scr[0][i] = (scr[0][i] & 0x80) | new_digit(); }
                 render_expr(show);
                 vw_begin(1, 6); view_ctx(vw_wrap(0, vw_last - 1, pb, pbl), built); vw_end();
                 built = CTX_BUILT;

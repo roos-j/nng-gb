@@ -4,6 +4,7 @@ from pyboy import PyBoy
 import drive2, replay as RP
 from drive2 import GB, Player, GB_TACTICS, cursor_row, nav_to_world
 
+AWAY_SMALL = 93 + 39 - 1 + 11             # as in gb/save.h: theorems, tactics, worlds
 def gb_with_progress(upto):
     gb = GB.__new__(GB)
     gb.p = PyBoy(__import__('os').environ.get('NNG_ROM','/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False)
@@ -19,6 +20,7 @@ def gb_with_progress(upto):
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     o = int(os.environ.get('OPTS', '0'))           # the settings: 1 no music, 2 small font (the driver cannot read it), 4 no animations
     for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b
+    if o & 2: k = AWAY_SMALL - 32; m[0, 0xA310 + N + k // 8] = 1 << (k % 8)        # the small font belongs to the file
     gb.tick(90)
     return gb
 

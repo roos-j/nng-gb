@@ -12,12 +12,12 @@ GL = sorted(((adv[c], tuple(sum((rows6[c][y] >> (7 - x) & 1) << y for y in range
 def small_rows(gb):
     """the small text of the picture, line by line"""
     m = gb.p.memory; a, n = m[drive2.VW['vw_a']], m[drive2.VW['vw_n']]
-    im = gb.p.screen.image.convert('L'); px = [[im.getpixel((x, a * 8 + y)) < 128 for x in range(160)] for y in range(n * 8)]
+    im = gb.p.screen.image.convert('L'); px = [[x < 160 and im.getpixel((x, a * 8 + y)) < 128 for x in range(161)] for y in range(n * 8)]
     out = []
     for r in range((n * 8 - 2) // 7):
-        x, t = 0, ''
-        while x < 160:
-            col = [tuple(px[2 + r * 7 + y][q] for y in range(7)) for q in range(x, 160)]
+        x, t = 40 if small and r < 5 else 0, ''                          # (behind the portrait)
+        while x < 161:
+            col = [tuple(px[2 + r * 7 + y][q] for y in range(7)) for q in range(x, 161)]
             if not any(map(any, col)): break
             for w, ink, ch in GL:
                 seg = tuple(sum(b << y for y, b in enumerate(c)) for c in col[:w])

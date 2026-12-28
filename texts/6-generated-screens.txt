@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 72, 310 texts
+// Natural Number Game Boy, build 73, 310 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -128,7 +128,7 @@
 "no hypothesis" = "no hypothesis"
 "contrapose which?" = "contrapose which?"
 "have" = "have"
-"have h :=" = "have h :="
+"have h2 :=" = "have h2 :="
 "strong_induction on?" = "strong_induction on?"
 "obtain from?" = "obtain from?"
 "clear which?" = "clear which?"
@@ -172,8 +172,8 @@
 "That is a statement." = "That is a statement."
 "_ belongs to its _." = "_ belongs to its _."
 "number input" = "number input"
-"have h :" = "have h :"
-"by_cases h :" = "by_cases h :"
+"have h2 :" = "have h2 :"
+"by_cases h2 :" = "by_cases h2 :"
 "A:ok   B:back" = "A:ok   B:back"
 "Which number?" = "Which number?"
 "A:add B:undo SEL:copy" = "A:add B:undo SEL:copy"

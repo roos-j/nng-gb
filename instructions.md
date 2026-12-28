@@ -414,3 +414,8 @@ exact wording was not kept; they are summarized.
   - `push_neg` is gone from the shop; who had it gets the 50 coins back. `obtain` takes one hypothesis, as in Lean; "all" is gone.
   - `P → False` is shown as `¬P`.
   - Files of earlier builds are converted.
+- **2026-12-28 02:31** — Build 73: a hunt for bugs and glitches, with random buttons in all levels and rooms.
+  - `apply?` could offer the wrong theorems after a proposal that proves the goal, if another goal follows. A proposal that proves the last goal shows "No goals".
+  - `by_cases h2 : ...` in the steps, as the fact is called; the titles of `have` and `by_cases` name it, too.
+  - With the small font the inverse titles (as "tactic:") had broken letters after a page with a portrait.
+  - With the small font the lines below the maps had the normal font until a text had been opened.

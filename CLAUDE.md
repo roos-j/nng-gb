@@ -176,6 +176,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_help.py [LEVEL ...]`: the help of every level, told completely by the right person, and buying a hint.
 - `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
+- `gb_monkey.py SEED SECONDS`: random buttons in random levels, with checks of the state, the screen and the stack; for a hunt, not in the suite.
 - `gb_stack.py`: how much stack is left (keep 60 bytes or more). `gb_timing.py`: the waits a player sees, in frames;
   `gb_prof.py` shows where one of them goes.
 - `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num and

@@ -97,6 +97,7 @@ uint8_t term_text(uint8_t *out, uint8_t max) BANKED;            /* main.c */
 uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED;
 /* step log (shop.c) */
 void step_text(uint8_t repeat) BANKED;
+char new_digit(void) BANKED;              /* the next new fact is h2, h3, ... */
 void log_step(uint8_t xyzzy) BANKED;
 /* undo snapshots (shop.c) */
 void undo_reset(void) BANKED;

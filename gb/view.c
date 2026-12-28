@@ -278,6 +278,7 @@ void build_state_view(void) BANKED {
     uint8_t *b = LB, n, i;
     vw_font();
     nvl = 0; V->off[0] = 0;
+    if (!st.ng) { static const char none[] = "No goals"; memcpy(b, none, 8); lines(b, 8); goal_row = 0; nctx = nvl; steps_view(); return; }     /* (what apply? would leave) */
     if (g->nv) {
         char vs[MAXV];
         uint8_t k = goal_sorted_vars(vs);

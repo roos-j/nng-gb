@@ -77,4 +77,9 @@ gb.press('a', 60); gb.press('a', 120); check('  run: refused, the proof is as it
 W = Image.new('RGB', (4 * 324, (len(shots) + 3) // 4 * 292), 'red')
 for k, p in enumerate(shots): W.paste(p, (k % 4 * 324, k // 4 * 292))
 W.save('/tmp/syntax.png')
+# the small font: a portrait's tiles are where the odd inverse letters are; after it they are made again
+start_ = lambda: start(L, 2)
+gb, P = start_(); gb.press('a', 60); t0 = pic(gb)[104:112, :60]; gb.press('b', 60); gb.press('select', 300); gb.press('b', 60); gb.press('b', 60)
+while 'A:tactic' not in gb.text()[16]: gb.press('b', 60)
+gb.press('a', 60); check('small font: the titles are whole after a portrait', (pic(gb)[104:112, :60] == t0).all()); shot(gb)
 print('ALL OK' if ok else 'SOME FAILED')

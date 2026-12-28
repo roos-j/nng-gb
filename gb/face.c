@@ -6,6 +6,7 @@
 #include "common.h"
 #include "npc.h"
 #include "modemem.h"
+extern uint8_t vw_odd[];
 void vw_forget(void) BANKED;
 void gfx_inverse(uint8_t first, uint8_t n) BANKED;
 #define FACE_INV 144             /* inverse logic symbols, which no title has; restored afterwards */
@@ -24,6 +25,7 @@ void face_show(uint8_t who, uint8_t row) BANKED {
     HIDE_SPRITES;
     for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
     alt = vw_want == 3 && !vw_n ? 0 : vw_want;
+    if (alt == 2) for (i = 0; i < 16; i++) vw_odd[i] = 0xFF;          /* its tiles are those of the odd inverse letters */
     for (i = 0; i < 16; i++) {
         far_copy(t, npc_face[who] + i * 16, 16, NPC_BANK); set_sprite_data(slot(i), 1, t);
         set_sprite_tile(i, slot(i)); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 16 + (row + (i >> 2)) * 8);

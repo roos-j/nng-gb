@@ -264,17 +264,22 @@ static uint8_t try_rule(uint8_t ri) {
 }
 /* found number i: run: carried out; else only the state as it was, with the term ready for the log */
 uint8_t x_try(uint8_t i, uint8_t run) BANKED {
-    if (i >= nfound) { peek_undo(); return E_FAIL; }
+    peek_undo();                                         /* first: the rules are those of the goal as it was, not of what a preview left */
+    if (i >= nfound) return E_FAIL;
     i = found[i];
     build_rules();
     if (run) return try_rule(i);
-    peek_undo();
     TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[i] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[i]; TT->tn[0].nargs = 0;
     return E_OK;
 }
 const char *x_found(uint8_t i) BANKED {
     static char b[20];
-    strncpy(b, rule_name(found[i]), 19);
+    i = found[i];
+    if (rule_is_lemma[i]) strncpy(b, rule_name(i), 19);
+    else {                                               /* from the state before the step: on the screen may be the next goal */
+        ENABLE_RAM; memcpy(b, ((State *)undo_slot((undo_top + UNDO_N - 1) % UNDO_N))->g[0].h[rule_idx[i]].name, 4); DISABLE_RAM;
+        b[4] = 0;
+    }
     return b;
 }
 uint8_t x_search(uint8_t exact) BANKED {
@@ -675,13 +680,14 @@ static void saddb(const uint8_t *p, uint8_t n) { while (n-- && sbl < SL_W - 1) s
 static void sterm(void) { uint8_t b[SL_W]; saddb(b, term_text(b, SL_W)); }
 static void sexpr(const uint8_t *e) { uint8_t b[SL_W]; saddb(b, render_to(e, b, SL_W)); }
 /* the name that a new fact is going to get: the first of h2, h3, ... that is free (fresh_hyp in engine.c, do_have in elab.c) */
-static void snew(void) {
+char new_digit(void) BANKED {
     char nm[3];
     uint8_t i;
     nm[0] = 'h'; nm[1] = '2'; nm[2] = 0;
-    for (i = 0; i < G0->nh && nm[1] < '9'; ) if (strcmp(G0->h[i].name, nm)) i++; else { nm[1]++; i = 0; }
-    sadd(nm);
+    for (i = 0; i < st.g[0].nh && nm[1] < '9'; ) if (strcmp(st.g[0].h[i].name, nm)) i++; else { nm[1]++; i = 0; }
+    return nm[1];
 }
+static void snew(void) { char nm[3]; nm[0] = 'h'; nm[1] = new_digit(); nm[2] = 0; sadd(nm); }
 void step_text(uint8_t repeat) BANKED {
     char b[4];
     uint8_t t = cf.t;
@@ -719,7 +725,7 @@ void step_text(uint8_t repeat) BANKED {
     case TAC_USE: sadd(" "); sexpr(cf.term); break;
     case TAC_HAVE: case TAC_BY_CASES:
         if (t == TAC_HAVE && cf.k) { sadd(" "); snew(); sadd(" := "); sterm(); }
-        else { sadd(" "); if (t == TAC_HAVE) snew(); else sadd("h"); sadd(" : "); sexpr(cf.term); }
+        else { sadd(" "); snew(); sadd(" : "); sexpr(cf.term); }
         break;
     }
     if (cf.loc && (t == TAC_RW || t == TAC_SIMP || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM)) {
