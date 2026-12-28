@@ -1,6 +1,6 @@
 // The Lean sandbox
 // Written by Claude for this game, not part of the original Natural Number Game. The error messages follow the wording of real Lean.
-// Natural Number Game Boy, build 73, 253 texts
+// Natural Number Game Boy, build 74, 268 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -44,6 +44,7 @@
 "Notation symbol" = "Notation symbol"
 "A:ok  B:back" = "A:ok  B:back"
 "file too long" = "file too long"
+"Replace this file?" = "Replace this file?"
 "Save failed: full" = "Save failed: full"
 "Saved." = "Saved."
 "Check file" = "Check file"
@@ -58,14 +59,28 @@
 "Errors: see Messages" = "Errors: see Messages"
 "All good!" = "All good!"
 "Discard changes?" = "Discard changes?"
+"(no folder)" = "(no folder)"
 "> Basic/" = "> Basic/"
+"+ New folder" = "+ New folder"
 "+ New file" = "+ New file"
-"Sandbox: files" = "Sandbox: files"
-"A:open SEL:del B:out" = "A:open SEL:del B:out"
-"Leave the sandbox?" = "Leave the sandbox?"
+"Move" = "Move"
+"Rename" = "Rename"
+"Delete" = "Delete"
+"B:back" = "B:back"
+"Name taken" = "Name taken"
+"No folders yet" = "No folders yet"
+"Move to" = "Move to"
 "Delete this file?" = "Delete this file?"
+"Not empty" = "Not empty"
+"Delete the folder?" = "Delete the folder?"
+"Sandbox: files" = "Sandbox: files"
 "Basic" = "Basic"
-"A:open  B:back" = "A:open  B:back"
+"A:open B:back" = "A:open B:back"
+"A:open SEL:edit B:back" = "A:open SEL:edit B:back"
+"A:open SEL:edit B:out" = "A:open SEL:edit B:out"
+"Leave the sandbox?" = "Leave the sandbox?"
+"No more folders" = "No more folders"
+"It exists already" = "It exists already"
 
 //////// What the checker reports. Messages are often put together from pieces: a piece may end with a space or a line break ////////
 

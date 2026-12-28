@@ -19,7 +19,7 @@ it = lambda gb: [r.replace(' ', '') for r in screen_items(gb)]
 # assumption instead of the last exact: still perfect or under par, no word about automation
 gb, P, av, R = start(33, 0); par = RP.LEVELS[33]
 for a in R.actions[:-1]: P.do(a[:-1], av, a[-1], None); gb.tick(40)
-P.choose_tactic(av, 'assumption'); gb.tick(700); check('assumption closes the goal; no loss through the shop', gb.has('LEVEL CLEAR') and not gb.has('utomation'), gb); gb.shot('/tmp/ba0.png')
+P.choose_tactic(av, 'assumption'); gb.tick(700); check('assumption closes the goal; no loss through the shop', gb.has('LEVEL CLEAR') and not gb.has('Try without'), gb); gb.shot('/tmp/ba0.png')
 gb, P, av, R = start(33, 0); P.choose_tactic(av, 'assumption'); gb.tick(60); check('assumption fails where there is none', gb.has('no such hypothesis'), gb)
 # obtain on transitivity of ≤ and of ∣
 for t in ('x ≤ y and y ≤ z', 'dvd_trans'):

@@ -60,6 +60,8 @@ You have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `in
 
 There is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have
 `h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57` and `h3 : 3 ∣ 57`, then `specialize h2 3 h3` puts the number and the proof in: `h2` becomes `3 = 1 ∨ 3 = 57`.
+
+Try without `norm_num`.
 "
 
 Statement : ¬ prime 57 := by

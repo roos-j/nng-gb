@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 73, 120 texts
+// Natural Number Game Boy, build 74, 120 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.

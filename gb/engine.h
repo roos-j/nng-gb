@@ -31,8 +31,8 @@
 #define ISNUM(t) ((t) > NUM0)
 
 #define ML 48
-#define MAXG 3
-#define MAXH 6
+#define MAXG 5
+#define MAXH 10
 #define MAXV 10
 
 typedef struct { char name[4]; uint8_t e[ML]; } Hyp;
@@ -41,7 +41,18 @@ typedef struct {
     uint8_t nv; char v[MAXV];
     uint8_t nh; Hyp h[MAXH];
 } Goal;
-typedef struct { uint8_t ng; Goal g[MAXG]; uint32_t feat; } State;   /* feat: style features used so far */
+/* Only the first goal lies in the work RAM. The others wait in bank 0 of the cartridge RAM, behind the elaborator's work space (elab.h): WG(i), i from 1 on.
+   Whoever goes there switches the cartridge RAM on (close_goal, insert_goal_after_first and ENTER in elab.c do) and leaves it on; execute in main.c
+   switches it off */
+#ifdef __SDCC
+typedef struct { uint8_t ng; Goal g[1]; uint32_t feat; uint8_t blame; } State;   /* feat: style features used so far; blame: the automation that cost the style marks (its number; claude's if that was used), or 0 */
+#define WG_ADDR 0xB420
+#define WG(i) ((Goal *)WG_ADDR + ((i) - 1))
+#else
+typedef struct { uint8_t ng; Goal g[MAXG]; uint32_t feat; uint8_t blame; } State;
+#define WG(i) (&st.g[i])
+#endif
+#define GOAL_LEN(p) ((uint16_t)((uint8_t *)&(p)->h[(p)->nh] - (uint8_t *)(p)))        /* as much of a goal as there is */
 
 #define st (MM.p.st_)
 #include "modemem.h"
@@ -97,8 +108,8 @@ uint8_t term_text(uint8_t *out, uint8_t max) BANKED;            /* main.c */
 uint8_t render_to(const uint8_t *e, uint8_t *out, uint8_t max) BANKED;
 /* step log (shop.c) */
 void step_text(uint8_t repeat) BANKED;
-char new_digit(void) BANKED;              /* the next new fact is h2, h3, ... */
-void log_step(uint8_t xyzzy) BANKED;
+void new_name(char *out) BANKED;          /* of the next new fact: h2, h3, ... h10 */
+void log_step(uint8_t xyzzy, uint8_t ng) BANKED;
 /* undo snapshots (shop.c) */
 void undo_reset(void) BANKED;
 void push_undo(void) BANKED;

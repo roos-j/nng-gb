@@ -336,10 +336,12 @@ static uint8_t holes_closed(void) {
 #define G (&st.g[0])
 static uint8_t add_goal_at(uint8_t pos, const uint8_t *target) {
     uint8_t l;
+    Goal *q;
     if (st.ng >= MAXG) { err_msg = M_TOOMANYG; return 0; }
-    for (uint8_t i = st.ng; i > pos; i--) memcpy(&st.g[i], &st.g[i - 1], sizeof(Goal));
-    memcpy(&st.g[pos], &ES->base, sizeof(Goal));
-    l = tlen(target); memcpy(st.g[pos].t, target, l); if (l < ML) st.g[pos].t[l] = 0;
+    for (uint8_t i = st.ng; i > pos; i--) { Goal *f = i > 1 ? WG(i - 1) : &st.g[0]; memcpy(WG(i), f, GOAL_LEN(f)); }
+    q = pos ? WG(pos) : &st.g[0];
+    memcpy(q, &ES->base, GOAL_LEN(&ES->base));
+    l = tlen(target); memcpy(q->t, target, l); if (l < ML) q->t[l] = 0;
     st.ng++;
     return 1;
 }
@@ -389,13 +391,8 @@ static uint8_t do_have(void) {
     if (ES->nholes || nat_unassigned()) { err_msg = M_PLACE; return E_FAIL; }
     h = &g->h[g->nh];
     if (!set_e(h->e, ES->tb[0])) return E_FAIL;
-    nm[0] = 'h'; nm[2] = 0;
-    for (nm[1] = '2'; nm[1] <= '9'; nm[1]++) {
-        uint8_t used = 0;
-        for (uint8_t i = 0; i < g->nh; i++) if (strcmp(g->h[i].name, nm) == 0) used = 1;
-        if (!used) break;
-    }
-    memcpy(h->name, nm, 3);
+    new_name(nm);
+    memcpy(h->name, nm, 4);
     g->nh++;
     return E_OK;
 }
@@ -596,6 +593,9 @@ static uint8_t do_trivial(void) {
 }
 
 /* ------------------------------------------------------------ banked entry points */
+#ifdef __SDCC
+typedef char es_fits[sizeof(ElabState) <= WG_ADDR - 0xA900 ? 1 : -1];
+#endif
 #define ENTER ENABLE_RAM; SWITCH_RAM(0); m_reset(); lenient = 0; err_msg = 0
 #define LEAVE(x) { uint8_t r_ = (x); DISABLE_RAM; return r_; }
 

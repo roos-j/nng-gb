@@ -8,7 +8,7 @@ typedef struct {
     uint8_t scratch[1280];          /* map buffer / term editor (common.c) */
     State st_;                      /* proof state (engine.c) */
     uint8_t pb[160];                /* rendered expression (main.c) */
-    uint8_t vlines[40][20];         /* proof screen lines (main.c) */
+    uint8_t vlines[60][20];         /* proof screen lines (view.c: ten hypotheses of the greatest length fit) */
     uint8_t abuf[200];              /* hint anchors (main.c) */
     uint8_t pbuf[3][ML];            /* engine scratch (engine.c) */
     uint8_t etmp[6][ML + 8];        /* engine work buffers tmp, ibuf, sbuf, mbuf, rbuf, nebuf */

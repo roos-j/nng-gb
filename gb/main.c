@@ -740,8 +740,8 @@ static uint8_t configure(uint8_t t) {
         cf.k = k;
         if (k == 0) return term_builder(TB_HAVE, cf.term);
         {
-            char vb[11];
-            strcpy(vb, "have h2 :="); vb[6] = new_digit();
+            char vb[12];
+            strcpy(vb, "have "); new_name(vb + 5); strcat(vb, " :=");
             return get_term(vb, CH_ARGS, &cf.rev);
         }
     case TAC_BY_CASES:
@@ -805,7 +805,7 @@ uint8_t term_text(uint8_t *out, uint8_t max) BANKED {
     return max;
 }
 
-static uint8_t execute(void) {
+static uint8_t execute_(void) {
     err_msg = 0;
     switch (cf.t) {
     case TAC_RFL: return t_rfl();
@@ -860,8 +860,11 @@ static uint8_t execute(void) {
     return E_FAIL;
 }
 
+static uint8_t execute(void) { uint8_t r = execute_(); DISABLE_RAM; return r; }     /* (WG in engine.h) */
+
 /* style: features of a successful step (which tactic, ←, at h, generalizing, the level's key theorems) */
 uint32_t last_feat;
+uint8_t last_blame;
 uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t gen, uint8_t k, uint8_t lvl) BANKED;   /* house.c */
 #define step_features(tt_) style_features(tt_, cf.t, cf.rev, cf.loc, (uint8_t)cf.gen, cf.k, cur_level)
 
@@ -954,6 +957,7 @@ void help_screen(void) {
 static const uint8_t konami[10] = {J_UP, J_UP, J_DOWN, J_DOWN, J_LEFT, J_RIGHT, J_LEFT, J_RIGHT, J_B, J_A};
 static uint8_t kpos;
 
+void enter_white(void) BANKED; void enter_proof(void) BANKED;     /* rows.c */
 /* returns 0 = quit to map, 1 = solved */
 uint8_t play_level(uint8_t lvl) BANKED {
     uint8_t dirty = 1;
@@ -962,9 +966,9 @@ uint8_t play_level(uint8_t lvl) BANKED {
     build_tactics();
    
     proof_steps = free_steps = 0; kpos = 0; vl_ok = 0;
-    wait_release();
+    enter_white();
     while (1) {
-        if (st.ng == 0) { last_feat = st.feat; proof_steps -= free_steps; return 1; }
+        if (st.ng == 0) { last_feat = st.feat; last_blame = st.blame; proof_steps -= free_steps; return 1; }
         if (dirty == 2) { draw_state_area(); view_rule(); flush(); dirty = 0; }     /* scrolling: the lines are already built */
         if (dirty) {
             draw_proof();
@@ -978,6 +982,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             keys(16, "A:tactic B:undo"); keys(17, "SEL:help START:menu");
             { uint8_t n = proof_steps - free_steps; put(16, 16, "step", INV); put_num(n > 99 ? 17 : n > 9 ? 18 : 19, 17, n, INV); }
             flush(); dirty = 0;
+            enter_proof();                                  /* (only once) */
         }
         uint8_t k = getkey();
         if (!k) continue;
@@ -987,7 +992,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
         if (kpos == 10) {
             kpos = 0; vl_ok = 0;
             if (tactic_available(TAC_XYZZY, cur_level) && cur_level != FLT_LEVEL) {   /* only claude proves FLT */
-                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); log_step(1); if (proof_steps < 255) proof_steps++;
+                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); log_step(1, st.ng + 1); if (proof_steps < 255) proof_steps++;
                 msg = "xyzzy!";
                 continue;
             }
@@ -1005,7 +1010,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 else {
                     st.feat |= step_features(tac_avail[c]);
                     msg = info_msg; info_msg = 0;
-                    log_step(0); if (proof_steps < 255) { proof_steps++; if (cf.t == TAC_CLEAR) free_steps++; }
+                    log_step(0, ng0); if (proof_steps < 255) { proof_steps++; if (cf.t == TAC_CLEAR) free_steps++; }
                     sfx(st.ng < ng0 ? SFX_GOAL : SFX_OK);
                 }
                

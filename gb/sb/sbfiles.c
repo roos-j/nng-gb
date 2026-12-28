@@ -18,6 +18,6 @@ extern const uint8_t sbf13[];
 extern const uint8_t sbf14[];
 extern const uint8_t sbf15[];
 const uint8_t * const sbf_data[16] = {sbf0,sbf1,sbf2,sbf3,sbf4,sbf5,sbf6,sbf7,sbf8,sbf9,sbf10,sbf11,sbf12,sbf13,sbf14,sbf15};
-const uint16_t sbf_len[16] = {1571,1840,704,918,1579,1849,1998,1696,1958,2125,1688,317,410,846,140,1169};
+const uint16_t sbf_len[16] = {1571,1840,704,918,1579,1849,1998,1696,1958,2125,1688,317,410,791,140,1169};
 const uint8_t sbf_bank[16] = {29,29,29,29,29,29,29,29,29,16,16,16,16,16,16,16};
 const char * const sbf_name[16] = {"Prelude1","Prelude2","Logic","Nat","MyNat","Arith1","Arith2","Arith3","Arith4","Arith5","Arith6","Examples","MyNatDemo","Features","Recursion","LittleFermat"};

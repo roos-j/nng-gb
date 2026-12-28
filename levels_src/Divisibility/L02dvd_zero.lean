@@ -16,6 +16,8 @@ Introduction
 "
 Every number divides zero. This surprises some people:
 `0 ∣ 0` is true!
+
+Try without `norm_num`.
 "
 
 Statement dvd_zero (a : ℕ) : a ∣ 0 := by

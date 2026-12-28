@@ -114,7 +114,8 @@ extern const uint8_t hero_tiles[];
 #include "mapgfx.h"
 volatile uint8_t split_on;
 /* Raster effects, one at a time (split_on, vw_next). On maps (1) the bottom three rows (the window) use the font tiles instead of the map
-   tiles. The title screen (2) has strips that scroll on their own. In text mode, rows vw_a .. vw_a+vw_n-1 can show the proportional text drawn by
+   tiles. The title screen (2) has strips that scroll on their own.
+   3 is the same with BGP in the place of SCX: how a level's first screen comes in (rows.c). In text mode, rows vw_a .. vw_a+vw_n-1 can show the proportional text drawn by
    view.c, whose bitmap is at 0x8000, and any row can be inverted (vw_tab). */
 volatile uint8_t vw_on;
 uint8_t vw_want, vw_a = 1, vw_n = 12;      /* the region of the screen being made; vw_want: 1 one shade, 2 two */
@@ -125,12 +126,13 @@ static uint8_t *tp;                 /* the next change on this picture */
 volatile uint8_t map_wx = 7;        /* where the window begins above the bottom lines: the menu over the map (menu.c) */
 volatile uint8_t map_scx, map_scy;  /* the maps' scroll position, taken over between two pictures (never in the middle of one) */
 #define HBL while (STAT_REG & 3)
-static const uint8_t vr_bgp[6] = {0xE4, 0x1B, 0, 0xCC, 0xF0, 0xF8};
+const uint8_t vr_bgp[6] = {0xE4, 0x1B, 0, 0xCC, 0xF0, 0xF8};
 static void lcd_isr(void) {
     if (split_on == 1) { HBL; LCDC_REG &= ~0x10; WX_REG = 7; return; }
     if (split_on) {
         uint8_t y = tp[1], x = tp[2], l = tp[3];
-        HBL; SCY_REG = y; SCX_REG = x; LCDC_REG = l;
+        HBL; SCY_REG = y; LCDC_REG = l;
+        if (split_on == 3) BGP_REG = x; else SCX_REG = x;
         tp += 4;
     } else {
         uint8_t c, l;
@@ -155,7 +157,7 @@ static void bar_vbl(void) {
 static void vbl_split(void) {
     bar_vbl();
     if (split_on == 1) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; WX_REG = map_wx; }
-    else if (split_on) { tp = title_tab; SCY_REG = tp[1]; SCX_REG = tp[2]; LCDC_REG = tp[3]; tp += 4; LYC_REG = tp[0]; }
+    else if (split_on) { tp = title_tab; SCY_REG = tp[1]; if (split_on == 3) BGP_REG = tp[2]; else SCX_REG = tp[2]; LCDC_REG = tp[3]; tp += 4; LYC_REG = tp[0]; }
     else if (vw_next) {
         vw_cur = tp = vw_next;
         LCDC_REG &= ~0x10; BGP_REG = vr_bgp[tp[1]];

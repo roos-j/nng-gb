@@ -41,8 +41,9 @@
 #define NCORE_TAC 25
 #define NSHOP 13
 #define OWN_PACK1 13          /* bits of shop_owned behind the tactics: the simp packs */
-#define SHOP_AUTO 0x84a      /* the automation: no style marks, no bonus */
-#define PRE_ALGO(w) ((w) < 5)      /* the worlds before Algorithm World: simp, simp_add, decide, tauto and trivial are automation there, too */
+#define NO_NORM(l) ((l) == 82 || (l) == 83 || (l) == 84 || (l) == 94 || (l) == 96)      /* norm_num does all that these levels are about: automation there */
+#define PRE_ALGO(w) ((w) < 5)      /* the worlds before Algorithm World: simp, simp_add, decide, tauto and trivial are automation there: no style marks, no bonus */
+#define PRE_DIV(w) ((w) < 9)       /* the worlds before Divisibility World: ring, simp_all and norm_num as well */
 #define TAC_RFL 0
 #define TAC_RW 1
 #define TAC_NTH 2

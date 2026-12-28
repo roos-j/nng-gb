@@ -3,6 +3,7 @@
 #include <string.h>
 #include "sb.h"
 #include "sb_elab.h"
+#include "sb_ui.h"
 #include "sbstatic.h"
 #include "sbenv.h"
 
@@ -550,19 +551,18 @@ static uint8_t module_index(uint16_t n) {
     for (i = 0; i < SB_NMODULES; i++) if (!strcmp(b, mods[i])) return i;
     return 0xFF;
 }
-/* user files (directory in SRAM bank 15, see sb_ui2.c) */
-typedef struct { char name[12]; uint16_t off, len; } FsEnt;
+/* user files (sb_ui.h) */
 static uint8_t user_file(uint16_t n, uint16_t *off, uint16_t *len) {
     char want[24];
     uint8_t i, cnt;
     name_str(n, want, 24);
     sb_ram_bank(15);
-    if (*(uint8_t *)0xA000 != 'S' || *(uint8_t *)0xA001 != 'F') return 0;
-    cnt = *(uint8_t *)0xA002;
-    for (i = 0; i < cnt && i < 10; i++) {
+    if (FS_MAGIC[0] != 'S' || FS_MAGIC[1] != 'G') return 0;
+    cnt = FS_N;
+    for (i = 0; i < cnt && i < FS_MAXF; i++) {
         FsEnt e;
         sb_ram_bank(15);
-        memcpy(&e, (FsEnt *)0xA004 + i, sizeof e);
+        memcpy(&e, FS_ENT + i, sizeof e);
         if (!strncmp(e.name, want, 12)) { *off = e.off; *len = e.len; return 1; }
     }
     return 0;

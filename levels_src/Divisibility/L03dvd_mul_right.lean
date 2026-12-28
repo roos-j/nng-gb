@@ -15,6 +15,8 @@ TheoremDoc MyNat.dvd_mul_right as "dvd_mul_right" in "∣"
 Introduction
 "
 A number divides any multiple of itself.
+
+Try without `norm_num`.
 "
 
 Statement dvd_mul_right (a b : ℕ) : a ∣ a * b := by

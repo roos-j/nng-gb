@@ -7,7 +7,7 @@
 #include "sbenv.h"
 
 #define OUT_BANK 15
-#define LOG_BASE 0xB600
+#define LOG_BASE 0xB714           /* = FS_END in sb_ui.h */
 #define LOG_END 0xBF00
 #define ERR_BASE 0xBF00
 #define ERR_END 0xC000

@@ -18,6 +18,8 @@ Now let's prove that a number *is* prime. `2`, for example.
 
 It has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they
 are too big: remember `dvd_bounds`.
+
+Try without `norm_num`.
 "
 
 Statement prime_two : prime 2 := by

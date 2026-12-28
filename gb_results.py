@@ -8,10 +8,12 @@ A = open('/home/claude/nng2/gb/data.c').read(); A = A[A.index('const Level level
 MAP = open('/home/claude/nng2/gb/nng4.map').read(); f = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16)
 FEAT, ENTRY, MMA, SV = f('_last_fea') & 0xFFFF, f('_level_re'), f('_MM') & 0xFFFF, f('_sv') & 0xFFFF
 F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999; most = 0
+import gen; RING, CLAUDE = (gen.GB_TACTICS.index(t) for t in ('ring', 'claude'))
 def expect(i, steps, miss, shop, was):
     style = LS[i][0]; n = bin(style).count('1'); k = n - bin(miss).count('1')
-    if shop: n = n or 1; k = 0
+    if shop: n = n or 1; k = 0         # (shop: the tactic that was used)
     m = max(steps, PAR[i]); s = 100 * PAR[i] * (n + k) // (m * 2 * n) if n else 100 * PAR[i] // m
+    if shop == CLAUDE: s >>= 1
     s = max(1, s); c = max(1, diff[i] * s // 10)
     if s == 100 and steps < PAR[i]: c += 5 * (PAR[i] - steps)
     return s, c
@@ -23,6 +25,7 @@ def run(gb, i, steps, miss, shop=False, old=0, was=0, most=1500):
     def cb(_):
         sp = gb.p.register_file.SP
         for k, v in enumerate((i, steps, old, 0)): m[sp + 6 + k] = v
+        m[f('_last_bla') & 0xFFFF] = shop
         for k in range(4): m[FEAT + k] = feat >> 8 * k & 255
         m[SV + 13 + 101 + i] = was; m[SV + 13 + 101 + 101 + 10 + 23 + i] = 0
     gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
@@ -59,7 +62,7 @@ if __name__ == '__main__':
     gb = boot(); shots = 'shots' in sys.argv
     for i in range(101):
         style, keys, rule = LS[i]; bits = [1 << b for b in range(32) if style >> b & 1]
-        for name, steps, miss, shop, old, was in (('perfect', PAR[i], 0, 0, 0, 0), ('nothing', PAR[i] + max(1, PAR[i] // 2), style, 0, 0, 0), ('replay', PAR[i], bits[-1] if bits else 0, 0, 40, 3), ('under', max(1, PAR[i] - 1), 0, 0, 87, 9), ('auto', PAR[i], style, 1, 0, 0)):
+        for name, steps, miss, shop, old, was in (('perfect', PAR[i], 0, 0, 0, 0), ('nothing', PAR[i] + max(1, PAR[i] // 2), style, 0, 0, 0), ('replay', PAR[i], bits[-1] if bits else 0, 0, 40, 3), ('under', max(1, PAR[i] - 1), 0, 0, 87, 9), ('auto', PAR[i], style, RING, 0, 0), ('claude', 1, style, CLAUDE, 0, 0)):
             t = run(gb, i, steps, miss, shop, old, was); s, c = expect(i, steps, miss, shop, was); j = ' '.join(t); m = gb.p.memory
             used = sum(m[MMA + 360 + k] for k in range(256)); low = min(low, 256 - used)
             n = f'{i} {name}'
@@ -70,7 +73,7 @@ if __name__ == '__main__':
             check(n + ' steps', f'{steps} (par {PAR[i]})' in t[8], gb)
             check(n + ' style line', ('Style' in t[9]) == bool(bits or shop), gb)
             say = ' '.join(bytes(m[MMA + 968 + 40 * q + z] for z in range(40)).split(b'\0')[0].decode('latin1') for q in range(4) if t[12 + q].strip()) + ' '
-            check(n + ' says why', shop == ('Try without automation' in say) and (shop or bool(miss) == ('tyle' in say or 'Try ' in say) and 'xyzzy' not in say), gb)
+            check(n + ' says why', bool(shop) == ('Try without ' + {0: '?', RING: 'ring', CLAUDE: 'claude'}[shop] + ' ' in say) and (shop or bool(miss) == ('tyle' in say or 'Try ' in say) and 'xyzzy' not in say), gb)
             thm = RP.LEVELS[i].get('thm') or ''; check(n + ' the new theorem', old or (('New:' in say) >= bool(thm) and thm.replace('_', '') in say.replace('_', '').replace(' ', '')), gb)
             rows = [q for q in t[12:17] if q.strip()]; check(n + ' room for all lines', len(rows) <= 3 and not t[15].strip(), gb); len(rows) > 3 and print(repr(say)); most = max(most, len(rows))
             check(n + ' no face', gb.p.memory[0xFF40] & 2 == 0 or all(gb.p.memory[0xFE00 + 4 * q] == 0 for q in range(16)), gb)

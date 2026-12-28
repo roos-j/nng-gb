@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 73, 310 texts
+// Natural Number Game Boy, build 74, 310 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -128,7 +128,7 @@
 "no hypothesis" = "no hypothesis"
 "contrapose which?" = "contrapose which?"
 "have" = "have"
-"have h2 :=" = "have h2 :="
+"have " = "have "
 "strong_induction on?" = "strong_induction on?"
 "obtain from?" = "obtain from?"
 "clear which?" = "clear which?"
@@ -172,8 +172,7 @@
 "That is a statement." = "That is a statement."
 "_ belongs to its _." = "_ belongs to its _."
 "number input" = "number input"
-"have h2 :" = "have h2 :"
-"by_cases h2 :" = "by_cases h2 :"
+"by_cases " = "by_cases "
 "A:ok   B:back" = "A:ok   B:back"
 "Which number?" = "Which number?"
 "A:add B:undo SEL:copy" = "A:add B:undo SEL:copy"
@@ -195,7 +194,7 @@
 "apply failed" = "apply failed"
 "not an implication" = "not an implication"
 "apply at failed" = "apply at failed"
-"too many hyps" = "too many hyps"
+"max. 10 hypotheses" = "max. 10 hypotheses"
 "nothing to intro" = "nothing to intro"
 "symm needs = or ≠" = "symm needs = or ≠"
 "goal is not ∨" = "goal is not ∨"
@@ -240,7 +239,7 @@
 "Steps              " = "Steps              "
 "Style             " = "Style             "
 "Coins              " = "Coins              "
-"Try without automation" = "Try without automation"
+"Try without " = "Try without "
 "Try " = "Try "
 "For full style, use " = "For full style, use "
 "no induction" = "no induction"
@@ -352,6 +351,7 @@
 "goal is not =" = "goal is not ="
 "too big for ring" = "too big for ring"
 "the sides differ" = "the sides differ"
+" := by" = " := by"
 "clear" = "clear"
 "⇥A:talk SEL:info" = "⇥A:talk SEL:info"
 "⇥A:play SEL:info" = "⇥A:play SEL:info"

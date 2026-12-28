@@ -40,6 +40,8 @@ def write_world(world, title, intro, levels, prev_world):
     files = []
     for i, L in enumerate(levels, 1):
         fname = f'L{i:02d}{L.get("fname") or L["name"]}'
+        # norm_num alone does all that these levels are about: it costs style marks there (NO_NORM in gen.py)
+        if L['title'] in ('dvd_refl', 'dvd_zero', 'dvd_mul_right', 'Not prime', 'Two is prime'): L['intro'] = L['intro'].rstrip('\n') + '\n\nTry without `norm_num`.\n'
         s = level(world, i, fname, L['title'], L['tab'], L['docs'], L['intro'], L['stmt'], L['proof'],
                   L['concl'], prev, L.get('extra', ''))
         if prev is None:

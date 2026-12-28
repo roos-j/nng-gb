@@ -1,7 +1,7 @@
 #pragma bank 27
 /* The score of a proof, 1 to 100, its coins, and the screen that shows them.
    Up to 50 points are for the steps (par / steps, never more than all) and up to 50 for the style marks; without style marks the steps count
-   100. The screen is drawn pixel by pixel into the font's tiles: every cell that shows something gets a tile of its own (cell). The text is
+   100. A proof with claude gets a quarter of its points for the steps. The screen is drawn pixel by pixel into the font's tiles: every cell that shows something gets a tile of its own (cell). The text is
    in scr as well, where the tests read it (res_on). */
 #include <gb/gb.h>
 #include <gb/hardware.h>
@@ -14,6 +14,7 @@
 #include "vwf.h"
 
 extern uint32_t last_feat;     /* main.c: style features of the winning proof */
+extern uint8_t last_blame;     /* and the automation in it */
 extern const uint8_t digit_px[10][69];       /* digits.c */
 #define DIGIT_BANK 13
 #include "digit_w.h"
@@ -306,7 +307,7 @@ static void hint(uint8_t brief) {
     LevelStyle ls;
     nl = 0;
     level_style(R.lvl, &ls);
-    if (last_feat & F_SHOP) { say("Try without automation"); return; }
+    if (last_feat & F_SHOP) { strcpy(b, "Try without "); strcat(b, tactic_names[last_blame]); say(b); return; }
     for (t = 0; t < 32; t++) {
         if (!((R.miss >> t) & 1)) continue;
         strcpy(b, brief ? "Try " : "For full style, use ");
@@ -510,6 +511,7 @@ uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BAN
     if (last_feat & F_SHOP) { R.miss = F_SHOP; if (!R.nreq) R.nreq = 1; R.nok = 0; }   /* automation: no style marks */
     R.half = R.nreq != 0;
     R.score = R.half ? (uint16_t)100 * lv->par * (R.nreq + R.nok) / ((uint16_t)most * 2 * R.nreq) : (uint16_t)100 * lv->par / most;
+    if ((last_feat & F_SHOP) && last_blame == TAC_CLAUDE) R.score >>= 1;       /* a quarter */
     if (!R.score) R.score = 1;
     R.perfect = R.score == PERFECT;
     R.over = R.perfect && steps < lv->par;

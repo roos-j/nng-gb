@@ -419,3 +419,16 @@ exact wording was not kept; they are summarized.
   - `by_cases h2 : ...` in the steps, as the fact is called; the titles of `have` and `by_cases` name it, too.
   - With the small font the inverse titles (as "tactic:") had broken letters after a page with a portrait.
   - With the small font the lines below the maps had the normal font until a text had been opened.
+- **2026-12-28 04:27-06:14** — Build 74: higher limits, new style rules, folders in the sandbox. (The user split the plan into three builds, one after the other: this one, then the
+  sandbox's tactics, axioms and levels, then larger numbers.)
+  - Style: ring, simp_all and norm_num cost nothing from Divisibility World on. norm_num still costs all style marks in the five levels that it does alone; their introductions say
+    "Try without `norm_num`", its help page does not. simp, simp_add, decide, tauto and trivial are free from Algorithm World on, as before.
+  - A proof with claude gets a quarter of the points, except in Fermat's Last Theorem.
+  - The results name the tactic that cost the style marks ("Try without ring"), claude always.
+  - Ten hypotheses ("max. 10 hypotheses"), five goals, 64 steps of undo, without a message when there is nothing older. The screen shows as many as before and scrolls. Proofs may be longer; the
+    counter stops at 255. The cartridge RAM of the sandbox may be used for this, except where the user's files are.
+  - The steps show `have h2 : P := by` and indent what proves P; only for `have`.
+  - Texts and hints say `cases h`, `induction n` and so on without `with ...`, as the game has no such thing.
+  - A level begins with its title and context dropping in from the top while the bar comes from the bottom.
+  - The sandbox has folders of the user's own (one level deep), and room for 20 files.
+  - Found on the way: proofs with tactics no longer worked in the sandbox ("unknown command"), also in build 73, as its stack overwrote data of the screen. All examples are tested now.

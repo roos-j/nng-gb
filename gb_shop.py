@@ -32,7 +32,7 @@ gb, P, avail, Rf = setup(30, 0)
 run(gb, P, avail, 'ring')
 check('ring proves add_sq', gb.has('LEVEL CLEAR'), gb)
 gb.tick(300)
-check('no PERFECT / bonus with a shop tactic', not gb.has('PERFECT') and gb.has('Try without autom'), gb)
+check('no PERFECT / bonus with a shop tactic', not gb.has('PERFECT') and gb.has('Try without '), gb)
 gb.shot('/home/claude/nng2/shots/shop_clear.png')
 
 gb, P, avail, Rf = setup(27, 0)

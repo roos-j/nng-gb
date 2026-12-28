@@ -274,12 +274,16 @@ static void smark(uint8_t n, uint16_t *m) {
     if (t->kind == TK_HYP || t->kind == TK_LEM) for (uint8_t i = 0; i < t->nargs; i++) smark(t->arg[i], m);
 }
 uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t gen, uint8_t k, uint8_t lvl) BANKED {
-    uint32_t f = ct == TAC_RFL ? 0 : ct == TAC_SPECIALIZE ? 1 : ct < NCORE_TAC ? 1UL << ct : (SHOP_AUTO >> (ct - NCORE_TAC)) & 1 ? F_SHOP : 0;     /* F_SHOP: automation, no style marks */
+    uint32_t f = ct == TAC_RFL ? 0 : ct == TAC_SPECIALIZE ? 1 : ct < NCORE_TAC ? 1UL << ct : 0;
     uint8_t i, j;
     LevelStyle ls;
     level_style(lvl, &ls);
-    if (PRE_ALGO(levels[lvl].world) && (ct == TAC_SIMP || ct == TAC_SIMP_ADD || ct == TAC_DECIDE || ct == TAC_TAUTO || ct == TAC_TRIVIAL)) f = F_SHOP;
-    if (ct == TAC_CLAUDE && lvl == FLT_LEVEL) f = 0;                  /* the only way there is: a perfect proof */
+    /* F_SHOP: automation, no style marks */
+    j = levels[lvl].world;
+    if (ct == TAC_CLAUDE) f = lvl == FLT_LEVEL ? 0 : F_SHOP;          /* the only way there is: a perfect proof */
+    else if (ct == TAC_SIMP || ct == TAC_SIMP_ADD || ct == TAC_DECIDE || ct == TAC_TAUTO || ct == TAC_TRIVIAL) { if (PRE_ALGO(j)) f = F_SHOP; }
+    else if (ct == TAC_RING || ct == TAC_SIMP_ALL || ct == TAC_NORM_NUM) { if (PRE_DIV(j) || (ct == TAC_NORM_NUM && NO_NORM(lvl))) f = F_SHOP; }
+    if (f == F_SHOP && (!st.blame || ct == TAC_CLAUDE)) st.blame = ct;
     if (ct == TAC_EXACTQ || ct == TAC_APPLYQ) { ct = ct == TAC_EXACTQ ? TAC_EXACT : TAC_APPLY; f = 1UL << ct; }      /* what it found is in TT */
     if (t == TAC_REPEAT || t == TAC_RRW) f |= 1UL << TAC_REPEAT;
     if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */

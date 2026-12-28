@@ -3741,7 +3741,7 @@
      "file": "L01dvd_refl",
      "level": 1,
      "title": "dvd_refl",
-     "introduction": "\nWelcome to Divisibility World! Here we learn what it means for one number\nto divide another.\n\n`a ∣ b` is *notation* for `∃ c, b = a * c`. So it works just like `≤`\nfrom ≤ World: to prove `a ∣ b` you `use` the quotient, and to take\napart a hypothesis `h : a ∣ b` you write `cases h with c hc`.\n\nLet's start by showing that every number divides itself.\n",
+     "introduction": "\nWelcome to Divisibility World! Here we learn what it means for one number\nto divide another.\n\n`a ∣ b` is *notation* for `∃ c, b = a * c`. So it works just like `≤`\nfrom ≤ World: to prove `a ∣ b` you `use` the quotient, and to take\napart a hypothesis `h : a ∣ b` you write `cases h with c hc`.\n\nLet's start by showing that every number divides itself.\n\nTry without `norm_num`.\n",
      "conclusion": "\nEvery number divides itself, because `a = a * 1`.\n",
      "statement": "dvd_refl (a : ℕ) : a ∣ a",
      "items": [
@@ -3781,7 +3781,7 @@
      "file": "L02dvd_zero",
      "level": 2,
      "title": "dvd_zero",
-     "introduction": "\nEvery number divides zero. This surprises some people:\n`0 ∣ 0` is true!\n",
+     "introduction": "\nEvery number divides zero. This surprises some people:\n`0 ∣ 0` is true!\n\nTry without `norm_num`.\n",
      "conclusion": "\nNote that `a ∣ b` does not mean \"`b` divided by `a`\". It is a *proposition*,\nnot a number: it is either true or false.\n",
      "statement": "dvd_zero (a : ℕ) : a ∣ 0",
      "items": [
@@ -3814,7 +3814,7 @@
      "file": "L03dvd_mul_right",
      "level": 3,
      "title": "dvd_mul_right",
-     "introduction": "\nA number divides any multiple of itself.\n",
+     "introduction": "\nA number divides any multiple of itself.\n\nTry without `norm_num`.\n",
      "conclusion": "\nWe will often need this one later.\n",
      "statement": "dvd_mul_right (a b : ℕ) : a ∣ a * b",
      "items": [
@@ -4453,7 +4453,7 @@
      "file": "L01not_prime_57",
      "level": 1,
      "title": "Not prime",
-     "introduction": "\nWelcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the\nnumber itself divide. In this game:\n\n`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.\n\nA famous mathematician was once asked for an example of a prime number. He took `57`.\nShow him that it is not one.\n\nYou have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.\n\nThere is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have\n`h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57` and `h3 : 3 ∣ 57`, then `specialize h2 3 h3` puts the number and the proof in: `h2` becomes `3 = 1 ∨ 3 = 57`.\n",
+     "introduction": "\nWelcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the\nnumber itself divide. In this game:\n\n`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.\n\nA famous mathematician was once asked for an example of a prime number. He took `57`.\nShow him that it is not one.\n\nYou have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.\n\nThere is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have\n`h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57` and `h3 : 3 ∣ 57`, then `specialize h2 3 h3` puts the number and the proof in: `h2` becomes `3 = 1 ∨ 3 = 57`.\n\nTry without `norm_num`.\n",
      "conclusion": "\n`57 = 3 * 19`. It has been called a prime ever since, but only as a joke.\n",
      "statement": ": ¬ prime 57",
      "items": [
@@ -4604,7 +4604,7 @@
      "file": "L03prime_two",
      "level": 3,
      "title": "Two is prime",
-     "introduction": "\nNow let's prove that a number *is* prime. `2`, for example.\n\nIt has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they\nare too big: remember `dvd_bounds`.\n",
+     "introduction": "\nNow let's prove that a number *is* prime. `2`, for example.\n\nIt has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they\nare too big: remember `dvd_bounds`.\n\nTry without `norm_num`.\n",
      "conclusion": "\nTwo is the only even prime number. Which makes it the oddest of them all.\n",
      "statement": "prime_two : prime 2",
      "items": [

@@ -311,7 +311,7 @@ def t_have_term(ctx, term):
     ty = E.elab(term, ctx)
     if E.proof_holes: raise LeanError("don't know how to synthesize placeholder")
     check_nat_metas(E, ty)
-    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
+    if len(g.hyps) >= MAXH: raise TacticError('max. 10 hypotheses')
     name = have_name(g)
     g.hyps.append([name, E.inst(ty)])
     return [g], name

@@ -1,6 +1,6 @@
 // The levels that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 73, 143 texts
+// Natural Number Game Boy, build 74, 143 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -60,11 +60,11 @@ lt_or_eq_of_le
 "Less than or equal" is what ≤ is called. Time to prove that it deserves the name.
 
 ### inequality-13.hint1
-b is a plus something: cases h with c hc.
+b is a plus something: cases h.
 
 ### inequality-13.hint2
 // comes only when one asks for more help
-Is c zero or not? cases c with d.
+Is c zero or not? cases c.
 
 ### inequality-13.hint3
 // comes only when one asks for more help
@@ -90,9 +90,11 @@ dvd_refl
 ### divisibility-1.introduction
 Welcome to Divisibility World! Here we learn what it means for one number to divide another.
 
-a ∣ b is notation for ∃ c, b = a * c. So it works just like ≤ from ≤ World: to prove a ∣ b you use the quotient, and to take apart a hypothesis h : a ∣ b you write cases h with c hc.
+a ∣ b is notation for ∃ c, b = a * c. So it works just like ≤ from ≤ World: to prove a ∣ b you use the quotient, and to take apart a hypothesis h : a ∣ b you write cases h.
 
 Let's start by showing that every number divides itself.
+
+Try without norm_num.
 
 ### divisibility-1.hint1
 The goal is ∃ c, a = a * c in disguise. Which c works? Try use 1.
@@ -110,6 +112,8 @@ dvd_zero
 ### divisibility-2.introduction
 Every number divides zero. This surprises some people: 0 ∣ 0 is true!
 
+Try without norm_num.
+
 ### divisibility-2.hint1
 // comes only when one asks for more help
 use 0.
@@ -124,6 +128,8 @@ dvd_mul_right
 ### divisibility-3.introduction
 A number divides any multiple of itself.
 
+Try without norm_num.
+
 ### divisibility-3.hint1
 This goal is true by definition.
 
@@ -137,10 +143,10 @@ eq_zero_of_zero_dvd
 ### divisibility-4.introduction
 Everything divides zero. What does zero divide? Only itself.
 
-This time you have a proof h : 0 ∣ a. Take it apart with cases h with c hc.
+This time you have a proof h : 0 ∣ a. Take it apart with cases h.
 
 ### divisibility-4.hint1
-cases h with c hc gives you the quotient.
+cases h gives you the quotient.
 
 ### divisibility-4.conclusion
 a ∣ 0 is always true, 0 ∣ a almost never.
@@ -155,7 +161,7 @@ Divisibility is transitive: if a ∣ b and b ∣ c then a ∣ c.
 Take both hypotheses apart with cases.
 
 ### divisibility-5.hint1
-Start with cases h1 with d hd.
+Start with cases h1.
 
 ### divisibility-5.hint2
 Now c = a * (d * e). So use d * e.
@@ -231,7 +237,7 @@ The idea: b = a * c and a = b * d give a = a * (c * d). If a = 0 then b = 0 too.
 Get hd into the form a = a * (c * d) with rw [hc] at hd and rw [mul_assoc] at hd.
 
 ### divisibility-9.hint2
-Now split into the cases a = 0 and a = S e with cases a with e.
+Now split into the cases a = 0 and a = S e with cases a.
 
 ### divisibility-9.hint3
 Get hd into a form where mul_right_eq_self applies.
@@ -312,7 +318,7 @@ In the inductive step you know a ≤ S d. Take it apart with cases: either a = S
 h2 says a ≤ 0, so a = 0, contradicting h1.
 
 ### divisibility-12.hint2
-cases h2 with c hc and then cases c with k.
+cases h2 and then cases c.
 
 ### divisibility-12.hint3
 apply dvd_trans a (d !) _ splits the goal into a ∣ d ! and d ! ∣ S d * d !.
@@ -350,11 +356,13 @@ To calculate with numbers you need the decide tactic. It is taught in Algorithm 
 
 There is a new tactic: specialize. The definition gives you a fact about every number a. If you have h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57 and h3 : 3 ∣ 57, then specialize h2 3 h3 puts the number and the proof in: h2 becomes 3 = 1 ∨ 3 = 57.
 
+Try without norm_num.
+
 ### primes-1.hint1
 Assume that 57 is prime: intro h.
 
 ### primes-1.hint2
-cases h with h1 h2 takes the definition apart.
+cases h takes the definition apart.
 
 ### primes-1.hint3
 hr says that every divisor of 57 is 1 or 57. So you only need one divisor for which this is wrong. Prove with have that it divides 57.
@@ -388,7 +396,7 @@ Two primes
 Can one prime number divide another? No, unless they are the same.
 
 ### primes-2.hint1
-What do we know about the divisors of q? cases hq with h1 h2.
+What do we know about the divisors of q? cases hq.
 
 ### primes-2.hint2
 // comes only when one asks for more help
@@ -412,6 +420,8 @@ Two is prime
 Now let's prove that a number is prime. 2, for example.
 
 It has to be shown that every a which divides 2 is 1 or 2. For most of them that is easy, for they are too big: remember dvd_bounds.
+
+Try without norm_num.
 
 ### primes-3.hint1
 constructor splits the definition in two.
@@ -501,10 +511,10 @@ Strong induction
 ### primes-6.introduction
 Every number from 2 on has a prime factor. By the last level it is prime itself, or it has a smaller divisor a; and then a prime factor of a will do.
 
-Plain induction on n doesn't help, because a is not n - 1. We need to assume the result for every number smaller than n. That is what the new tactic strong_induction does. Start with strong_induction n with n ih.
+Plain induction on n doesn't help, because a is not n - 1. We need to assume the result for every number smaller than n. That is what the new tactic strong_induction does. Start with strong_induction n.
 
 ### primes-6.hint1
-Start with strong_induction n with n ih.
+Start with strong_induction n.
 
 ### primes-6.hint2
 ih says that every smaller number from 2 on has a prime factor. Is n prime itself? have k := prime_or_dvd n h.

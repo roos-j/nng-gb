@@ -210,33 +210,68 @@ uint8_t shop_screen(void) BANKED {
 static char ebuf[40];
 static uint8_t fail(const char *m) { strcpy(ebuf, m); err_msg = ebuf; return E_FAIL; }
 
-/* undo snapshots in cartridge RAM banks 1-3 */
-#define UNDO_N 16
-#define PER_BANK 6
-static uint8_t undo_top, undo_cnt;
+/* Undo snapshots in cartridge RAM banks 1-13, which are the sandbox's otherwise (it makes everything anew when it starts; bank 15 has the user's files).
+   They are a ring of goals: a snapshot takes as many as were open. What a snapshot has besides its goals is in bank 14, behind the log */
+#define UNDO_N 64
+#define PER_BANK 14
+#define UGOALS (13 * PER_BANK)
+typedef struct { uint8_t ng, at, blame; uint32_t feat; } Snap;
+#define SNAPS ((Snap *)(SLOG + (uint16_t)SL_N * SL_S))
+typedef char snaps_fit[(uint16_t)SL_N * SL_S + UNDO_N * sizeof(Snap) <= 0x2000 ? 1 : -1];
+typedef char goals_fit[sizeof(Goal) * PER_BANK <= 0x2000 ? 1 : -1];
+#define BOUNCE ((Goal *)(MM.p.scratch + 640))       /* GSCR in engine.c: free between two steps */
+static uint8_t undo_top, undo_cnt, ug_top, ug_used;
 
-static uint8_t *undo_slot(uint8_t i) {
+static Goal *undo_goal(uint8_t i) {
+    if (i >= UGOALS) i -= UGOALS;
     SWITCH_RAM(1 + i / PER_BANK);
-    return SRAM + (uint16_t)(i % PER_BANK) * sizeof(State);
+    return (Goal *)SRAM + i % PER_BANK;
 }
-void undo_reset(void) BANKED { undo_top = 0; undo_cnt = 0; }
+static Snap *snap(uint8_t i) { SWITCH_RAM(LOG_BANK); return SNAPS + i % UNDO_N; }
+void undo_reset(void) BANKED { undo_top = undo_cnt = ug_top = ug_used = 0; }
 void push_undo(void) BANKED {
-    ENABLE_RAM; memcpy(undo_slot(undo_top), &st, sizeof(State)); DISABLE_RAM;
-    undo_top = (undo_top + 1) % UNDO_N;
-    if (undo_cnt < UNDO_N) undo_cnt++;
+    uint8_t i;
+    Goal *f;
+    Snap *s;
+    ENABLE_RAM;
+    while (undo_cnt && (undo_cnt == UNDO_N || ug_used + st.ng > UGOALS)) { ug_used -= snap(undo_top + UNDO_N - undo_cnt)->ng; undo_cnt--; }      /* the oldest go */
+    s = snap(undo_top); s->ng = st.ng; s->at = ug_top; s->feat = st.feat; s->blame = st.blame;
+    for (i = 0; i < st.ng; i++) {
+        f = &st.g[0];
+        if (i) { SWITCH_RAM(0); f = WG(i); memcpy(BOUNCE, f, GOAL_LEN(f)); f = BOUNCE; }
+        memcpy(undo_goal(ug_top), f, GOAL_LEN(f));
+        if (++ug_top == UGOALS) ug_top = 0;
+    }
+    ug_used += st.ng;
+    DISABLE_RAM;
+    undo_top = (undo_top + 1) % UNDO_N; undo_cnt++;
+}
+/* back to the last pushed snapshot, keeping it */
+static void peek_undo(void) {
+    uint8_t i, at;
+    Goal *f;
+    Snap *s;
+    ENABLE_RAM;
+    s = snap(undo_top + UNDO_N - 1); st.ng = s->ng; at = s->at; st.feat = s->feat; st.blame = s->blame;
+    for (i = 0; i < st.ng; i++) {
+        f = undo_goal(at + i);
+        memcpy(i ? BOUNCE : &st.g[0], f, GOAL_LEN(f));
+        if (i) { SWITCH_RAM(0); memcpy(WG(i), BOUNCE, GOAL_LEN(BOUNCE)); }
+    }
+    DISABLE_RAM;
+}
+void drop_undo(void) BANKED {   /* discard the last pushed snapshot (tactic failed) */
+    Snap *s;
+    if (!undo_cnt) return;
+    ENABLE_RAM;
+    undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
+    s = snap(undo_top); ug_top = s->at; ug_used -= s->ng;
+    DISABLE_RAM;
 }
 uint8_t pop_undo(void) BANKED {
     if (!undo_cnt) return 0;
-    undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
-    ENABLE_RAM; memcpy(&st, undo_slot(undo_top), sizeof(State)); DISABLE_RAM;
+    peek_undo(); drop_undo();
     return 1;
-}
-static void peek_undo(void) {   /* back to the last pushed snapshot, keeping it */
-    ENABLE_RAM; memcpy(&st, undo_slot((undo_top + UNDO_N - 1) % UNDO_N), sizeof(State)); DISABLE_RAM;
-}
-void drop_undo(void) BANKED {   /* discard the last pushed snapshot (tactic failed) */
-    if (!undo_cnt) return;
-    undo_top = (undo_top + UNDO_N - 1) % UNDO_N; undo_cnt--;
 }
 
 /* exact? / apply?: try every hypothesis and available theorem with apply (number inputs are found by
@@ -277,7 +312,8 @@ const char *x_found(uint8_t i) BANKED {
     i = found[i];
     if (rule_is_lemma[i]) strncpy(b, rule_name(i), 19);
     else {                                               /* from the state before the step: on the screen may be the next goal */
-        ENABLE_RAM; memcpy(b, ((State *)undo_slot((undo_top + UNDO_N - 1) % UNDO_N))->g[0].h[rule_idx[i]].name, 4); DISABLE_RAM;
+        uint8_t at;
+        ENABLE_RAM; at = snap(undo_top + UNDO_N - 1)->at; memcpy(b, undo_goal(at)->h[rule_idx[i]].name, 4); DISABLE_RAM;
         b[4] = 0;
     }
     return b;
@@ -671,7 +707,7 @@ uint8_t t_ring(void) BANKED {
 }
 
 /* ------------------------------------------------------------ step log */
-/* the steps of the current proof as Lean-like text, in cartridge RAM bank 0 (SL_N entries of SL_W chars) */
+/* the steps of the current proof as Lean-like text (view.h) */
 extern uint8_t proof_steps;
 static char stepbuf[SL_W];
 static uint8_t sbl;
@@ -680,14 +716,7 @@ static void saddb(const uint8_t *p, uint8_t n) { while (n-- && sbl < SL_W - 1) s
 static void sterm(void) { uint8_t b[SL_W]; saddb(b, term_text(b, SL_W)); }
 static void sexpr(const uint8_t *e) { uint8_t b[SL_W]; saddb(b, render_to(e, b, SL_W)); }
 /* the name that a new fact is going to get: the first of h2, h3, ... that is free (fresh_hyp in engine.c, do_have in elab.c) */
-char new_digit(void) BANKED {
-    char nm[3];
-    uint8_t i;
-    nm[0] = 'h'; nm[1] = '2'; nm[2] = 0;
-    for (i = 0; i < st.g[0].nh && nm[1] < '9'; ) if (strcmp(st.g[0].h[i].name, nm)) i++; else { nm[1]++; i = 0; }
-    return nm[1];
-}
-static void snew(void) { char nm[3]; nm[0] = 'h'; nm[1] = new_digit(); nm[2] = 0; sadd(nm); }
+static void snew(void) { char nm[4]; new_name(nm); sadd(nm); }
 void step_text(uint8_t repeat) BANKED {
     char b[4];
     uint8_t t = cf.t;
@@ -725,26 +754,35 @@ void step_text(uint8_t repeat) BANKED {
     case TAC_USE: sadd(" "); sexpr(cf.term); break;
     case TAC_HAVE: case TAC_BY_CASES:
         if (t == TAC_HAVE && cf.k) { sadd(" "); snew(); sadd(" := "); sterm(); }
-        else { sadd(" "); snew(); sadd(" : "); sexpr(cf.term); }
+        else {
+            sadd(" "); snew(); sadd(" : "); sexpr(cf.term);
+            if (t == TAC_HAVE) { if (sbl > SL_W - 7) sbl = SL_W - 7; sadd(" := by"); }
+        }
         break;
     }
     if (cf.loc && (t == TAC_RW || t == TAC_SIMP || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM)) {
         sadd(" at "); sadd(G0->h[cf.loc - 1].name);
     }
 }
-void log_step(uint8_t xyzzy) BANKED {
+/* ng: how many goals there were before the step */
+void log_step(uint8_t xyzzy, uint8_t ng) BANKED {
     char *p;
+    uint8_t open = 0;
     if (xyzzy) { sbl = 0; sadd("xyzzy"); }
-    ENABLE_RAM; SWITCH_RAM(0);
-    p = SLOG + (uint16_t)(proof_steps % SL_N) * SL_W;
+    ENABLE_RAM; SWITCH_RAM(LOG_BANK);
+    /* what "have h : P := by" opens stays open until so many goals are left as there were before it: one bit for each such number */
+    if (proof_steps) { p = LOG_AT(proof_steps - 1); open = p[SL_W + 1]; if (p[SL_W] & 0x80) open |= 1 << (p[SL_W] & 7); }
+    open &= (1 << ng) - 1;
+    p = LOG_AT(proof_steps);
     memcpy(p, stepbuf, SL_W);
+    p[SL_W] = ng | (!xyzzy && cf.t == TAC_HAVE && !cf.k ? 0x80 : 0); p[SL_W + 1] = open;
     DISABLE_RAM;
 }
 /* is the last step of the log a clear? They are free */
 uint8_t log_free(void) BANKED {
     uint8_t c;
-    ENABLE_RAM; SWITCH_RAM(0);
-    c = !memcmp(SLOG + (uint16_t)((uint8_t)(proof_steps - 1) % SL_N) * SL_W, "clear", 5);
+    ENABLE_RAM; SWITCH_RAM(LOG_BANK);
+    c = !memcmp(LOG_AT(proof_steps - 1), "clear", 5);
     DISABLE_RAM;
     return c;
 }

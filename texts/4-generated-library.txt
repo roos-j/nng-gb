@@ -1,6 +1,6 @@
 // The library: tactics, theorems and definitions that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 73, 46 texts
+// Natural Number Game Boy, build 74, 46 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -16,7 +16,7 @@ Summary
 
 constructor splits a goal P ∧ Q ("P and Q") into two goals, P and Q.
 
-If you have a hypothesis h : P ∧ Q, take it apart with cases h with h1 h2.
+If you have a hypothesis h : P ∧ Q, take it apart with cases h.
 
 ### tactic.by_cases
 Summary
@@ -30,11 +30,11 @@ If you are trying to prove something about n and it would help to know whether n
 ### tactic.strong_induction
 Summary
 
-strong_induction n with n ih proves a goal about n assuming it already holds for every smaller number.
+strong_induction n proves a goal about n assuming it already holds for every smaller number.
 
 Details
 
-After strong_induction n with n ih the goal is unchanged, and you get a new hypothesis ih : ∀ m, m < n → P m. Hypotheses that mention n become premises of ih, so for a goal with h : 2 ≤ n you get ih : ∀ m, m < n → 2 ≤ m → P m.
+After strong_induction n the goal is unchanged, and you get a new hypothesis ih : ∀ m, m < n → P m. Hypotheses that mention n become premises of ih, so for a goal with h : 2 ≤ n you get ih : ∀ m, m < n → 2 ≤ m → P m.
 
 There is no base case: for small n the hypothesis ih is simply useless.
 
@@ -75,7 +75,7 @@ norm_num simplifies like Mathlib's norm_num: it computes with numerals and rewri
 
 It fails if the goal becomes False, or if nothing changes. norm_num at h simplifies h: if it becomes False the goal is proved, if it becomes True it is removed. Like the real one, it does not use your hypotheses.
 
-Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.
+Bought in the shop. This is automation: in the worlds before Divisibility World, a proof that uses it gets no style marks, no under-par bonus and no PERFECT. From Divisibility World on it costs nothing.
 
 ### tactic.repeat_rw
 Summary
@@ -93,7 +93,7 @@ ring proves equations that follow from the laws of addition and multiplication: 
 
 For example it proves (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2 in one step. Powers need a number as exponent; anything else (like a ^ n) is treated as a block. It fails if the two sides are not equal as polynomials.
 
-Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.
+Bought in the shop. This is automation: in the worlds before Divisibility World, a proof that uses it gets no style marks, no under-par bonus and no PERFECT. From Divisibility World on it costs nothing.
 
 ### tactic.exact?
 Summary
@@ -118,7 +118,7 @@ claude asks Claude to prove the goal. If the goal can be proved, Claude writes t
 
 This tactic is made up for this game: there is no claude tactic in Lean or Mathlib. But it is the only known way to prove Fermat's Last Theorem in this game, much like in real life: in September 2026, Fermat's Last Theorem was proved in Lean by Claude.
 
-It costs 666 coins and goes on sale once the Temple of Primes is complete. It works in the game's levels only, not in the sandbox. A proof that uses it gets no style marks, no under-par bonus and no PERFECT.
+It costs 666 coins and goes on sale once the Temple of Primes is complete. It works in the game's levels only, not in the sandbox. A proof that uses it scores a quarter of the points for its steps, with no under-par bonus and no PERFECT: 25 of 100 at most. Only Fermat's Last Theorem scores in full.
 
 ### tactic.assumption
 Summary
@@ -169,7 +169,7 @@ For example, with hc : b = a * 0 and h : b ≠ 0 it finds the contradiction and 
 
 A hypothesis that becomes True is removed. It fails if nothing changes.
 
-Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.
+Bought in the shop. This is automation: in the worlds before Divisibility World, a proof that uses it gets no style marks, no under-par bonus and no PERFECT. From Divisibility World on it costs nothing.
 
 ### tactic.clear
 Summary
@@ -237,12 +237,12 @@ Then simp uses them by itself, whatever else you give it.
 ### definition.LT
 a < b is notation for S a ≤ b.
 
-So everything that works with ≤ works with <. If your goal is a < b then you can use a number, and if h : a < b then cases h with c hc gives you hc : b = S a + c.
+So everything that works with ≤ works with <. If your goal is a < b then you can use a number, and if h : a < b then cases h gives you hc : b = S a + c.
 
 ### definition.Dvd
 a ∣ b is notation for ∃ c, b = a * c. Read it as "a divides b".
 
-If your goal is a ∣ b you can make progress with use, and if you have a hypothesis h : a ∣ b you can take it apart with cases h with c hc, which gives you hc : b = a * c.
+If your goal is a ∣ b you can make progress with use, and if you have a hypothesis h : a ∣ b you can take it apart with cases h, which gives you hc : b = a * c.
 
 ### definition.factorial
 n ! is the factorial of n, the product 1 * 2 * ... * n.
@@ -252,7 +252,7 @@ It is defined by recursion: 0 ! = 1 and (S n)! = S n * n !.
 ### definition.prime
 prime p means 2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p: p is at least 2, and nothing divides it except 1 and p itself.
 
-- If you have hp : prime p, take it apart with cases hp with h1 h2.
+- If you have hp : prime p, take it apart with cases hp.
 - If prime p is your goal, split it with constructor.
 
 (In Lean with Mathlib this is the theorem Nat.prime_def.)

@@ -149,17 +149,23 @@ static void fresh_hyp(Goal *g, const char *base, char *out, uint8_t allow_base) 
         out[bl2] = d; out[bl2 + 1] = 0;
         if (!hyp_exists(g, out)) return;
     }
+    if (bl2 == 1) { out[1] = '1'; out[2] = '0'; out[3] = 0; }          /* (there are 10 at most) */
 }
+void new_name(char *out) BANKED { fresh_hyp(G(), "h", out, 0); }
 
 void close_goal(void) BANKED {
-    for (uint8_t i = 1; i < st.ng; i++) memcpy(&st.g[i - 1], &st.g[i], sizeof(Goal));
-    st.ng--;
+    if (--st.ng) {
+        ENABLE_RAM; SWITCH_RAM(0);
+        memcpy(&st.g[0], WG(1), GOAL_LEN(WG(1)));
+        for (uint8_t i = 1; i < st.ng; i++) memcpy(WG(i), WG(i + 1), GOAL_LEN(WG(i + 1)));
+    }
 }
 static uint8_t insert_goal_after_first(void) {
     /* duplicates goal 0 into slot 1 */
     if (st.ng >= MAXG) { err_msg = M3; return 0; }
-    for (uint8_t i = st.ng; i > 1; i--) memcpy(&st.g[i], &st.g[i - 1], sizeof(Goal));
-    memcpy(&st.g[1], &st.g[0], sizeof(Goal));
+    ENABLE_RAM; SWITCH_RAM(0);
+    for (uint8_t i = st.ng; i > 1; i--) memcpy(WG(i), WG(i - 1), GOAL_LEN(WG(i - 1)));
+    memcpy(WG(1), &st.g[0], GOAL_LEN(&st.g[0]));
     st.ng++;
     return 1;
 }
@@ -301,7 +307,7 @@ uint8_t t_use(const uint8_t *term) BANKED {
 
 uint8_t t_have_prop(const uint8_t *p) BANKED {
     if (!insert_goal_after_first()) return E_FULL;
-    Goal *g1 = &st.g[1];
+    Goal *g1 = WG(1);
     if (g1->nh >= MAXH) { close_goal(); err_msg = M12; return E_FULL; }
     Hyp *h = &g1->h[g1->nh];
     fresh_hyp(g1, "h", h->name, 0);
@@ -318,13 +324,13 @@ uint8_t t_by_cases(const uint8_t *p) BANKED {
     if (g->nh >= MAXH) { err_msg = M12; return E_FULL; }
     if (l + 2 > ML) { err_msg = M1; return E_LONG; }
     if (!insert_goal_after_first()) return E_FULL;
-    Hyp *h0 = &st.g[0].h[st.g[0].nh], *h1 = &st.g[1].h[st.g[1].nh];
+    Hyp *h0 = &st.g[0].h[st.g[0].nh], *h1 = &WG(1)->h[WG(1)->nh];
     fresh_hyp(&st.g[0], "h", h0->name, 0);
     memcpy(h1->name, h0->name, 4);
     set_expr(h0->e, p, l);
     tmp[0] = T_IMP; memcpy(tmp + 1, p, l); tmp[l + 1] = T_FALSE;
     set_expr(h1->e, tmp, l + 2);
-    st.g[0].nh++; st.g[1].nh++;
+    st.g[0].nh++; WG(1)->nh++;
     return E_OK;
 }
 
@@ -354,10 +360,10 @@ uint8_t t_induction(char v, char gen) BANKED {
         if (n + l > ML) { err_msg = M1; return E_LONG; }
         memcpy(mbuf + n, g->t, l); n += l;
     }
-    Goal *oldp = GSCR; memcpy(oldp, g, sizeof(Goal));
+    Goal *oldp = GSCR; memcpy(oldp, g, GOAL_LEN(g));
 #define old (*oldp)
     if (!insert_goal_after_first()) return E_FULL;
-    Goal *b = &st.g[0], *s = &st.g[1];
+    Goal *b = &st.g[0], *s = WG(1);
     uint8_t zero = T_ZERO, sv[2]; sv[0] = T_SUCC; sv[1] = d;
     uint8_t dd[1]; dd[0] = d;
     /* base */
@@ -388,7 +394,7 @@ uint8_t t_induction(char v, char gen) BANKED {
     for (i = 0; i < old.nv; i++) if (old.v[i] == v) s->v[i] = d;
     return E_OK;
 fail:
-    close_goal(); memcpy(&st.g[0], &old, sizeof(Goal));
+    close_goal(); memcpy(&st.g[0], &old, GOAL_LEN(&old));
     return E_LONG;
 }
 
@@ -446,7 +452,7 @@ uint8_t t_cases(uint8_t target) BANKED {
         char d = fresh_var('d');
         uint8_t zero = T_ZERO, sv[2]; sv[0] = T_SUCC; sv[1] = d;
         if (!insert_goal_after_first()) return E_FULL;
-        Goal *a = &st.g[0], *b = &st.g[1];
+        Goal *a = &st.g[0], *b = WG(1);
         for (i = 0; i < a->nh; i++) {
             if (!subst(a->h[i].e, v, &zero, 1) || !subst(b->h[i].e, v, sv, 2)) goto fail2;
         }
@@ -465,7 +471,7 @@ uint8_t t_cases(uint8_t target) BANKED {
     if (p[0] == T_OR) {
         uint8_t a = tlen(p + 1), l = tlen(p);
         if (!insert_goal_after_first()) return E_FULL;
-        uint8_t *p0 = st.g[0].h[target].e, *p1 = st.g[1].h[target].e;
+        uint8_t *p0 = st.g[0].h[target].e, *p1 = WG(1)->h[target].e;
         memcpy(tmp, p + 1, a); set_expr(p0, tmp, a);
         memcpy(tmp, p + 1 + a, l - 1 - a); set_expr(p1, tmp, l - 1 - a);
         return E_OK;
@@ -528,15 +534,16 @@ uint8_t t_clear(uint8_t k) BANKED {
 }
 uint8_t t_obtain(uint8_t k) BANKED {
     Goal *g = G();
-    uint8_t whole = 1 << (k - 1), parts = 0, i, b, h, some = 0;
+    uint8_t i, h, some = 0;
+    uint16_t whole = 1 << (k - 1), parts = 0, b;
     for (i = 0; i < g->nh; ) {
-        h = g->h[i].e[0]; b = 1 << i;
+        h = g->h[i].e[0]; b = 1U << i;
         if (((whole | parts) & b) && (h == T_EX || h == T_AND || ((whole & b) && (h == T_LE || h == T_LT || h == T_DVD || h == T_PRIME)))) {
             uint8_t n = g->nh;
             if (t_cases(i) != E_OK) { if (some) break; return E_FAIL; }
             some = 1; whole &= ~b; parts |= b;
             if (g->nh > n) {                 /* an "and": its second half is the next hypothesis, the others have moved up */
-                uint8_t low = (b << 1) - 1;
+                uint16_t low = (b << 1) - 1;
                 whole = (whole & low) | (whole & ~low) << 1;
                 parts = (parts & low) | (parts & ~low) << 1 | b << 1;
             }
@@ -629,7 +636,7 @@ uint8_t t_constructor(void) BANKED {
     else { err_msg = M36; return E_FAIL; }
     if (!insert_goal_after_first()) return E_FULL;
     a = tlen(mbuf + 1); b = tlen(mbuf + 1 + a);
-    set_expr(st.g[0].t, mbuf + 1, a); set_expr(st.g[1].t, mbuf + 1 + a, b);
+    set_expr(st.g[0].t, mbuf + 1, a); set_expr(WG(1)->t, mbuf + 1 + a, b);
     return E_OK;
 }
 uint8_t t_tauto(void) BANKED {

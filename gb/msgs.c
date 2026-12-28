@@ -12,7 +12,7 @@ const char M8[] = "exact failed";
 const char M9[] = "apply failed";
 const char M10[] = "not an implication";
 const char M11[] = "apply at failed";
-const char M12[] = "too many hyps";
+const char M12[] = "max. 10 hypotheses";
 const char M13[] = "nothing to intro";
 const char M14[] = "symm needs = or \x0c";
 const char M15[] = "goal is not \x0f";

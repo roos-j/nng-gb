@@ -71,7 +71,7 @@ for n in range(9):
     tac(gb, 'have'); gb.press('a', 30)                    # a new fact 0 = 0
     enter_term = drive2.enter_term; enter_term(gb, [drive2.EQ, drive2.ZERO, drive2.ZERO], 1, ['x', 'y']); gb.tick(20)
     tac(gb, 'rfl'); gb.tick(30)
-t = gb.text(); check('a long context: seven rows, the goal in view, four rows of steps', '⊢' in t[7] and '─' in t[8] and t[12].startswith('rfl'), gb); shot(gb)
+t = gb.text(); check('a long context: seven rows, the goal in view, four rows of steps', '⊢' in t[7] and '─' in t[8] and t[12].strip() == 'rfl', gb); shot(gb)
 c = lambda: gb.text()[1:8]; s = lambda: gb.text()[9:13]; c0, s0 = c(), s()
 gb.press('up', 30); check('  up and down: the context', c() != c0 and s() == s0, gb); c1 = c()
 gb.press('right', 30); gb.press('up', 30); check('  after right: the steps', c() == c1 and s() != s0, gb); shot(gb)

@@ -31,6 +31,9 @@ typedef struct {
     uint8_t pool[NPOOL];
 } Simp;
 __at (0xA900) Simp simp_work;               /* the workspace of elab.c, in cartridge RAM bank 0 */
+#ifdef __SDCC
+typedef char simp_fits[sizeof(Simp) <= WG_ADDR - 0xA900 ? 1 : -1];
+#endif
 #define S (&simp_work)
 #define G (&st.g[0])
 

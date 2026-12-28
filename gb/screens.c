@@ -33,11 +33,13 @@ uint8_t warn_missing_b(uint8_t li) BANKED {
 #include "save.h"
 extern uint32_t last_feat;
 extern uint8_t proof_steps;
+extern uint8_t last_blame;
 void cheat_win(uint8_t lvl) BANKED {
     proof_steps = levels[lvl].par;
     LevelStyle ls;
     level_style(lvl, &ls);
     last_feat = ls.rule == R_FIRST ? ~F_SHOP : ~(F_SHOP | F_RULE);
+    last_blame = 0;
 }
 /* in a level: the tactic menu has just been opened with A and left with B. The second time within two seconds: won */
 uint8_t cheat(uint8_t lvl) BANKED {

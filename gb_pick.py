@@ -37,7 +37,7 @@ gb.press('b', 60); check('  and back in the same place', gb.text() == t, gb.text
 from drive2 import EQ, MUL, NUM0
 for e, w, nm in (([EQ, NUM0 + 57, MUL, NUM0 + 3, NUM0 + 19], '57=3*19', 'h2'), ([EQ, NUM0 + 120, NUM0 + 10], '120=10', 'h2')):
     P.choose_tactic(av, 'have'); P.choose_index(0); gb.tick(30); drive2.enter_term(gb, e, 1, ['n']); gb.tick(60)
-    check(f'have {nm} : {w}', any(r.strip() == f'have {nm} : {w}' for r in gb.text()) and any(r.strip() == '⊢ ' + w for r in gb.text()), gb.text()); gb.press('b', 60)
+    check(f'have {nm} : {w}', any(r.strip() == f'have {nm} : {w} := by' for r in gb.text()) and any(r.strip() == '⊢ ' + w for r in gb.text()), gb.text()); gb.press('b', 60)
 P.choose_tactic(av, 'have'); P.choose_index(1); gb.tick(40); go('right'); gb.press('up', 30); gb.press('a', 90) ; r = [x for x in gb.text() if x.startswith('have')]
 check('have h2 := ... in the steps', r and r[0].startswith('have h2 := ') or gb.has('A:tactic'), gb.text()); print(r)
 print('ALL OK' if ok else 'FAILED')

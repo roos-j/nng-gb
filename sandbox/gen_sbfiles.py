@@ -25,8 +25,14 @@ CMDS = {'def', 'theorem', 'lemma', 'example', 'axiom', 'inductive', 'structure',
 MAXT = 640
 
 
+NESTED = 'inductive Tree where\n  | node : List Tree → Tree\n#check @Tree.rec_1\n'       # nested inductive types: the reference knows them, the Game Boy does not
+
+
+def source(path): return open(os.path.join(HERE, path)).read().replace(NESTED, '')
+
+
 def lex(path):
-    src = open(os.path.join(HERE, path)).read()
+    src = source(path)
     nt = [m for m in __import__('re').findall(r'(?:infixl|infixr|infix|prefix)\s*:\s*(?:\d+|max)\s*"([^"]+)"', src)]
     return S.lex(src, set(x.strip() for x in nt) | set(TK.SYMBOLS[28:]))
 

@@ -68,13 +68,16 @@ SRAM (128 KB): bank 0: game saves 0xA000, lctx 0xA800, tc caches 0xB800, env cac
 literals 0xBF00, sandbox resume marker 0xBFFE; banks 1-9 node arena (9216 nodes); bank 10 meta tables
 (384 mvars, level mvars, delayed, postponed, trail) + bignum area 0xBA20; banks 11-12 hash table;
 bank 13 user names + decl records; bank 14 syntax arena 0xA000 + token buffer 0xB000 (680 tokens);
-bank 15 file storage 0xA000-0xB5FF, message log 0xB600, error scratch 0xBF00.
+bank 15 file storage 0xA000-0xB713 (`sb_ui.h`: 'S' 'G', up to 20 files of 17 bytes each with the number of its folder, 8 folder
+names, then the files; `fs_convert` takes over the 'S' 'F' format without folders of builds up to 73), message log 0xB714, error scratch 0xBF00.
+In a level of the game banks 1-13 hold the undo snapshots and bank 14 the log of the steps; the sandbox makes its banks anew when it starts.
 
 WRAM: all sandbox state (SbStatics: SbVars, Sess, EdState, union{inductive checker, elaborator, UI
 scratch}) sits at the start of the mode memory MM (modemem.h, defined first in main.c). The sandbox
 stack starts at `sb_data_start` (first sandbox data symbol) and grows down over the data of the game
 modules linked between main.c and the sandbox (level engine, world map, ...) and the rest of MM:
-~5.5 KB. Leaving the sandbox does a warm restart (`reset()`); world.c sees the SRAM resume marker and
+~4.4 KB. rows.c and view.c have to be linked after sb_mem.c, because flush() writes to their data: in earlier builds (73 at least) they were
+not, and a deep proof lost its return address ("unknown command"). Leaving the sandbox does a warm restart (`reset()`); world.c sees the SRAM resume marker and
 returns to the sandbox node on the world map.
 
 Rules learned the hard way:

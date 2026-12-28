@@ -4,7 +4,7 @@
 #include <string.h>
 #define BANKED
 #define ML 48
-#define MAXH 6
+#define MAXH 10
 #define T_ZERO 1
 #define T_SUCC 2
 #define T_ADD 3
@@ -33,7 +33,7 @@
 #define E_FAIL 1
 typedef struct { char name[4]; uint8_t e[ML]; } Hyp;
 typedef struct { uint8_t t[ML]; uint8_t nv; char v[10]; uint8_t nh; Hyp h[MAXH]; } Goal;
-struct { uint8_t ng; Goal g[3]; } st;
+struct { uint8_t ng; Goal g[5]; } st;
 struct { struct { uint8_t scratch[1280]; } p; } MM;
 const char *err_msg; int closed;
 void close_goal(void) { closed = 1; }

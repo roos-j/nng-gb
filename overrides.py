@@ -79,5 +79,6 @@ O = {
                     ('|Example:|If you have the assumption', '|In this game each rw takes one theorem and works in one place. In Lean you can also write rw [h1, h2] for several rewrites in a row, and rw [h] at h1 h2 ⊢ to rewrite in several places at once.|Example:|If you have the assumption'),
                     ('look it up in the list of lemmas on the right.', 'look it up in the list of lemmas.')],
  'D:DefinitionDoc:Dvd': [('|The symbol is not the ordinary vertical bar: on a computer keyboard it is typed as dvd.', '')],
+ 'D:TacticDoc:cases': [('one with a hypothesis hp : P and the other with a hypothesis hq : Q', 'one with a hypothesis h : P and the other with a hypothesis h : Q')],
  'D:TacticDoc:decide': [('goals of the form a = b or a ≠ b.', 'goals of the form a = b or a ≠ b.|In this game decide settles = and ≠ between numbers without variables, like 2 ^ 3 = 8 or 2 + 2 ≠ 5. In Lean with Mathlib it knows more algorithms: there it also settles goals like 2 ≤ 5.')],
 }

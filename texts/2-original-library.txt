@@ -1,6 +1,6 @@
 // The library: what the original says about its tactics, theorems and definitions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 73, 97 texts
+// Natural Number Game Boy, build 74, 97 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -117,7 +117,7 @@ If the goal is 2 + 2 = 4 then nth_rewrite 2 [two_eq_succ_one] will change the go
 ### tactic.induction
 Summary
 
-If n : ℕ is an object, and the goal mentions n, then induction n with d hd attempts to prove the goal by induction on n, with the inductive variable in the successor case being d, and the inductive hypothesis being hd.
+If n : ℕ is an object, and the goal mentions n, then induction n attempts to prove the goal by induction on n, with the inductive variable in the successor case being d, and the inductive hypothesis being hd.
 
 Example:
 If the goal is
@@ -126,7 +126,7 @@ If the goal is
 
 then
 
-induction n with d hd
+induction n
 
 will turn it into two goals. The first is 0 + 0 = 0; the second has an assumption hd : 0 + d = d and goal 0 + S d = S d.
 
@@ -191,17 +191,17 @@ If h : 2 + 2 ≠ 5 then symm at h will change h to 5 ≠ 2 + 2.
 ### tactic.cases
 Summary
 
-If n is a number, then cases n with d will break the goal into two goals, one with n = 0 and the other with n = S d.
+If n is a number, then cases n will break the goal into two goals, one with n = 0 and the other with n = S d.
 
-If h is a proof (for example a hypothesis), then cases h with... will break the proof up into the pieces used to prove it.
-
-Example
-
-If n : ℕ is a number, then cases n with d will break the goal into two goals, one with n replaced by 0 and the other with n replaced by S d. This corresponds to the mathematical idea that every natural number is either 0 or a successor.
+If h is a proof (for example a hypothesis), then cases h will break the proof up into the pieces used to prove it.
 
 Example
 
-If h : P ∨ Q is a hypothesis, then cases h with hp hq will turn one goal into two goals, one with a hypothesis hp : P and the other with a hypothesis hq : Q.
+If n : ℕ is a number, then cases n will break the goal into two goals, one with n replaced by 0 and the other with n replaced by S d. This corresponds to the mathematical idea that every natural number is either 0 or a successor.
+
+Example
+
+If h : P ∨ Q is a hypothesis, then cases h will turn one goal into two goals, one with a hypothesis h : P and the other with a hypothesis h : Q.
 
 Example
 
@@ -209,7 +209,7 @@ If h : False is a hypothesis, then cases h will turn one goal into no goals, bec
 
 Example
 
-If h : a ≤ b is a hypothesis, then cases h with c hc will create a new number c and a proof hc : b = a + c. This is because the definition of a ≤ b is ∃ c, b = a + c.
+If h : a ≤ b is a hypothesis, then cases h will create a new number c and a proof hc : b = a + c. This is because the definition of a ≤ b is ∃ c, b = a + c.
 
 ### tactic.use
 Summary
@@ -415,7 +415,7 @@ a ≤ b is notation for ∃ c, b = a + c.
 
 Because this game doesn't have negative numbers, this definition is mathematically valid.
 
-This means that if you have a goal of the form a ≤ b you can make progress with the use tactic, and if you have a hypothesis h : a ≤ b, you can make progress with cases h with c hc.
+This means that if you have a goal of the form a ≤ b you can make progress with the use tactic, and if you have a hypothesis h : a ≤ b, you can make progress with cases h.
 
 //////// Theorems ////////
 

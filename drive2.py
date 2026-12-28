@@ -11,7 +11,7 @@ def sym(name, mapfile=None):
 try: VW = {k: sym(k) for k in ('vw_on', 'vw_want', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM', 'vw_odd', 'vw_cur', 'split_on')}
 except AttributeError: VW = None
 RES_ON, SCR = sym('res_on'), sym('scr')
-VTEXT = 1280 + (1 + 3 * (48 + 1 + 10 + 1 + 6 * 52) + 4) + 160      # ModeMem: scratch, the proof state, pb, then vlines
+VTEXT = 1280 + (1 + (48 + 1 + 10 + 1 + 10 * 52) + 4 + 1) + 160      # ModeMem: scratch, the proof state, pb, then vlines
 def _glyphs():
     src = open('/home/claude/nng2/gb/vwf.h').read(); adv = [int(x) for x in _re.search(r'\{(.*)\}', src).group(1).split(',')]
     n = [int(x) for x in _re.findall(r'\d+', open('/home/claude/nng2/gb/vwf.c').read().split('{', 1)[1][:200000])]
@@ -99,7 +99,7 @@ class GB:
         m = self.p.memory; base = sym('MM') + VTEXT
         n, top = m[VW['nvl']], m[VW['view_scroll']]
         off = [m[base + 2 * k] + 256 * m[base + 2 * k + 1] for k in range(n + 1)]
-        ln = [''.join(GLY.get(c & 0x7F, chr(c & 0x7F)) for c in m[base + 82 + off[k]:base + 82 + off[k + 1]]) for k in range(n)]
+        ln = [''.join(GLY.get(c & 0x7F, chr(c & 0x7F)) for c in m[base + 98 + off[k]:base + 98 + off[k + 1]]) for k in range(n)]
         return [(ln[top + r] if top + r < n else '').ljust(20) for r in range(12)]
     def show(self):
         print('+' + '-' * 20 + '+')

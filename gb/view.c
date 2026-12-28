@@ -28,7 +28,7 @@
 #define MAXC 80
 #define LG (MM.p.abuf)                      /* the row's grey letters, like LB */
 uint8_t vw_nc;
-static uint16_t rowsum[17];                 /* what each row shows (a checksum; 0: unknown) */
+uint16_t rowsum[17];                 /* what each row shows (a checksum; 0: unknown) */
 uint32_t vw_drawn;                      /* rows drawn since vw_begin */
 uint8_t vw_last, vw_big, vw_plain;
 uint8_t vw_col;                         /* the shade for vw_add */
@@ -236,18 +236,21 @@ static uint8_t ctx_only, ctx_top;                       /* a builder shows the c
 static uint8_t goal_row, nctx, ctx_r, step_r;           /* lines of the context, and how many rows each window has */
 
 /* add n characters as lines; the second and later lines start with two spaces */
+static uint8_t ind;                                     /* how far the lines are indented */
+#define IND_W 8                                         /* pixels */
 static void lines(const uint8_t *s, uint8_t n) {
-    uint8_t x = X0, k, cont = 0;
+    uint8_t x = X0 + ind * IND_W, k, cont = 0;
     uint16_t o = V->off[nvl];
     while (nvl < VL) {
         k = fit(s, n, x);
-        if (o + k + 2 > sizeof(V->t)) return;
+        if (o + k + 3 > sizeof(V->t)) return;
+        if (ind) V->t[o++] = 0x80 + ind;
         if (cont) { V->t[o++] = ' '; V->t[o++] = ' '; }
         memcpy(V->t + o, s, k); o += k;
         V->off[++nvl] = o;
         s += k; n -= k;
         if (!n) return;
-        x = X1; cont = 1;
+        x = X1 + ind * IND_W; cont = 1;
     }
 }
 /* the steps so far, after the context: as many of the latest ones as fit */
@@ -259,18 +262,20 @@ static void steps_view(void) {
     room = sizeof(V->t) - V->off[nvl];
     first = last > SL_N ? last - SL_N : 0;
     if (last - first > VL - nvl) first = last - (VL - nvl);
-    ENABLE_RAM; SWITCH_RAM(0);
+    ENABLE_RAM; SWITCH_RAM(LOG_BANK);
     for (i = last; i > first; i--) {            /* walk back while they fit (a step may take two lines) */
-        uint8_t l = strlen(SLOG + (uint16_t)((i - 1) % SL_N) * SL_W) + 6;
+        uint8_t l = strlen(LOG_AT(i - 1)) + 9;
         if (l > room) break;
         room -= l;
     }
     for (; i < last && nvl < VL; i++) {
-        p = SLOG + (uint16_t)(i % SL_N) * SL_W;
+        p = LOG_AT(i);
+        for (n = p[SL_W + 1], ind = 0; n; n >>= 1) ind += n & 1;
         n = 0;
         while (*p && n < SL_W) b[n++] = *p++;
         lines(b, n);
     }
+    ind = 0;
     DISABLE_RAM;
 }
 void build_state_view(void) BANKED {
@@ -322,7 +327,8 @@ static void rows(uint8_t r, uint8_t n, uint8_t from) {
     for (; n; n--, r++, from++) {
         uint16_t o = V->off[from];
         uint8_t c = V->off[from + 1] - o, *p = V->t + o, x = X0, k = 0, w, stmt = from < nctx;
-        if (c > 1 && p[0] == ' ' && p[1] == ' ') { x = X1; p += 2; c -= 2; }
+        if (c && (*p & 0x80)) { x += (*p & 7) * IND_W; p++; c--; }
+        if (c > 1 && p[0] == ' ' && p[1] == ' ') { x += X1 - X0; p += 2; c -= 2; }
         else for (; k < c && p[k] != (stmt ? ':' : ' '); k++) ;               /* the names, or the tactic */
         if (stmt && from >= goal_row) k = c;
         piece(&x, p, k, 0);

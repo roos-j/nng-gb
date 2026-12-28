@@ -41,6 +41,8 @@ from ≤ World: to prove `a ∣ b` you `use` the quotient, and to take
 apart a hypothesis `h : a ∣ b` you write `cases h with c hc`.
 
 Let's start by showing that every number divides itself.
+
+Try without `norm_num`.
 "
 
 Statement dvd_refl (a : ℕ) : a ∣ a := by

@@ -123,3 +123,48 @@ void flush_b(void) BANKED {
     if (!m) { vw_next = 0; vw_on = 0; vs_m = vs_n = 0; return; }
     vw_on = 1; vs_m = m; vs_a = vw_a; vs_n = vw_n;
 }
+
+/* A level begins: the title and the context drop in from above while the bar and the rule come from below. enter_white: nothing to be seen (the proof is drawn
+   meanwhile, as always); enter_proof: its rows move, and then they stay (a table for each picture: line, SCY, BGP, LCDC) */
+#include "modemem.h"
+#define ENTER_N 20
+extern volatile uint8_t split_on;
+static uint8_t nothing[5];
+extern uint16_t rowsum[];                   /* view.c: 1 is a blank row */
+extern uint8_t *volatile title_tab;
+extern const uint8_t vr_bgp[6];             /* bank 0 */
+void enter_white(void) BANKED {
+    if (opts & OPT_SKIP) return;
+    nothing[3] = LCDC_REG; nothing[4] = 0xFF;            /* (the rest is 0: white) */
+    CRITICAL { title_tab = nothing; split_on = 3; LYC_REG = 255; }
+    wait_vbl_done();
+}
+static uint8_t *seg(uint8_t *p, uint8_t *last, uint8_t y, uint8_t scy, uint8_t c) {
+    if (y && last[1] == scy && last[4] == c) return p;
+    last[1] = scy; last[4] = c;
+    p[0] = y - 1; p[1] = scy; p[2] = vr_bgp[c]; p[3] = (LCDC_REG & ~0x10) | (c >= VR_PLANE0 ? 0x10 : 0);
+    return p + 4;
+}
+void enter_proof(void) BANKED {
+    uint8_t k[18], last[5], t, r, h, o, b, y, z, d, *p, *q;
+    if (split_on != 3) return;
+    rows_now(k);
+    for (r = vw_last; r && rowsum[r] == 1; r--) ;           /* (the rows below are blank) */
+    h = (vw_a + 1 + (vw_is_small ? (uint8_t)(r * 7 + 9) >> 3 : r)) << 3;
+    for (z = vw_a + vw_n; z < 16 && scr[z][0] == ' '; z++) ;     /* the first row that comes from below: the rule under the context, or the bar */
+    d = (18 - z) << 3;
+    for (t = 1; t <= ENTER_N; t++) {
+        uint8_t e = ENTER_N - t;
+        o = (uint16_t)h * e * e / (ENTER_N * ENTER_N); b = d - (uint16_t)d * e * e / (ENTER_N * ENTER_N);
+        p = q = MM.p.scratch + (t & 1 ? 0 : 128);
+        for (r = (o + 1) >> 3; r < h >> 3; r++) { y = r << 3; p = seg(p, last, y > o + 1 ? y - o : 0, o, k[r]); }      /* (no change after line 0) */
+        p = seg(p, last, h - o, 0, VR_WHITE);
+        for (r = z, y = 144 - b; r < 18 && y < 144; r++, y += 8) p = seg(p, last, y, b - d, k[r]);
+        *p = 0xFF;
+        title_tab = q;
+        for (y = (uint8_t)sys_time; (uint8_t)sys_time == y; ) ;     /* (wait_vbl_done would not wait if a refresh was missed, and this one is still in use) */
+    }
+    while (LY_REG < 138 || LY_REG > 143) ;                  /* this picture's last change is over, and the next begins as always */
+    CRITICAL { split_on = 0; vw_cur = 0; }
+    if (!vw_next) { wait_vbl_done(); BGP_REG = 0xE4; }
+}

@@ -30,18 +30,24 @@
 void out_err_scratch(uint16_t pos) BANKED;
 
 /* ---------------------------------------------------------------- file storage (SRAM bank 15) */
-#define FS_BANK 15
-#define FS_MAGIC ((uint8_t *)0xA000)
-#define FS_N (*(uint8_t *)0xA002)
-#define FS_ENT ((FsEnt *)0xA004)
-#define FS_MAXF 10
-#define FS_DATA 0xA0A4
-#define FS_END 0xB600
-typedef struct { char name[12]; uint16_t off, len; } FsEnt;
 static FsEnt *fe(uint8_t i) { sb_ram_bank(FS_BANK); return FS_ENT + i; }
+/* up to build 73: 'S' 'F', at most 10 files, 16 bytes each (no folder), then the bytes */
+#define OLD_DATA 0xA0A4
+static void fs_convert(void) {
+    uint8_t i;
+    uint16_t t = OLD_DATA;
+    FsEnt e;
+    e.dir = 0;
+    for (i = 0; i < FS_N; i++) { memcpy(&e, (uint8_t *)0xA004 + i * 16, 16); if (e.off + e.len > t) t = e.off + e.len; }
+    memmove((uint8_t *)FS_DATA, (uint8_t *)OLD_DATA, t - OLD_DATA);
+    for (i = FS_N; i; i--) { memcpy(&e, (uint8_t *)0xA004 + (i - 1) * 16, 16); e.off += FS_DATA - OLD_DATA; memcpy(FS_ENT + i - 1, &e, sizeof e); }
+}
 void fs_init(void) BANKED {
     sb_ram_bank(FS_BANK);
-    if (FS_MAGIC[0] != 'S' || FS_MAGIC[1] != 'F' || FS_N > FS_MAXF) { FS_MAGIC[0] = 'S'; FS_MAGIC[1] = 'F'; FS_N = 0; }
+    if (FS_MAGIC[0] == 'S' && FS_MAGIC[1] == 'G' && FS_N <= FS_MAXF) return;
+    if (FS_MAGIC[0] == 'S' && FS_MAGIC[1] == 'F' && FS_N <= 10) fs_convert(); else FS_N = 0;
+    memset(FS_DIRS, 0, FS_MAXD * 12);
+    FS_MAGIC[0] = 'S'; FS_MAGIC[1] = 'G';
 }
 static uint8_t fs_n(void) { sb_ram_bank(FS_BANK); return FS_N; }
 static uint16_t fs_tail(void) {
@@ -78,16 +84,17 @@ static void xcopy(uint8_t db, uint16_t dst, uint8_t sbk, uint16_t src, uint16_t 
 }
 static uint8_t fs_save(const char *name, uint8_t sbk, uint16_t src, uint16_t len) {
     int8_t i = fs_find(name);
-    uint16_t t;
+    uint8_t dir = ED.dir > FS_MAXD ? 0 : ED.dir;
+    uint16_t t = fs_tail() + len;
+    if (i >= 0) { dir = fe(i)->dir; t -= FS_ENT[i].len; }      /* it takes the place of the old one */
+    if (t > FS_END || (i < 0 && fs_n() >= FS_MAXF)) return 0;
     if (i >= 0) fs_delete(i);
-    if (fs_n() >= FS_MAXF) return 0;
     t = fs_tail();
-    if (t + len > FS_END) return 0;
     xcopy(FS_BANK, t, sbk, src, len);
     {
         FsEnt *e = fe(fs_n());
         memset(e->name, 0, 12); strncpy(e->name, name, 11);
-        e->off = t; e->len = len;
+        e->off = t; e->len = len; e->dir = dir;
     }
     sb_ram_bank(FS_BANK); FS_N++;
     return 1;
@@ -479,7 +486,6 @@ static void ed_load_rom(uint8_t i) {
 static void ed_open(uint8_t idx, uint8_t builtin) {
     volatile uint8_t ok = 0;
     memset(&ED, 0, offsetof(EdState, hist));
-    ED.fsel = idx == 255 ? 0 : (builtin ? (idx < SBF_NBASIC ? fs_n() : fs_n() + 1 + idx - SBF_NBASIC) : idx);
     ED.err_tok = 0xFFFF;
     last_run = 0;
     SB_CATCH_BEGIN
@@ -516,6 +522,7 @@ static uint8_t ed_save(uint8_t ask) {
     if (ask || !ED.name[0] || ED.readonly) {
         if (!entry_dialog(nm, 0, 0)) return 0;
         nm[11] = 0;
+        if (fs_find(nm) >= 0 && (ED.readonly || strcmp(nm, ED.name)) && !confirm("Replace this file?")) return 0;
         strcpy(ED.name, nm);
         ED.readonly = 0;
     }
@@ -578,7 +585,7 @@ static void ui_editor(void) {
 }
 
 /* ---------------------------------------------------------------- file manager */
-/* the file list: your files, the Basic folder (the library modules you can import), the examples */
+/* the top level: the user's folders and files, the Basic folder (the library modules you can import), the examples, and what makes new ones */
 #define NTOP (SBF_N - SBF_NBASIC)
 static void builtin_name(uint8_t i, char *buf) {
     const char *p;
@@ -587,40 +594,123 @@ static void builtin_name(uint8_t i, char *buf) {
     sb_rom_copy(SBF_BANK, p, buf + 2, 14);
     buf[16] = 0;
 }
-static void file_item(uint8_t i, char *buf) {
-    if (i < nuser) { FsEnt *e = fe(i); memcpy(buf, e->name, 12); buf[12] = 0; return; }
-    i -= nuser;
-    if (i == 0) { strcpy(buf, "> Basic/"); return; }
-    i--;
-    if (i < NTOP) { builtin_name(SBF_NBASIC + i, buf); return; }
-    strcpy(buf, "+ New file");
+static char *dir_name(uint8_t k) { sb_ram_bank(FS_BANK); return FS_DIRS + (k - 1) * 12; }      /* from 1 on */
+static uint8_t ndirs(void) { uint8_t k = 0; while (k < FS_MAXD && *dir_name(k + 1)) k++; return k; }
+/* the j-th file of the folder shown, or how many there are (j 255) */
+static uint8_t in_dir(uint8_t j) {
+    uint8_t i, n = fs_n(), c = 0;
+    for (i = 0; i < n; i++) if (fe(i)->dir == ED.dir && c++ == j) return i;
+    return c;
 }
-static void basic_item(uint8_t i, char *buf) { builtin_name(i, buf); }
+static uint8_t nfold;
+static void dir_item(uint8_t i, char *buf) { buf[0] = '>'; buf[1] = ' '; strncpy(buf + 2, dir_name(i + 1), 12); strcat(buf, "/"); }
+static void to_item(uint8_t i, char *buf) { if (i) dir_item(i - 1, buf); else strcpy(buf, "(no folder)"); }
+static void file_item(uint8_t i, char *buf) {
+    if (ED.dir == DIR_BASIC) { builtin_name(i, buf); return; }
+    if (i < nfold) { dir_item(i, buf); return; }
+    i -= nfold;
+    if (i < nuser) { FsEnt *e = fe(in_dir(i)); memcpy(buf, e->name, 12); buf[12] = 0; return; }
+    i -= nuser;
+    if (!ED.dir) {
+        if (!i--) { strcpy(buf, "> Basic/"); return; }
+        if (i < NTOP) { builtin_name(SBF_NBASIC + i, buf); return; }
+        i -= NTOP;
+    }
+    strcpy(buf, i ? "+ New folder" : "+ New file");
+}
+static const char *const file_ops[] = {"Move", "Rename", "Delete"};
+static void file_op(uint8_t i, char *buf) { strcpy(buf, file_ops[i]); }
+static void dir_op(uint8_t i, char *buf) { strcpy(buf, file_ops[i + 1]); }
+static void say(const char *s) { title(s); ui_help("B:back"); flush(); sfx(SFX_ERR); wait_key(); }
+static uint8_t ask_name(char *nm) {
+    memset(nm, 0, 16);
+    if (!entry_dialog(nm, 0, 0)) return 0;
+    nm[11] = 0;
+    return 1;
+}
+static uint8_t dir_there(const char *nm) {
+    uint8_t k = ndirs();
+    while (k && strncmp(dir_name(k), nm, 12)) k--;
+    if (k) say("Name taken");
+    return k;
+}
+/* SELECT on something of the user's */
+static void manage_file(uint8_t f) {
+    char nm[24];
+    uint8_t k;
+    memcpy(nm, fe(f)->name, 12); nm[12] = 0;
+    k = list_menu(nm, 3, file_op, 0, "A:ok  B:back");
+    if (k == 0) {
+        if (!nfold && !(nfold = ndirs())) { say("No folders yet"); return; }
+        k = list_menu("Move to", nfold + 1, to_item, 0, "A:ok  B:back");
+        if (k != 255) fe(f)->dir = k;
+    } else if (k == 1) {
+        if (!ask_name(nm)) return;
+        if (fs_find(nm) >= 0) say("Name taken"); else memcpy(fe(f)->name, nm, 12);
+    } else if (k == 2 && confirm("Delete this file?")) { fs_delete(f); sfx(SFX_UNDO); }
+}
+static void manage_dir(uint8_t d) {
+    char nm[24];
+    uint8_t k, i;
+    memcpy(nm, dir_name(d), 12); nm[12] = 0;
+    k = list_menu(nm, 2, dir_op, 0, "A:ok  B:back");
+    if (k == 0) {
+        if (ask_name(nm) && !dir_there(nm)) memcpy(dir_name(d), nm, 12);
+    } else if (k == 1) {
+        for (i = fs_n(); i; i--) if (fe(i - 1)->dir == d) { say("Not empty"); return; }
+        if (!confirm("Delete the folder?")) return;
+        dir_name(1);
+        memmove(FS_DIRS + (d - 1) * 12, FS_DIRS + d * 12, (FS_MAXD - d) * 12);
+        *dir_name(FS_MAXD) = 0;
+        for (i = fs_n(); i; i--) if (fe(i - 1)->dir > d) FS_ENT[i - 1].dir--;
+        sfx(SFX_UNDO);
+    }
+}
 uint8_t ui_files(void) BANKED {
-    uint8_t c;
+    uint8_t c, n;
+    char nm[24];
     fs_init();
-    nuser = fs_n();
-    c = list_menu("Sandbox: files", nuser + 1 + NTOP + 1, file_item, ED.fsel, "A:open SEL:del B:out");
-    if (c == 255) return !confirm("Leave the sandbox?");
-    ED.fsel = c;
-    if (lm_select) {
-        if (c < nuser && confirm("Delete this file?")) { fs_delete(c); sfx(SFX_UNDO); ED.fsel = 0; }
+    nfold = ED.dir ? 0 : ndirs();
+    nuser = in_dir(255);
+    n = ED.dir == DIR_BASIC ? SBF_NBASIC : ED.dir ? nuser + 1 : nfold + nuser + 1 + NTOP + 2;
+    strcpy(nm, !ED.dir ? "Sandbox: files" : "Basic");
+    if (ED.dir && ED.dir != DIR_BASIC) { memcpy(nm, dir_name(ED.dir), 12); nm[12] = 0; }
+    c = list_menu(nm, n, file_item, ED.sel, ED.dir == DIR_BASIC ? "A:open B:back" : ED.dir ? "A:open SEL:edit B:back" : "A:open SEL:edit B:out");
+    if (c == 255) {
+        if (!ED.dir) return !confirm("Leave the sandbox?");
+        ED.dir = 0; ED.sel = ED.sel0;
         return 1;
     }
-    if (c < nuser) {
-        ed_open(c, 0);
-    } else if (c == nuser) {
-        uint8_t k = list_menu("Basic", SBF_NBASIC, basic_item, 0, "A:open  B:back");
-        if (k == 255) return 1;
-        ed_open(k, 1);
-    } else if (c < nuser + 1 + NTOP) ed_open(SBF_NBASIC + c - nuser - 1, 1);
-    else {
-        char nm[16];
-        if (!entry_dialog(nm, 0, 0)) return 1;
-        ed_open(255, 0);
-        nm[11] = 0;
-        strcpy(ED.name, nm);
+    ED.sel = c;
+    if (ED.dir == DIR_BASIC) { ed_open(c, 1); goto edit; }
+    if (c < nfold) {
+        if (lm_select) manage_dir(c + 1);
+        else { ED.sel0 = c; ED.sel = 0; ED.dir = c + 1; }
+        return 1;
     }
+    c -= nfold;
+    if (c < nuser) {
+        c = in_dir(c);
+        if (lm_select) { manage_file(c); return 1; }
+        ed_open(c, 0);
+        goto edit;
+    }
+    c -= nuser;
+    if (!ED.dir) {
+        if (!c--) { ED.sel0 = ED.sel; ED.sel = 0; ED.dir = DIR_BASIC; return 1; }
+        if (c < NTOP) { ed_open(SBF_NBASIC + c, 1); goto edit; }
+        c -= NTOP;
+    }
+    if (c) {
+        if (nfold == FS_MAXD) { say("No more folders"); return 1; }
+        if (ask_name(nm) && !dir_there(nm)) memcpy(dir_name(nfold + 1), nm, 12);
+        return 1;
+    }
+    if (!ask_name(nm)) return 1;
+    n = fs_find(nm);
+    if (n != 255) { ed_open(n, 0); strcpy(ED.status, "It exists already"); }
+    else { ed_open(255, 0); strcpy(ED.name, nm); }
+edit:
     ui_editor();
     return 1;
 }

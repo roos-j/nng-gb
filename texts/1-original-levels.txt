@@ -1,6 +1,6 @@
 // The levels of the original game: titles, introductions, hints, conclusions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 73, 371 texts
+// Natural Number Game Boy, build 74, 371 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -288,7 +288,7 @@ The base case will require us to prove 0 + 0 = 0, and the inductive step will as
 See if you can do your first induction proof in Lean.
 
 ### addition-1.hint1
-You can start a proof by induction on n with: induction n with d hd.
+You can start a proof by induction on n with: induction n.
 
 ### addition-1.hint2
 Now you have two goals. Once you proved the first, you will jump to the second one. This first goal is the base case n = 0.
@@ -492,7 +492,7 @@ Our next goal is "left and right distributivity", meaning a(b+c)=ab+ac and (b+c)
 ### multiplication-7.conclusion
 Here's my solution:
 
-induction c with d hd
+induction c
 rw [add_zero]
 rw [mul_zero]
 rw [add_zero]
@@ -1001,7 +1001,7 @@ exact add_left_eq_self y x
 
 Alternatively you can just prove it by induction on x:
 
-induction x with d hd
+induction x
 intro h
 rw [zero_add] at h
 exact h
@@ -1022,12 +1022,12 @@ A new tactic: cases
 
 The cases tactic will split an object or hypothesis up into the possible ways that it could have been created.
 
-For example, sometimes you want to deal with the two cases b = 0 and b = S d separately, but don't need the inductive hypothesis hd that comes with induction b with d hd. In this situation you can use cases b with d instead. There are two ways to make a number: it's either zero or a successor. So you will end up with two goals, one with b = 0 and one with b = S d.
+For example, sometimes you want to deal with the two cases b = 0 and b = S d separately, but don't need the inductive hypothesis hd that comes with induction b. In this situation you can use cases b instead. There are two ways to make a number: it's either zero or a successor. So you will end up with two goals, one with b = 0 and one with b = S d.
 
 Another example: if you have a hypothesis h : False then you are done, because a false statement implies any statement. Here cases h will close the goal, because there are no ways to make a proof of False! So you will end up with no goals, meaning you have proved everything.
 
 ### advanced-addition-5.hint1
-Here we want to deal with the cases b = 0 and b ≠ 0 separately, so start with cases b with d.
+Here we want to deal with the cases b = 0 and b ≠ 0 separately, so start with cases b.
 
 ### advanced-addition-5.conclusion
 Well done!
@@ -1142,8 +1142,8 @@ This level asks you to prove antisymmetry of ≤. In other words, if x ≤ y and
 ### inequality-6.conclusion
 Here's my proof:
 
-cases hxy with a ha
-cases hyx with b hb
+cases hxy
+cases hyx
 rw [ha]
 rw [ha] at hb
 rw [add_assoc] at hb
@@ -1169,7 +1169,7 @@ Totality of ≤ is the boss level of this world, and it's coming up next. It say
 
 2) If you have an "or" statement in the goal, then two tactics make progress: left and right. But don't choose a direction unless your hypotheses guarantee that it's the correct one.
 
-3) If you have an "or" statement as a hypothesis h, then cases h with h1 h2 will create two goals, one where you went left, and the other where you went right.
+3) If you have an "or" statement as a hypothesis h, then cases h will create two goals, one where you went left, and the other where you went right.
 
 ### inequality-7.hint1
 We don't know whether to go left or right yet. So start with cases h.
@@ -1189,13 +1189,13 @@ Ready for the boss level of this world?
 x ≤ y or y ≤ x
 
 ### inequality-8.introduction
-This is I think the toughest level yet. Tips: if a is a number then cases a with b will split into cases a = 0 and a = S b. And don't go left or right until your hypotheses guarantee that you can prove the resulting goal!
+This is I think the toughest level yet. Tips: if a is a number then cases a will split into cases a = 0 and a = S b. And don't go left or right until your hypotheses guarantee that you can prove the resulting goal!
 
 I've left hidden hints; if you need them, retry from the beginning and press SELECT twice for a hint.
 
 ### inequality-8.hint1
 // comes only when one asks for more help
-Start with induction y with d hd.
+Start with induction y.
 
 ### inequality-8.hint2
 // comes only when one asks for more help
@@ -1226,7 +1226,7 @@ We've proved that x ≤ 0 implies x = 0. The last two levels in this world will 
 ### inequality-9.conclusion
 Here's my proof:
 
-cases hx with d hd
+cases hx
 use d
 rw [succ_add] at hd
 apply succ_inj at hd
@@ -1242,7 +1242,7 @@ We've seen le_zero, the proof that if x ≤ 0 then x = 0. Now we'll prove that i
 ### inequality-10.conclusion
 Here's my proof:
 
-cases x with y
+cases x
 left
 rfl
 rw [one_eq_succ_zero] at hx
@@ -1298,7 +1298,7 @@ Let's warm up with an easy one, which works even if t = 0.
 ### advanced-multiplication-1.conclusion
 My proof:
 
-cases h with d hd
+cases h
 use d * t
 rw [hd]
 rw [add_mul]
@@ -1332,7 +1332,7 @@ eq_succ_of_ne_zero
 Multiplication usually makes a number bigger, but multiplication by zero can make it smaller. Thus many lemmas about inequalities and multiplication need the hypothesis a ≠ 0. Here is a key lemma that enables us to use this hypothesis. To help us with the proof, we can use the tauto tactic. The name is short for "tautology". Look it up in the Library to see what it does.
 
 ### advanced-multiplication-3.hint1
-Start with cases a with d to do a case split on a = 0 and a = S d.
+Start with cases a to do a case split on a = 0 and a = S d.
 
 ### advanced-multiplication-3.hint2
 In the "base case" we have a hypothesis ha : 0 ≠ 0, and you can deduce anything from a false statement. The tauto tactic will close this goal.
@@ -1352,7 +1352,7 @@ Use the previous lemma with apply eq_succ_of_ne_zero at ha.
 
 ### advanced-multiplication-4.hint2
 // comes only when one asks for more help
-Now take apart the existence statement with cases ha with n hn.
+Now take apart the existence statement with cases ha.
 
 ### advanced-multiplication-4.conclusion
 
@@ -1446,12 +1446,12 @@ mul_left_cancel
 ### advanced-multiplication-9.introduction
 In this level we prove that if a * b = a * c and a ≠ 0 then b = c. It is tricky, for several reasons. One of these is that we need to introduce a new idea: we will need to understand the concept of mathematical induction a little better.
 
-Starting with induction b with d hd is too naive, because in the inductive step the hypothesis is a * d = a * c → d = c but what we know is a * S d = a * c, so the induction hypothesis does not apply!
+Starting with induction b is too naive, because in the inductive step the hypothesis is a * d = a * c → d = c but what we know is a * S d = a * c, so the induction hypothesis does not apply!
 
 Assume a ≠ 0 is fixed. The actual statement we want to prove by induction on b is "for all c, if a * b = a * c then b = c". This can be proved by induction, because we now have the flexibility to change c.
 
 ### advanced-multiplication-9.hint1
-The way to start this proof is induction b with d hd generalizing c.
+The way to start this proof is induction b generalizing c.
 
 ### advanced-multiplication-9.hint2
 // comes only when one asks for more help
@@ -1462,7 +1462,7 @@ The inductive hypothesis hd is "For all natural numbers c, a * d = a * c → d =
 
 ### advanced-multiplication-9.hint4
 // comes only when one asks for more help
-Split into cases c = 0 and c = S e with cases c with e.
+Split into cases c = 0 and c = S e with cases c.
 
 ### advanced-multiplication-9.conclusion
 

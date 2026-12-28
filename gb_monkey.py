@@ -14,16 +14,16 @@ src=open('gb/engine.h').read(); C=lambda n:int(re.search(r'#define '+n+r' (\d+)'
 ML,MAXH,MAXG,MAXV=map(C,('ML','MAXH','MAXG','MAXV'))
 MM=drive2.VW['MM']+1280; t0=time.time(); bugs=0; nlev=0; nchk=0
 K=['a']*8+['down']*5+['up']*2+['left','right','right','start','select','b','b']
+SIZE=ML+1+MAXV+1+MAXH*(4+ML); WG=int(re.search(r'#define WG_ADDR (\w+)',src)[1],16)
 def state(gb):
-    m=gb.p.memory; a=MM; ng=m[a]; a+=1; G=[]
+    m=gb.p.memory; ng=m[MM]; G=[]
     if ng>MAXG: return None,'ng %d'%ng
     for g in range(ng):
-        t=m[a:a+ML]; a+=ML; nv=m[a]; vs=m[a+1:a+1+MAXV]; a+=1+MAXV; nh=m[a]; a+=1; H=[]
+        q=list(m[MM+1:MM+1+SIZE]) if g==0 else list(m[0,WG+(g-1)*SIZE:WG+g*SIZE]); t=q[:ML]; nv=q[ML]; vs=q[ML+1:ML+1+MAXV]; nh=q[ML+1+MAXV]; a=ML+2+MAXV; H=[]
         if nv>MAXV or nh>MAXH: return None,'nv/nh %d %d'%(nv,nh)
-        for h in range(MAXH):
-            nm=''.join(chr(c) for c in m[a:a+4]).split('\0')[0]; e=m[a+4:a+4+ML]; a+=4+ML
-            if h<nh: H.append((nm,list(e)))
-        G.append((list(t),list(vs[:nv]),H))
+        for h in range(nh):
+            nm=''.join(chr(c) for c in q[a:a+4]).split('\0')[0]; H.append((nm,q[a+4:a+4+ML])); a+=4+ML
+        G.append((t,vs[:nv],H))
     return G,None
 def inv(gb):
     G,e=state(gb)

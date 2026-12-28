@@ -11,8 +11,8 @@ DVD, PRIME, FACT = 18, 19, 20
 LT = 22             # a < b, notation for succ a ≤ b (21 is ¬ while typing)
 NUM0 = 0x80
 ML = 64            # max expression length (C must match)
-MAXG = 3           # max goals
-MAXH = 6           # max hypotheses per goal
+MAXG = 5           # max goals
+MAXH = 10           # max hypotheses per goal
 UNARY = {SUCC, PRED, ISZERO, PRIME, FACT}
 BINARY = {ADD, MUL, POW, EQ, NE, LE, OR, AND, IMP, EX, ALL, DVD, LT}
 TERM_HEADS = {ZERO, SUCC, ADD, MUL, POW, PRED, FACT}
@@ -364,9 +364,9 @@ class Goal:
     def fresh_hyp(self, base='h'):
         names = {h[0] for h in self.hyps}
         if base not in names: return base
-        for k in range(2, 10):
+        for k in range(2, 11):
             if base + str(k) not in names: return base + str(k)
-        raise TacticError('too many hyps')
+        raise TacticError('max. 10 hypotheses')
     def __repr__(self):
         return ' '.join(self.vars) + ' | ' + '; '.join(f'{n}: {show(p)}' for n, p in self.hyps) + ' ⊢ ' + show(self.target)
 
@@ -565,14 +565,14 @@ def tac_induction(g, v, gen=None):
                 subst(g.target, vt, [SUCC, ord(d)]))
     for x in (base, step):
         if len(x.target) > ML or any(len(p) > ML for _, p in x.hyps): raise TacticError('too long')
-        if len(x.hyps) > MAXH: raise TacticError('too many hyps')
+        if len(x.hyps) > MAXH: raise TacticError('max. 10 hypotheses')
     return [base, step], (d, hd)
 
 def tac_strong_induction(g, v):
     """strong_induction n with n ih: one goal, ih : ∀ m, m < n → (hyps about n →) P m"""
     vt = ord(v)
     if v not in g.vars: raise TacticError('not a variable')
-    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
+    if len(g.hyps) >= MAXH: raise TacticError('max. 10 hypotheses')
     motive = g.target
     for n, p in reversed([h for h in g.hyps if vt in free_vars(h[1])]): motive = [IMP] + p + motive
     used = set(motive) | {vt}
@@ -625,9 +625,9 @@ def tac_cases_hyp(g, hname):
         ln, rn = hname[:2] + 'l', hname[:2] + 'r'
         if ln in names or rn in names:          # nested ∧: fall back to fresh names
             ln = gg.fresh_hyp('h'); names.add(ln)
-            rn = next(n for n in ['h'] + ['h' + str(k) for k in range(2, 10)] if n not in names)
+            rn = next(n for n in ['h'] + ['h' + str(k) for k in range(2, 11)] if n not in names)
         gg.hyps.insert(idx, [rn, b]); gg.hyps.insert(idx, [ln, a])
-        if len(gg.hyps) > MAXH: raise TacticError('too many hyps')
+        if len(gg.hyps) > MAXH: raise TacticError('max. 10 hypotheses')
         return [gg], (ln, rn)
     raise TacticError('cannot do cases on this')
 
@@ -669,12 +669,12 @@ def tac_contrapose(g, hname):
 
 def have_name(g):
     names = {h[0] for h in g.hyps}
-    for k in range(2, 10):
+    for k in range(2, 11):
         if 'h' + str(k) not in names: return 'h' + str(k)
-    raise TacticError('too many hyps')
+    raise TacticError('max. 10 hypotheses')
 
 def tac_have_prop(g, prop):
-    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
+    if len(g.hyps) >= MAXH: raise TacticError('max. 10 hypotheses')
     name = have_name(g)
     g1 = g.copy(); g1.target = list(prop)
     g2 = g.copy(); g2.hyps.append([name, list(prop)])
@@ -685,7 +685,7 @@ def tac_have_lemma(g, rule, vals):
     b = {m: vals[m] for m in vals}
     inst = instantiate(prop, b, metas)
     if inst is None: raise TacticError('unbound')
-    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
+    if len(g.hyps) >= MAXH: raise TacticError('max. 10 hypotheses')
     name = have_name(g)
     g.hyps.append([name, inst])
     return [g], name
@@ -797,7 +797,7 @@ def tac_xyzzy(g): return []
 
 def tac_by_cases(g, prop):
     name = have_name(g)
-    if len(g.hyps) >= MAXH: raise TacticError('too many hyps')
+    if len(g.hyps) >= MAXH: raise TacticError('max. 10 hypotheses')
     g1 = g.copy(); g1.hyps.append([name, list(prop)])
     g2 = g.copy(); g2.hyps.append([name, [IMP] + list(prop) + [FALSE]])
     return [g1, g2], name

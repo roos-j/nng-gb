@@ -5,7 +5,7 @@ from debug_at import *
 from eng import parse_prop, show
 
 MM = int(re.search(r'([0-9A-F]{8})\s+_MM\b', open('/home/claude/nng2/gb/nng4.map').read()).group(1), 16)
-ML, MAXV, MAXH = 48, 10, 6
+ML, MAXV, MAXH = 48, 10, 10
 GOAL = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
 ST = MM + 1280
 drive2.CUR_WORLD[0] = 0
@@ -14,8 +14,13 @@ avail = gb_avail(0) + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'ap
 P = Player(gb); P.level_start()
 m = gb.p.memory
 
+class Waiting:              # the goals behind the first wait in the cartridge RAM (WG in engine.h)
+    def __getitem__(s, i): return m[0, i]
+    def __setitem__(s, i, v): m[0, i] = v
+def where(gi): return (m_, ST + 1) if not gi else (Waiting(), 0xB420 + (gi - 1) * GOAL)
+m_ = m
 def put_goal(gi, target, hyps=()):
-    base = ST + 1 + gi * GOAL
+    m, base = where(gi)
     t = target + [0] * (ML - len(target))
     for i, b in enumerate(t): m[base + i] = b
     vs = sorted({c for c in 'abcdxyzpqn'})[:MAXV]
@@ -29,7 +34,7 @@ def put_goal(gi, target, hyps=()):
         for i, b in enumerate(e + [0] * (ML - len(e))): m[nb + 4 + i] = b
 
 def target(gi=0):
-    base = ST + 1 + gi * GOAL
+    m, base = where(gi)
     return [m[base + i] for i in range(ML)]
 
 def tlen(e):

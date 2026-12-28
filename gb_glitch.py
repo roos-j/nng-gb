@@ -11,7 +11,7 @@ def go(gb, name, key, frames=260, hold=6):
     for f in range(frames):
         if f == hold: gb.p.button_release(key)
         gb.p.tick(1, True); now = state()
-        if not (m[0xFF47] and m[0xFF40] & 0x80): continue
+        if not (m[0xFF47] and m[0xFF40] & 0x80) or m[drive2.VW['split_on']] == 3: continue      # (3: a level's first screen comes in, in the text's half all along)
         if now[1] == seen[1] and now[0] != seen[0]: bad.append(f)
         else: seen = now
     ok = ok and not bad; print(('FAIL ' if bad else 'PASS ') + name + (f': {len(bad)} frames, from {bad[0]}' if bad else ''), flush=True)

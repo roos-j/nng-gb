@@ -80,8 +80,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Inside a level the person of the world tells the texts (`narrate()` before `show_text_id`), and sells the hints (`gb/hints.c`): they speak the text
   as it is, nothing of ours goes in front;
   the button is only there when there is one (`hints_here`).
-- Automation costs all style marks: the shop's (`SHOP_AUTO`) everywhere, and in the worlds before Algorithm World (`PRE_ALGO`) also simp, simp_add, decide, tauto
-  and trivial. What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBD; older files are converted when they are
+- Automation costs all style marks (`style_features` in `gb/house.c`): simp, simp_add, decide, tauto and trivial in the worlds before Algorithm World (`PRE_ALGO`), ring, simp_all and
+  norm_num in those before Divisibility World (`PRE_DIV`), norm_num also in the five levels it does alone (`NO_NORM` in `gen.py`; their introductions say "Try without `norm_num`", its help page
+  does not name them), claude everywhere but in Fermat's Last Theorem, and with claude the steps count only a quarter. The results name the tactic (`blame` in the state): `gb_rules.py`.
+  What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBE; older files are converted when they are
   read (`gb/convert.c`, `reorder` for NGB8 to NGBB, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
   Older saves may break: the game is not released yet, so a better save format goes before converting old files.
 - Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `gb/music.c`; `gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
@@ -110,6 +112,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
   begins with it, and the choice stays until the level ends: `gb_rows.py`. In a list of theorems left and right go to the first or last one in sight, then to the end of the list,
   then open "More..."; SELECT tapped turns the direction of `rw` and `simp`, held it opens the help page: `gb_pick.py`. In the list of tactics SELECT opens the help page (`doc_fn`).
+- Limits: ten hypotheses, five goals, 64 steps of undo; the log keeps 128 lines; the counter of steps stops at 255. Only the first goal is in the work RAM. The others wait in bank 0 of the
+  cartridge RAM (`WG` in `gb/engine.h`): what goes there switches the cartridge RAM on, `execute` switches it off. Undo has banks 1-13, the log bank 14 (`gb/shop.c`, `gb/view.h`). Bank 15 has the
+  user's sandbox files: never touch it. `gb_limits.py`.
+- In the log `have h : P` ends in `:= by`, and what proves P is indented (`log_step`); no other step does that.
+- Texts write `cases h`, `induction n`, `strong_induction n` without `with ...`, as the game chooses the names (`gbify` in `gen.py`).
+- A level's first screen comes in from above and below (`enter_proof` in `gb/rows.c`): a table for each picture, read by the raster interrupt (`split_on` 3). No change in line 0 or behind the last line.
 - `clear` is free: it has a line in the log, but is no step (`free_steps` in `gb/main.c`). `repeat rw` is `repeat` and `rw` in one entry (`TAC_RRW`), left of `rw`. `specialize` is
   taught in the first level of the Temple; its style bit is that of `rfl` (`TBIT` in `gen.py`), as there are no more bits. All three, `simp_all` and ¬: `gb_newtac.py`.
 - `P → False` is always shown as `¬P` (`pr` in `gb/builder.c`, `show` in `eng.py`); inside it stays an implication.
@@ -132,6 +140,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   step's script in `gfx_maps.py`). He and Herr K. turn to the left while they talk to the hero beside them (`LEFT` in `art/people.py`). The dog after Addition World and Claude after the Temple stand on the road when the hero
   comes out, speak once and go off along the road (`visitor_here`, `visitor`, on what `retire()` says has just been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
   makes sure of 20). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
+- The sandbox's stack lies over the data of everything linked between `main.c` and `sb_mem.c` (`gb/build.sh`). What the sandbox itself uses of the game (`rows.c`, `view.c`) must be linked
+  after that. `gb_sandbox.py` checks all its examples and compares the messages with the Python reference; `gb_folders.py`: the user's folders and files (bank 15).
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.
 - `term_builder` (`gb/builder.c`) builds numbers and statements from the outside in, offers only what fits the next gap, and is done when there
