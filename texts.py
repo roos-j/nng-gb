@@ -158,7 +158,7 @@ SCREENS = [('The warning before a level that needs theorems not proved yet', ['s
            ('The island', ['world.c']), ('New places and tactics', ['reveal.c']), ('Inside a level', ['main.c']), ('Building a statement, number or proof', ['builder.c']), ('Why a step fails', ['msgs.c']),
            ('Hints and talks', ['hints.c', 'npc.c']), ('Results', ['results.c']), ('The library, and entering a name', ['house.c']), ("The hero's house, trophies and the dog", ['rooms.c']), ('The shop, and what its tactics report', ['shop.c'])]
 SANDBOX_C = [('Menus and the editor', ['sb/sb_ui.c', 'sb/sb_ui2.c']), ("What the checker reports. Messages are often put together from pieces: a piece may end with a space or a line break",
-             [f'sb/sb_{x}.c' for x in 'parse elab tac tac2 cases rw match cmd ind decl tc meta core big aux'.split()])]
+             [f'sb/sb_{x}.c' for x in 'parse elab tac tac2 auto auto2 simp cases rw match cmd ind decl tc meta core big aux'.split()])]
 NOT_TEXT = set('''True False pred prime is_zero ih all rec casesOn below brecOn noConfusion noConfusionType _ih _below motive self mk this Prod ofNat LEVCAR!PFTmapskiredu simplest use xyzzy
  Nat zero succ trivial id foo hx h1 h2 Prelude Logic MyNat Arith'''.split())
 def is_text(s, f):

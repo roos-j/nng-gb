@@ -38,29 +38,7 @@ theorem mul_succ (a b : MyNat) : a * succ b = a * b + a := rfl
 theorem pow_zero (a : MyNat) : a ^ 0 = 1 := rfl
 theorem pow_succ (a b : MyNat) : a ^ succ b = a ^ b * a := rfl
 
-theorem succ_eq_add_one (n : MyNat) : succ n = n + 1 := rfl
-
-theorem zero_add (n : MyNat) : 0 + n = n := by
-  induction n with
-  | zero => rfl
-  | succ d hd => rw [add_succ, hd]
-
-theorem succ_add (a b : MyNat) : succ a + b = succ (a + b) := by
-  induction b with
-  | zero => rfl
-  | succ d hd => rw [add_succ, hd, add_succ]
-
-theorem add_comm (a b : MyNat) : a + b = b + a := by
-  induction b with
-  | zero => rw [zero_add]; rfl
-  | succ d hd => rw [add_succ, hd, succ_add]
-
-theorem add_assoc (a b c : MyNat) : a + b + c = a + (b + c) := by
-  induction c with
-  | zero => rfl
-  | succ d hd => rw [add_succ, add_succ, add_succ, hd]
-
-theorem succ_inj {a b : MyNat} (h : succ a = succ b) : a = b := by
+theorem succ_inj (a b : MyNat) (h : succ a = succ b) : a = b := by
   cases h
   rfl
 
@@ -71,6 +49,45 @@ theorem zero_ne_succ (a : MyNat) : 0 ≠ succ a := by
 def le (a b : MyNat) : Prop := ∃ c, b = a + c
 infix:50 " ≤ " => MyNat.le
 
-theorem le_refl (x : MyNat) : x ≤ x := ⟨0, rfl⟩
+-- induction and cases use these, so that one sees 0 and not zero
+theorem induction_on {P : MyNat → Prop} (n : MyNat) (zero : P 0) (succ : ∀ d, P d → P (succ d)) : P n := by
+  induction n with
+  | zero => exact zero
+  | succ d hd => exact succ d hd
+
+theorem cases_on {P : MyNat → Prop} (n : MyNat) (zero : P 0) (succ : ∀ d, P (succ d)) : P n := by
+  cases n with
+  | zero => exact zero
+  | succ d => exact succ d
+
+-- calculating with numbers: decide uses these
+theorem ofNat_add (m n : Nat) : ofNat m + ofNat n = ofNat (m + n) := by
+  induction n with
+  | zero => rfl
+  | succ d hd => exact congrArg succ hd
+
+theorem ofNat_mul (m n : Nat) : ofNat m * ofNat n = ofNat (m * n) := by
+  induction n with
+  | zero => rfl
+  | succ d hd => exact Eq.trans (congrArg (fun x => x + ofNat m) hd) (ofNat_add (m * d) m)
+
+theorem ofNat_pow (m n : Nat) : ofNat m ^ ofNat n = ofNat (m ^ n) := by
+  induction n with
+  | zero => rfl
+  | succ d hd => exact Eq.trans (congrArg (fun x => x * ofNat m) hd) (ofNat_mul (m ^ d) m)
+
+def toNat : MyNat → Nat
+  | zero => Nat.zero
+  | succ n => Nat.succ (toNat n)
+
+theorem toNat_ofNat (n : Nat) : toNat (ofNat n) = n := by
+  induction n with
+  | zero => rfl
+  | succ d hd => exact congrArg Nat.succ hd
+
+theorem ofNat_ne (m n : Nat) (h : Nat.beq m n = Bool.false) : ofNat m ≠ ofNat n := by
+  intro e
+  have e2 := Eq.trans (Eq.symm (toNat_ofNat m)) (Eq.trans (congrArg toNat e) (toNat_ofNat n))
+  exact Nat.ne_of_beq m n h e2
 
 end MyNat

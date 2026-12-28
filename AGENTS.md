@@ -142,6 +142,12 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   makes sure of 20). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
 - The sandbox's stack lies over the data of everything linked between `main.c` and `sb_mem.c` (`gb/build.sh`). What the sandbox itself uses of the game (`rows.c`, `view.c`) must be linked
   after that. `gb_sandbox.py` checks all its examples and compares the messages with the Python reference; `gb_folders.py`: the user's folders and files (bank 15).
+- The sandbox has the tactics that the reference proofs use (`sandbox/auto.py`, twin `gb/sb/sb_auto*.c`, `sb_simp.c`): tauto, decide, simp, simp_add, by_cases, contrapose, strong_induction,
+  `apply ... at`, `cases`/`induction ... with names`. Not claude, xyzzy, ring, norm_num, simp_all, exact?, apply?, rwa, obtain. They build proof terms directly, as going through the elaborator is far
+  too slow. Exactly Lean's axioms: propext, Quot.sound, Classical.choice (and sorryAx); em and funext are proved from them. `gb_sbtac.py` compares with the Python reference.
+- The folder Levels of the sandbox: `sandbox/gen_levels.py` writes the reference proofs of each world to `sandbox/levels/` (Fermat's Last Theorem is sorry). They are modules as well, in ROM without
+  the proofs. After a change of levels: gen_levels, gen_sbenv, gen_sbfiles, `sandbox/tests/run_tests.py`, `gb_sandbox.py Levels` (20 minutes). After a change of tokens: gen_sbtok, and
+  `fs_convert` for the user's files.
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.
 - `term_builder` (`gb/builder.c`) builds numbers and statements from the outside in, offers only what fits the next gap, and is done when there

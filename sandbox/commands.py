@@ -55,7 +55,7 @@ def run_command(s, cmd):
             if lst and lst[0][1] != prec: raise ElabError('notation %r already has precedence %d' % (tok, lst[0][1]))
             if all(f != fn for _, _, f in lst): lst.append((kind, prec, fn))
         return
-    if k in ('#check', '#reduce', '#eval', '#print'): return cmd_query(s, cmd)
+    if k in ('#check', '#reduce', '#eval', '#print', '#axioms'): return cmd_query(s, cmd)
     if k == 'init_quot':
         s.env.add_quot(); return
     raise ElabError('unknown command %s' % k)
@@ -373,9 +373,33 @@ def cmd_structure(s, cmd):
 
 
 # ------------------------------------------------------------ queries
+AXIOMS = ['propext', 'sorryAx', 'Classical.choice', 'Quot.sound']        # the Prelude's, in the order in which they are listed
+
+
+def axioms_of(env, name):
+    """what a constant rests on: its own axioms in the order of the environment"""
+    out, todo, seen = set(), [name], set()
+    while todo:
+        n = todo.pop()
+        if n in seen: continue
+        seen.add(n); d = env.find(n)
+        if d is None: continue
+        if d.kind == 'axiom': out.add(n)
+        for e in [d.type] + ([d.value] if d.value is not None else []) + ([rhs for _, rhs in d.rules.values()] if d.kind == 'rec' else []):
+            find(e, lambda x: x.k == 'const' and x.a not in seen and todo.append(x.a) and False)
+        if d.kind == 'induct': todo += d.ctors
+    return [n for n in AXIOMS if n in out] + [n for n in env.decls if n in out and n not in AXIOMS]
+
+
 def cmd_query(s, cmd):
     k, stx = cmd
     el = Elab(s)
+    if k == '#axioms':
+        c = s.resolve_const(stx[1])
+        if c is None: raise ElabError('unknown constant %s' % stx[1])
+        ax = axioms_of(s.env, c)
+        s.msg('info', "'%s' " % c + ('depends on axioms: [%s]' % ', '.join(ax) if ax else 'does not depend on any axioms'))
+        return
     if k == '#print':
         if stx[0] != 'ident': raise ElabError('#print expects a name')
         c = s.resolve_const(stx[1])

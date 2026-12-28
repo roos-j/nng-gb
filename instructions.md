@@ -432,3 +432,11 @@ exact wording was not kept; they are summarized.
   - A level begins with its title and context dropping in from the top while the bar comes from the bottom.
   - The sandbox has folders of the user's own (one level deep), and room for 20 files.
   - Found on the way: proofs with tactics no longer worked in the sandbox ("unknown command"), also in build 73, as its stack overwrote data of the screen. All examples are tested now.
+- **2026-12-28 05:45-06:14** — Build 75: the sandbox can prove the game's levels.
+  - It has the tactics that the reference proofs use, with the names after `with` as in Lean. No claude, xyzzy, ring, norm_num, simp_all, exact?, apply?, rwa or obtain there.
+  - Exactly Lean's three axioms (propext, Quot.sound, Classical.choice); the excluded middle is proved from them. `#print axioms name` lists what a theorem rests on.
+  - A folder "Levels" with a file for each world: every level as a theorem with its reference proof, Fermat's Last Theorem as `sorry`. Later worlds import earlier ones. The files open like the
+    examples; saving makes a copy of one's own.
+  - The editor's menu can check only the theorem at the cursor.
+  - Found on the way: `axiom` never worked in the sandbox on the Game Boy.
+- **2026-12-28 07:29** — The user wants other music for the Temple of Primes, mysterious and a bit dramatic. Proposals were made; nothing is chosen yet.

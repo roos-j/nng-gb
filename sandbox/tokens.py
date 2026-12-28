@@ -8,15 +8,15 @@ from . import syntax as S
 KEYWORDS = ['def', 'theorem', 'lemma', 'example', 'axiom', 'inductive', 'structure', 'universe', 'variable',
             'namespace', 'section', 'end', 'open', 'import', 'infixl', 'infixr', 'infix', 'prefix',
             'where', 'with', 'match', 'fun', 'let', 'have', 'show', 'from', 'by', 'at', 'Sort', 'Type', 'Prop',
-            '#check', '#reduce', '#eval', '#print', 'max', 'imax', 'init_quot', 'generalizing']
+            '#check', '#reduce', '#eval', '#print', 'max', 'imax', 'init_quot', 'generalizing', '#print axioms']
 SYMBOLS = ['::', ':=', '=>', '→', '←', '∀', '∃', 'λ', '⟨', '⟩', '·', '(', ')', '{', '}', '[', ']', ',', ':',
            '|', '@', '_', '?', '.', ';', '×', '<;>', '⊢',
            # operator symbols usable in notation declarations
-           '+', '-', '*', '/', '%', '^', '=', '≠', '≤', '<', '≥', '>', '∧', '∨', '↔', '¬', '∘', '•', '⊕', '≈', '⋆']
+           '+', '-', '*', '/', '%', '^', '=', '≠', '≤', '<', '≥', '>', '∧', '∨', '↔', '¬', '∘', '•', '⊕', '≈', '⋆', '∣']
 TACTICS = ['intro', 'intros', 'exact', 'apply', 'refine', 'rw', 'rewrite', 'nth_rewrite', 'rfl', 'symm',
            'induction', 'cases', 'constructor', 'left', 'right', 'exists', 'use', 'exfalso', 'contradiction',
            'assumption', 'trivial', 'unfold', 'change', 'specialize', 'revert', 'case', 'try', 'repeat', 'first',
-           'sorry', 'injection', 'clear']
+           'sorry', 'injection', 'clear', 'tauto', 'decide', 'simp', 'simp_add', 'by_cases', 'contrapose', 'strong_induction']
 TOKENS = KEYWORDS + SYMBOLS + TACTICS
 assert len(TOKENS) <= 240
 TOK_INDEX = {t: i for i, t in enumerate(TOKENS)}

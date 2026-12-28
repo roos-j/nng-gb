@@ -1,6 +1,6 @@
 // The Lean sandbox
 // Written by Claude for this game, not part of the original Natural Number Game. The error messages follow the wording of real Lean.
-// Natural Number Game Boy, build 74, 268 texts
+// Natural Number Game Boy, build 75, 289 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -48,6 +48,7 @@
 "Save failed: full" = "Save failed: full"
 "Saved." = "Saved."
 "Check file" = "Check file"
+"Check theorem" = "Check theorem"
 "Goals at cursor" = "Goals at cursor"
 "Indent +2" = "Indent +2"
 "Indent -2" = "Indent -2"
@@ -61,6 +62,7 @@
 "Discard changes?" = "Discard changes?"
 "(no folder)" = "(no folder)"
 "> Basic/" = "> Basic/"
+"> Levels/" = "> Levels/"
 "+ New folder" = "+ New folder"
 "+ New file" = "+ New file"
 "Move" = "Move"
@@ -75,6 +77,7 @@
 "Delete the folder?" = "Delete the folder?"
 "Sandbox: files" = "Sandbox: files"
 "Basic" = "Basic"
+"Levels" = "Levels"
 "A:open B:back" = "A:open B:back"
 "A:open SEL:edit B:back" = "A:open SEL:edit B:back"
 "A:open SEL:edit B:out" = "A:open SEL:edit B:out"
@@ -173,6 +176,22 @@
 "intro: no binder to introduce\n" = "intro: no binder to introduce\n"
 "revert: too many" = "revert: too many"
 "cannot clear " = "cannot clear "
+"decide failed: = and ≠ between numbers without variables only\n  " = "decide failed: = and ≠ between numbers without variables only\n  "
+"tauto: too many cases" = "tauto: too many cases"
+"tauto failed" = "tauto failed"
+"neg" = "neg"
+"pos" = "pos"
+"contrapose: something depends on it" = "contrapose: something depends on it"
+"too many hypotheses" = "too many hypotheses"
+"strong_induction: import Game, and a MyNat is needed" = "strong_induction: import Game, and a MyNat is needed"
+"apply ... at: no premise of\n  " = "apply ... at: no premise of\n  "
+"\nis\n  " = "\nis\n  "
+"apply at: a hypothesis is needed" = "apply at: a hypothesis is needed"
+"simp: too many theorems" = "simp: too many theorems"
+"simp: an equation is needed after ←" = "simp: an equation is needed after ←"
+"simp: too many steps" = "simp: too many steps"
+"simp: a theorem or hypothesis is needed" = "simp: a theorem or hypothesis is needed"
+"simp made no progress" = "simp made no progress"
 "induction: " = "induction: "
 "cases: " = "cases: "
 " is not of an inductive type" = " is not of an inductive type"
@@ -223,6 +242,8 @@
 "free vars" = "free vars"
 "too many constructors" = "too many constructors"
 "#print expects a name" = "#print expects a name"
+"depends on axioms: [" = "depends on axioms: ["
+"does not depend on any axioms" = "does not depend on any axioms"
 "unknown file " = "unknown file "
 "imports nested too deeply" = "imports nested too deeply"
 "errors in imported file " = "errors in imported file "

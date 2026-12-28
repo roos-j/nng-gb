@@ -9,17 +9,18 @@ KEYWORDS = {
     'def', 'theorem', 'lemma', 'example', 'axiom', 'inductive', 'structure', 'universe', 'variable',
     'namespace', 'section', 'end', 'open', 'import', 'infixl', 'infixr', 'infix', 'prefix', 'notation',
     'where', 'with', 'match', 'fun', 'let', 'have', 'show', 'from', 'by', 'at', 'Sort', 'Type', 'Prop',
-    '#check', '#reduce', '#eval', '#print', 'max', 'imax', 'deriving', 'init_quot',
+    '#check', '#reduce', '#eval', '#print', '#print axioms', 'max', 'imax', 'deriving', 'init_quot', 'generalizing',
 }
 CMD_START = {'def', 'theorem', 'lemma', 'example', 'axiom', 'inductive', 'structure', 'universe', 'variable',
              'namespace', 'section', 'end', 'open', 'import', 'infixl', 'infixr', 'infix', 'prefix', 'notation',
-             '#check', '#reduce', '#eval', '#print', 'init_quot'}
-SYMBOLS = ['::', ':=', '=>', '->', '<-', '<;>', '..', '→', '←', '∀', '∃', 'λ', '⟨', '⟩', '·', '(', ')', '{', '}',
+             '#check', '#reduce', '#eval', '#print', '#print axioms', 'init_quot'}
+SYMBOLS = ['⊢', '::', ':=', '=>', '->', '<-', '<;>', '..', '→', '←', '∀', '∃', 'λ', '⟨', '⟩', '·', '(', ')', '{', '}',
            '[', ']', ',', ':', '|', '@', '_', '?', '.', ';', '×']
 TACTICS = {'intro', 'intros', 'exact', 'apply', 'refine', 'rw', 'rewrite', 'nth_rewrite', 'rfl', 'symm',
            'induction', 'cases', 'constructor', 'left', 'right', 'exists', 'use', 'have', 'show',
            'exfalso', 'contradiction', 'assumption', 'trivial', 'unfold', 'change', 'specialize', 'revert',
-           'case', 'try', 'repeat', 'first', 'exact?', 'sorry', 'calc', 'obtain', 'generalizing', 'clear', 'subst', 'injection'}
+           'case', 'try', 'repeat', 'first', 'exact?', 'sorry', 'calc', 'obtain', 'clear', 'subst', 'injection', 'tauto', 'decide', 'simp', 'simp_add',
+           'by_cases', 'contrapose', 'strong_induction'}
 
 
 class Tok:
@@ -79,7 +80,7 @@ def lex(src, op_tokens=()):
             while j < n and src[j].isdigit(): j += 1
             toks.append(Tok('num', int(src[i:j]), line, col)); i = j; continue
         if c == '#':
-            m = re.match(r'#[a-z]+', src[i:])
+            m = re.match(r'#print axioms\b|#[a-z]+', src[i:])
             if m: toks.append(Tok('kw', m.group(0), line, col)); i += len(m.group(0)); continue
         if _ID_START.match(c) and not (c == '_' and (i + 1 >= n or not _ID_CHAR.match(src[i + 1]))):
             j = i + 1
@@ -257,7 +258,7 @@ class Parser:
         if v == 'open':
             self.i += 1
             ns = [self.ident('namespace')]
-            while self.is_ident() and self.peek().line == self.toks[self.i - 1].line: ns.append(self.ident())
+            while self.is_ident(): ns.append(self.ident())
             return ('open', ns)
         if v == 'import':
             self.i += 1
@@ -276,6 +277,7 @@ class Parser:
         if v == 'init_quot':
             self.i += 1
             return ('init_quot',)
+        if v == '#print axioms': self.i += 1; return ('#axioms', ('ident', self.ident()))
         if v in ('#check', '#reduce', '#eval', '#print'):
             self.i += 1
             return (v, self.term())
@@ -651,7 +653,7 @@ class Parser:
             es = [self.term()]
             if v in ('exists', 'use'):
                 while self.accept(','): es.append(self.term())
-            loc = self.location() if v == 'change' else None
+            loc = self.location() if v in ('change', 'apply') else None
             return (v, es, loc) if v != 'change' else ('change', es[0], loc)
         if v in ('rw', 'rewrite', 'nth_rewrite'):
             n = None
@@ -679,8 +681,16 @@ class Parser:
             if self.accept('generalizing'):
                 while self.is_ident(): gen.append(self.ident())
             alts = []
+            flat = None
             if self.accept('with'):
-                while self.accept('|'):
+                if self.is_ident() or self.is_('_'):          # names for what comes out, as in the game
+                    flat = []
+                    while (self.is_ident() or self.is_('_')):
+                        flat.append(None if self.accept('_') else self.ident())
+                    if self.accept('generalizing'):
+                        while self.is_ident(): gen.append(self.ident())
+                while flat is None and self.is_('|') and self.peek().col >= self.stop_col:       # (further left: an alternative of what is around this)
+                    self.i += 1
                     cname = self.ident('constructor')
                     names = []
                     while self.is_ident() or self.is_('_'):
@@ -688,7 +698,23 @@ class Parser:
                         else: names.append(self.ident())
                     self.expect('=>')
                     alts.append((cname, names, self.tactic_block()))
-            return (v, target, gen, alts)
+            return (v, target, gen, alts, flat)
+        if v in ('tauto', 'decide', 'simp_add'): return (v, self.location() if v == 'simp_add' else None)
+        if v == 'simp':
+            rules = []
+            if self.accept('['):
+                rules.append(self.rw_rule())
+                while self.accept(','): rules.append(self.rw_rule())
+                self.expect(']')
+            return ('simp', rules, self.location())
+        if v == 'contrapose': return (v, self.ident())
+        if v == 'by_cases':
+            name = self.ident(); self.expect(':'); return (v, name, self.term())
+        if v == 'strong_induction':
+            n = self.ident(); names = []
+            if self.accept('with'):
+                while self.is_ident(): names.append(self.ident())
+            return (v, n, names)
         if v == 'have':
             name = self.ident() if self.is_ident() else 'this'
             ty = None
@@ -732,8 +758,9 @@ class Parser:
     def location(self):
         if self.accept('at'):
             hs = []
-            if self.accept('⊢'): return ['⊢']
-            while self.is_ident(): hs.append(self.ident())
+            while self.is_ident() or self.is_("⊢"):
+                if self.accept('⊢'): hs.append('⊢')
+                else: hs.append(self.ident())
             if not hs: self.fail('expected hypothesis')
             return hs
         return None

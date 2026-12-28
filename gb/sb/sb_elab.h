@@ -28,6 +28,7 @@ typedef struct {
     uint16_t cursor;                     /* token position whose goal state is wanted (0xFFFF none) */
     uint8_t cursor_done;
     uint16_t stop_pos;                   /* stop before commands starting after this token */
+    uint16_t only;                       /* only the command at this token is checked: theorems before it are believed (0xFFFF: no) */
     uint16_t main_off, main_len;         /* the main file's bytes (bank 15) while imports run */
     uint8_t import_depth;
     uint8_t progress;                    /* show a progress bar (UI); last drawn cells + 1 */

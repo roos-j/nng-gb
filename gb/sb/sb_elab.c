@@ -526,6 +526,7 @@ E el_elab_app_name(uint16_t fname, S args, E expected) BANKED {
 }
 
 /* ---------------------------------------------------------------- operators (overloaded notation) */
+void el_likely(S args, uint8_t nf, uint16_t *fns) BANKED;       /* sb_auto2.c */
 static E overloaded(uint8_t tok, uint8_t prefix, S args, E expected) {
     uint16_t fns[6];
     uint8_t nf = 0, i, cnt = nt_count();
@@ -539,6 +540,7 @@ static E overloaded(uint8_t tok, uint8_t prefix, S args, E expected) {
     }
     if (!nf) sb_fail("notation refers to unknown functions");
     if (nf == 1) return el_elab_app_name(fns[0], args, expected);
+    el_likely(args, nf, fns);
     for (i = 0; i < nf; i++) {
         uint16_t mark = meta_save();
         uint8_t np = EL.npn, npt = EL.npt;

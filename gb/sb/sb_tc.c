@@ -222,7 +222,7 @@ static uint8_t delta_decl(E e, Decl *d) {
     sb_rd(app_fn(e), &f);
     if (TAG(f) != T_CONST) return 0;
     if (!env_find(f.a, d)) return 0;
-    return d->kind == K_DEFN || d->kind == K_THM;
+    return (d->kind == K_DEFN || d->kind == K_THM) && d->value != NONE;      /* (the proofs of the library are not in ROM) */
 }
 #define args_a (SBS->tc_a)
 #define args_b (SBS->tc_b)
@@ -232,7 +232,7 @@ static E unfold(E e) {
     SbNode f; Decl d;
     uint8_t na;
     sb_rd(fn, &f);
-    if (TAG(f) != T_CONST || !env_find(f.a, &d) || (d.kind != K_DEFN && d.kind != K_THM)) return NONE;
+    if (TAG(f) != T_CONST || !env_find(f.a, &d) || (d.kind != K_DEFN && d.kind != K_THM) || d.value == NONE) return NONE;
     na = app_args(e, args, 16);
     return apps(inst_lparams(d.value, d.lps, f.b), na, args);
 }

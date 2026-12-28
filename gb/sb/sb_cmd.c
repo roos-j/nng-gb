@@ -39,9 +39,9 @@ static uint8_t smentions(S s) {
         case S_BINDER: s = x.y; continue;
         case S_PREFIX: case S_PAREN: case S_TUPLE: case S_ANON: case S_PROJ: case S_BY: case S_MATCHFUN:
         case T_SEQ: case T_EXACT: case T_APPLY: case T_REFINE: case T_SPECIALIZE: case T_EXISTS: case T_CHANGE:
-        case T_RW: case T_RWRULE: case T_SHOW: case T_TRY: case T_REPEAT: case T_FIRST: case T_FOCUS: case T_INJECTION:
+        case T_RW: case T_RWRULE: case T_SIMP: case T_SHOW: case T_TRY: case T_REPEAT: case T_FIRST: case T_FOCUS: case T_INJECTION:
             s = x.x; continue;
-        case S_NAMED: s = x.y; continue;
+        case S_NAMED: case T_BYCASES: s = x.y; continue;
         case S_LET: case S_HAVE: if (smentions(x.y)) return 1; s = x.z; continue;
         case S_PAIR: if (smentions(x.x) || smentions(x.y)) return 1; s = x.z; continue;
         case T_HAVE: if (smentions(x.y)) return 1; s = x.z; continue;
@@ -260,6 +260,17 @@ static void cmd_def(Syn *c) {
     el_begin();
     nf = el_binders(binders, fvs, 12);
     if (tstx) ty = el_elab_type(tstx);
+    if (SS.only != 0xFFFF && SS.cmd_pos < SS.only && c->a != DK_DEF && ty != NONE) {      /* believed */
+        if (c->a == DK_EXAMPLE) return;
+        el_synthesize();
+        ty = el_finalize(ty);
+        es[0] = el_mk_binding(nf, fvs, ty, T_PI);
+        el_level_mvars_to_params(es, 1);
+        lps = el_order_lparams(es, 1);
+        tc_meta = 0;
+        sb_add_decl(full, K_AXIOM, lps, es[0], NONE);
+        return;
+    }
     if (c->a != DK_EXAMPLE) recursive = mentions_name(vstx, name) || mentions_name(vstx, full);
     if (recursive) {
         if (ty == NONE) sb_fail("recursive definitions need a type");
@@ -529,6 +540,78 @@ static void cmd_query(Syn *c) {
     out_end();
 }
 
+/* ---------------------------------------------------------------- #print axioms */
+/* which nodes have been looked at: a bit for each, in the place of the unifier's tables (SRAM bank 10), which only matter within a command */
+#define AX_SEEN ((uint8_t *)0xA000)
+#define AX_BYTES (SB_MAX_NODE / 8 + SB_NNODES / 8 + 2)
+typedef struct { uint8_t rom; uint8_t user[32]; uint8_t todo[32]; } Ax;
+static Ax *ax;
+static void ax_walk(E e) {
+    SbNode n;
+    while (e != NONE && e != NIL) {
+        uint16_t i = IS_ROM(e) ? SB_MAX_NODE + (e & 0x7FFF) : e, k;
+        uint8_t m = 1 << (i & 7);
+        sb_ram_bank(10);
+        if (AX_SEEN[i >> 3] & m) return;
+        AX_SEEN[i >> 3] |= m;
+        sb_rd(e, &n);
+        switch (TAG(n)) {
+        case T_CONST:
+            if (n.a < SB_NNAMES) {
+                uint8_t a;
+                sb_rom_copy(SB_TABLES_BANK, &sb_name_decl[n.a], &k, 2);
+                if (k != 0xFFFF) { sb_rom_copy(SB_TABLES_BANK, &sb_decl_mod[k], &a, 1); if ((SBS->modmask >> a) & 1) { sb_rom_copy(SB_TABLES_BANK, &sb_decl_ax[k], &a, 1); ax->rom |= a; return; } }
+            }
+            {
+                Decl d;
+                uint16_t cnt = env_count();
+                for (k = SB_NDECLS; k < cnt && k < SB_NDECLS + 256; k++) if (env_get(k, &d) && d.name == n.a) { ax->todo[(uint8_t)(k - SB_NDECLS) >> 3] |= 1 << ((k - SB_NDECLS) & 7); break; }
+            }
+            return;
+        case T_APP: case T_LAM: case T_PI: ax_walk(n.a); e = n.b; continue;
+        case T_LET: { SbNode lb; ax_walk(n.a); ax_walk(n.b); sb_rd(n.c, &lb); e = lb.a; continue; }
+        case T_PROJ: e = n.c; continue;
+        default: return;
+        }
+    }
+}
+static void cmd_axioms(uint16_t nmx) {
+    Ax A;
+    uint16_t r = sess_resolve(nmx), k, cnt = env_count(), n;
+    uint8_t i, more, any = 0;
+    Decl d;
+    if (r == 0xFFFF) { err_begin(); out_str("unknown constant "); out_name(nmx); err_end(); sb_fail("\x01"); }
+    memset(&A, 0, sizeof A);
+    ax = &A;
+    sb_ram_bank(10); memset(AX_SEEN, 0, AX_BYTES);
+    ax_walk(mk_const(r, NIL));
+    do {
+        more = 0;
+        for (i = 0; i < 255 && SB_NDECLS + i < cnt; i++) {
+            uint8_t m = 1 << (i & 7);
+            if (!(A.todo[i >> 3] & m) || (A.user[i >> 3] & m)) continue;
+            A.user[i >> 3] |= m; more = 1;
+            env_get(SB_NDECLS + i, &d);
+            ax_walk(d.type);
+            if (d.kind == K_DEFN || d.kind == K_THM || d.kind == K_OPAQUE) ax_walk(d.value);
+        }
+    } while (more);
+    out_begin(MSG_INFO, SS.cmd_pos);
+    out_str("'"); out_name(r); out_str("' ");
+    for (i = 0; i < SB_NAXIOMS; i++) if (A.rom & (1 << i)) {
+        out_str(any ? ", " : "depends on axioms: ["); any = 1;
+        sb_rom_copy(SB_TABLES_BANK, &sb_axioms[i], &n, 2); out_name(n);
+    }
+    for (k = SB_NDECLS; k < cnt && k < SB_NDECLS + 255; k++) {
+        i = k - SB_NDECLS;
+        if (!(A.user[i >> 3] & (1 << (i & 7)))) continue;
+        env_get(k, &d);
+        if (d.kind == K_AXIOM) { out_str(any ? ", " : "depends on axioms: ["); any = 1; out_name(d.name); }
+    }
+    out_str(any ? "]" : "does not depend on any axioms");
+    out_end();
+}
+
 /* ---------------------------------------------------------------- scopes, imports */
 static uint8_t is_namespace(uint16_t n) {
     char b[40], p[40];
@@ -546,9 +629,12 @@ static uint8_t is_namespace(uint16_t n) {
 static uint8_t module_index(uint16_t n) {
     char b[24];
     uint8_t i;
-    static const char * const mods[] = {"Prelude", "Logic", "Nat", "MyNat", "Arith"};
     name_str(n, b, 24);
-    for (i = 0; i < SB_NMODULES; i++) if (!strcmp(b, mods[i])) return i;
+    for (i = 0; i < SB_NMODULES; i++) {
+        char m[20];
+        sb_rom_copy(SB_TABLES_BANK, sb_mod_name[i], m, 20);
+        if (!strcmp(b, m)) return i;
+    }
     return 0xFF;
 }
 /* user files (sb_ui.h) */
@@ -557,7 +643,7 @@ static uint8_t user_file(uint16_t n, uint16_t *off, uint16_t *len) {
     uint8_t i, cnt;
     name_str(n, want, 24);
     sb_ram_bank(15);
-    if (FS_MAGIC[0] != 'S' || FS_MAGIC[1] != 'G') return 0;
+    if (FS_MAGIC[0] != 'S' || FS_MAGIC[1] != 'H') return 0;
     cnt = FS_N;
     for (i = 0; i < cnt && i < FS_MAXF; i++) {
         FsEnt e;
@@ -572,7 +658,9 @@ static void cmd_import(uint16_t n) {
     uint16_t off, len, pos;
     Sess saved;
     if (m != 0xFF) {
-        SBS->modmask |= 1 | (1 << m) | (m == MOD_ARITH ? (1 << MOD_NAT) : 0);   /* every module imports the Prelude; Arith imports Nat */
+        uint32_t mask;                                   /* with what the module itself imports */
+        sb_rom_copy(SB_TABLES_BANK, &sb_mod_mask[m], &mask, 4);
+        SBS->modmask |= mask;
         env_cache_clear();
         return;
     }
@@ -583,7 +671,7 @@ static void cmd_import(uint16_t n) {
     pos = parse_get_pos();
     memcpy(&saved, &SS, sizeof(Sess));
     SS.nns = 0; SS.nopen = 0; SS.nuniv = 0; SS.nvars = 0;
-    SS.cursor = 0xFFFF; SS.stop_pos = 0xFFFF;
+    SS.cursor = 0xFFFF; SS.stop_pos = 0xFFFF; SS.only = 0xFFFF;
     SS.import_depth++;
     SS.main_off = off; SS.main_len = len;
     tokens_load(15, off, len);
@@ -675,6 +763,7 @@ void cmd_run(S cmd) BANKED {
         return;
     }
     case C_CHECK: case C_REDUCE: case C_EVAL: case C_PRINT: cmd_query(&c); return;
+    case C_AXIOMS: cmd_axioms(c.x); return;
     case C_INITQUOT: return;     /* the quotient is built in */
     }
     sb_fail("unknown command");
@@ -683,7 +772,7 @@ void cmd_run(S cmd) BANKED {
 /* ---------------------------------------------------------------- session */
 void sess_begin(void) BANKED {
     memset(&SS, 0, sizeof(Sess));
-    SS.cursor = 0xFFFF; SS.stop_pos = 0xFFFF;
+    SS.cursor = 0xFFFF; SS.stop_pos = 0xFFFF; SS.only = 0xFFFF;
     SBS->v.nimported = 0;
     SBS->modmask = 1;        /* the Prelude */
     env_cache_clear();

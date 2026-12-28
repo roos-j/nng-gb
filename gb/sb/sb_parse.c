@@ -178,17 +178,17 @@ static uint16_t num(void) {
 static uint8_t is_cmd_start(const Tk *t) {
     if (t->k != TK_FIX) return 0;
     switch (t->v) {
-    case K_DEF: case K_THEOREM: case K_LEMMA: case K_EXAMPLE: case K_AXIOM: case K_INDUCTIVE: case K_STRUCTURE:
+    case K_DEF: case K_THEOREM: case K_LEMMA: case K_EXAMPLE: case K_KW_AXIOM: case K_INDUCTIVE: case K_STRUCTURE:
     case K_UNIVERSE: case K_VARIABLE: case K_NAMESPACE: case K_SECTION: case K_END: case K_OPEN: case K_IMPORT:
     case K_INFIXL: case K_INFIXR: case K_INFIX: case K_PREFIX: case K_H_CHECK: case K_H_REDUCE: case K_H_EVAL:
-    case K_H_PRINT: case K_INIT_QUOT: return 1;
+    case K_H_PRINT: case K_H_AXIOMS: case K_INIT_QUOT: return 1;
     }
     return 0;
 }
 static void note_commands(void) {
-    static const uint8_t cmds[] = {K_DEF, K_THEOREM, K_EXAMPLE, K_AXIOM, K_INDUCTIVE, K_STRUCTURE, K_UNIVERSE,
+    static const uint8_t cmds[] = {K_DEF, K_THEOREM, K_EXAMPLE, K_KW_AXIOM, K_INDUCTIVE, K_STRUCTURE, K_UNIVERSE,
         K_VARIABLE, K_NAMESPACE, K_SECTION, K_END, K_OPEN, K_IMPORT, K_INFIXL, K_INFIXR, K_INFIX, K_PREFIX,
-        K_H_CHECK, K_H_REDUCE, K_H_EVAL, K_H_PRINT};
+        K_H_CHECK, K_H_REDUCE, K_H_EVAL, K_H_PRINT, K_H_AXIOMS};
     uint8_t i;
     if (!at_end()) return;
     sb_expected.cats |= EX_COMMAND;
@@ -566,8 +566,11 @@ static S match_alts(void) {
 static S location(void) {
     LB b; lb_init(&b);
     if (accept(K_KW_AT)) {
-        if (accept(K_TURNSTILE)) return syn_cons(0, 0);
-        while (is_ident()) lb_add(&b, syn_mk(S_IDENT, 0, ident(), 0, 0));
+        for (;;) {
+            if (accept(K_TURNSTILE)) lb_add(&b, 0);
+            else if (is_ident()) lb_add(&b, syn_mk(S_IDENT, 0, ident(), 0, 0));
+            else break;
+        }
         if (!b.head) fail("expected hypothesis");
     }
     return b.head;
@@ -584,6 +587,12 @@ static S name_list(void) {
 static S seq_inline(void) {
     if (accept(K_LPAREN)) { S b = tactic_block(); expect(K_RPAREN); return b; }
     return syn_mk(T_SEQ, 0, syn_cons(tactic(), 0), 0, 0);
+}
+static void rw_rules(LB *b) {
+    do {
+        uint8_t rev = accept(K_LARROW);
+        lb_add(b, syn_mk(T_RWRULE, rev, term(0), 0, 0));
+    } while (accept(K_COMMA));
 }
 static S tactic_body(uint8_t tok, const Tk *t) {
     switch (tok) {
@@ -603,14 +612,28 @@ static S tactic_body(uint8_t tok, const Tk *t) {
         return syn_mk(T_INTRO, tok == K_INTROS, b.head, 0, 0);
     }
     case K_EXACT: return syn_mk(T_EXACT, 0, term(0), 0, 0);
-    case K_APPLY: return syn_mk(T_APPLY, 0, term(0), 0, 0);
+    case K_APPLY: { S e = term(0); return syn_mk(T_APPLY, 0, e, location(), 0); }
+    case K_TAUTO: return syn_mk(T_TAUTO, 0, 0, 0, 0);
+    case K_DECIDE: return syn_mk(T_DECIDE, 0, 0, 0, 0);
+    case K_SIMP_ADD: return syn_mk(T_SIMPADD, 0, 0, location(), 0);
+    case K_SIMP: {
+        LB b; lb_init(&b);
+        if (accept(K_LBRACK)) {
+            rw_rules(&b);
+            expect(K_RBRACK);
+        }
+        return syn_mk(T_SIMP, 0, b.head, location(), 0);
+    }
+    case K_CONTRAPOSE: return syn_mk(T_CONTRAPOSE, 0, ident(), 0, 0);
+    case K_BY_CASES: { uint16_t n = ident(); expect(K_COLON); return syn_mk(T_BYCASES, 0, n, term(0), 0); }
+    case K_STRONG_INDUCTION: { uint16_t n = ident(); return syn_mk(T_STRONG, 0, n, accept(K_WITH) ? name_list() : 0, 0); }
     case K_REFINE: return syn_mk(T_REFINE, 0, term(0), 0, 0);
     case K_SPECIALIZE: return syn_mk(T_SPECIALIZE, 0, term(0), 0, 0);
     case K_EXISTS: case K_USE: {
         LB b; lb_init(&b);
         lb_add(&b, term(0));
         while (accept(K_COMMA)) lb_add(&b, term(0));
-        return syn_mk(T_EXISTS, 0, b.head, 0, 0);
+        return syn_mk(T_EXISTS, tok == K_USE, b.head, 0, 0);
     }
     case K_CHANGE: { S e = term(0); return syn_mk(T_CHANGE, 0, e, location(), 0); }
     case K_RW: case K_REWRITE: case K_NTH_REWRITE: {
@@ -620,11 +643,7 @@ static S tactic_body(uint8_t tok, const Tk *t) {
         if (tok == K_NTH_REWRITE) n = num();
         expect(K_LBRACK);
         lb_init(&b);
-        for (;;) {
-            uint8_t rev = accept(K_LARROW);
-            lb_add(&b, syn_mk(T_RWRULE, rev, term(0), 0, 0));
-            if (!accept(K_COMMA)) break;
-        }
+        rw_rules(&b);
         expect(K_RBRACK);
         loc = location();
         return syn_mk(T_RW, 0, b.head, loc, n);
@@ -645,8 +664,17 @@ static S tactic_body(uint8_t tok, const Tk *t) {
         if (accept(K_GENERALIZING)) gen = name_list();
         lb_init(&alts);
         if (accept(K_WITH)) {
-            while (accept(K_BAR)) {
-                uint16_t c = ident();
+            if (is_ident() || is_tok(K_UNDER)) {          /* names for what comes out, as in the game */
+                S names = name_list();
+                if (accept(K_GENERALIZING)) gen = name_list();
+                return syn_mk(tok == K_INDUCTION ? T_INDUCTION : T_CASES, 1, target, gen, names);
+            }
+            for (;;) {
+                uint16_t c;
+                Tk n;
+                peek(0, &n);                              /* (further left: an alternative of what is around this) */
+                if ((n.k != TK_END && (int16_t)n.col < stop_col) || !accept(K_BAR)) break;
+                c = ident();
                 S names = name_list();
                 expect(K_DARROW);
                 lb_add(&alts, syn_mk(T_ALTC, 0, c, names, tactic_block()));
@@ -744,8 +772,8 @@ static S cmd_def(uint8_t v) {
     uint8_t kind = v == K_EXAMPLE ? DK_EXAMPLE : (v == K_THEOREM || v == K_LEMMA) ? DK_THEOREM : DK_DEF;
     if (v != K_EXAMPLE) name = ident();
     bs = binders(0);
-    if (v == K_AXIOM || is_tok(K_COLON)) { expect(K_COLON); ty = term(0); }
-    if (v == K_AXIOM) return syn_mk(C_AXIOM, 0, name, bs, ty);
+    if (v == K_KW_AXIOM || is_tok(K_COLON)) { expect(K_COLON); ty = term(0); }
+    if (v == K_KW_AXIOM) return syn_mk(C_AXIOM, 0, name, bs, ty);
     if (is_tok(K_BAR)) val = syn_mk(S_MATCHFUN, 0, match_alts(), 0, 0);
     else { expect(K_ASSIGN); val = term(0); }
     return syn_mk(C_DEF, kind, name, bs, syn_mk(S_PAIR, 0, ty, val, 0));
@@ -805,7 +833,7 @@ S parse_command(void) BANKED {
     if (t.k == TK_END) fail("expected command");
     if (t.k != TK_FIX) fail("expected command");
     switch (t.v) {
-    case K_DEF: case K_THEOREM: case K_LEMMA: case K_EXAMPLE: case K_AXIOM: pos++; return cmd_def((uint8_t)t.v);
+    case K_DEF: case K_THEOREM: case K_LEMMA: case K_EXAMPLE: case K_KW_AXIOM: pos++; return cmd_def((uint8_t)t.v);
     case K_INDUCTIVE: pos++; return cmd_inductive();
     case K_STRUCTURE: pos++; return cmd_structure();
     case K_UNIVERSE: {
@@ -850,6 +878,7 @@ S parse_command(void) BANKED {
     case K_H_REDUCE: pos++; return syn_mk(C_REDUCE, 0, term(0), 0, 0);
     case K_H_EVAL: pos++; return syn_mk(C_EVAL, 0, term(0), 0, 0);
     case K_H_PRINT: pos++; return syn_mk(C_PRINT, 0, term(0), 0, 0);
+    case K_H_AXIOMS: pos++; return syn_mk(C_AXIOMS, 0, ident(), 0, 0);
     case K_INIT_QUOT: pos++; return syn_mk(C_INITQUOT, 0, 0, 0, 0);
     }
     fail("expected command");

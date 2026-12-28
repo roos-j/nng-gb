@@ -7,16 +7,20 @@ equation lemmas (eqns.py), pretty printer, parser (syntax.py), token files (toke
 Library: sandbox/lib/*.lean. Tests: `python3 sandbox/tests/run_tests.py` (all pass).
 
 Generators:
+- `python3 sandbox/gen_sbtok.py` -> gb/sb/sbtok.[ch]: the token table from tokens.py. Saved files hold token numbers.
+- `python3 sandbox/gen_levels.py` -> sandbox/levels/*.lean: the game's worlds with the reference proofs.
 - `python3 sandbox/gen_sbenv.py` -> gb/sb/sbenv.[ch], sbd_*.c: the built-in library (Prelude, Logic, Nat,
-  MyNat, Arith) checked by the Python kernel, as ROM nodes/decls (banks 43-50 since the Arith library;
-  banks 16-22 are free now), name->decl table, decl->module table, a ROM name hash table
+  MyNat, Arith, Game, the worlds) checked by the Python kernel, as ROM nodes/decls (banks 43-49) without the
+  proofs of theorems (nobody unfolds them), what is visible after an import (`sb_mod_mask`), and for each
+  declaration the axioms it rests on (`sb_decl_ax`, for #print axioms), name->decl table, decl->module table, a ROM name hash table
   (`sb_name_hash`, 1024 slots, same hash as sb_core.c), notations, `N_xxx` defines for well-known names.
   Delete gb/sb/sbd_*.c before regenerating (the chunk count can change).
 - `python3 sandbox/gen_sbfiles.py` -> gb/sb/sbfiles.c (bank 29: tables and data) and sbfiles_16.c ... (more
-  data banks 16-18): the built-in files of the file manager, each with its ROM bank in `sbf_bank[]`.
+  data banks: `DATA_BANKS`): the built-in files of the file manager, each with its ROM bank in `sbf_bank[]`.
   The `Basic/` folder holds the library modules a file can import (Prelude, Logic, Nat, MyNat, Arith;
   long ones are split into view-only parts at command boundaries, e.g. Arith1..Arith6), followed by the
-  examples (Examples, MyNatDemo, Features, Recursion, LittleFermat) at the top level (`SBF_NBASIC`).
+  Levels folder (`SBF_NLEVELS`), then the examples (Examples, MyNatDemo, Tactics, Features, Recursion,
+  LittleFermat) at the top level.
   gb/sb/sbtestdata.c (bank 40) is for the test ROM only.
 
 ## Arith and LittleFermat
@@ -59,7 +63,10 @@ Speed rules learned on the way (each costs seconds on the Game Boy):
 | 36 | sb_rw.c | rw/nth_rewrite/unfold, kabstract, equation lemmas |
 | 37 | sb_match.c | match compilation, structural recursion (brecOn) |
 | 38 | sb_aux.c | casesOn, below, brecOn, noConfusionType, noConfusion |
-| 39 | sb_cmd.c | commands, session, imports |
+| 39 | sb_cmd.c | commands, session, imports, #print axioms |
+| 45 | sb_auto2.c | by_cases, contrapose, strong_induction, apply at, elimination of MyNat, order of overloads |
+| 46 | sb_simp.c | simp, simp_add |
+| 47 | sb_auto.c | tauto, decide, numbers |
 | 41 | sb_big.c | Nat literals up to 2048 bits |
 | 42 | sb_ui2.c | UI: file storage, file manager, next-token menu, name entry, running, messages |
 
@@ -99,6 +106,17 @@ Rules learned the hard way:
   features.lean) — 0 errors in Logic/Nat/MyNat, the 7 negative cases rejected.
 - Debug helpers: dbgsp.py (stack walk at low SP), dbgring.py (unifier event ring, SB_DEBUG builds),
   gbdec.py (decode nodes/names from PyBoy memory).
+
+## Tactics of the game (build 75)
+- `import Game` (every world does) sets GAME_MODE: rw and use do not try rfl at the end, as in the original.
+- MyNat numbers are `MyNat.ofNat lit`; decide and tauto calculate with ofNat_add, ofNat_mul, ofNat_pow, ofNat_ne and native
+  Nat literals, never by unfolding.
+- tauto is a tableau over linked lists of (proof, statement). simp matches one way without the unifier unless levels are open.
+- Overloaded operators try the type of their leftmost part first (`el_likely`): else nested sums double the work each time.
+- "Check theorem" believes the theorems before the cursor (`SS.only`): they become axioms for this check.
+- `K_...` in sbtok.h and the kinds of declarations in sb.h share a prefix: the word axiom is K_KW_AXIOM (as K_AXIOM it broke
+  every axiom command).
+- Times on the Game Boy: a world 40 to 170 s, a rewriting step about 1 s, a theorem at least 1.5 s.
 
 ## Not done / limitations
 - Mutual and nested inductive types (Python kernel supports them; C kernel: single inductives only).

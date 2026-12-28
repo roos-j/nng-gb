@@ -11,7 +11,8 @@ T_BVAR, T_FVAR, T_MVAR, T_SORT, T_CONST, T_APP, T_LAM, T_PI, T_LET, T_LETB, T_LI
 T_LZERO, T_LSUCC, T_LMAX, T_LIMAX, T_LPARAM, T_LMVAR, T_LCONS = range(12, 19)
 NIL = 0xFFFF
 KIND = {'axiom': 0, 'defn': 1, 'thm': 2, 'opaque': 3, 'quot': 4, 'induct': 5, 'ctor': 6, 'rec': 7}
-BANK0 = 43           # first ROM bank for sandbox data (banks 43-63; 16-22 are free since)
+BANK0 = 43           # first ROM bank for sandbox data
+BANKS = {}           # section -> its bank, where it is not simply the next one
 
 
 class Exporter:
@@ -95,7 +96,8 @@ def export(env, out_c, out_h, sess=None):
         b = bytearray()
         b += struct.pack('<HBB', ex.name(d.name), KIND[d.kind], len(d.lparams))
         for p in d.lparams: b += struct.pack('<H', ex.name(p))
-        b += struct.pack('<HHH', ex.expr(d.type), ex.expr(d.value) if d.value is not None else NIL, min(d.height, 0xFFFF))
+        b += struct.pack('<HHH', ex.expr(d.type), ex.expr(d.value) if d.value is not None and d.kind != 'thm' else NIL,          # (nobody unfolds a theorem; Basic/ and Levels/ have the proofs)
+                         min(d.height, 0xFFFF))
         if d.kind == 'induct':
             b += struct.pack('<BBBBB', d.nparams, d.nindices, 1 if d.is_rec else 0, getattr(d, 'nnested', 0), len(d.all))
             for n in d.all: b += struct.pack('<H', ex.name(n))
@@ -153,7 +155,7 @@ def export(env, out_c, out_h, sess=None):
         export.nnot = len(nts)
         f.write('const uint16_t sb_decl_off[%d] = {%s};\n' % (len(decl_off), ','.join(map(str, decl_off))))
         # ROM name hash (open addressing, same hash as sb_core.c name_hash): id + 1, 0 = empty
-        RNH = 1024
+        RNH = 2048
         assert len(ex.names) * 2 <= RNH
         tab = [0] * RNH
         for i, nm in enumerate(ex.names):
@@ -171,6 +173,15 @@ def export(env, out_c, out_h, sess=None):
         for i in range(len(order)):
             mods[i] = next(k for k, b in enumerate(MODULE_ENDS) if i < b)
         f.write('const uint8_t sb_decl_mod[%d] = {%s};\n' % (len(mods), ','.join(map(str, mods))))
+        # what #print axioms says: a bit for each of AXIOMS
+        from sandbox.commands import axioms_of
+        ax = [sum(1 << AXIOMS.index(a) for a in axioms_of(env, d.name)) for d in order]
+        f.write('const uint8_t sb_decl_ax[%d] = {%s};\n' % (len(ax), ','.join(map(str, ax))))
+        f.write('const uint16_t sb_axioms[%d] = {%s};\n' % (len(AXIOMS), ','.join(str(ex.name(a)) for a in AXIOMS)))
+        # modules: name, what is visible once it is imported
+        def closure(m): return {m}.union(*map(closure, MODULE_DEPS[m]))
+        f.write('const char sb_mod_name[%d][20] = {%s};\n' % (len(MODULES), ','.join('"%s"' % m for m in MODULES)))
+        f.write('const uint32_t sb_mod_mask[%d] = {%s};\n' % (len(MODULES), ','.join('%dUL' % sum(1 << MODULES.index(k) for k in closure(m)) for m in MODULES)))
     for bank, nm, ch in files:
         with open(os.path.join(os.path.dirname(out_c), 'sbd_%s.c' % nm), 'w') as f:
             f.write('#pragma bank %d\n#include <stdint.h>\nconst uint8_t %s[%d] = {\n' % (bank, nm, len(ch)))
@@ -181,11 +192,12 @@ def export(env, out_c, out_h, sess=None):
         f.write('#define SB_NNODES %d\n#define SB_NNAMES %d\n#define SB_NDECLS %d\n#define SB_NNOTATIONS %d\n' % (len(ex.nodes), len(ex.names), len(decl_bytes), export.nnot))
         for nm, (bank, nch, ln) in info.items():
             f.write('#define %s_BANK %d\n#define %s_LEN %d\n' % (nm.upper(), bank, nm.upper(), ln))
-        f.write('extern const uint16_t sb_name_off[];\nextern const uint16_t sb_decl_off[];\nextern const uint16_t sb_name_hash[];\n#define SB_RNH 1024\n')
+        f.write('extern const uint16_t sb_name_off[];\nextern const uint16_t sb_decl_off[];\nextern const uint16_t sb_name_hash[];\n#define SB_RNH 2048\n')
         f.write('extern const uint8_t sb_notations[];   /* SB_NNOTATIONS records of 6 bytes (Notation) */\n')
         for bank, nm, ch in files: f.write('extern const uint8_t %s[];\n' % nm)
         f.write('#define SB_TABLES_BANK %d\n#define SB_FIRST_CODE_BANK %d\n' % (tbank, tbank + 1))
-        f.write('extern const uint16_t sb_name_decl[];\nextern const uint8_t sb_decl_mod[];\n')
+        f.write('extern const uint16_t sb_name_decl[];\nextern const uint8_t sb_decl_mod[], sb_decl_ax[];\nextern const uint16_t sb_axioms[];\nextern const char sb_mod_name[][20];\nextern const uint32_t sb_mod_mask[];\n')
+        f.write('#define SB_NAXIOMS %d\n' % len(AXIOMS))
         f.write('#define SB_NMODULES %d\n' % len(MODULES))
         for i, m in enumerate(MODULES): f.write('#define MOD_%s %d\n' % (m.upper(), i))
         f.write('/* well-known names */\n')
@@ -195,12 +207,19 @@ def export(env, out_c, out_h, sess=None):
     return ex, info, files
 
 
-MODULES = ['Prelude', 'Logic', 'Nat', 'MyNat', 'Arith']
-MODULE_DEPS = {'Prelude': [], 'Logic': ['Prelude'], 'Nat': ['Prelude'], 'MyNat': ['Prelude'], 'Arith': ['Prelude', 'Nat']}
+from sandbox.gen_levels import DEPS as LEVEL_DEPS
+MODULES = ['Prelude', 'Logic', 'Nat', 'MyNat', 'Arith', 'Game', 'Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Algorithm', 'AdvAddition', 'LessOrEqual', 'AdvMultiplication', 'Divisibility', 'Prime']
+MODULE_DEPS = {'Prelude': [], 'Logic': ['Prelude'], 'Nat': ['Prelude'], 'MyNat': ['Prelude'], 'Arith': ['Prelude', 'Nat'], 'Game': ['MyNat'], **{w: d or ['Game'] for w, d in LEVEL_DEPS.items()}}
+from sandbox.commands import AXIOMS
 MODULE_ENDS = []
 KNOWN = '''Eq Eq.refl Eq.symm Eq.mpr Eq.mp Eq.rec congrArg propext Iff Iff.refl Iff.symm HEq HEq.refl Ne Ne.symm
 False False.elim True True.intro And Exists sorryAx Nat Nat.zero Nat.succ PProd PProd.mk PUnit PUnit.unit Prod
-Prod.mk Bool.true Bool.false Quot'''.split()
+Prod.mk Bool Bool.true Bool.false Quot
+Not Or Or.inl Or.inr Or.elim And.intro And.left And.right Iff.intro Iff.mp Iff.mpr congr Eq.trans Classical.em Classical.byContradiction Tauto.imp Tauto.not_and Tauto.not_imp
+of_eq_true eq_true eq_false Nat.ne_of_beq Nat.beq Nat.add Nat.mul Nat.pow MyNat MyNat.zero MyNat.succ MyNat.ofNat MyNat.add MyNat.mul MyNat.pow MyNat.fact MyNat.pred
+MyNat.ofNat_add MyNat.ofNat_mul MyNat.ofNat_pow MyNat.ofNat_ne MyNat.induction_on MyNat.cases_on MyNat.strong_rec
+eq_self ne_self and_true true_and and_false false_and or_true true_or or_false false_or not_true not_false MyNat.add_zero MyNat.zero_add Nat.add_zero Nat.zero_add
+MyNat.add_assoc MyNat.add_left_comm MyNat.add_comm Nat.add_assoc Nat.add_left_comm Nat.add_comm'''.split()
 
 
 if __name__ == '__main__':

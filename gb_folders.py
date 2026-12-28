@@ -5,16 +5,36 @@ from sandbox import gen_sbfiles as SF
 ok = True
 def check(name, c, info=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else info, flush=True)
-def sandbox(files=(), magic='F', cap=0):
+def as_before(data):
+    """a file as builds up to 74 wrote it: two tokens fewer in their table"""
+    out = []; i = 0
+    while i < len(data) and data[i]:
+        n = data[i]
+        if n in (1, 2, 4): k = 2 if n == 1 else 2 + data[i + 1]; out += data[i:i + k]
+        elif n == 3:
+            k = 2
+            while data[i + k - 1] & 0x80: k += 1
+            out += data[i:i + k]
+        else: n -= 16; assert n not in (39, 90 - 1); out.append(16 + (n - 2 if n >= 90 else n - 1 if n >= 40 else n)); k = 1
+        i += k
+    return bytes(out) + bytes(data[i:])
+def sandbox(files=(), magic='F'):
     """the file manager; files: (name, bytes) as an old build left them"""
     gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', '/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     data = [ord(c) for c in 'NGBE'] + [ord(c) for c in 'SB\0'] + [0] * 6 + [1] * N + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x7F, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA010 + i] = b
-    if files:
+    if files and magic in 'GH':                           # as build 74 left them, and as this one does
+        a = 0xA004 + 20 * 17 + 8 * 12; m[15, 0xA000] = ord('S'); m[15, 0xA001] = ord(magic); m[15, 0xA002] = len(files)
+        for k in range(96): m[15, a - 96 + k] = 0
+        for i, (n, d) in enumerate(files):
+            for j, c in enumerate(n.encode().ljust(12, b'\0') + bytes([a & 255, a >> 8, len(d) & 255, len(d) >> 8, 0])): m[15, 0xA004 + 17 * i + j] = c
+            for c in (as_before(d) if magic == 'G' else d): m[15, a] = c; a += 1
+        assert a <= 0xB714
+    elif files:
         a = 0xA0A4; m[15, 0xA000] = ord('S'); m[15, 0xA001] = ord(magic); m[15, 0xA002] = len(files)
         for i, (n, d) in enumerate(files):
             for j, c in enumerate(n.encode().ljust(12, b'\0') + bytes([a & 255, a >> 8, len(d) & 255, len(d) >> 8])): m[15, 0xA004 + 16 * i + j] = c
-            for c in d: m[15, a] = c; a += 1
+            for c in (as_before(d) if magic == 'F' else d): m[15, a] = c; a += 1
         assert a <= 0xB600
     gb.tick(90)
     for _ in range(10):
@@ -44,7 +64,7 @@ def files(gb):
     for i in range(n):
         e = list(m[15, 0xA004 + 17 * i:0xA004 + 17 * i + 17]); o = e[12] | e[13] << 8; l = e[14] | e[15] << 8
         out[bytes(e[:12]).split(b'\0')[0].decode()] = (e[16], bytes(m[15, o:o + l]))
-    assert m[15, 0xA000] == ord('S') and m[15, 0xA001] == ord('G'); return out
+    assert m[15, 0xA000] == ord('S') and m[15, 0xA001] == ord('H'); return out
 folders = lambda gb: [bytes(gb.p.memory[15, 0xA004 + 340 + 12 * k:0xA004 + 340 + 12 * k + 12]).split(b'\0')[0].decode() for k in range(8)]
 if __name__ == '__main__':
     # ten files, up to the last byte there was
@@ -54,6 +74,7 @@ if __name__ == '__main__':
     check('ten files of an old build: all there, byte for byte', [(n, f[n][1]) for n in f] == old and all(d == 0 for d, _ in f.values()), (len(f), gb.text()))
     check('  and listed', rows(gb)[:10] == [n for n, _ in old] or 'f0' in rows(gb)[0], rows(gb))
     gb.p.stop(save=False)
+    gb = sandbox(old, 'G'); f = files(gb); check('and those of build 74', [(n, f[n][1]) for n in f] == old, len(f)); gb.p.stop(save=False)
     gb = sandbox(old[:3]); check('no folders yet', folders(gb) == [''] * 8 and any('+ New folder' in r for r in rows(gb)), rows(gb)); gb.shot('/tmp/fo2.png')
     pick(gb, 'f1', 'select'); check('SELECT: what to do with a file', all(gb.has(x) for x in ('Move', 'Rename', 'Delete')), gb.text()); gb.press('a', 60); check('  move: no folders yet', gb.has('No folders'), gb.text()); gb.press('b', 60)
     pick(gb, '+ New folder'); name(gb, 'foo'); check('a folder', folders(gb)[:2] == ['foo', ''] and '> foo/' in rows(gb)[0], rows(gb))

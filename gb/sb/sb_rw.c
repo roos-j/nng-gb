@@ -5,6 +5,7 @@
 #include "sb_elab.h"
 #include "sbstatic.h"
 #include "sbenv.h"
+#include "sb_auto.h"
 
 void err_begin(void) BANKED;
 void err_end(void) BANKED;
@@ -296,6 +297,7 @@ void tac_rw(S tac) BANKED {
     memmove(side + 1, side, nside * 2);
     side[0] = g;
     st_replace_main(nside + 1, side);
+    if (GAME_MODE) return;
     /* rw tries rfl (syntactically, up to instantiation) */
     {
         E ty = meta_inst(st_gtype(g)), args[4];

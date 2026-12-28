@@ -51,6 +51,7 @@ uint8_t ui_glyph(const char **pp) BANKED {
         case 0x89A4: g = C_LE; break;       /* ≤ */
         case 0x89A5: g = 14; break;         /* ≥ */
         case 0x88A7: g = C_AND; break;      /* ∧ */
+        case 0x88A3: g = '|'; break;       /* ∣ */
         case 0x88A8: g = C_OR; break;       /* ∨ */
         case 0x8694: g = 21; break;         /* ↔ */
         case 0x8AA2: g = C_TURN; break;     /* ⊢ */

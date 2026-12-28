@@ -6,6 +6,9 @@
 #include "sb_elab.h"
 #include "sbstatic.h"
 #include "sbenv.h"
+#include "sb_auto.h"
+#define cs_flat (SBS->v.cs_flat)           /* names for all cases in a row (cs_isflat) */
+#define cs_isflat (SBS->v.cs_isflat)
 
 void err_begin(void) BANKED;
 void err_end(void) BANKED;
@@ -56,7 +59,7 @@ uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S gen) BANKED {
     E xt, I, iargs[10], targets[4], deps[12], keep = NIL, ctxl, goal_t, motive, lvl, rec_c, rt, minors[MAXCASES];
     SbNode h, c;
     Decl ind, rec;
-    uint8_t na, ni, nt = 0, nd = 0, ci, i, ncases = 0;
+    uint8_t na, ni, nt = 0, nd = 0, ci, i, ncases = 0, flat;
     uint16_t recn;
     xt = meta_whnf(meta_inst(lctx_type(x)));
     I = app_fn(xt);
@@ -82,6 +85,7 @@ uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S gen) BANKED {
         }
         if (!ok) return elim_general(g, x, use_ih, alts, gen);
     }
+    flat = cs_isflat; cs_isflat = 0;
     for (i = 0; i < ni && nt < 3; i++) targets[nt++] = iargs[ind.nparams + i];
     targets[nt++] = x;
     /* reverted dependencies: hypotheses after the targets that depend on them (and generalized ones) */
@@ -127,7 +131,7 @@ uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S gen) BANKED {
         env_find(cname, &cd);
         sb_rd(rt, &p);
         mt = meta_inst(p.a);
-        alt_names_for(alts, shortn, &given);
+        if (flat) given = cs_flat; else alt_names_for(alts, shortn, &given);
         t = mt;
         for (;;) {
             SbNode q;
@@ -152,6 +156,7 @@ uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S gen) BANKED {
             t = inst1(q.b, f);
             k++;
         }
+        if (flat) cs_flat = given;
         concl = head_beta(meta_inst(t));
         ng = st_new_goal(vis, concl, shortn);
         cur = ng;
@@ -366,7 +371,18 @@ void tac_cases(S tac, uint8_t use_ih) BANKED {
     uint8_t nr, i, nn = 0;
     syn_get(tac, &t);
     x = target_fvar(&g, t.x);
+    {
+        SbNode ty;
+        sb_rd(meta_inst(lctx_type(x)), &ty);
+        if ((t.a || !t.z) && TAG(ty) == T_CONST && ty.a == N_MyNat && env_kind(N_MyNat_induction_on) != 0xFF) {
+            nr = au_eliminate(g, x, use_ih ? N_MyNat_induction_on : N_MyNat_cases_on, t.z, t.y, newg);
+            st_replace_main(nr, newg);
+            return;
+        }
+    }
+    if (t.a) { cs_flat = t.z; cs_isflat = 1; t.z = 0; }
     nr = cs_elim(g, x, use_ih, t.z, t.y);
+    cs_isflat = 0;
     memcpy(res, case_res, nr * sizeof(CaseRes));
     if (t.z) {
         S a;

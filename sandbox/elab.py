@@ -426,11 +426,29 @@ class Elab:
         _, tok, a = stx
         return self.overloaded([fn for _, fn in self.s.notations.prefix[tok]], [a], expected, tok)
 
+    def hint(self, stx):
+        """the type a term probably has, by its leftmost part that says something: the name of a constant or None"""
+        k = stx[0]
+        if k == 'binop': return self.hint(stx[2]) or self.hint(stx[3])
+        if k in ('paren', 'app'): return self.hint(stx[1])
+        if k == 'ascribe': return self.s.resolve_const(stx[2][1]) if stx[2][0] == 'ident' else None
+        if k != 'ident': return None
+        f = self.lookup_local(stx[1]); t = None
+        if f is not None: t = self.m.inst(self.m.infer(f))
+        else:
+            c = self.s.resolve_const(stx[1])
+            if c is not None: t = self.env.get(c).type
+        while t is not None and t.k == 'pi': t = t.d
+        h = get_app_fn(t) if t is not None else None
+        return h.a if h is not None and h.k == 'const' else None
+
     def overloaded(self, fns, args, expected, tok):
         fns = [f for f in fns if self.s.resolve_const(f) is not None]
         if not fns: self.err('notation %r refers to unknown functions' % tok)
         if len(fns) == 1:
             return self.elab_app(('ident', fns[0]), args, expected)
+        h = next((x for x in map(self.hint, args) if x), None)         # the likely one first: nested operators would double the work each time
+        if h: fns = sorted(fns, key=lambda f: f.rpartition('.')[0] != h)
         errors = []
         for fn in fns:
             st = self.m.save()

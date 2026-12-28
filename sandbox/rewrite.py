@@ -157,13 +157,14 @@ def rw_tac(st, tac):
     for rev, rstx in rules:
         if loc:
             for hn in loc:
-                h = st.find_hyp(g, hn)
+                h = st.find_hyp(g, hn) if hn != '⊢' else None
                 g, new = rewrite_once(st, g, rev, rstx, h, nth)
                 side += new
         else:
             g, new = rewrite_once(st, g, rev, rstx, None, nth)
             side += new
     st.replace_main([g] + side)
+    if 'Game' in st.el.s.imported: return
     # rw tries rfl (with reducible transparency: syntactic up to instances)
     t = st.m.inst(st.gtype(g))
     f, args = get_app_fn_args(t)

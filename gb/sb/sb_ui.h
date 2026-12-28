@@ -11,11 +11,11 @@ typedef struct {
     uint8_t last_err, last_ok, last_run; uint16_t first_err;
     char status[21];
     char hist[6][14];               /* names typed on the keyboard (most recent first) */
-    uint8_t dir, sel, sel0;         /* (kept when a file is opened) the folder shown in the file manager: 0 the top level, 1.. the user's, DIR_BASIC; the row; that of the top level */
+    uint8_t dir, sel, sel0;         /* (kept when a file is opened) the folder shown in the file manager: 0 the top level, 1.. the user's, DIR_BASIC, DIR_LEVELS; the row; that of the top level */
 } EdState;
 
 typedef struct {
-    uint8_t items[124], nitems, have[16];
+    uint8_t items[NTOK + 4], nitems, have[17];
     uint16_t cand_off[32]; uint8_t ncand; uint16_t cand_top;
     uint16_t vt_len; uint8_t nuser, lm_select;
 } UiScratch;
@@ -44,7 +44,7 @@ void ed_newline(void) BANKED;
 void ed_indent(int8_t d) BANKED;
 void sb_main(void) BANKED;
 
-/* the user's files: SRAM bank 15. 'S' 'G', how many files; FS_MAXF entries; the folders' names (they lie at the front, 0: none); the files' bytes.
+/* the user's files: SRAM bank 15. 'S' 'H', how many files; FS_MAXF entries; the folders' names (they lie at the front, 0: none); the files' bytes.
    A name is there once, whatever the folder: import knows no folders */
 #define FS_BANK 15
 #define FS_MAGIC ((uint8_t *)0xA000)
@@ -57,6 +57,7 @@ void sb_main(void) BANKED;
 #define FS_END 0xB714
 typedef struct { char name[12]; uint16_t off, len; uint8_t dir; } FsEnt;
 #define DIR_BASIC 254
+#define DIR_LEVELS 253
 
 /* sb_ui2.c */
 void fs_init(void) BANKED;

@@ -42,12 +42,25 @@ static void fs_convert(void) {
     memmove((uint8_t *)FS_DATA, (uint8_t *)OLD_DATA, t - OLD_DATA);
     for (i = FS_N; i; i--) { memcpy(&e, (uint8_t *)0xA004 + (i - 1) * 16, 16); e.off += FS_DATA - OLD_DATA; memcpy(FS_ENT + i - 1, &e, sizeof e); }
 }
+/* up to build 74 there were fewer tokens: "#print axioms" (behind the 39 words) and the divisor sign (behind the symbols, before the names of tactics) are new */
+static void tok_convert(uint8_t *p, uint16_t len) {
+    uint8_t *e = p + len, n;
+    while (p < e && *p) {
+        n = *p;
+        if (n == 1) p += 2;
+        else if (n == 2 || n == 4) p += 2 + p[1];
+        else if (n == 3) { p++; while (*p++ & 0x80) ; }
+        else { n -= 0x10; *p++ += n >= 88 ? 2 : n >= 39 ? 1 : 0; }
+    }
+}
 void fs_init(void) BANKED {
+    uint8_t i;
     sb_ram_bank(FS_BANK);
-    if (FS_MAGIC[0] == 'S' && FS_MAGIC[1] == 'G' && FS_N <= FS_MAXF) return;
-    if (FS_MAGIC[0] == 'S' && FS_MAGIC[1] == 'F' && FS_N <= 10) fs_convert(); else FS_N = 0;
-    memset(FS_DIRS, 0, FS_MAXD * 12);
-    FS_MAGIC[0] = 'S'; FS_MAGIC[1] = 'G';
+    if (FS_MAGIC[0] == 'S' && FS_MAGIC[1] == 'H' && FS_N <= FS_MAXF) return;
+    if (FS_MAGIC[0] != 'S' || (FS_MAGIC[1] != 'F' && FS_MAGIC[1] != 'G') || FS_N > (FS_MAGIC[1] == 'F' ? 10 : FS_MAXF)) { FS_N = 0; FS_MAGIC[1] = 'F'; }
+    if (FS_MAGIC[1] == 'F') { fs_convert(); memset(FS_DIRS, 0, FS_MAXD * 12); }
+    for (i = 0; i < FS_N; i++) tok_convert((uint8_t *)FS_ENT[i].off, FS_ENT[i].len);
+    FS_MAGIC[0] = 'S'; FS_MAGIC[1] = 'H';
 }
 static uint8_t fs_n(void) { sb_ram_bank(FS_BANK); return FS_N; }
 static uint16_t fs_tail(void) {
@@ -208,7 +221,7 @@ static void vt_show(const char *head) {
 }
 
 /* ---------------------------------------------------------------- running Lean */
-static void run_buffer(uint16_t cursor, uint16_t stop) {
+static void run_buffer(uint16_t cursor, uint16_t stop, uint16_t only) {
     uint16_t t, n;
     uint8_t i, k;
     uint16_t pos;
@@ -232,7 +245,7 @@ static void run_buffer(uint16_t cursor, uint16_t stop) {
     sb_init();
     sess_begin();
     SS.main_off = t; SS.main_len = n;
-    SS.cursor = cursor; SS.stop_pos = stop;
+    SS.cursor = cursor; SS.stop_pos = stop; SS.only = only;
     SS.progress = 0xFF;
     ui_progress(0, 1);
     {
@@ -312,7 +325,7 @@ static uint16_t cmd_start(uint16_t i) {
     Tk t;
     while (i > 0) {
         tk_get(i - 1, &t);
-        if (t.k == TK_FIX && t.col == 0 && t.v < TOK_FIRST_SYM && (t.v <= K_IMPORT || t.v == K_H_CHECK || t.v == K_H_REDUCE || t.v == K_H_EVAL || t.v == K_H_PRINT)) return i - 1;
+        if (t.k == TK_FIX && t.col == 0 && t.v < TOK_FIRST_SYM && (t.v <= K_IMPORT || t.v == K_H_CHECK || t.v == K_H_REDUCE || t.v == K_H_EVAL || t.v == K_H_PRINT || t.v == K_H_AXIOMS)) return i - 1;
         i--;
     }
     return 0;
@@ -536,7 +549,7 @@ static uint8_t ed_save(uint8_t ask) {
     strcpy(ED.status, "Saved.");
     return 1;
 }
-static const char *const ed_menu_items[] = {"Check file", "Goals at cursor", "Messages", "Indent +2", "Indent -2",
+static const char *const ed_menu_items[] = {"Check file", "Check theorem", "Goals at cursor", "Messages", "Indent +2", "Indent -2",
                                              "Save", "Save as...", "Close"};
 static void ed_menu_item(uint8_t i, char *buf) { strcpy(buf, ed_menu_items[i]); }
 static void ui_editor(void) {
@@ -557,25 +570,27 @@ static void ui_editor(void) {
         if (k & J_B) { if (ED.readonly) sfx(SFX_ERR); else { ed_backspace(); sfx(SFX_UNDO); } }
         if (k & J_SELECT) { if (!ED.readonly) { ed_newline(); sfx(SFX_MOVE); } }
         if (k & J_START) {
-            uint8_t c = list_menu("Menu", 8, ed_menu_item, 0, "A:ok  B:back");
+            uint8_t c = list_menu("Menu", 9, ed_menu_item, 0, "A:ok  B:back");
             switch (c) {
-            case 0:
-                run_buffer(0xFFFF, 0xFFFF);
+            case 0: case 1: {                 /* the file, or the theorem at the cursor: those before it are believed */
+                uint16_t p = c ? cmd_start(ED.cur < ntoks ? ED.cur + 1 : ED.cur) : 0;
+                if (c) run_buffer(0xFFFF, p, p); else run_buffer(0xFFFF, 0xFFFF, 0xFFFF);
                 if (!ED.status[0]) {
                     if (last_err) { strcpy(ED.status, "Errors: see Messages"); if (first_err_pos != 0xFFFF) { ED.cur = first_err_pos; ED.cline = 0; if (ED.cur < ntoks) { Tk t; tk_get(ED.cur, &t); ED.cline = t.line; } } sfx(SFX_ERR); }
                     else { strcpy(ED.status, "All good!"); sfx(SFX_GOAL); }
                 }
                 break;
-            case 1:
-                run_buffer(ED.cur, ED.cur);
+            }
+            case 2:
+                run_buffer(ED.cur, ED.cur, cmd_start(ED.cur < ntoks ? ED.cur + 1 : ED.cur));
                 show_messages(1);
                 break;
-            case 2: show_messages(0); break;
-            case 3: if (!ED.readonly) ed_indent(2); break;
-            case 4: if (!ED.readonly) ed_indent(-2); break;
-            case 5: ed_save(0); break;
-            case 6: ed_save(1); break;
-            case 7:
+            case 3: show_messages(0); break;
+            case 4: if (!ED.readonly) ed_indent(2); break;
+            case 5: if (!ED.readonly) ed_indent(-2); break;
+            case 6: ed_save(0); break;
+            case 7: ed_save(1); break;
+            case 8:
                 if (ED.dirty && !confirm("Discard changes?")) break;
                 return;
             }
@@ -585,14 +600,15 @@ static void ui_editor(void) {
 }
 
 /* ---------------------------------------------------------------- file manager */
-/* the top level: the user's folders and files, the Basic folder (the library modules you can import), the examples, and what makes new ones */
-#define NTOP (SBF_N - SBF_NBASIC)
+/* the top level: the user's folders and files, the Basic folder (the library modules you can import), the Levels folder (the game's worlds, modules as well), the examples, and what makes new ones */
+#define FIRST_EX (SBF_NBASIC + SBF_NLEVELS)
+#define NTOP (SBF_N - FIRST_EX)
 static void builtin_name(uint8_t i, char *buf) {
     const char *p;
     sb_rom_copy(SBF_BANK, &sbf_name[i], &p, 2);
     buf[0] = '*'; buf[1] = ' ';
-    sb_rom_copy(SBF_BANK, p, buf + 2, 14);
-    buf[16] = 0;
+    sb_rom_copy(SBF_BANK, p, buf + 2, 18);
+    buf[19] = 0;
 }
 static char *dir_name(uint8_t k) { sb_ram_bank(FS_BANK); return FS_DIRS + (k - 1) * 12; }      /* from 1 on */
 static uint8_t ndirs(void) { uint8_t k = 0; while (k < FS_MAXD && *dir_name(k + 1)) k++; return k; }
@@ -606,14 +622,15 @@ static uint8_t nfold;
 static void dir_item(uint8_t i, char *buf) { buf[0] = '>'; buf[1] = ' '; strncpy(buf + 2, dir_name(i + 1), 12); strcat(buf, "/"); }
 static void to_item(uint8_t i, char *buf) { if (i) dir_item(i - 1, buf); else strcpy(buf, "(no folder)"); }
 static void file_item(uint8_t i, char *buf) {
-    if (ED.dir == DIR_BASIC) { builtin_name(i, buf); return; }
+    if (ED.dir >= DIR_LEVELS) { builtin_name(ED.dir == DIR_BASIC ? i : SBF_NBASIC + i, buf); return; }
     if (i < nfold) { dir_item(i, buf); return; }
     i -= nfold;
     if (i < nuser) { FsEnt *e = fe(in_dir(i)); memcpy(buf, e->name, 12); buf[12] = 0; return; }
     i -= nuser;
     if (!ED.dir) {
         if (!i--) { strcpy(buf, "> Basic/"); return; }
-        if (i < NTOP) { builtin_name(SBF_NBASIC + i, buf); return; }
+        if (!i--) { strcpy(buf, "> Levels/"); return; }
+        if (i < NTOP) { builtin_name(FIRST_EX + i, buf); return; }
         i -= NTOP;
     }
     strcpy(buf, i ? "+ New folder" : "+ New file");
@@ -672,17 +689,17 @@ uint8_t ui_files(void) BANKED {
     fs_init();
     nfold = ED.dir ? 0 : ndirs();
     nuser = in_dir(255);
-    n = ED.dir == DIR_BASIC ? SBF_NBASIC : ED.dir ? nuser + 1 : nfold + nuser + 1 + NTOP + 2;
-    strcpy(nm, !ED.dir ? "Sandbox: files" : "Basic");
-    if (ED.dir && ED.dir != DIR_BASIC) { memcpy(nm, dir_name(ED.dir), 12); nm[12] = 0; }
-    c = list_menu(nm, n, file_item, ED.sel, ED.dir == DIR_BASIC ? "A:open B:back" : ED.dir ? "A:open SEL:edit B:back" : "A:open SEL:edit B:out");
+    n = ED.dir == DIR_BASIC ? SBF_NBASIC : ED.dir == DIR_LEVELS ? SBF_NLEVELS : ED.dir ? nuser + 1 : nfold + nuser + 2 + NTOP + 2;
+    strcpy(nm, !ED.dir ? "Sandbox: files" : ED.dir == DIR_BASIC ? "Basic" : "Levels");
+    if (ED.dir && ED.dir < DIR_LEVELS) { memcpy(nm, dir_name(ED.dir), 12); nm[12] = 0; }
+    c = list_menu(nm, n, file_item, ED.sel, ED.dir >= DIR_LEVELS ? "A:open B:back" : ED.dir ? "A:open SEL:edit B:back" : "A:open SEL:edit B:out");
     if (c == 255) {
         if (!ED.dir) return !confirm("Leave the sandbox?");
         ED.dir = 0; ED.sel = ED.sel0;
         return 1;
     }
     ED.sel = c;
-    if (ED.dir == DIR_BASIC) { ed_open(c, 1); goto edit; }
+    if (ED.dir >= DIR_LEVELS) { ed_open(ED.dir == DIR_BASIC ? c : SBF_NBASIC + c, 1); goto edit; }
     if (c < nfold) {
         if (lm_select) manage_dir(c + 1);
         else { ED.sel0 = c; ED.sel = 0; ED.dir = c + 1; }
@@ -697,8 +714,9 @@ uint8_t ui_files(void) BANKED {
     }
     c -= nuser;
     if (!ED.dir) {
-        if (!c--) { ED.sel0 = ED.sel; ED.sel = 0; ED.dir = DIR_BASIC; return 1; }
-        if (c < NTOP) { ed_open(SBF_NBASIC + c, 1); goto edit; }
+        if (c < 2) { ED.sel0 = ED.sel; ED.sel = 0; ED.dir = c ? DIR_LEVELS : DIR_BASIC; return 1; }
+        c -= 2;
+        if (c < NTOP) { ed_open(FIRST_EX + c, 1); goto edit; }
         c -= NTOP;
     }
     if (c) {

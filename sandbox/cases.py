@@ -76,7 +76,7 @@ def elim(st, g, x, use_ih, alt_names, generalizing=()):
         bs = []
         t = mt
         short = cname.split('.')[-1]
-        given = list(alt_names.get(short, []))
+        given = alt_names.names if isinstance(alt_names, _Flat) else list(alt_names.get(short, []))
         fields = []
         ihs = []
         k = 0
@@ -244,20 +244,30 @@ def _arrows(ts, concl):
     return r
 
 
+class _Flat:
+    """names in a row, for one constructor after the other (elim takes from the list)"""
+    def __init__(self, names): self.names = names
+    def get(self, short, default): return self
+
+
 def induction_tac(st, tac):
-    _, tstx, gen, alts = tac
-    _run(st, tstx, gen, alts, True)
+    _, tstx, gen, alts, flat = tac
+    _run(st, tstx, gen, alts, True, flat)
 
 
 def cases_tac(st, tac):
-    _, tstx, gen, alts = tac
-    _run(st, tstx, gen, alts, False)
+    _, tstx, gen, alts, flat = tac
+    _run(st, tstx, gen, alts, False, flat)
 
 
-def _run(st, tstx, gen, alts, use_ih):
+def _run(st, tstx, gen, alts, use_ih, flat=None):
     g = st.main()
     g, x = _target_fvar(st, g, tstx)
     alt_names = {c: names for c, names, _ in alts}
+    if not alts and st.m.inst(st.ltype(x)) == const('MyNat') and 'MyNat.induction_on' in st.el.env:
+        from .auto import eliminate
+        st.replace_main(eliminate(st, g, x, 'MyNat.induction_on' if use_ih else 'MyNat.cases_on', flat or [], gen)); return
+    if flat: alt_names = _Flat(flat)
     res = elim(st, g, x, use_ih, alt_names, gen)
     if alts:
         known = {r[0] for r in res}

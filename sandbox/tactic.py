@@ -254,6 +254,10 @@ def t_refine(st, tac):
 
 
 def t_apply(st, tac):
+    if len(tac) > 2 and tac[2]:
+        from .auto import apply_at
+        for hn in tac[2]: apply_at(st, tac[1][0], hn)
+        return
     g = st.main()
     el = st.el
     st.set_locals(g)
@@ -327,9 +331,10 @@ def t_exists(st, tac):
         rest = inst1(ct.d, wv)
         rest = st.m.whnf(rest)
         if rest.k != 'pi': raise TacticError('exists: too many witnesses')
-        ng = st.new_goal(st.ctx(g), rest.c)
+        ng = st.new_goal(st.ctx(g), head_beta(st.m.inst(rest.c)))
         close_with(st, g, apps(const(c.name, I.b), *args[:d.nparams], wv, ng))
         st.replace_main([ng])
+    if tac[0] == 'use' and 'Game' in st.el.s.imported: return
     # Lean's `exists` finishes with `trivial`; Mathlib's `use` with `rfl`: try both, silently
     g = st.goals[0] if st.goals else None
     if g is not None and not st.m.is_assigned(g):
@@ -763,7 +768,16 @@ def t_cases(st, tac):
     cases_tac(st, tac)
 
 
+def auto(n):
+    def f(st, tac):
+        from . import auto as A
+        getattr(A, n)(st, tac)
+    return f
+
+
 TACTICS = {
+    'tauto': auto('t_tauto'), 'decide': auto('t_decide'), 'simp': auto('t_simp'), 'simp_add': auto('t_simp_add'), 'by_cases': auto('t_by_cases'),
+    'contrapose': auto('t_contrapose'), 'strong_induction': auto('t_strong'),
     'seq': t_seq, 'intro_then': t_intro_then, 'intro': t_intro, 'intros': t_intro, 'exact': t_exact,
     'refine': t_refine, 'apply': t_apply, 'exists': t_exists, 'use': t_exists, 'rfl': t_rfl, 'symm': t_symm,
     'constructor': t_constructor, 'left': t_left_right, 'right': t_left_right, 'exfalso': t_exfalso,

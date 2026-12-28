@@ -29,7 +29,7 @@ typedef struct {
     E ka_pat, ka_pf; uint8_t ka_ptag, ka_pn, ka_found; uint16_t ka_phead, ka_occ, ka_count;
     uint16_t rw_newg[8]; uint8_t rw_nnew; uint16_t dl_c; E dl_val, dl_lps;
     /* sb_match, sb_cmd, sb_cases */
-    E rr_below; char vbuf[24]; uint8_t vlen, eq_counter, neqv; uint16_t eq_vars[8]; CaseRes caseres[MAXCASES];
+    S cs_flat; uint8_t cs_isflat; E rr_below; char vbuf[24]; uint8_t vlen, eq_counter, neqv; uint16_t eq_vars[8]; CaseRes caseres[MAXCASES];
     /* sb_aux */
     uint16_t ind_name; Decl ind, rec; E ps[8], idx[4], mins[10], ms1, maj, res, below_c;
     E nc_ps[8], nc_P, nc_x, nc_y, nc_It, nc_V, nc_ilv, nc_lps, nc_Isort; uint8_t nc_np;
@@ -45,7 +45,7 @@ typedef struct {
 typedef struct {
     SbVars v;
     uint16_t nat_ids[14]; uint8_t nat_ready;   /* sb_tc */
-    uint8_t modmask;                           /* visible built-in modules (bit per module) */
+    uint32_t modmask;                          /* visible built-in modules (bit per module) */
     E tc_a[16], tc_b[16], tc_c[16];            /* type checker scratch (non-recursive uses only) */
     Sess ss;                                   /* elaborator session (per file) */
     EdState ed;                                /* editor (sb_ui) */

@@ -5,6 +5,7 @@
 #include "sb_elab.h"
 #include "sbstatic.h"
 #include "sbenv.h"
+#include "sb_auto.h"
 
 void err_begin(void) BANKED;
 void err_end(void) BANKED;
@@ -516,12 +517,13 @@ static void ta_exists(Syn *t) {
         rest = meta_whnf(inst1(p.b, wv));
         sb_rd(rest, &p);
         if (TAG(p) != T_PI) sb_fail("exists: too many witnesses");
-        ng = st_new_goal(meta_mctx(g), p.a, 0xFFFF);
+        ng = st_new_goal(meta_mctx(g), au_head_beta(meta_inst(p.a)), 0xFFFF);
         st_close_with(g, mk_app(mk_app(cc, wv), mk_mvar(ng)));
         replace_main1(ng);
         (void)ni;
         w = wc.y;
     }
+    if (t->a && GAME_MODE) return;
     if (EL.ngoals && !meta_assigned(EL.goals[0])) attempt(mk_tac0(T_TRIVIAL));
 }
 
@@ -740,7 +742,14 @@ void tac_run(S tac) BANKED {
     case T_INTRO: ta_intro(&t); return;
     case T_EXACT: ta_exact(&t); return;
     case T_REFINE: ta_refine(&t); return;
-    case T_APPLY: ta_apply(&t); return;
+    case T_APPLY: if (t.y) au_apply_at(&t); else ta_apply(&t); return;
+    case T_TAUTO: au_tauto(); return;
+    case T_DECIDE: au_decide(); return;
+    case T_SIMP: au_simp(&t, 0); return;
+    case T_SIMPADD: au_simp(&t, 1); return;
+    case T_BYCASES: au_by_cases(&t); return;
+    case T_CONTRAPOSE: au_contrapose(&t); return;
+    case T_STRONG: au_strong(&t); return;
     case T_EXISTS: ta_exists(&t); return;
     case T_RFL: ta_rfl(); return;
     case T_SYMM: ta_symm(&t); return;

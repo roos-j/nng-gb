@@ -8,7 +8,7 @@ inductive True : Prop where
 inductive False : Prop
 
 def Not (a : Prop) : Prop := a → False
-prefix:max "¬" => Not
+prefix:40 "¬" => Not
 
 def False.elim {C : Sort u} (h : False) : C := False.rec (motive := fun _ => C) h
 
@@ -164,3 +164,99 @@ inductive Option (α : Type u) where
   | none : Option α
   | some (val : α) : Option α
 init_quot
+
+-- Lean's three axioms are propext (above), Quot.sound and Classical.choice.
+axiom Quot.sound {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Quot.mk r a = Quot.mk r b
+
+inductive Nonempty (α : Sort u) : Prop where
+  | intro (val : α) : Nonempty α
+
+axiom Classical.choice {α : Sort u} : Nonempty α → α
+
+theorem funext {α : Sort u} {β : Sort v} {f g : α → β} (h : ∀ x, f x = g x) : f = g :=
+  congrArg (fun (q : Quot (fun (f g : α → β) => ∀ x, f x = g x)) (x : α) => Quot.lift (fun (f : α → β) => f x) (fun (a b : α → β) (hab : ∀ x, a x = b x) => hab x) q)
+    (Quot.sound (r := fun (f g : α → β) => ∀ x, f x = g x) h)
+
+structure Subtype {α : Sort u} (p : α → Prop) where
+  val : α
+  property : p val
+
+theorem congr {α : Sort u} {β : Sort v} {f₁ f₂ : α → β} {a₁ a₂ : α} (h₁ : f₁ = f₂) (h₂ : a₁ = a₂) : f₁ a₁ = f₂ a₂ :=
+  Eq.trans (congrArg (fun f => f a₁) h₁) (congrArg f₂ h₂)
+
+namespace Classical
+
+theorem nonempty_of_exists {α : Sort u} {p : α → Prop} (h : ∃ x, p x) : Nonempty (Subtype p) := by
+  cases h with
+  | intro w hw => exact Nonempty.intro (Subtype.mk w hw)
+
+def choose {α : Sort u} {p : α → Prop} (h : ∃ x, p x) : α := (choice (nonempty_of_exists h)).val
+
+theorem choose_spec {α : Sort u} {p : α → Prop} (h : ∃ x, p x) : p (choose h) := (choice (nonempty_of_exists h)).property
+
+-- the excluded middle, from the three axioms (Diaconescu)
+theorem em_aux (p : Prop) (U V : Prop → Prop) (hUV : p → U = V) (exU : ∃ x, U x) (exV : ∃ x, V x)
+    (hu : choose exU = True ∨ p) (hv : choose exV = False ∨ p) : p ∨ ¬p := by
+  cases hu with
+  | inr hp => exact Or.inl hp
+  | inl hu =>
+    cases hv with
+    | inr hp => exact Or.inl hp
+    | inl hv =>
+      right
+      intro hp
+      have h1 : choose exU = choose exV := by
+        have h2 := hUV hp
+        cases h2
+        rfl
+      rw [hu, hv] at h1
+      exact Eq.mp h1 True.intro
+
+theorem em (p : Prop) : p ∨ ¬p :=
+  em_aux p (fun x => x = True ∨ p) (fun x => x = False ∨ p)
+    (fun hp => funext (fun x => propext ⟨fun _ => Or.inr hp, fun _ => Or.inr hp⟩))
+    ⟨True, Or.inl rfl⟩ ⟨False, Or.inl rfl⟩
+    (choose_spec (p := fun x => x = True ∨ p) ⟨True, Or.inl rfl⟩)
+    (choose_spec (p := fun x => x = False ∨ p) ⟨False, Or.inl rfl⟩)
+
+theorem byContradiction {p : Prop} (h : ¬p → False) : p := by
+  cases em p with
+  | inl hp => exact hp
+  | inr hn => exact False.elim (h hn)
+
+end Classical
+
+-- what the tactics tauto, by_cases and simp build their proofs from
+theorem Or.elim {a b c : Prop} (h : a ∨ b) (left : a → c) (right : b → c) : c := by
+  cases h with
+  | inl h => exact left h
+  | inr h => exact right h
+theorem Tauto.imp {a b c : Prop} (h : a → b) (left : ¬a → c) (right : b → c) : c :=
+  Or.elim (Classical.em a) (fun ha => right (h ha)) left
+theorem Tauto.not_and {a b c : Prop} (h : ¬(a ∧ b)) (left : ¬a → c) (right : ¬b → c) : c :=
+  Or.elim (Classical.em a) (fun ha => right (fun hb => h ⟨ha, hb⟩)) left
+theorem Tauto.not_imp {a b : Prop} (h : ¬(a → b)) : a := Classical.byContradiction (fun hn => h (fun ha => False.elim (hn ha)))
+theorem of_eq_true {p : Prop} (h : p = True) : p := Eq.mpr h True.intro
+theorem eq_true {p : Prop} (h : p) : p = True := propext ⟨fun _ => True.intro, fun _ => h⟩
+theorem eq_false {p : Prop} (h : ¬p) : p = False := propext ⟨h, fun hf => False.elim hf⟩
+theorem eq_self {α : Sort u} (a : α) : (a = a) = True := eq_true rfl
+theorem and_true (p : Prop) : (p ∧ True) = p := propext ⟨fun h => h.left, fun h => ⟨h, True.intro⟩⟩
+theorem true_and (p : Prop) : (True ∧ p) = p := propext ⟨fun h => h.right, fun h => ⟨True.intro, h⟩⟩
+theorem and_false (p : Prop) : (p ∧ False) = False := eq_false (fun h => h.right)
+theorem false_and (p : Prop) : (False ∧ p) = False := eq_false (fun h => h.left)
+theorem or_true (p : Prop) : (p ∨ True) = True := eq_true (Or.inr True.intro)
+theorem true_or (p : Prop) : (True ∨ p) = True := eq_true (Or.inl True.intro)
+theorem or_false (p : Prop) : (p ∨ False) = p := propext ⟨fun h => Or.elim h (fun h => h) False.elim, Or.inl⟩
+theorem false_or (p : Prop) : (False ∨ p) = p := propext ⟨fun h => Or.elim h False.elim (fun h => h), Or.inr⟩
+theorem not_true : (¬True) = False := eq_false (fun h => h True.intro)
+theorem not_false : (¬False) = True := eq_true (fun h => h)
+theorem ne_self {α : Sort u} (a : α) : (a ≠ a) = False := eq_false (fun h => h rfl)
+theorem Nat.beq_self (n : Nat) : Nat.beq n n = Bool.true := by
+  induction n with
+  | zero => rfl
+  | succ d hd => exact hd
+theorem Nat.ne_of_beq (m n : Nat) (h : Nat.beq m n = Bool.false) : m ≠ n := by
+  intro e
+  cases e
+  rw [Nat.beq_self] at h
+  contradiction

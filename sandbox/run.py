@@ -5,6 +5,7 @@ from sandbox.elab import Session
 LIB = os.path.join(os.path.dirname(__file__), 'lib')
 def loader(name):
     p = os.path.join(LIB, name + '.lean')
+    if not os.path.exists(p): p = os.path.join(LIB, '..', 'levels', name + '.lean')
     return open(p).read() if os.path.exists(p) else None
 def session():
     return Session(loader=loader)

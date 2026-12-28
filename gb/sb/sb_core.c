@@ -154,7 +154,7 @@ void sb_init(void) BANKED {
     sb_ram_forget();
     hash_clear();
     sb_top = 1; sb_perm = 1; sb_nfvars = 0; perm_fvars = 0; sb_err = 0;
-    SBS->modmask = 0xFF;
+    SBS->modmask = 0xFFFFFFFF;
     big_reset_perm();
     sb_ram_bank(SB_USER_BANK);
     memset((void *)0xA000, 0, 0x400);
