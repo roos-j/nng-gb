@@ -185,10 +185,8 @@ song('algorithm', 7, 8, '|'.join(map(_x, _r)), 'Cm Fm G7 Cm Ab D Gm C7 Fm Bb Eb 
 song('divisibility', 8, 6, 'C4:2 E4:2 G4:2 | G4:2 G5:2 G5:2 | r:2 E5:2 E5:2 | r:4 C4:2 | C4:2 E4:2 G4:2 | G4:2 G5:2 G5:2 | r:2 F5:2 F5:2 | r:4 B3:2 | B3:2 D4:2 A4:2 | A4:2 A5:2 A5:2 | r:2 F5:2 F5:2 | r:4 B3:2 |'
      'B3:2 D4:2 A4:2 | A4:2 A5:2 A5:2 | r:2 E5:2 E5:2 | r:4 C4:2 | C4:2 E4:2 G4:2 | C5:2 C6:2 C6:2 | r:2 G5:2 G5:2 | r:4 C4:2 | C4:2 E4:2 G4:2 | C5:2 C6:2 C6:2 | r:2 A5:2 A5:2 | r:4 D4:2 |'
      'D4:2 F4:2 A4:2 | A4:2 F#4:2 G4:2 | E5:4 r:2 | C5:4 r:2 | E4:4 D4:2 | A4:4 G4:2 | C4:4 r:2 | r:6', 'C C C C C C G7 G7 G7 G7 G7 G7 G7 G7 C C C C C C C C F F Dm Dm C C C G7 C C', 'pah', 'waltz', env=0x94, henv=0x43)
-# the temple: Satie, the first Gymnopedie
-_y = 'r:2 F#5:2 A5:2 | G5:2 F#5:2 C#5:2 | B4:2 C#5:2 D5:2 | A4:4 r:2 |'
-song('prime', 12, 6, 'r:6 | r:6 |' + _y + 'F#4:4 r:2 | r:6 | r:6 | r:6 |' + _y + 'C#5:4 r:2 | F#5:4 r:2 | E4:4 r:2 | r:6 | r:6 | r:6', 'Bm F#m ' * 7 + 'F#m Bm Em Em A7 A7', 'sway',
-     b='|'.join(['G2:4 r:2', 'D3:4 r:2'] * 7 + [x + ':4 r:2' for x in ('F#2', 'B2', 'E3', 'E3', 'A2', 'A2')]), env=0x96, henv=0x44, lo='A3')
+# the temple: the title's Canon comes back at the end of the way (the same bars, so it takes no room)
+SONGS.append({**next(s for s in SONGS if s['name'] == 'title'), 'name': 'prime'})
 # ---- a level: Mozart, the great G minor symphony; between its phrases there is room to think
 _f = 'D5:2 Eb5 D5 D5:2 Eb5 D5 | D5:2 Bb5:2 r:2 Bb5 A5 | G5:2 G5 F5 Eb5:2 Eb5 D5 | C5:2 C5:2 r:2 D5 C5 | C5:2 D5 C5 C5:2 D5 C5 | C5:2 A5:2 r:2 A5 G5 | F#5:2 F#5 Eb5 D5:2 D5 C5 | Bb4:2 Bb4:2 r:4 |'
 _k = 'Gm Gm Eb Cm D7 D7 D7 Gm '

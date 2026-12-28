@@ -446,3 +446,4 @@ exact wording was not kept; they are summarized.
   - Found on the way: decide and trivial took two results above 60000 for equal, so 300 * 300 = 400 * 400 could be proved. Such results count as unknown now.
   - Found on the way: A and SELECT pressed at the same moment in the builder could crash the game, also in earlier builds.
 - **2026-12-28 07:56** — The user wants to hear the six proposals for the Temple of Primes as the Game Boy would play them, before any of them goes into a build.
+- **2026-12-28 08:40** — Build 77: the Temple of Primes has the music of the title screen, in place of Satie's Gymnopédie; none of the six proposals.
