@@ -49,7 +49,8 @@ def tour(opts):
     for k in ('down', 'down', 'up', 'right'): gb.press(k, 30); seen('tactics, ' + k)
     gb.press('b', 60); seen('back'); gb.press('start', 60); seen('menu'); gb.press('b', 60)
     gb.press('select', 60); gb.press('a', 60); gb.settle(); seen('help'); gb.press('b', 80); seen('back from help')
-    P.choose_tactic(av, 'apply'); gb.tick(60); seen('theorems'); gb.press('down', 30); seen('theorems, down'); gb.press('select', 60); gb.press('a', 60); gb.settle(); seen('its text'); gb.press('b', 80); seen('back')
+    P.choose_tactic(av, 'apply'); gb.tick(60); seen('theorems'); gb.press('down', 30); seen('theorems, down'); gb.press('select', 60); gb.settle(); seen('its text'); gb.press('b', 80); seen('back')
+    gb.press('b', 80); seen('the proof after a text'); gb.press('start', 60); seen('the menu after a text'); gb.press('b', 60); P.choose_tactic(av, 'apply'); gb.tick(60)
     gb.press('up', 30); gb.press('start', 90); seen('inputs'); gb.press('a', 90); seen('a number'); gb.press('select', 90); seen('copying'); gb.press('down', 40); seen('copying, down'); gb.press('b', 60); gb.press('b', 60); gb.press('b', 60)
     seen('editor'); gb.press('b', 60); gb.press('b', 60); gb.press('b', 60); seen('the proof again'); return gb, out
 g2, a = tour(0); g1, b = tour(8)

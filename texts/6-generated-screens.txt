@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 69, 302 texts
+// Natural Number Game Boy, build 70, 299 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -20,11 +20,9 @@
 
 //////// Choosing a file ////////
 
+"New game" = "New game"
 "PICK A FILE" = "PICK A FILE"
-"New" = "New"
-"game" = "game"
-"Press A" = "Press A"
-"A:play  SEL:erase" = "A:play  SEL:erase"
+"A:play SEL:erase" = "A:play SEL:erase"
 "A:new game" = "A:new game"
 "Erase file" = "Erase file"
 "All progress" = "All progress"
@@ -103,7 +101,7 @@
 "A:ok" = "A:ok"
 "A:run  START:inputs" = "A:run  START:inputs"
 "A:run" = "A:run"
-"B:back SEL:doc ◄►:←" = "B:back SEL:doc ◄►:←"
+"B:back SEL:← hold:doc" = "B:back SEL:← hold:doc"
 "B:back SEL:doc" = "B:back SEL:doc"
 "A:run  START:remove" = "A:run  START:remove"
 "A:run  START:add" = "A:run  START:add"
@@ -132,6 +130,8 @@
 "have h :=" = "have h :="
 "strong_induction on?" = "strong_induction on?"
 "obtain from?" = "obtain from?"
+"Try exact: A:ok B:no" = "Try exact: A:ok B:no"
+"Try apply: A:ok B:no" = "Try apply: A:ok B:no"
 "Searching..." = "Searching..."
 "repeat which?" = "repeat which?"
 "Restart level" = "Restart level"
@@ -329,14 +329,11 @@
 "Simp pack 1" = "Simp pack 1"
 "Simp pack 2" = "Simp pack 2"
 "A:ask  B:out" = "A:ask  B:out"
-"A:buy  B:out" = "A:buy  B:out"
 "A:ask SEL:doc B:out" = "A:ask SEL:doc B:out"
 "A:buy SEL:doc B:out" = "A:buy SEL:doc B:out"
 "? That is " = "? That is "
 " coins. Do you want it?" = " coins. Do you want it?"
 "searching..." = "searching..."
-"Found: exact " = "Found: exact "
-"Found: apply " = "Found: apply "
 "exact? found nothing" = "exact? found nothing"
 "apply? found nothing" = "apply? found nothing"
 "the goal is false" = "the goal is false"

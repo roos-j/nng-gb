@@ -1,5 +1,6 @@
 /* Access to banked texts. These functions live in bank 0 (NONBANKED) because they switch ROM banks. */
 #include <gb/gb.h>
+#include "common.h"
 #include <stdint.h>
 #include "data.h"
 
@@ -20,7 +21,7 @@ uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max) NONBANKED
     uint16_t n = 0;
     SWITCH_ROM(bank);
     p += off;
-    while (n < max && p[n]) { dst[n] = p[n]; n++; }
+    { uint8_t m = opts & OPT_PLAIN ? 0x7F : 0xFF; while (n < max && p[n]) { dst[n] = p[n] & m; n++; } }        /* bit 7: grey (shade.py) */
     SWITCH_ROM(save);
     if (n < max) dst[n] = 0;
     return n;

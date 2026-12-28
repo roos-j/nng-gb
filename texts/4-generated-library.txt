@@ -1,6 +1,6 @@
 // The library: tactics, theorems and definitions that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 69, 41 texts
+// Natural Number Game Boy, build 70, 43 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -85,7 +85,7 @@ Bought in the shop. This is automation: a proof that uses it gets no style marks
 ### tactic.exact?
 Summary
 
-exact? searches your hypotheses and the theorems you have for one that closes the goal, with the extra premises it needs taken from your hypotheses. It tells you what it found, like exact add_zero.
+exact? searches your hypotheses and the theorems you have for one that closes the goal, with the extra premises it needs taken from your hypotheses. It lists what it found: choose one, for example exact add_zero, and press A, or press B to leave it.
 
 The search takes a moment.
 
@@ -94,7 +94,7 @@ Bought in the shop. It costs no style marks and no bonus.
 ### tactic.apply?
 Summary
 
-apply? searches your hypotheses and the theorems you have for one that can be applied to the goal, and applies the first it finds. It tells you which one it used. The goal is replaced by the premises of that theorem.
+apply? searches your hypotheses and the theorems you have for one that can be applied to the goal, and lists them (up to 8). Above the list you see what the goal becomes with the marked one. Press A to apply it, or B to leave it.
 
 Bought in the shop. It costs no style marks and no bonus.
 
@@ -146,6 +146,58 @@ rwa [h] rewrites like rw [h] and then closes the goal with assumption: two steps
 rwa [h] at h2 rewrites in the hypothesis h2 first; then one of your hypotheses must be the goal. If none is, the whole step fails and nothing changes.
 
 Bought in the shop. It costs no style marks and no bonus.
+
+//////// Shop ////////
+
+### shop.simp-pack-1
+What simp learns
+
+These theorems, as soon as you have proved them:
+
+mul_one: m * 1 = m
+
+one_mul: 1 * m = m
+
+mul_zero: a * 0 = 0
+
+zero_mul: 0 * m = 0
+
+zero_le: 0 ≤ x
+
+le_refl: x ≤ x
+
+le_succ_self: x ≤ S x
+
+lt_succ_self: a < S a
+
+succ_ne_zero: S a ≠ 0
+
+zero_ne_succ: 0 ≠ S a
+
+le_zero: x ≤ 0 → x = 0
+
+mul_eq_zero: a * b = 0 → a = 0 ∨ b = 0
+
+Then simp uses them by itself, whatever else you give it.
+
+### shop.simp-pack-2
+What simp learns
+
+These theorems, as soon as you have proved them:
+
+dvd_refl: a ∣ a
+
+dvd_zero: a ∣ 0
+
+dvd_mul_right: a ∣ a * b
+
+fact_zero: 0 ! = 1
+
+eq_zero_of_zero_dvd: 0 ∣ a → a = 0
+
+dvd_one: a ∣ 1 → a = 1
+
+Then simp uses them by itself, whatever else you give it.
 
 //////// Definitions ////////
 

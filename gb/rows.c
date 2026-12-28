@@ -1,0 +1,125 @@
+#pragma bank 31
+/* The text screen: which rows show proportional text and how, and what becomes of the inverse font meanwhile (see view.c) */
+#include <gb/gb.h>
+#include <gb/hardware.h>
+#include <string.h>
+#include "common.h"
+extern uint8_t vw_nc, vw_col, vw_is_small, vw_small, vw_paged;
+extern uint32_t vw_drawn;
+void vw_font(void) BANKED;
+/* ------------------------------------------------------------ what the rows of the screen look like (VR_*, common.h) */
+static uint8_t vs_m, vs_a, vs_n;            /* the region on the screen; vs_m 2: the inverse font is gone */
+static void rows_now(uint8_t *k) {
+    const uint8_t *p = vw_next;
+    uint8_t r, c = VR_FONT;
+    if (!p) { memset(k, VR_FONT, 18); return; }
+    c = p[1]; p += 2;
+    for (r = 0; r < 18; r++) {
+        if (r * 8 - 1 == *p) { c = p[1]; p += 2; }
+        k[r] = c;
+    }
+}
+static void show_rows(const uint8_t *k) {
+    uint8_t *t = vw_next == vw_tab[0] ? vw_tab[1] : vw_tab[0], *p = t, r;
+    if (vw_cur == t) wait_vbl_done();       /* still in use */
+    p[0] = 0; p[1] = k[0]; p += 2;
+    for (r = 1; r < 18; r++) if (k[r] != k[r - 1] && p < t + VR_LEN - 2) { p[0] = r * 8 - 1; p[1] = k[r]; p += 2; }
+    *p = 0xFF;
+    vw_next = t;
+}
+/* white until the next flush: rows a to e - 1 */
+static void white(uint8_t a, uint8_t e) {
+    uint8_t k[18];
+    rows_now(k);
+    for (; a < e; a++) k[a] = VR_WHITE;
+    vw_on = 2;
+    show_rows(k); wait_vbl_done();
+}
+/* the 16 tiles at 0x8F00 */
+uint8_t vw_odd[16];                         /* (the tests read it) */
+static uint16_t odd_used, odd_shown;        /* on the screen being made, and on the one before */
+extern const uint8_t font1bpp[], font1bpp_small[];
+static uint8_t odd(uint8_t c) {
+    uint8_t i, g[8], t[16];
+    uint16_t b;
+    for (i = 0, b = 1; i < 16; i++, b <<= 1) if (vw_odd[i] == c) { odd_used |= b; return 0xF0 + i; }
+    for (i = 0, b = 1; i < 16; i++, b <<= 1) if (!((odd_used | odd_shown) & b)) break;
+    if (i == 16) for (i = 0, b = 1; i < 16; i++, b <<= 1) if (!(odd_used & b)) break;
+    if (i == 16) return c;
+    odd_used |= b; vw_odd[i] = c;
+    far_copy(g, (vw_is_small ? font1bpp_small : font1bpp) + (uint16_t)c * 8, 8, 8);
+    for (c = 0; c < 8; c++) t[2 * c] = t[2 * c + 1] = ~g[c];
+    set_sprite_data(0xF0 + i, 1, t);        /* (always counts from 0x8000) */
+    return 0xF0 + i;
+}
+void vw_begin(uint8_t row, uint8_t rows) BANKED {
+    static uint8_t mode;                    /* what the tiles hold */
+    uint8_t r, c, t = 0, m = vw_plain == 1 || vw_big || (opts & OPT_PLAIN) ? 1 : vw_plain == 3 ? 3 : 2;
+    if (rows > 12) rows = 12;
+    vw_font(); vw_big = vw_small = vw_plain = vw_paged = 0;
+    vw_last = (vw_is_small ? (uint8_t)(rows * 8 - 2) / 7 : rows) - 1;
+    vw_a = row; vw_n = rows; vw_want = m; vw_drawn = 0; vw_nc = 0; vw_col = 0;
+    if (!vw_on) vs_m = vs_n = 0;
+    /* the tiles of what is on the screen are about to change: blank until the next flush */
+    if (m != vs_m && (m >= 2 || vs_m >= 2)) {
+        white(0, 18);
+        if (m == 2) { for (c = 0; c < 16; c++) vw_odd[c] = vs_m == 3 ? 0xFF : 0x70 + c; vs_m = 2; vs_n = 0; odd_shown = 0; }   /* (the last ones of the inverse font, if it is there) */
+    } else if (vw_on == 1 && (vw_a != vs_a || vw_n != vs_n)) white(vs_a, vs_a + vs_n);
+    if (m != mode) { mode = m; vw_forget(); }
+    for (r = 0; r < rows; r++) {
+        if (r == 6 && m == 1) t = 0;
+        for (c = 0; c < 20; c++) scr[row + r][c] = t++;
+    }
+}
+/* in the place of the inverse font; the display is off */
+static void grey_font(void) {
+    uint8_t g[64], i, *d = (uint8_t *)0x8800;
+    uint16_t c;
+    for (c = 0; c < 1024; c += 64) {
+        far_copy(g, font1bpp + c, 64, 8);
+        for (i = 0; i < 64; i++) { *d++ = 0; *d++ = g[i]; }
+    }
+}
+/* the whole text screen. When proportional text appears, goes away or moves, the rows where it was and those where it will be
+   stay blank until the new screen is complete: a cell means something else in the other half of the tile memory */
+void flush_b(void) BANKED {
+    uint8_t k[18], b[20], r, x, c, inv, m = vw_want, change;
+    if (!vw_on) { vs_m = vs_n = 0; if (!m) { set_bkg_tiles(0, 0, 20, 18, &scr[0][0]); return; } }
+    change = vw_on != 1 || m != vs_m || vw_a != vs_a || vw_n != vs_n;
+    if (change) {
+        if (m != vs_m && (m >= 2 || vs_m >= 2)) white(0, 18);
+        else {
+            uint8_t a = m ? vw_a : vs_a, e = a + (m ? vw_n : vs_n);
+            if (vs_n && vs_a < a) a = vs_a;
+            if (vs_n && vs_a + vs_n > e) e = vs_a + vs_n;
+            white(a, e);
+        }
+        if (m == 3 ? vs_m != 3 : m < 2 && vs_m >= 2) { lcd_off(); if (m == 3) grey_font(); else gfx_font(1); lcd_on(); vw_forget(); }     /* (a page without a listing never called vw_begin) */
+    }
+    odd_used = 0;
+    if (m < 2) set_bkg_tiles(0, 0, 20, 18, &scr[0][0]);
+    for (r = 0; r < 18; r++) {
+        const uint8_t *s = scr[r];
+        k[r] = VR_FONT;
+        if (m && r >= vw_a && r < vw_a + vw_n) {
+            k[r] = m >= 2 ? VR_TWO : r - vw_a < 6 ? VR_PLANE0 : VR_PLANE1;
+            if (m >= 2 && change) set_bkg_tiles(0, r, 20, 1, s);
+        } else if (m == 3) {
+            if (r && r != 17) { set_bkg_tiles(0, r, 20, 1, s); continue; }
+            for (x = 0; x < 20; x++) b[x] = s[x] & 0x7F;
+            k[r] = VR_INVERSE; set_bkg_tiles(0, r, 20, 1, b);
+        } else if (m == 2) {
+            uint8_t *d = b;
+            inv = (s[0] & s[9]) | (s[9] & s[18]);              /* (a title is shorter than that) */
+            inv &= INV;
+            if (inv) k[r] = VR_INVERSE;
+            for (x = 20; x; x--) { c = *s++ ^ inv; if (c & 0x80) c = odd(c & 0x7F); *d++ = c; }
+            set_bkg_tiles(0, r, 20, 1, b);
+        }
+    }
+    odd_shown = odd_used;
+    show_rows(k);
+    if (change) wait_vbl_done();
+    if (!m) { vw_next = 0; vw_on = 0; vs_m = vs_n = 0; return; }
+    vw_on = 1; vs_m = m; vs_a = vw_a; vs_n = vw_n;
+}

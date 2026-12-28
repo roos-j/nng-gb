@@ -24,7 +24,7 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
     gb = gb_with_progress(i); goto_level(gb, i); gb.tick(30)
     while not gb.has('A:tactic'): gb.press('b', 40)
     before = gb.text(); gb.press('select', 60)
-    want = sq(bytes(c for c in gen.TEXTS[gen.level_rows[i]['intro']] if 32 <= c < 127).decode('latin1')) if gen.level_rows[i]['intro'] is not None else ''
+    want = sq(bytes(c & 127 for c in gen.TEXTS[gen.level_rows[i]['intro']] if 32 <= c & 127 < 127 and c < 255).decode('latin1')) if gen.level_rows[i]['intro'] is not None else ''
     if i in (0, 8, 23, 24, 63, 100): shot(gb)
     gb.settle(); named = sq(' '.join(gb.text()[2:6])).startswith(sq(nm)) and face(gb); t = read(gb); got = sq(t)
     check(f'.{i}: {nm} speaks', named and got.startswith(sq(nm)), gb)

@@ -74,7 +74,7 @@ for _ in range(6):
     gb.press('left', 200); gb.press('down', 300)
 gb.press('a', 200); check('the house', song(gb) == 'house', gb)
 def walk(b, n): gb.p.button_press(b); gb.tick(n); gb.p.button_release(b); gb.tick(3)
-for side, name in ((-1, 'library'), (1, 'trophy')):
+for side, name in ((-1, 'house'), (1, 'house')):
     walk('left' if side < 0 else 'right', 28); walk('up', 60); gb.tick(60)
     check('  the ' + name, song(gb) == name, gb); gb.press('b', 100); check('  and back', song(gb) == 'house', gb); gb.press('b', 200); check('  outside', song(gb) == 'map', gb); gb.press('a', 200)
 gb.press('b', 200); gb.press('right', 200); gb.press('up', 300); gb.press('left', 300); check('at the shop', 'shop' in gb.hud()[0], gb)

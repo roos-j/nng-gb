@@ -72,7 +72,10 @@ for k in range(200):
     gb.tick(10)
     if not gb.has('searching'): break
 print('apply? took about', 10 * k, 'frames')
-check('apply? finds h2', 'apply h2' in msg(gb) and gb.has('⊢ x=7'), gb)
+check('apply? shows what it finds and the goal after it', gb.has('Try apply') and gb.has('►h2') and gb.has('⊢ x=7'), gb)
+gb.press('b', 40); check('  B: nothing has happened', gb.has('A:tactic') and gb.has('⊢ y=') and gb.text()[17].split()[-1] == '0', gb)
+run(gb, P, avail, 'apply?', wait=400); gb.press('a', 60); check('  A: it is applied', gb.has('A:tactic') and gb.has('⊢ x=7') and gb.text()[17].split()[-1] == '1', gb)
+gb.press('b', 60); check('  and can be undone', gb.has('⊢ y='), gb)
 gb.shot('/home/claude/nng2/shots/shop_applyq.png')
 
 gb, P, avail, Rf = setup(35, 2)
@@ -81,7 +84,7 @@ for k in range(400):
     gb.tick(10)
     if not gb.has('searching'): break
 print('exact? took about', 10 * k, 'frames')
-gb.tick(200)
+check('exact? asks', gb.has('Try exact'), gb); gb.press('a', 200)
 check('exact? closes x = 3 from h : S x = S 3', gb.has('LEVEL CLEAR'), gb)
 
 gb, P, avail, Rf = setup(27, 0)

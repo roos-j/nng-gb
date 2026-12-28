@@ -89,7 +89,7 @@ def main():
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
     gb.tick(30); pics = set()
-    for _ in range(40): gb.tick(1); pics.add(screen(gb)[44:62, 112:136].tobytes())
+    for _ in range(40): gb.tick(1); pics.add(screen(gb)[46:62, 10:26].tobytes())
     check('the hero walks in the file screen', len(pics) == 3 and not gb.has('FILE 1') and all(len(set(p)) > 2 for p in pics), gb); shot(gb)
     # ---- its screens
     gb = boot([2 if k < 42 else 0 for k in range(N)], last_world=4)

@@ -390,3 +390,14 @@ exact wording was not kept; they are summarized.
   - START or A during the title's film leads to the finished title first; only the next press goes on to the files.
   - A proof that any text of a level gives away is the official one and sets par, if everything it uses is there by then. This changed nine levels.
   - Style only asks for what a level's introduction tells the player to do, not for what only its hints say (example: `apply` in the last level of Advanced Addition World).
+- **2026-12-27 19:34-19:38** — Build 70: a new file picker, people who turn to the hero, `exact?` and `apply?` that ask.
+  - The file picker matches the title screen: drifting clouds, small capitals, three files as cards; the chosen one is framed and the hero walks in it.
+  - Gregor and Herr K.: the hero walks right up to them, and they turn to him while they talk. Only A makes anyone talk, never an arrow key. When Advanced Multiplication World opens,
+    Gregor steps aside to his place beside the road, where the hero stops right in front of him. His lines are one sentence each. The road stub with Herr K. is longer.
+  - `apply?` lists what it finds with the goal after it, and the player chooses; `exact?` proposes, A accepts, B refuses. The steps show the `apply` or `exact` that was run.
+  - In a list of theorems left and right are for quick ways: the first or last one in sight, then the end of the list, then "More...". SELECT turns the direction of a rewrite instead,
+    SELECT held opens the help page.
+  - Code in help texts and descriptions is highlighted as in the proofs, if the setting is on.
+  - The simp packs have a page that lists their theorems (SELECT in the shop).
+  - The island's music is slower and calmer; the whole house has one piece of music.
+  - Only looked into, not built: a tactic that removes hypotheses, and `repeat rw` as something to buy.

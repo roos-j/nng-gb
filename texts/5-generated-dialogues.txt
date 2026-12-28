@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 69, 116 texts
+// Natural Number Game Boy, build 70, 116 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -322,25 +322,21 @@ Gregor
 
 ### gregor.open1
 // the road is open
-One morning I woke up, and my model had changed overnight. Nobody had touched the weights.
+One morning I woke up, and my model had changed.
 
 ### gregor.open2
-I have been looking for the bug for days. By now I fear it is me.
+I am looking for a bug. By now I fear it is me.
 
 ### gregor.open3
-My sister says I should sleep. But the loss is still going down.
+I would sleep, but the loss is still going down.
 
 ### gregor.blocked-by-inequality
 // he blocks the road: Inequality World is not complete
-My model says you will pass here one day.
-
-But first you must know what is less and what is more. Look up at the stars.
+Learn what is less and what is more first.
 
 ### gregor.blocked-by-multiplication
 // he blocks the road: Multiplication World is not complete
-Behind me, everything gets multiplied. I could not sleep for the noise.
-
-You do not smell of flour. Have you never been to the mill?
+Not before you have been to the mill.
 
 //////// Claude (comes once the Temple is complete) ////////
 

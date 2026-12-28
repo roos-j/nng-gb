@@ -6,7 +6,7 @@
 #include <gb/gb.h>
 typedef struct { const char *name; uint16_t pitch; const uint8_t *say[5]; } Npc;   /* TALK_* */
 extern const Npc npcs[17];                /* 0-10: one for each world; then those on the map */
-extern const uint8_t npc_fig[16][128], npc_face[17][256];
+extern const uint8_t npc_fig[18][128], npc_face[17][256];
 #define NPC_BANK 15        /* the pictures */
 #define NPC_ROAD 11
 #define NPC_SB 12
@@ -20,13 +20,15 @@ extern const uint8_t npc_fig[16][128], npc_face[17][256];
 #define NPC_Y 47
 #define ROAD_X 100          /* and on the avenue */
 #define ROAD_Y 536
-#define SB_X 120            /* on the road stub before the clouds that hide the sandbox */
+#define SB_X 144            /* on the road stub before the clouds that hide the sandbox */
 #define SB_Y 488
 #define GR_X 144            /* in the way, before the clouds; and beside the open road */
 #define GR_Y 152
-#define GR_STEPS 24         /* from Inequality World's disc up to him */
-#define GR_X2 144
-#define GR_Y2 138
+#define SB_STEPS 29         /* from the crossing up to Herr K. */
+#define GR_STEPS 29         /* from Inequality World's disc up to him */
+#define GR_X2 140           /* right above the place where one stops */
+#define GR_Y2 137
+extern uint8_t npc_left;    /* Herr K. and Gregor look to the left, at who stands before them on the road */
 void npc_load(uint8_t w) BANKED;
 void npc_frame(uint8_t w, uint8_t f) BANKED;    /* only one of the two pictures, in the first four of the slots */
 /* Up on the island the slots from 236 on are taken: there a portrait (16 tiles) and the figure's second picture are put into slots that the lines above the

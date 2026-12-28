@@ -67,7 +67,8 @@ if __name__ == '__main__':
     for k in range(3): gb.tick(150); gb.press('a', 6); hear(gb, 13, k, f'talk {k + 1}')
     gb.tick(100); b = picture(gb); check("  the map's tiles are back", (a != b).mean() < .012, (a != b).mean())
     gb.press('right', 90); check('  on to the laboratory', 'Advanced Mult' in gb.hud()[0], gb.hud())
-    gb.p.memory[sym('opts')] = 0; gb.p.button_press('left'); gb.tick(150); gb.p.button_release('left'); gb.tick(60); check('  past him with the button down', 'Inequality' in gb.hud()[0], gb.hud())
+    gb.p.memory[sym('opts')] = 0; gb.p.button_press('left'); gb.tick(150); gb.p.button_release('left'); gb.tick(60); check('  with the button down he stops in front of him, too', gb.hud()[0] == 'Gregor', gb.hud())
+    gb.press('up', 60); check('  an arrow does not make him talk', not up(gb) and gb.hud()[0] == 'Gregor', gb.hud()); gb.press('left', 200); check('  and on', 'Inequality' in gb.hud()[0], gb.hud())
     # Herr K. is there again in the south: his figure, when he comes into sight
     gb.p.memory[sym('opts')] = 4
     for b in ('left', 'left', 'right', 'right', 'down', 'down', 'down'): gb.press(b, 260); print(gb.hud()[0], end=' > ')

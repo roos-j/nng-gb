@@ -34,9 +34,9 @@ for small in (0, 2):
         gb.press('select', 60); code = ''
         for _ in range(6):
             gb.tick(900)
-            if gb.p.memory[drive2.VW['vw_on']] == 1: code += '\n'.join(small_rows(gb)) + '\n'
+            if gb.p.memory[drive2.VW['vw_on']]: code += '\n'.join(small_rows(gb)) + '\n'
             gb.press('down', 60)
-        t = [c for c in gen.TEXTS[gen.level_rows[i][key]]]; lines = []; cur = None
+        t = [c if c in (30, 31) else c & 127 for c in gen.TEXTS[gen.level_rows[i][key]]]; lines = []; cur = None
         for c in t + [30]:
             if c in (30, 31):
                 if cur: lines.append(cur)

@@ -31,12 +31,13 @@ static uint8_t vl_ok;     /* the proof view lines match the state */
 static uint8_t text_pages(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
     /* DOWN (or A) shows the next page, UP the previous one */
     uint16_t off = 0, total = text_len(id), prev[16], cfrom = 0;
-    uint8_t np = 0, who = narrator, pre, crow = 0, face = 0, newface = 0;
+    uint8_t np = 0, who = narrator, pre, crow = 0, face = 0, newface = 0, two = !(opts & OPT_PLAIN), small = opts & OPT_SMALL;
     if (!total) return 0;
     vl_ok = 0;
     while (1) {
         uint16_t n, used;
         cls(); header(title);
+        if (two && !small) { vw_want = 3; vw_a = vw_n = 0; }          /* grey letters among the others (view.c) */
         pre = 0;
         if (who != 255) {                /* the portrait and the name */
             if (!off) { npc_name(tbuf, who); strcat(tbuf, ": "); pre = strlen(tbuf); }      /* (only on the first page) */
@@ -56,10 +57,11 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
                 for (crow = 16; crow > 2 && !memcmp(scr[crow], scr[17], 20); crow--) ;
                 crow = p ? crow + 2 : 3;
                 if (who != 255 && crow < 6) crow = 6;             /* below the portrait */
-                if (crow < 14) {
+                if (crow < 14) {                    /* with grey letters above it a listing has six rows, on a page of its own all of them */
+                    vw_plain = two && p ? 3 : 0;
                     u = vw_code(tbuf + p, n - p, crow, off + n - pre < total, 0);
-                    if (p && p + u < n && tbuf[p + u] == C_CODE && crow > 8) u = 0;       /* rather begin it on the next page */
-                    if (!u) { memset(scr[crow], ' ', (17 - crow) * 20); vw_want = 0; }
+                    if (p && p + u < n && tbuf[p + u] == C_CODE && (crow > 8 || two)) u = 0;       /* rather begin it on the next page */
+                    if (!u) { memset(scr[crow], ' ', (17 - crow) * 20); vw_want = two ? 3 : 0; vw_a = vw_n = 0; }
                 }
                 if (u) { cfrom = p; used += u; } else crow = 0;
             }
@@ -75,7 +77,7 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
             newface = face != (crow != 0) + 1;
             if (newface && face && who != 255) face_hide();
             face = (crow != 0) + 1;
-            if (crow) vw_code(tbuf + cfrom, pre + used - cfrom, crow, 0, 1);
+            if (crow) { vw_plain = two && cfrom ? 3 : 0; vw_code(tbuf + cfrom, pre + used - cfrom, crow, 0, 1); }
         }
         if (who == 255) flush();
         else {
@@ -156,6 +158,7 @@ uint8_t hints_here(void) BANKED;
 /* items via callback; returns index or 255 */
 typedef void (*item_fn)(uint8_t i, char *out);
 static uint8_t in_editor;
+static void (*preview)(uint8_t cur);                    /* makes the state that the proof view shows for a row, or 0 */
 static void (*side_fn)(uint8_t cur, uint8_t left);       /* what left and right do with a row, or 0 */
 uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
     uint8_t cur = start < n ? start : 0, top = 0, dirty = 2;
@@ -163,6 +166,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
     wait_release();
     while (1) {
         if (dirty) {
+            if (preview) { preview(cur); dirty = 2; }
             if (dirty == 2 && !in_editor) draw_proof();     /* (over the term editor, that stays) */  /* the proof once; cursor moves redraw only the list */
             memset(scr[13], ' ', 5 * 20);
             view_rule();
@@ -275,11 +279,12 @@ static uint8_t rw_cur, rw_top;
 /* what rw can do grows with the Tutorial: each of these comes with the level that explains it */
 static uint8_t knows(uint8_t lvl) { return cur_level >= lvl || done_flags[lvl]; }
 /* head/argument chooser. with_hole: item 0 is "_" (returns 254). A takes it as it is, START (returns 0x80 | index) adds inputs,
-   which flags & CH_ARGS allows; CH_FLIP: left and right turn the direction */
+   which flags & CH_ARGS allows; CH_FLIP: SELECT turns the direction */
 #include "simp.h"
 #define CH_FLIP 1
+#define TURN J_UP                /* (with SELECT: it was only tapped) */
 #define CH_ARGS 2
-/* for simp: START adds a theorem to cf.term or takes it out again, left and right turn it (a bit of cf.nth), A runs it with what is there */
+/* for simp: START adds a theorem to cf.term or takes it out again, SELECT turns it (a bit of cf.nth), A runs it with what is there */
 #define CH_MULTI 4
 static uint8_t given(uint8_t ri) {           /* its place in cf.term, 0: not there */
     uint8_t c = rule_idx[ri] | (rule_is_lemma[ri] ? 0 : 0x80), i;
@@ -340,19 +345,32 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
                 vw_begin(12, 4); vw_wrap(0, vw_last, pb, pbl); vw_end();
             }
             keys(16, with_hole ? "A:ok" : args ? "A:run  START:inputs" : "A:run");
-            keys(17, can_flip || multi ? "B:back SEL:doc \x07\x03:\x02" : "B:back SEL:doc");
+            keys(17, can_flip || multi ? "B:back SEL:\x02 hold:doc" : "B:back SEL:doc");
             if (multi) keys(16, !ismore && given(ri) ? "A:run  START:remove" : "A:run  START:add");
             if (ismore) { keys(16, "A:more"); keys(17, "B:back"); }
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
-        if (k & J_UP) { rw_cur = rw_cur ? rw_cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; }
+        if (k & J_UP) { rw_cur = rw_cur ? rw_cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; k &= ~TURN; }
         if (k & J_DOWN) { rw_cur = rw_cur + 1 < n ? rw_cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
-        if (ismore && (k & (J_A | J_START | J_LEFT | J_RIGHT | J_SELECT))) {
+        /* left and right: to the first or last row in sight, then to the end of the list, then on into what is put away */
+        if (k & (J_LEFT | J_RIGHT)) {
+            i = rw_top + 9 < n ? rw_top + 9 : n - 1;
+            if (k & J_LEFT) rw_cur = rw_cur > rw_top ? rw_top : 0;
+            else if (rw_cur < i) rw_cur = i;
+            else if (rw_cur < n - 1) rw_cur = n - 1;
+            else if (ismore) { all = 1; n = with_hole + nrules; }
+            sfx(SFX_MOVE); dirty = 1; continue;
+        }
+        if (k & J_SELECT) {                                   /* held: the documentation */
+            for (i = 24; i && (can_flip || multi) && (key_down() & J_SELECT); i--) wait_vbl_done();
+            if ((can_flip || multi) && i) k = J_SELECT | TURN;
+        }
+        if (ismore && (k & (J_A | J_START | J_SELECT))) {
             if (k & (J_A | J_START)) { all = 1; n = with_hole + nrules; dirty = 1; sfx(SFX_MOVE); } else sfx(SFX_ERR);
             continue;
         }
-        if (multi && (k & (J_START | J_LEFT | J_RIGHT))) {
+        if (multi && (k & (J_START | TURN))) {
             uint8_t p = given(rw_cur), q;
             dirty = 1;
             if (p && !(k & J_START)) cf.nth ^= 1 << (p - 1);
@@ -370,7 +388,7 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             sfx(SFX_MOVE); continue;
         }
         if (multi && (k & J_A)) { sfx(SFX_MOVE); return 0; }
-        if ((k & (J_LEFT | J_RIGHT)) && can_flip) { *rev ^= 1; sfx(SFX_MOVE); dirty = 1; }
+        if (k & TURN) { *rev ^= 1; sfx(SFX_MOVE); dirty = 1; continue; }
         if (k & J_SELECT) {
             uint8_t ri = rw_cur - with_hole;
             if (!(with_hole && rw_cur == 0) && rule_is_lemma[ri] && lemmas[rule_idx[ri]].doc != 0xFFFF) {
@@ -729,7 +747,24 @@ static uint8_t configure(uint8_t t) {
 }
 
 extern const char *info_msg;
-uint8_t x_search(uint8_t exact) BANKED;   /* shop.c */
+/* exact? and apply? (shop.c): what they have found, one after the other, with the state that it leads to; the player takes one or none */
+uint8_t x_search(uint8_t exact) BANKED;
+uint8_t x_try(uint8_t i, uint8_t run) BANKED;
+const char *x_found(uint8_t i) BANKED;
+static void found_item(uint8_t i, char *out) { strncpy(out, x_found(i), 19); out[19] = 0; }
+static void found_show(uint8_t i) { x_try(i, cf.t == TAC_APPLYQ); vl_ok = 0; view_scroll = AUTO_SCROLL; }
+static uint8_t search(void) {
+    uint8_t exact = cf.t == TAC_EXACTQ, n = x_search(exact), k;
+    if (!n) return E_FAIL;
+    preview = found_show;
+    k = choose_bottom(exact ? "Try exact: A:ok B:no" : "Try apply: A:ok B:no", n, found_item, 0);
+    preview = 0; vl_ok = 0;
+    x_try(k, 0);                              /* the state as it was */
+    if (k == 255) return E_CANCEL;
+    cf.t = exact ? TAC_EXACT : TAC_APPLY; cf.loc = 0;
+    step_text(0);
+    return x_try(k, 1);
+}
 
 /* the current term as text (for the step log in shop.c) */
 uint8_t term_text(uint8_t *out, uint8_t max) BANKED {
@@ -777,7 +812,7 @@ static uint8_t execute(void) {
     case TAC_RING: return t_ring();
     case TAC_EXACTQ: case TAC_APPLYQ:         /* up to two seconds */
         memset(scr[14], ' ', 80); put(0, 14, "Searching...", 0); flush();
-        return x_search(cf.t == TAC_EXACTQ);
+        return search();
     case TAC_CLAUDE: return t_claude();
     case TAC_ASSUMPTION: return x_assumption();
     case TAC_CONTRADICTION: return x_contradiction();
@@ -799,6 +834,7 @@ uint8_t run_tactic(uint8_t t) {
         uint8_t n = 0, others = st.ng - 1, k;
         k = choose_tactic("repeat which?", 0);
         if (k == 255 || tac_avail[k] == TAC_REPEAT) return E_CANCEL;
+        if (tac_avail[k] == TAC_EXACTQ || tac_avail[k] == TAC_APPLYQ) return run_tactic(tac_avail[k]);      /* (what they find is chosen once) */
         c = configure(tac_avail[k]);
         if (c != 1) return c == 0 && err_msg != no_rules ? E_CANCEL : E_FAIL;
         step_text(1);

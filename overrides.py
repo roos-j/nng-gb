@@ -19,7 +19,7 @@ O = {
  # remarks without any help in them: not offered as hints, since hints cost coins
  'L1H1': None, 'L2H1': None, 'L50H1': None, 'L78H2': None,
  'L2I': [(' Check out the "012" tab under "Theorems" on the right for this and other proofs.', '')],
- 'L3I': [(' Type and then hit the space bar to get this arrow.', ' In the lemma list, press LEFT or RIGHT to get this arrow.')],
+ 'L3I': [(' Type and then hit the space bar to get this arrow.', ' In the lemma list, press SELECT to get this arrow.')],
  'L6I': [(' Switch between the + (addition) and 012 (numerals) tabs under "Theorems" on the right to see which proofs you can rewrite.', '')],
  'L7C': [('|Optional extra: you can run this proof yourself. Switch the game into "Raw code" mode by clicking on the >_ button in the top left. You can now see your proof written as several lines of code. Move your cursor between lines to see the goal state at any point. Now cut and paste your code elsewhere if you want to save it, and paste the above proof in instead. Move your cursor around to investigate. When you\'ve finished, use the >_ menu again to move back into "Typewriter" mode.', ''),
          (' -- two rewrites at once', ''),

@@ -14,3 +14,7 @@ extern const uint8_t tl_move[];
 #define TL_LINES 80
 #define TL_DEEP 83
 #define TL_EDGE 11
+/* the file picker */
+extern const uint8_t fp_tiles[], fp_bank[], fp_edge[], fp_foot[];
+#define FP_TILES 52
+#define FP_FIRST 32

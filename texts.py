@@ -92,7 +92,7 @@ def order():
         out += [f'W{w}T', f'W{w}M', f'W{w}']
         for i, l in enumerate(G.LEVELS):
             if l['world'] == w: out += [f'L{i}T', f'L{i}I'] + sorted((k for k in log if re.match(rf'L{i}H\d', k)), key=lambda k: int(k.split('H')[1])) + [f'L{i}C']
-    for kind, names in (('TacticDoc', G.GB_TACTICS), ('DefinitionDoc', [d[0] for d in G.DEFS]), ('TheoremDoc', sorted(G.RP.LEMMAS, key=lambda n: G.RP.LEMMAS[n].intro))):
+    for kind, names in (('TacticDoc', G.GB_TACTICS), ('ShopDoc', ('simp-pack-1', 'simp-pack-2')), ('DefinitionDoc', [d[0] for d in G.DEFS]), ('TheoremDoc', sorted(G.RP.LEMMAS, key=lambda n: G.RP.LEMMAS[n].intro))):
         out += [k for k in (f'D:{kind}:{n}' for n in names) if k in log]
     assert set(out) == set(log), set(out) ^ set(log)
     return out
@@ -199,7 +199,7 @@ def entries():
         auto, now = G.TEXT_LOG[key]; old = old_text(U, key); notes = []; w = None
         if key[0] in 'WL' and key != 'GAME':
             n = int(re.match(r'[WL](\d+)', key)[1]); w = n if key[0] == 'W' else G.LEVELS[n]['world']
-        if key[:2] == 'D:': f = GD if old is None else OD; sec = {'T': 'Theorems', 'D': 'Definitions'}[key[2]] if 'TacticDoc' not in key else 'Tactics'
+        if key[:2] == 'D:': f = GD if old is None else OD; sec = {'T': 'Theorems', 'D': 'Definitions', 'S': 'Shop'}[key[2]] if 'TacticDoc' not in key else 'Tactics'
         else: f = GL if old is None else OL; sec = 'The game' if w is None else (G.WORLDS[w]['title'] if w != 6 else 'Inequality World')
         section(f, sec)
         if re.match(r'L\d+T', key): notes.append('proves  ' + re.sub(r'\s+', ' ', G.LEVELS[n]['src']['statement']).replace('succ', 'S'))

@@ -56,7 +56,7 @@ STYLES = {
     'run': [(0, 1), (1, 1), (2, 1), (3, 1), (2, 1), (1, 1), (2, 1), (1, 1)], 'wave': [(0, 1), (1, 1), (2, 1), (3, 1), (2, 1), (1, 1)],
     'six': [(0, 2), (1, 2), (2, 2), (3, 2), (2, 2), (1, 2)], 'waltz': [(None, 4), (1, 2), (2, 2), (1, 2), (2, 2)], 'pah': [(None, 4), (1, 4), (2, 4)],
     'off': [(None, 2), (1, 2), (None, 2), (2, 2)], 'pulse': [(1, 2), (2, 2)], 'chug': [(0, 1), (0, 1), (2, 1), (0, 1)], 'pluck': [(None, 4), (1, 2), (3, 2)],
-    'sway': [(None, 2), (0, 2), (1, 2), (2, 2), (3, 2), (2, 2)]}
+    'drift': [(0, 4), (1, 4), (2, 4)], 'sway': [(None, 2), (0, 2), (1, 2), (2, 2), (3, 2), (2, 2)]}
 BASS = {        # root, fifth, root an octave up
     'one': [(0, 1)], 'two': [(0, 1), (1, 1)], 'walk': [(0, 1), (1, 1), (0, 1), (1, 1)], 'beat': [(0, 1), (None, 1)], 'oom': [(0, 1), (None, 1), (1, 1), (None, 1)],
     'waltz': [(0, 2), (None, 4)], 'drive': [(0, 1), (0, 1), (2, 1), (0, 1)], 'gallop': [(0, 2), (0, 1), (0, 1)] * 2}
@@ -95,12 +95,12 @@ def song(name, unit, per, mel, chords=None, style='roll', bass='one', env=0x95, 
 def s16(t): return ' '.join(x + ':.5' if ':' not in x else x for x in t.split())      # sixteenths
 
 
-# ---- the island: Grieg, Morning Mood
-song('map', 10, 6, 'C5 A4 G4 F4 G4 A4 | C5 A4 G4 F4 G4:.5 A4:.5 G4:.5 A4:.5 | C5 A4 C5 D5 A4 D5 | C5 A4 G4 F4:2 r |'
+# ---- the island: Grieg, Morning Mood, unhurried
+song('map', 14, 6, 'C5 A4 G4 F4 G4 A4 | C5 A4 G4 F4 G4:.5 A4:.5 G4:.5 A4:.5 | C5 A4 C5 D5 A4 D5 | C5 A4 G4 F4:2 r |'
      'E5 C#5 B4 A4 B4 C#5 | E5 C#5 B4 A4 B4:.5 C#5:.5 B4:.5 C#5:.5 | E5 C#5 E5 F#5 C#5 F#5 | E5 C#5 B4 A4:2 r |'
      'G5 E5 D5 C5 D5 E5 | G5 E5 D5 C5 D5:.5 E5:.5 D5:.5 E5:.5 | G5 E5 G5 A5 E5 A5 | G5 E5 D5 C5:2 r |'
      'A5 F5 E5 D5 E5 F5 | F5 D5 C5 Bb4 C5 D5 | E5 D5 C5 Bb4 A4 G4 | F4:3 r:3',
-     'F F Dm F A A F#m A C C Am C Dm Bb C7 F', 'six', env=0x85, henv=0x43)
+     'F F Dm F A A F#m A C C Am C Dm Bb C7 F', 'drift', env=0x75, henv=0x34)
 # ---- the title: Pachelbel, Canon in D, brisk
 _c = ('D', 'F#5 D5 A4 D5'), ('A', 'E5 C#5 A4 C#5'), ('Bm', 'D5 B4 F#4 B4'), ('F#m', 'C#5 A4 F#4 A4'), ('G', 'B4 G4 D4 G4'), ('D', 'A4 F#4 D4 F#4'), ('G', 'B4 G4 D4 G4'), ('A', 'C#5 A4 E4 A4')
 song('title', 7, 8, '|'.join(s16((a + ' ') * 2 + (b + ' ') * 2) for (_, a), (_, b) in zip(_c[::2], _c[1::2])) + '|'
@@ -127,14 +127,6 @@ _h = 'C5:3 r E5:2 G5:2 | B4:3 C5:.5 D5:.5 C5:2 r:2 | A5:3 r G5:2 C6:2 | G5:2 F5:
 song('house', 8, 8, _h + '|'.join(map(s16, ('A4:1 B4 C5 D5 E5 F5 G5 A5 G5 F5 E5 D5 C5 B4 A4', 'G4:1 A4 B4 C5 D5 E5 F5 G5 F5 E5 D5 C5 B4 A4 G4', 'F4:1 G4 A4 B4 C5 D5 E5 F5 E5 D5 C5 B4 A4 G4 F4',
      'E4:1 F4 G4 A4 B4 C5 D5 E5 D5 C5 B4 A4 G4 F4 E4'))) + '|' + _h + 'A4:2 C5:2 F5:2 A5:2 | G5:2 E5:2 C5:2 E5:2 | D5:2 F5:2 B4:2 D5:2 | C5:3 r:5',
      'C G7,C F,C G,C F C Dm C C G7,C F,C G,C F C G7 C', 'alberti', env=0x84, henv=0x42)
-# ---- the library: Bach, the first cello suite
-_l = 'G3 D4 B4 A4 B4 D4 B4 D4', 'G3 E4 C5 B4 C5 E4 C5 E4', 'G3 F#4 C5 B4 C5 F#4 C5 F#4', 'G3 G4 B4 A4 B4 G4 B4 G4', 'G3 E4 B4 A4 B4 G4 F#4 G4', 'E4 G4 F#4 G4 B3 D4 C#4 B3', 'C#4 G4 A4 G4 A4 G4 A4 G4', \
-     'F#4 A4 D5 C#5 D5 A4 G4 A4', 'F#4 A4 G4 A4 D4 F#4 E4 D4', 'E4 G4 C5 B4 C5 G4 E4 G4', 'A3 E4 C5 B4 C5 E4 C5 E4', 'F#3 C4 A4 G4 A4 C4 A4 C4'
-song('library', 9, 8, '|'.join(s16(_l[a] + ' ' + _l[b]) for a, b in ((0, 0), (1, 1), (2, 2), (3, 3), (4, 5), (6, 6), (7, 8), (9, 9), (10, 10), (11, 11))),
-     'G C D7 G Em A7 D C Am D7', 'pluck', 'two', env=0x74, henv=0x33, lo='D4')
-# ---- the trophy room: Mussorgsky, Promenade (a walk through an exhibition). A bar is the whole phrase, five and six quarters
-_p = 'G4:2 F4:2 Bb4:2 C5 F5 D5:2 C5 F5 D5:2 Bb4:2 C5:2 G4:2 F4:2'; _q = 'D5:2 C5:2 F5:2 G5 C6 A5:2 G5 C6 A5:2 F5:2 G5:2 D5:2 C5:2'
-song('trophy', 8, 22, f'{_p}|{_p}|{_q}|{_p}', 'Gm,F,Bb,F,Bb,F,Bb,Gm,F,Gm,F Gm,F,Bb,F,Bb,F,Bb,Gm,F,Gm,F Dm,C,F,C,F,C,F,Dm,C,Dm,C Gm,F,Bb,F,Bb,F,Bb,Gm,F,Gm,F', 'pulse', 'one', env=0x95, henv=0x53)
 # ---- the shop: Bizet, Habanera
 _d, _D = 'D3:1.5 A3:.5 F3 A3 ' * 2, 'D3:1.5 A3:.5 F#3 A3 ' * 2
 song('shop', 8, 8, 'D5 C#5 C5 C5:.5 C5:.5 B4 Bb4 A4 A4:.5 A4:.5 | A4 G#4 G4 G4:.5 G4:.5 F4 G4 F4 E4 | D5 C#5 C5 C5:.5 C5:.5 B4 Bb4 A4 A4:.5 A4:.5 | G4 F4 E4 F4 D4:2 r:2 |'

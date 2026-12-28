@@ -1,6 +1,6 @@
 // The levels of the original game: titles, introductions, hints, conclusions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 69, 371 texts
+// Natural Number Game Boy, build 70, 371 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -137,7 +137,7 @@ Note that you can do rw [two_eq_succ_one], rw [one_eq_succ_zero] and then rfl to
 rewriting backwards
 
 ### tutorial-4.introduction
-If h is a proof of X = Y then rw [h] will turn Xs into Ys. But what if we want to turn Ys into Xs? To tell the rw tactic we want this, we use a left arrow ←. In the lemma list, press LEFT or RIGHT to get this arrow.
+If h is a proof of X = Y then rw [h] will turn Xs into Ys. But what if we want to turn Ys into Xs? To tell the rw tactic we want this, we use a left arrow ←. In the lemma list, press SELECT to get this arrow.
 
 Let's prove that 2 is the number after the number after 0 again, this time by changing S (S 0) into 2.
 

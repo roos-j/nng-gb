@@ -52,7 +52,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   which `gen.py` applies last and which stops the build when the text under an edit has changed; the rest into `npcs.py` and the C files. Read the remarks it prints
   (lines with `//` in the files) and check the result: proofs must stay playable, lines on the screen fit. `python3 texts.py check`. New C files with words go into its lists.
 - Texts: a proof in a text must be playable. `split_rw` (`gen.py`) turns `rw [a, b]` into two steps. A listing of real Lean (`convert.py`) has its lines
-  marked (C_CODE) and is always in the small font (`vw_code` in `gb/view.c`): `gb_code.py`.
+  marked (C_CODE) and is always in the small font (`vw_code` in `gb/page.c`): `gb_code.py`.
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
   dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Who they are, their manner and all their lines: `npcs.py`. An entry is
   (name, voice, three hints, special line or None, anecdote or None; Herr K. has sets, of which he says any one line); the anecdote (TALK_DONE) replaces the hints once the world is complete.
@@ -108,7 +108,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   whose last use was in complete worlds are put away, silently. `BASICS` never retire, nor what the Temple needs. A retired
   theorem is still in "More...", in its own world and in the library. Older files catch up when they are read. Tactics do not retire: `gb_retire.py`.
 - The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
-  begins with it, and the choice stays until the level ends. `exact?` and `apply?` count as exact and apply for style: `gb_rows.py`. The tests find a tactic by what is
+  begins with it, and the choice stays until the level ends: `gb_rows.py`. In a list of theorems left and right go to the first or last one in sight, then to the end of the list,
+  then open "More..."; SELECT tapped turns the direction of `rw` and `simp`, held it opens the help page: `gb_pick.py`.
+- `exact?` and `apply?` only find (`x_search`, up to 8, in `gb/shop.c`); the player chooses, with the state after it in sight (`search` in `gb/main.c`). What is run
+  and counted for style is the `exact` or `apply` that was chosen. The tests find a tactic by what is
   on the screen (`choose_tactic` in `drive2.py`).
 - Perfect levels and worlds: a black disc of ten pixels. Its middle is the tile `MT_PERFECT`, its edge four sprites (`rims_show` in `gb/world.c`, sprites 12-27),
   which every panel, menu and text screen over the maps has to hide.
@@ -122,7 +125,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Style: what a level's text explicitly asks for must be needed for full style. Most follows from the solution and the text (`gen.py`); what does
   not is in `RULES`, `MUST` and `FREE` there and checked in `style_features` (`gb/house.c`): `gb_style.py`.
 - On the island (`gb/world.c`): Gregor blocks the road to Advanced Multiplication World and says what is missing; later he stands beside it (`gnode`, a stop on the
-  road; with the button held one walks past). The dog after Addition World and Claude after the Temple stand on the road when the hero
+  road; the hero always stops there, and only A makes him talk). He takes the step aside when the clouds part (`gregor_aside`; his four tiles are kept out of that
+  step's script in `gfx_maps.py`). He and Herr K. turn to the left while they talk to the hero beside them (`LEFT` in `art/people.py`). The dog after Addition World and Claude after the Temple stand on the road when the hero
   comes out, speak once and go off along the road (`visitor_here`, `visitor`, on what `retire()` says has just been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
   makes sure of 20). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
@@ -134,12 +138,16 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   icons. Windows use the fine double rule (`frame()`).
 - The title screen: `gen_title.py` makes the data (pictures in `art/title.py`, the code that runs up the screen in `art/title.lean`: 80 lines of 20 characters at most,
   and real Lean must accept it after `namespace X`, `notation "ℕ" => Nat`, `abbrev S := Nat.succ`), `gb/title.c` plays it, `split_on` 2 in `gb/common.c` scrolls its four strips. The code moves one pixel in every frame, always. `gb_title.py`.
-- Syntax highlighting (`rows()` in `gb/view.c`, `OPT_PLAIN` switches it off): names, the goal and tactics are black, statements and inputs grey. Two shades (`vw_want` 2) need 240 tiles, so
+- The file picker (`gb/files.c`) belongs to it: the same clouds, letters and strips; its pictures are in `gb/filedata.c`, also from `gen_title.py`.
+- Syntax highlighting (`rows()` in `gb/rows.c`, `OPT_PLAIN` switches it off): names, the goal and tactics are black, statements and inputs grey. Two shades (`vw_want` 2) need 240 tiles, so
   the inverse font is gone meanwhile: `flush_b` inverts whole rows by their palette and gives odd letters one of 16 tiles. `scr` still holds what is meant, and the tests read that.
   Everything outside a proof sets `vw_plain` before `vw_begin`. `gb_syntax.py`.
+- Code in texts is black, the words around it grey (`shade.py`: bit 7 of a letter means grey; `vw_want` 3, where a grey font takes the place of the inverse one). With the setting off
+  `text_copy` drops the bit.
+- The drawing of formulas and texts is spread over `gb/view.c`, `rows.c`, `page.c` (whole pages) and `face.c` (portraits, typed talk), as the banks are small.
 - An input in the term editor is what the player chose, even if it does not fit (running it is an error), and `_` is always in the list.
 - `gb/view.c` draws formulas as proportional text, `gb/common.c` shows them with raster interrupts (`vw_on`). With the small font (`font6.py`,
-  lines of 7 pixels; `tile_font` is its companion for everything on the 8 x 8 grid) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` sets whole pages of text with it.
+  lines of 7 pixels; `tile_font` is its companion for everything on the 8 x 8 grid) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` (`gb/page.c`) sets whole pages of text with it.
 - START on the world map, in the worlds and in the house: `map_menu` (`gb/menu.c`) lays the window over the picture, which does not move, and
   borrows tiles that the visible part does not use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too; they lie at 0xA000 of the cartridge RAM, for all files.
 - Every wait or animation must respect `SKIP` (`pause_for()`, fades, walks, panels, typed texts).

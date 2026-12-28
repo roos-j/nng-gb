@@ -8,7 +8,7 @@ import re as _re, os as _os
 def sym(name, mapfile=None):
     m = _re.search(r'([0-9A-F]{8})\s+_' + name[:8] + r'\b', open(mapfile or '/home/claude/nng2/gb/nng4.map').read())
     return int(m.group(1), 16) & 0xFFFF
-try: VW = {k: sym(k) for k in ('vw_on', 'vw_want', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM', 'vw_odd', 'vw_cur')}
+try: VW = {k: sym(k) for k in ('vw_on', 'vw_want', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM', 'vw_odd', 'vw_cur', 'split_on')}
 except AttributeError: VW = None
 RES_ON, SCR = sym('res_on'), sym('scr')
 VTEXT = 1280 + (1 + 3 * (48 + 1 + 10 + 1 + 6 * 52) + 4) + 160      # ModeMem: scratch, the proof state, pb, then vlines
@@ -42,7 +42,7 @@ class GB:
             old = t; self.tick(5)
     def text(self):
         rows = []
-        if self.p.memory[RES_ON] == 1:            # the results are drawn pixel by pixel: their text is in the screen buffer
+        if self.p.memory[RES_ON] == 1 or self.p.memory[VW['split_on']] == 2:            # the results are drawn pixel by pixel: their text is in the screen buffer
             return [''.join(GLY.get(c & 127, chr(c & 127) if 32 <= c & 127 < 127 else '?') for c in self.p.memory[SCR + y * 20:SCR + y * 20 + 20]) for y in range(18)]
         for y in range(18):
             r = ''
@@ -67,7 +67,7 @@ class GB:
         return sum(c >= 0x80 for c in m[0x9800 + y * 32:0x9814 + y * 32]) >= 18
     def ocr(self, n=12):
         """the proportional rows as text, matched against the glyphs of gen_vwf.py"""
-        two = self.p.memory[VW['vw_want']] == 2                  # two shades: every row has its own tiles
+        two = self.p.memory[VW['vw_want']] >= 2                  # two shades: every row has its own tiles
         raw = bytes(self.p.memory[0x8000:0x8000 + (3840 if two else 1920)])
         if (raw, n) == getattr(self, '_key', None): return self._rows
         out = []
@@ -251,11 +251,12 @@ class Player:
         if self.rw_cur >= nrules: self.rw_cur = 0
         self.rw_cur = move(gb, self.rw_cur, ri)
         if rev is not None and rev != self.rw_rev:
-            gb.press('left'); self.rw_rev = rev
+            gb.press('select'); self.rw_rev = rev
         gb.press('a', 8)
 
     def cursor_to(self, target, n):
         if self.rw_cur >= n: self.rw_cur = 0
+        self.gb.tick(8)                                            # (a long list takes a moment to come up)
         self.rw_cur = move(self.gb, self.rw_cur, target)
 
     def term(self, enc, cx, vars_sorted, rev=None):
@@ -264,7 +265,7 @@ class Player:
         idx, args = enc
         self.cursor_to(idx, nr)
         if rev is not None and rev != self.rw_rev:
-            gb.press('left'); self.rw_rev = rev
+            gb.press('select'); self.rw_rev = rev
         if not args:
             gb.press('a', 10); return
         gb.press('start', 40)                                      # the first input is asked for at once
@@ -337,7 +338,7 @@ class Player:
             if cx['nh']: self.choose_index(li)
         elif k == 'simp':                             # START marks a theorem, left and right turn it, A runs
             _, given, li, cx = act; cur = 1
-            for idx, rev in given: self.cursor_to(idx, len(cx['rules'])); gb.press('left' if rev else 'start', 10)
+            for idx, rev in given: self.cursor_to(idx, len(cx['rules'])); gb.press('select' if rev else 'start', 10)
             gb.press('a', 20)
             if cx['nh']: self.choose_index(li)
         elif k == 'exact':

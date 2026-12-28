@@ -354,6 +354,7 @@ static uint8_t can_open(uint8_t o);
 static uint8_t gnode;          /* the stop beside Gregor */
 #define NORTH (hy < 300 && ((sv.revealed >> 6) & 1))          /* where he is in sight: he and the man in the south take turns with the tiles */
 static void set_guard(void) {
+    npc_left = 0;
     guard = NORTH ? NPC_GREGOR : !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.met & MET_SB ? 0 : NPC_SB;
     guard_in = 0;
     if (guard == NPC_GREGOR) {
@@ -590,7 +591,7 @@ static void E(uint8_t i, uint8_t o) { evis[i] = (uint8_t)((sv.revealed >> o) & 1
                             │            (a bridge)
           Pow───────Mul─────┤            y 46
               Add───────────┘            y 54
-        Shop───┼───Sandbox               y 62
+        Shop───┼──────Sandbox            y 62
         Home───┴───Tut (Villa Maria)     y 71   */
 static void wm_build(void) {
     uint8_t c1, c2, j1, j2, w, i;
@@ -603,7 +604,7 @@ static void wm_build(void) {
     c2 = add_node(13, 62, 0);
     wnode[0] = add_node(19, 71, 0);            /* Tutorial */
     shopnode = add_node(7, 62, (sv.revealed >> 1) & 1 ? 3 : 0);
-    sbnode = add_node(19, 62, (sv.revealed >> OWN_SB) & 1 ? 3 : 0);
+    sbnode = add_node(22, 62, (sv.revealed >> OWN_SB) & 1 ? 3 : 0);
     wnode[1] = add_node(13, 54, 0);            /* Addition */
     E(add_edge(0, c1, J_RIGHT, J_LEFT, 0), 0);
     E(add_edge(c1, wnode[0], J_RIGHT, J_LEFT, 0), 0);
@@ -659,6 +660,20 @@ static void show_place(uint8_t n, uint8_t o, uint8_t kind) {
 }
 uint8_t shop_open(void) BANKED;       /* shop.c */
 static uint8_t shop_known;            /* so many tactics were for sale when the map was last seen */
+/* Gregor makes way: from the middle of the road to his place beside it */
+static void gregor_aside(void) {
+    uint8_t n;
+    npc_left = 0; guard = NPC_GREGOR; guard_in = 0; guard_x = GR_X; guard_y = GR_Y;
+    pan_to(GR_X + 8, GR_Y + 8); npc_show();
+    pause_for(40);
+    for (n = 0; guard_y != GR_Y2 || guard_x != GR_X2; n++) {
+        if (guard_y != GR_Y2) guard_y--; else guard_x--;
+        if (!(n & 7)) npc_frame(NPC_GREGOR, n & 8);
+        npc_show(); pause_for(2);
+    }
+    npc_frame(NPC_GREGOR, 0);
+    pause_for(20);
+}
 static void wm_reveal_new(uint8_t cur) {
     static const uint8_t order[] = {1, 2, 4, 3, 8, 5, 6, 7, 9, 10, OWN_SB};
     uint8_t i, o, n = 0, t = shop_open(), more = t > shop_known;
@@ -670,7 +685,7 @@ static void wm_reveal_new(uint8_t cur) {
         fade_out(); wm_build(); map_enter(hx, hy); fade_in();
         place_panel(12, 0, 0);
     } else {
-        guard = 0; for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
+        if (guard != NPC_GREGOR || ((sv.revealed >> 7) & 1) || !can_open(7)) { guard = 0; for (i = 4; i < 8; i++) move_sprite(i, 0, 0); }
         hud("", "");
         pause_for(30);
         for (i = 0; i < sizeof(order); i++) {
@@ -680,6 +695,7 @@ static void wm_reveal_new(uint8_t cur) {
             row = find_move(stage, sv.revealed | (1U << o));
             if (row == 255) continue;
             n = o == OWN_SB ? sbnode : wnode[o];
+            if (o == 7) gregor_aside();
             pan_to(nx[n] * 8 + 4, (uint16_t)row * 8 + 60);
             clouds_part();
             sv.revealed |= 1U << o;
@@ -763,9 +779,10 @@ static uint8_t sandbox_man(uint8_t cur) {
     }
     if (ok) {
         wm_hud(cur);
-        stroll(J_LEFT, 4); stand();
+        stroll(J_LEFT, SB_STEPS); stand();
         stroll(J_DOWN, 24); hdir = 1; hero_show();
         while (guard_x > 52) { guard_x--; if (!(guard_x & 15)) sfx(SFX_STEP); npc_show(); pause_for(1); }
+        npc_left = 0; guard_in = 0;
         for (i = DOORSTEP; i; i--) { guard_y--; npc_show(); pause_for(1); }
         sfx(SFX_OPEN); guard = 0;
         for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
@@ -815,6 +832,8 @@ static void visitor(uint8_t who) {
     set_guard();
 }
 static uint8_t start_sandbox;
+/* who blocks a road looks along it, and at the hero while they talk */
+static void look_left(uint8_t on) { if (npc_left != on) { npc_left = on; guard_in = 0; npc_show(); } }
 /* into a building; coming out again is in world_map */
 static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_OPEN); music_stop(); fade_out(); }
 static void world_map(void) {
@@ -844,8 +863,9 @@ static void world_map(void) {
             uint8_t k = getkey();
             if (guard) npc_show();
             if (near) {
-                if (k & near) { stroll(near, near == J_DOWN ? 8 : guard == NPC_GREGOR ? GR_STEPS : 4); stand(); near = 0; wm_hud(cur); wait_release(); }
+                if (k & near) { look_left(0); stroll(near, near == J_DOWN ? 8 : guard == NPC_GREGOR ? GR_STEPS : SB_STEPS); stand(); near = 0; wm_hud(cur); wait_release(); }
                 else if (k & J_A) {
+                    look_left(guard != NPC_ROAD);
                     if (guard == NPC_ROAD) npc_talk(NPC_ROAD, TALK_HINT);
                     else if (guard == NPC_GREGOR) gregor();
                     else if (sandbox_man(cur)) { near = 0; wm_reveal_new(cur); wait_release(); continue; }
@@ -853,12 +873,12 @@ static void world_map(void) {
                 }
                 k &= J_START;
             }
-            if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || cur == gnode || node_world(cur) != 255)) k = J_A;      /* walk in */
+            if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
+            if ((k & J_UP) && cur == gnode) { hdir = 1; hero_show(); k = 0; }       /* only A talks */
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;
                 n2 = try_move(cur, d);
-                if (n2 == gnode && n2 != cur && !SKIP && (key_down() & d)) n2 = try_move(n2, d);      /* past Gregor with the button down */
                 fast = 0;
                 if (n2 != cur) {
                     cur = n2;
@@ -868,7 +888,7 @@ static void world_map(void) {
                 } else if (blocked && guard == NPC_ROAD && d == J_UP) {
                     stroll(J_UP, 8); near = J_DOWN; guard_hud();
                 } else if (blocked && guard == NPC_SB && d == J_RIGHT && nx[cur] == 13 && ny[cur] == 62) {
-                    stroll(J_RIGHT, 4); near = J_LEFT; guard_hud();
+                    stroll(J_RIGHT, SB_STEPS); near = J_LEFT; guard_hud();
                 } else if (blocked && guard == NPC_GREGOR && d == J_RIGHT && cur == wnode[6]) {
                     stroll(J_RIGHT, GR_STEPS); near = J_LEFT; guard_hud();
                 } else if (blocked) bump(d, 20);

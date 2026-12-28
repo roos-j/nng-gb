@@ -170,7 +170,7 @@ void split_init(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
 }
 void split_set(uint8_t on) {
-    CRITICAL { vw_on = 0; vw_next = vw_cur = 0; vw_want = 0; split_on = on; LYC_REG = 119; map_wx = 7; }
+    CRITICAL { vw_on = 0; vw_next = vw_cur = 0; vw_want = 0; split_on = on; LYC_REG = on == 2 ? 255 : 119; map_wx = 7; }      /* (2: its table counts from the next picture on) */
     if (!on) LCDC_REG &= ~0x18;
 }
 /* the whole text screen (view.c) */

@@ -85,11 +85,11 @@ NPC = [
  # on the road to the laboratory: he trains models and has not slept. Three talks when the road is open, beside it; then what he says while he blocks it:
  # the observatory is not done; the mill is not done
  ('Gregor', 1300,
-  ["One morning I woke up, and my model had changed overnight. Nobody had touched the weights.",
-   "I have been looking for the bug for days. By now I fear it is me.",
-   "My sister says I should sleep. But the loss is still going down."],
-  ["My model says you will pass here one day.", "But first you must know what is less and what is more. Look up at the stars."],
-  ["Behind me, everything gets multiplied. I could not sleep for the noise.", "You do not smell of flour. Have you never been to the mill?"]),
+  ["One morning I woke up, and my model had changed.",
+   "I am looking for a bug. By now I fear it is me.",
+   "I would sleep, but the loss is still going down."],
+  ["Learn what is less and what is more first."],
+  ["Not before you have been to the mill."]),
  # who comes to the hero when the Temple is complete, and then waits in the shop
  ('Claude', 1600,
   [["You are absolutely right! There are infinitely many primes.", "And what a lovely proof. I would not change a thing.",

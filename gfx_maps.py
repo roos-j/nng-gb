@@ -119,6 +119,7 @@ print('island tiles', len(u), 'slots', [m['used'] for m in maps[NW:]])
 def script(ia, ib, place_):
     """steps [(loads [(slot, tile)], cells {(x, y): slot})] that turn 16 rows of map ia into map ib"""
     A, Z = maps[NW + ia], maps[NW + ib]
+    slots = [k for k in SLOTS if place_ != 7 or not 232 <= k <= 235]          # (Gregor is standing there)
     lo = I.VIEW[place_]; hi = lo + 15
     keep = {I.NODES[k] for k in I.STAGES[ia]}                     # their state tiles stay
     pos = [(x, y) for y in range(lo, hi + 1) for x in range(32) if (x, y) not in keep]
@@ -132,9 +133,9 @@ def script(ia, ib, place_):
             for k, t in have.items():
                 if t in need and (t not in where or home.get(t) == k): where[t] = k
             used = set(cur.values()) | set(where.values()); loads = []; todo = sorted(need - set(where))
-            if len(need) > len(SLOTS): raise SystemExit(f'a frame of step {ia} -> {ib} has {len(need)} tiles')
+            if len(need) > len(slots): raise SystemExit(f'a frame of step {ia} -> {ib} has {len(need)} tiles')
             for t in todo:
-                free = [k for k in SLOTS if k not in used]
+                free = [k for k in slots if k not in used]
                 if not free: break
                 k = home[t] if home.get(t) in free else min(free, key=lambda k: (k in pin, k in have))
                 where[t] = k; have[k] = t; used.add(k); loads.append((k, t))
@@ -156,7 +157,7 @@ def script(ia, ib, place_):
         if not loads and not ch:
             bad = [k for k, t in pin.items() if have.get(k) != t]
             if not bad: break
-            k = bad[0]; f = next(q for q in SLOTS if q not in used and q not in pin or q not in used and have.get(q) != pin.get(q)); have[f] = have[k]; loads = [(f, have[k])]
+            k = bad[0]; f = next(q for q in slots if q not in used and q not in pin or q not in used and have.get(q) != pin.get(q)); have[f] = have[k]; loads = [(f, have[k])]
             ch = {p: f for p in pos if cur[p] == k}
         cur.update(ch); out.append([loads, ch, 0])
     assert all(have.get(k) == t for k, t in pin.items()) and all(cur[x, y] == Z['cells'][y][x] for x, y in pos)

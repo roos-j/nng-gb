@@ -285,7 +285,7 @@ static void enter(void) {
     for (i = 0; i < 3; i++) wait_vbl_done();
     BGP_REG = 0xE4; OBP0_REG = 0xE0;
 }
-static void go(uint8_t r, uint8_t x, uint8_t y, uint8_t d) { pets = 0; room = r; rx = x; ry = y; dir = d; step = 0; flipx = 0; enter(); music(M_HOUSE + r); sfx(SFX_CLOSE); }
+static void go(uint8_t r, uint8_t x, uint8_t y, uint8_t d) { pets = 0; room = r; rx = x; ry = y; dir = d; step = 0; flipx = 0; enter(); music(M_HOUSE); sfx(SFX_CLOSE); }
 
 void house_rooms(void) BANKED {
     uint8_t k, d, c, i, alt = 0, was = 0, way = 0;
@@ -324,7 +324,7 @@ void house_rooms(void) BANKED {
             if (!room) { sfx(SFX_OPEN); wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; split_set(0); for (i = 4; i < 9; i++) move_sprite(i, 0, 0); return; }
             sfx(SFX_OPEN); go(0, room == 1 ? 32 : 112, 26, 0); continue;
         }
-        if (k & J_START) { if (map_menu(M_HOUSE + room)) { enter(); wait_release(); } way = was = 0; }
+        if (k & J_START) { if (map_menu(M_HOUSE)) { enter(); wait_release(); } way = was = 0; }
         if ((k & J_A) && c == DOG) dog_pet();
         else if ((k & J_A) && c) {
             sfx(SFX_OK);

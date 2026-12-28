@@ -339,7 +339,7 @@ uint16_t wrap_buf(const char *s, uint16_t n, uint8_t y0, uint8_t y1) BANKED {
                 if (k == brk || x >= 20) { y++; x = X0; brk = 255; if (y > y1) return i + k; }
                 if (brk == 255 && wl - k > 20 - x) {
                     for (uint8_t q = k + 20 - x - 1; q > k; q--)
-                        if (s[i + q] == '_' || s[i + q] == ',') { brk = q + 1; break; }
+                        if ((s[i + q] & 0x7F) == '_' || (s[i + q] & 0x7F) == ',') { brk = q + 1; break; }
                     if (brk == 255) brk = 254;
                 }
                 scr[y][x++] = (uint8_t)s[i + k];

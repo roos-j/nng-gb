@@ -14,8 +14,10 @@ static void load(uint8_t slot, uint8_t n, const uint8_t *src) {
     uint8_t b[32];
     for (; n; n -= 2, slot += 2, src += 32) { far_copy(b, src, 32, NPC_BANK); set_sprite_data(slot, 2, b); }
 }
-void npc_load(uint8_t w) BANKED { load(NPC_SLOT, 8, npc_fig[w]); }
-void npc_frame(uint8_t w, uint8_t f) BANKED { load(NPC_SLOT, 4, npc_fig[w] + (f ? 64 : 0)); }
+uint8_t npc_left;
+static const uint8_t *figure(uint8_t w) { return npc_fig[npc_left && w != NPC_ROAD ? w - NPC_SB + 16 : w]; }
+void npc_load(uint8_t w) BANKED { load(NPC_SLOT, 8, figure(w)); }
+void npc_frame(uint8_t w, uint8_t f) BANKED { load(NPC_SLOT, 4, figure(w) + (f ? 64 : 0)); }
 uint8_t talk_tight;
 void npc_name(char *b, uint8_t w) BANKED { strcpy(b, npcs[w].name); }
 
@@ -53,7 +55,8 @@ void win_slide(uint8_t up) BANKED {
 }
 
 static void bob(uint8_t f) { for (uint8_t k = 0; k < 4; k++) set_sprite_tile(4 + k, !f ? NPC_SLOT + k : talk_tight ? talk_slot[16 + k] : NPC_SLOT + 4 + k); }
-static uint8_t chatn, held;
+static uint8_t chatn;
+static uint8_t held;
 static uint8_t pressed(void) {      /* newly pressed buttons */
     uint8_t k = key_down(), n = k & ~held;
     held = k; return n;
@@ -87,7 +90,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     win_slide(1);
     if (talk_tight) {
         for (i = 0; i < 20; i++) {
-            far_copy(buf, i < 16 ? npc_face[w] + i * 16 : npc_fig[w] + (i - 12) * 16, 16, NPC_BANK);
+            far_copy(buf, i < 16 ? npc_face[w] + i * 16 : figure(w) + (i - 12) * 16, 16, NPC_BANK);
             set_sprite_data(talk_slot[i], 1, buf);
         }
         for (i = 0; i < 16; i++) set_win_tile_xy(i & 3, 2 + (i >> 2), talk_slot[i]);
@@ -167,47 +170,7 @@ static const char *const kline[] = {
     "Even a good pupil can learn more. From me, of course.",
     "That? It is not on the shelf yet, and I do not talk about it."
 };
-void vw_forget(void) BANKED;
-#define FACE_INV 144             /* inverse logic symbols, which no title has; restored afterwards */
-static uint8_t face_alt;
-void gfx_inverse(uint8_t first, uint8_t n) BANKED;
-void face_show(uint8_t who, uint8_t row) BANKED {
-    uint8_t i;
-    HIDE_SPRITES;
-    for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
-    face_alt = vw_want;                 /* proportional text on the screen: it owns the first 120 tiles */
-    if (face_alt) { load(120, 8, npc_face[who]); load(FACE_INV, 8, npc_face[who] + 128); } else load(0, 16, npc_face[who]);
-    for (i = 0; i < 16; i++) { set_sprite_tile(i, !face_alt ? i : i < 8 ? 120 + i : FACE_INV - 8 + i); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 16 + (row + (i >> 2)) * 8); }
-    OBP0_REG = 0xE4; SHOW_SPRITES;
-}
-void face_hide(void) BANKED {
-    HIDE_SPRITES;
-    for (uint8_t i = 0; i < 16; i++) move_sprite(i, 0, 0);
-    if (face_alt) gfx_inverse(FACE_INV, 8);
-    else vw_forget();           /* its tiles were in the same place */
-}
 #define PAGE (MM.p.vlines[0] + 440)        /* behind the pager's text */
-uint8_t type_page(uint8_t who, uint8_t first) BANKED {
-    uint8_t x, y, c, t = 0, fast = 0, *p = PAGE, end = vw_want ? vw_a : 17;        /* (small text below is there at once) */
-    if (SKIP) { flush(); if (first) face_show(who, 2); return 0; }
-    memcpy(p, scr[2], (end - 2) * 20);
-    memset(scr[2], ' ', (end - 2) * 20);
-    flush();
-    if (first) face_show(who, 2);
-    held = 0xFF;
-    for (y = 2; y < end && !fast; y++) for (x = 0; x < 20; x++) {
-        c = p[(uint16_t)(y - 2) * 20 + x];
-        if (c == ' ') continue;
-        set_bkg_tile_xy(x, y, c);
-        if (!(t++ & 1)) { talk_pitch = npcs[who].pitch + ((c & 7) << 3); sfx(SFX_TALK); }
-        wait_vbl_done();
-        fast = pressed() & (J_A | J_B | J_START | J_SELECT | J_DOWN);
-        if (fast) break;
-    }
-    memcpy(scr[2], p, (end - 2) * 20);
-    flush();
-    return fast;
-}
 /* does the next part of a talk still fit on this page? */
 static uint8_t room_for(const char *p, uint8_t x, uint8_t y) {
     uint8_t i;

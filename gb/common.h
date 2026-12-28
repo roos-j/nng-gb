@@ -122,13 +122,13 @@ extern uint16_t talk_pitch;
 #define M_TITLE 1
 #define M_BOSS 2       /* the bosses (bosses.py) */
 #define M_FILES 3
-#define M_HOUSE 4      /* + room */
-#define M_SHOP 7
-#define M_SANDBOX 8
-#define M_LVL 9        /* + world: its level map */
-#define M_BATTLE 20    /* a level; the bosses have their own */
-#define M_VICTORY 21   /* the results */
-#define M_CLAUDE 22
+#define M_HOUSE 4      /* all its rooms */
+#define M_SHOP 5
+#define M_SANDBOX 6
+#define M_LVL 7        /* + world: its level map */
+#define M_BATTLE 18    /* a level; the bosses have their own */
+#define M_VICTORY 19   /* the results */
+#define M_CLAUDE 20
 #define M_NONE 255
 #define MUSIC_BANK 12
 typedef struct { const uint8_t *const *v[4]; uint8_t unit, env, henv, duty, hduty; } Song;   /* music.c; melody, harmony, bass, drums */
@@ -150,7 +150,8 @@ extern uint8_t vw_want, vw_a, vw_n;
 #define VW6_BANK 41
 void vw_glyphs6(const uint8_t *c, const uint8_t *x, uint8_t n, uint8_t *line);
 /* with small text the region has more lines than rows: vw_last is the number of its last line. vw_big = 1 before vw_begin: the normal
-   font all the same. vw_plain = 1: never in two shades (needed when more than six rows share the screen with the inverse font) */
+   font all the same. vw_plain, before vw_begin: 1 one shade only;
+   3 a listing of up to six rows below text in the normal font with grey letters (vw_want 3) */
 extern uint8_t vw_last, vw_big, vw_plain;
 /* a page of text in the small font, on screen rows 3-14: from s, n characters; who: a person tells it (npc.h) or 255. Returns how many
    characters it holds; draw 0: only that. page_key: the button that cut the telling short */

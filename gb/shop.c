@@ -158,7 +158,7 @@ uint8_t shop_screen(void) BANKED {
                 keys(17, "A:ask  B:out");
             } else {
                 wrap_here(shop_blurb[k], 11, 16);
-                keys(17, k >= NSHOP ? (OWNED(k) ? "A:ask  B:out" : "A:buy  B:out") : OWNED(k) ? "A:ask SEL:doc B:out" : "A:buy SEL:doc B:out");
+                keys(17, OWNED(k) ? "A:ask SEL:doc B:out" : "A:buy SEL:doc B:out");
             }
             flush(); dirty = 0;
         }
@@ -172,7 +172,8 @@ uint8_t shop_screen(void) BANKED {
             uint8_t t = shop_order[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;
             if (k & J_SELECT) {
                 static char back[8];
-                if (lk || t >= NSHOP) sfx(SFX_ERR);
+                if (lk) sfx(SFX_ERR);
+                else if (t >= NSHOP) { strcpy(back, "A:back"); strcpy(sbuf2, item_name(t)); sfx(SFX_MOVE); show_text_id(t == PACK_1 ? TEXT_PACK1 : TEXT_PACK2, sbuf2, back); }
                 else {
                     strcpy(back, "A:back");
                     sfx(SFX_MOVE);
@@ -237,8 +238,9 @@ void drop_undo(void) BANKED {   /* discard the last pushed snapshot (tactic fail
 /* exact? / apply?: try every hypothesis and available theorem with apply (number inputs are found by
    unification); exact? then has to close the new goals from the hypotheses. The state before each try
    is the undo snapshot pushed for this step. */
-static char found_msg[32];
 const char *info_msg;
+#define MAXF 8
+static uint8_t found[MAXF], nfound, fexact;             /* rules that work */
 /* the head of a statement after its binders and premises */
 static uint8_t final_head(const uint8_t *e) {
     while (1) {
@@ -247,29 +249,46 @@ static uint8_t final_head(const uint8_t *e) {
         else return e[0];
     }
 }
+/* rule ri on the state as it was before the step */
+static uint8_t try_rule(uint8_t ri) {
+    uint8_t n, ng0;
+    peek_undo(); ng0 = st.ng;
+    TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
+    if (x_apply(0) != E_OK) return E_FAIL;
+    if (fexact) for (n = st.ng + 1 - ng0; n; n--) if (x_trivial() != E_OK) return E_FAIL;
+    return E_OK;
+}
+/* found number i: run: carried out; else only the state as it was, with the term ready for the log */
+uint8_t x_try(uint8_t i, uint8_t run) BANKED {
+    if (i >= nfound) { peek_undo(); return E_FAIL; }
+    i = found[i];
+    build_rules();
+    if (run) return try_rule(i);
+    peek_undo();
+    TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[i] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[i]; TT->tn[0].nargs = 0;
+    return E_OK;
+}
+const char *x_found(uint8_t i) BANKED {
+    static char b[20];
+    strncpy(b, rule_name(found[i]), 19);
+    return b;
+}
 uint8_t x_search(uint8_t exact) BANKED {
-    uint8_t ri, n, i, ng0 = st.ng, tl = tlen(st.g[0].t), old[ML], gh = st.g[0].t[0], rh;
+    uint8_t ri, tl = tlen(st.g[0].t), old[ML], gh = st.g[0].t[0], rh, ng0 = st.ng;
     memcpy(old, st.g[0].t, tl);
     put(0, 15, "searching...", 0); flush();
     build_rules();
-    for (ri = 0; ri < nrules; ri++) {
+    fexact = exact; nfound = 0;
+    for (ri = 0; ri < nrules && nfound < MAXF; ri++) {
         /* quick filter: an equation only comes from an equation, and an equation proves nothing else
            (an implication or ∀ goal can match a partly applied statement, so it is never filtered) */
         rh = final_head(rule_is_lemma[ri] ? lemmas[rule_idx[ri]].stmt : st.g[0].h[rule_idx[ri]].e);
         if (gh != T_IMP && gh != T_ALL && ((gh == T_EQ) != (rh == T_EQ))) continue;
-        strcpy(found_msg, exact ? "Found: exact " : "Found: apply ");
-        strncat(found_msg, rule_name(ri), 18);
-        TT->ntn = 1; TT->tn[0].kind = rule_is_lemma[ri] ? TK_LEM : TK_HYP; TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
-        if (x_apply(0) == E_OK) {
-            n = st.ng + 1 - ng0;
-            if (exact) {
-                for (i = 0; i < n; i++) if (x_trivial() != E_OK) break;
-                if (i == n) { info_msg = found_msg; return E_OK; }
-            } else if (!(n == 1 && tlen(st.g[0].t) == tl && !memcmp(st.g[0].t, old, tl))) { info_msg = found_msg; return E_OK; }
-            peek_undo();
-        } else if (st.ng != ng0 || tlen(st.g[0].t) != tl || memcmp(st.g[0].t, old, tl)) peek_undo();   /* a failed apply leaves the state alone, normally */
+        if (try_rule(ri) == E_OK && (exact || !(st.ng == ng0 && tlen(st.g[0].t) == tl && !memcmp(st.g[0].t, old, tl)))) found[nfound++] = ri;
+        peek_undo();
     }
-    return fail(exact ? "exact? found nothing" : "apply? found nothing");
+    if (!nfound) fail(exact ? "exact? found nothing" : "apply? found nothing");
+    return nfound;
 }
 
 
