@@ -20,6 +20,14 @@ static const uint8_t *pr_sel;               /* this part of the expression is sh
 #define C_NOT 20
 static void pch(uint8_t c) { if (pbl < sizeof(pb)) pb[pbl++] = c; }
 static void pstr(const char *s) { while (*s) pch(*s++); }
+static void pnum(const uint8_t *e) {
+    uint16_t n = num_val(e);
+    uint8_t h = 0;
+    while (n >= 100) { n -= 100; h++; }
+    if (h) pch('0' + h);
+    if (h || n >= 10) pch('0' + (uint8_t)n / 10);
+    pch('0' + (uint8_t)n % 10);
+}
 /* right: bit 0: the right operand; bit 1: more follows without a bracket (a quantifier then needs one) */
 static uint8_t is_not(const uint8_t *e) { return *e == T_IMP && e[1 + tlen(e + 1)] == T_FALSE; }       /* (apart from pr: that one's stack counts many times) */
 static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
@@ -29,12 +37,7 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
     if (t == T_ZERO) { pch('0'); r = e + 1; }
     else if (t == C_HOLE) { pch(C_HOLE); r = e + 1; }
     else if (t == HOLE_TOK) { pch('_'); r = e + 1; }
-    else if (ISNUM(t)) {
-        uint8_t n = t - NUM0;
-        if (n >= 100) pch('0' + n / 100);
-        if (n >= 10) pch('0' + (n / 10) % 10);
-        pch('0' + n % 10); r = e + 1;
-    }
+    else if (ISNUM(t)) { pnum(e); r = e + tlen(e); }
     else if (ISVAR(t)) { pch(t); r = e + 1; }
     else if (ISMETA(t)) { if (pr_metaq) pch('?'); pch(t + 32); r = e + 1; }
     else if (t >= BTOK && t < BTOK + 5) { pch('a' + t - BTOK); r = e + 1; }
@@ -100,8 +103,7 @@ static uint8_t tb_n;
 #define PAL_MAX 40
 #define W_DIV 9      /* first world with ∣ and prime */
 #define MAXGAPS 12
-#define T_DIAL 23                             /* in the palette: a number of two digits or more, on a dial */
-#define DIAL_MAX 120
+#define T_DIAL 23                             /* in the palette: a number of up to three digits, entered digit by digit */
 #define GAP_STMT 0x80
 static uint8_t pal[PAL_MAX];
 static uint8_t npal;
@@ -169,6 +171,11 @@ static void tb_palette(uint8_t mode, const char *vs, uint8_t nv) {
     pal[npal++] = T_ADD; pal[npal++] = T_MUL; pal[npal++] = T_POW; pal[npal++] = T_SUCC;
     if (cur_level >= FACT_LEVEL) pal[npal++] = T_FACT;
     if (mode == 2) pal[npal++] = HOLE_TOK;
+}
+/* the number with these three digits, as the next entry */
+static void tb_number(const uint8_t *d) {
+    uint8_t l = num_put(tb_tok + tb_n, d[0] * 100u + (uint8_t)(d[1] * 10 + d[2]));
+    tb_len[tb_n] = l; tb_n += l;
 }
 /* a letter for a new quantifier: not a variable of the goal, and not used in this statement */
 static uint8_t tb_letter(const char *vs, uint8_t nv) {
@@ -342,7 +349,7 @@ pick:
 uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
     static const char *const prompts[] = {"number input", "use", "have ", "by_cases "};
     uint8_t mode = what == TB_NUM ? 2 : what == TB_USE ? 0 : 1;
-    uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4, built = 0, dial = 0;
+    uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4, built = 0, dial = 0, dig[3];      /* dial: the digit that is being chosen, from 1 on */
     char vs[MAXV], lb[3];
     uint8_t nv = goal_sorted_vars(vs), show[ML + MAXGAPS + 4];
     cur[0] = cur[1] = 0;
@@ -351,10 +358,11 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
     while (1) {
         if (dirty) {
             if (dirty == 2) {
-                if (dial) { tb_tok[tb_n] = NUM0 + dial; tb_len[tb_n++] = 1; }
+                i = tb_n;
+                if (dial) tb_number(dig);
                 tb_scan(mode);
                 n = tb_write(show);
-                if (dial) tb_n--;
+                if (dial) tb_n = i;
                 else if (!ngap) { memcpy(out, show, n); sfx(SFX_OK); return 1; }
                 if (!dial) {
                     tb_palette(mode, vs, nv); stmt = gap[ngap - 1] >> 7;
@@ -373,8 +381,9 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
                 hline(7);
             } else memset(scr[8], ' ', 8 * 20);         /* the cursor moved: only the palette again */
             if (dial) {
-                put(8, 10, "\x08", 0); put_num(8, 11, dial, 0); put(8, 12, "\x09", 0);
-                put(3, 14, "\x08\x09:1   \x07\x03:10", 0);
+                for (i = 0; i < 3; i++) putc_at(8 + i, 11, ('0' + dig[i]) | (i + 1 == dial ? INV : 0));
+                put(7 + dial, 10, "\x08", 0); put(7 + dial, 12, "\x09", 0);
+                put(1, 14, "\x07\x03:place \x08\x09:digit", 0);
                 keys(16, "A:ok   B:back"); keys(17, "Which number?");
                 flush(); dirty = 0;
             } else {
@@ -392,15 +401,13 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
         }
         uint8_t k = getkey();
         if (dial) {
-            i = dial;
-            if (k & J_UP) i++;
-            if (k & J_DOWN) i--;
-            if (k & J_RIGHT) i += 10;
-            if (k & J_LEFT) i -= 10;
-            if (i > 200 || i < 10) i = 10;                       /* (the smaller ones are in the palette) */
-            if (i > DIAL_MAX) i = DIAL_MAX;
-            if (i != dial) { dial = i; sfx(SFX_MOVE); dirty = 2; }
-            if (k & J_A) { tb_tok[tb_n] = NUM0 + dial; tb_len[tb_n++] = 1; }
+            uint8_t *d = &dig[dial - 1];
+            if (k & J_UP) *d = *d == 9 ? 0 : *d + 1;
+            if (k & J_DOWN) *d = *d ? *d - 1 : 9;
+            if ((k & J_RIGHT) && dial < 3) dial++;
+            if ((k & J_LEFT) && dial > 1) dial--;
+            if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) { sfx(SFX_MOVE); dirty = 2; }
+            if (k & J_A) tb_number(dig);
             if (k & (J_A | J_B)) { dial = 0; built = 0; dirty = 2; sfx(SFX_MOVE); }
             continue;
         }
@@ -415,20 +422,18 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
         }
         if (k & J_A) {
             uint8_t t = pal[cur[stmt]], v = 0;
-            if (t == T_DIAL) { dial = 10; sfx(SFX_MOVE); dirty = 2; wait_release(); continue; }
+            if (t == T_DIAL && n + 4 < ML) { dial = 2; dig[0] = dig[2] = 0; dig[1] = 1; sfx(SFX_MOVE); dirty = 2; wait_release(); continue; }
             uint8_t ok = ngap < MAXGAPS && n + 4 < ML;     /* (closing the gaps never makes it longer than that) */
-            if (arity(t) == 0) ok = 1;
+            if (arity(t) == 0 && t != T_DIAL) ok = 1;
             if (ok && IS_QUANT(t)) { v = tb_letter(vs, nv); if (!v || (gap[ngap - 1] & 0x7F) >= 8) ok = 0; }
             if (ok) { tb_len[tb_n] = v ? 2 : 1; tb_tok[tb_n++] = t; if (v) tb_tok[tb_n++] = v; sfx(SFX_MOVE); dirty = 2; }
             else sfx(SFX_ERR);
-        }
-        if (k & J_SELECT) {
+        } else if (k & J_SELECT) {                         /* (never both: the last gap may just have been filled) */
             uint8_t l = copy_part(stmt, show);
             if (l && n + l <= ML) { memcpy(tb_tok + tb_n, show, l); tb_len[tb_n] = l; tb_n += l; sfx(SFX_OK); }
             else if (l) sfx(SFX_ERR);
             built = 0; dirty = 2; wait_release();
-        }
-        if (k & J_B) {
+        } else if (k & J_B) {
             sfx(SFX_MOVE);
             if (!tb_n) return 0;
             for (i = 0; i + tb_len[i] < tb_n; i += tb_len[i]) ;           /* the last entry goes as a whole */

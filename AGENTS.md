@@ -60,6 +60,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `gb/common.c`, `hud_draw` and
   `win_slide` in `gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
+- Numbers in an expression: 0 is `T_ZERO`, 1 to 95 one byte, larger ones two (`gb/engine.h`; `num_toks`, `num_val` in `eng.py`). Always through `num_val` and `num_put`; code that
+  walks through the parts by `arity` treats a number as having none. The tactics compute up to `NUM_MAX` (999); what exceeds 60000 on the way counts as unknown, never as equal.
 - `prime p` is 2 ≤ p and: every divisor of p is 1 or p. `a < b` is notation for S a ≤ b. `constructor` and `cases` open definitions, `tauto` does
   not. `tauto` must never be stronger than the original's: logic, a = a, and that different numerals differ; no arithmetic, nothing about ≤.
   `decide`: = and ≠ of numbers without variables, with factorials.
@@ -151,7 +153,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.
 - `term_builder` (`gb/builder.c`) builds numbers and statements from the outside in, offers only what fits the next gap, and is done when there
-  is none. SELECT copies a statement of the context or a part of it (`copy_part`); it is one entry for B. Numbers from 10 on come from a dial (`T_DIAL`). Players
+  is none. SELECT copies a statement of the context or a part of it (`copy_part`); it is one entry for B. Numbers from 10 on are entered digit by digit (`T_DIAL`), up to 999. Players
   can write any quantified statement, so every tactic must keep bound variables apart (`avoid_capture`, `apart`): run `fuzz/engine`.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).

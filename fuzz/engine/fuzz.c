@@ -17,9 +17,10 @@ static uint8_t FV[10],nfv; static int NOPOW=1,NOCLOSED=0;
 static uint8_t *bt; static int bl_;
 static uint8_t scope[10]; static int nsc;
 static void E(uint8_t t){bt[bl_++]=t;}
+static const uint16_t BIG[]={95,96,97,127,128,500,998,999};
 static void term(int d){
   int k=R(d>0?9:5);
-  if(k<4){ int n=nfv+nsc; if(n&&k<3+(NOCLOSED)){int j=R(n); if(nsc&&R(2)) E(scope[R(nsc)]); else E(j<nfv?FV[j]:scope[j-nfv]);} else E(R(2)?T_ZERO:NUM0+1+R(2)); return;}
+  if(k<4){ int n=nfv+nsc; if(n&&k<3+(NOCLOSED)){int j=R(n); if(nsc&&R(2)) E(scope[R(nsc)]); else E(j<nfv?FV[j]:scope[j-nfv]);} else {if(R(6)==0){uint8_t b[2];int l=num_put(b,BIG[R(8)]);E(b[0]);if(l>1)E(b[1]);}else E(R(2)?T_ZERO:NUM0+1+R(2));} return;}
   if(k==4){E(T_SUCC);term(d-1>0?d-1:0);return;}
   if(k<7){E(T_ADD);term(d-1);term(d-1);return;}
   E(T_MUL);term(d-1);term(d-1);
@@ -40,7 +41,7 @@ static void prop(int d){
 static int mk(uint8_t*o,int d,int isprop){ uint8_t b[600]; for(int t=0;t<50;t++){ bt=b;bl_=0;nsc=0;nb=0; if(isprop)prop(d);else term(d); if(bl_<(isprop?26:8)){memcpy(o,b,bl_); o[bl_]=0; return bl_;} } o[0]=isprop?T_FALSE:T_ZERO;o[1]=0;return 1;}
 /* semantics in Z/M */
 static int M=2; static int env[128];
-static int tv(const uint8_t**p){uint8_t t=*(*p)++; int a,b; if(t==T_ZERO)return 0; if(ISNUM(t))return (t-NUM0)%M; if(ISVAR(t))return env[t];
+static int tv(const uint8_t**p){uint8_t t=*(*p)++; int a,b; if(t==T_ZERO)return 0; if(ISNUM(t)){int v=num_val(*p-1); if(t>=NUMB)(*p)++; return v%M;} if(ISVAR(t))return env[t];
  if(t==T_SUCC)return (tv(p)+1)%M; a=tv(p); b=tv(p); if(t==T_ADD)return (a+b)%M; if(t==T_MUL)return a*b%M; printf("bad term %d\n",t);abort();}
 static int pv(const uint8_t*p){ uint8_t t=*p; const uint8_t*q=p+1; int a,b,i,r;
  switch(t){case T_TRUE:return 1;case T_FALSE:return 0;
@@ -53,7 +54,7 @@ static int valid(Goal*g){ int n=1,i,k,x; for(i=0;i<g->nv;i++)n*=M; for(i='a';i<=
  for(k=0;k<n;k++){x=k;for(i=0;i<g->nv;i++){env[(uint8_t)g->v[i]]=x%M;x/=M;} int h=1; for(i=0;i<g->nh&&h;i++)h=pv(g->h[i].e); if(h&&!pv(g->t))return 0;} return 1;}
 /* free variables must be known */
 static int closedp(const uint8_t*e,Goal*g){ uint8_t sc[20],en[20];int n=0,l=tlen(e),i,j; for(i=0;i<l;i++){while(n&&i>=en[n-1])n--; if(e[i]==T_EX||e[i]==T_ALL){sc[n]=e[i+1];en[n++]=i+tlen(e+i);i++;continue;} if(ISMETA(e[i])||e[i]==HOLE_TOK||e[i]>=BTOK&&e[i]<BTOK+5&&!ISVAR(e[i]))return 0; if(ISVAR(e[i])){for(j=0;j<n&&sc[j]!=e[i];j++);if(j<n)continue;for(j=0;j<g->nv&&g->v[j]!=e[i];j++);if(j==g->nv)return 0;}} return 1;}
-static void show(const uint8_t*e){int l=tlen(e);for(int i=0;i<l;i++){uint8_t t=e[i];static const char*n[]={"?","0","S","+","*","^","pred","=","!=","<=","or","and","->","False","True","iz","EX","ALL","|","prime","!","not","<"};if(ISVAR(t)||ISMETA(t)||t==HOLE_TOK)printf("%c ",t);else if(ISNUM(t))printf("%d ",t-NUM0);else printf("%s ",t<23?n[t]:"#");}}
+static void show(const uint8_t*e){int l=tlen(e);for(int i=0;i<l;i++){uint8_t t=e[i];static const char*n[]={"?","0","S","+","*","^","pred","=","!=","<=","or","and","->","False","True","iz","EX","ALL","|","prime","!","not","<"};if(ISVAR(t)||ISMETA(t)||t==HOLE_TOK)printf("%c ",t);else if(ISNUM(t)){printf("%d ",num_val(e+i)); if(t>=NUMB)i++;}else printf("%s ",t<23?n[t]:"#");}}
 static void sg(Goal*g){printf(" [%.*s] ",g->nv,g->v);for(int i=0;i<g->nh;i++){printf("%s: ",g->h[i].name);show(g->h[i].e);printf("; ");}printf("|- ");show(g->t);printf("\n");}
 static void ss(State*s){for(int i=0;i<s->ng;i++)sg(&s->g[i]);}
 /* canonical text: binders de Bruijn, free variables by position */

@@ -113,7 +113,7 @@ static uint8_t lt(const uint8_t *a, const uint8_t *b) {
     if (ISVAR(ta)) return ISVAR(tb) ? ord(ta) < ord(tb) : 1;
     if (ISVAR(tb)) return 0;
     n = head(ta); m = head(tb);
-    if (n == 9 && m == 9) return (ta == T_ZERO ? 0 : ta - NUM0) < (tb == T_ZERO ? 0 : tb - NUM0);
+    if (n == 9 && m == 9) return tb != T_ZERO && (ta == T_ZERO || num_val(a) < num_val(b));
     if (n == m && same(a, b)) return 0;
     for (p = b + 1, m = arity(tb); m; m--) { if (!lt(p, a)) return 1; p += tlen(p); }
     for (p = a + 1, m = arity(ta); m; m--) { if (!lt(p, b)) return 0; p += tlen(p); }

@@ -110,8 +110,8 @@ static uint8_t *talloc(uint8_t n) {
 static const uint8_t *unfold(const uint8_t *e) {
     uint8_t t = e[0], *o;
     if (ISNUM(t)) {
-        if (!(o = talloc(2))) return 0;
-        o[0] = T_SUCC; o[1] = (t == NUM0 + 1) ? T_ZERO : t - 1; return o;
+        if (!(o = talloc(3))) return 0;
+        o[0] = T_SUCC; num_put(o + 1, num_val(e) - 1); return o;
     }
     if (t == T_NE) {
         uint8_t l = tlen(e);
@@ -153,8 +153,8 @@ static const uint8_t *unfold(const uint8_t *e) {
     if (t == T_PRED) {
         uint8_t x = e[1];
         if (x == T_SUCC) return e + 2;
-        if (!(o = talloc(1))) return 0;
-        if (ISNUM(x)) { o[0] = (x == NUM0 + 1) ? T_ZERO : x - 1; return o; }
+        if (!(o = talloc(2))) return 0;
+        if (ISNUM(x)) { num_put(o, num_val(e + 1) - 1); return o; }
         if (x == T_ZERO) { o[0] = (uint8_t)(NUM0 + 7); return o; }
         return 0;
     }
@@ -201,6 +201,7 @@ static uint8_t U(const uint8_t *a, const uint8_t *b, uint8_t unf) {
         if (ISMETA(ta)) return assign(ta, b, ES->envB);
         return assign(tb, a, ES->envA);
     }
+    if (ISNUM(ta) && ISNUM(tb)) return ta == tb && (ta < NUMB || a[1] == b[1]);          /* (not by counting down) */
     if (ISBV(ta) && ISBV(tb)) {
         uint8_t ia = bound_in(ta, ES->envA), ib = bound_in(tb, ES->envB);
         if (ia || ib) return ia && ia == ib;
@@ -559,19 +560,19 @@ static uint8_t do_rw(uint8_t rev, uint8_t loc, uint8_t nth) {
 static uint16_t cv(const uint8_t *t) {
     uint8_t x = *t; uint16_t u, w; uint32_t r;
     if (x == T_ZERO) return 0;
-    if (ISNUM(x)) return x - NUM0;
-    if (x == T_SUCC) { u = cv(t + 1); return u == 0xFFFF ? u : u + 1; }
+    if (ISNUM(x)) return num_val(t);
+    if (x == T_SUCC) { u = cv(t + 1); return u > 60000 ? 0xFFFF : u + 1; }
     if (x == T_FACT) {
         u = cv(t + 1); if (u == 0xFFFF) return u;
         for (r = 1; u > 1 && r <= 60000; u--) r *= u;
-        return r > 60000 ? 60000 : (uint16_t)r;
+        return r > 60000 ? 0xFFFF : (uint16_t)r;
     }
     if (x == T_ADD || x == T_MUL || x == T_POW) {
         u = cv(t + 1); w = cv(t + 1 + tlen(t + 1));
         if (u == 0xFFFF || w == 0xFFFF) return 0xFFFF;
         if (x == T_ADD) r = (uint32_t)u + w; else if (x == T_MUL) r = (uint32_t)u * w;
         else { r = 1; while (w-- && r <= 60000) r *= u; }
-        return r > 60000 ? 60000 : (uint16_t)r;
+        return r > 60000 ? 0xFFFF : (uint16_t)r;
     }
     return 0xFFFF;
 }

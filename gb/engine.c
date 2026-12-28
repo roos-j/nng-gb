@@ -561,7 +561,7 @@ static uint16_t cval(const uint8_t *t) {
     uint8_t x = *t;
     uint16_t u, w; uint32_t r;
     if (x == T_ZERO) return 0;
-    if (ISNUM(x)) return x - NUM0;
+    if (ISNUM(x)) return num_val(t);
     if (x == T_SUCC) { u = cval(t + 1); return u == 0xFFFF ? u : u + 1; }
     if (x == T_PRED) { u = cval(t + 1); return u == 0xFFFF ? u : (u ? u - 1 : 0); }
     if (x == T_ADD || x == T_MUL || x == T_POW) {
@@ -570,7 +570,7 @@ static uint16_t cval(const uint8_t *t) {
         if (x == T_ADD) r = (uint32_t)u + w;
         else if (x == T_MUL) r = (uint32_t)u * w;
         else { r = 1; while (w-- && r <= 60000) r *= u; }
-        return r > 60000 ? 60000 : (uint16_t)r;
+        return r > 60000 ? 0xFFFF : (uint16_t)r;
     }
     return 0xFFFF;
 }
@@ -655,7 +655,7 @@ uint8_t t_tauto(void) BANKED {
                 /* all it knows about numbers, as in the original: which numerals are different. It does not calculate, and it
                    knows nothing about <= */
                 uint8_t j, e = tlen(a);
-                for (j = 1; j < e && (ISNUM(a[j]) || a[j] == T_ZERO || a[j] == T_SUCC); j++) ;
+                for (j = 1; j < e && (ISNUM(a[j]) || ISNUML(a[j]) || a[j] == T_ZERO || a[j] == T_SUCC); j++) ;
                 if (j == e) forced[i] = cval(a + 1) == cval(a + 1 + l);
             }
         }

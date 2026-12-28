@@ -21,6 +21,12 @@ def isvar(t): return 0x61 <= t <= 0x7A
 def ismeta(t): return 0x41 <= t <= 0x5A
 def isnum(t): return t > NUM0
 def is_term_head(t): return t in TERM_HEADS or isvar(t) or isnum(t) or ismeta(t) or t == 95
+def isnuml(t): return 0x20 <= t < 0x40        # the second byte of a number from 96 on
+def num_toks(n):
+    """0; 1..95: one byte; to 1023: two (engine.h)"""
+    if n > 1023: raise ValueError(f'{n}: too large')
+    return [ZERO] if n == 0 else [NUM0 + n] if n < 96 else [0xE0 | n >> 5, 0x20 | n & 31]
+def num_val(e, i=0): return e[i] - NUM0 if e[i] < 0xE0 else (e[i] & 31) << 5 | e[i + 1] & 31
 def arity(t):
     if t in UNARY: return 1
     if t in BINARY: return 2
@@ -29,7 +35,7 @@ def arity(t):
 def tlen(b, i=0):
     need, j = 1, i
     while need:
-        need += arity(b[j]) - 1; j += 1
+        need += arity(b[j]) - 1; j += 2 if b[j] >= 0xE0 else 1
     return j - i
 
 def sub(b, i): return b[i:i + tlen(b, i)]
@@ -125,7 +131,7 @@ class Parser:
         if t == '_':
             return [ord('_')]                                  # placeholder (HOLE)
         if t.isdigit():
-            n = int(t); return [ZERO] if n == 0 else [NUM0 + n]
+            return num_toks(int(t))
         assert len(t) == 1 and t.isalpha(), (self.s, t)
         return [ord(t)]
 
@@ -170,7 +176,7 @@ def show(e, i=0, hl=None):
     def pr(j, ctx, right):
         t = e[j]; start = len(out)
         if t == ZERO: out.append('0'); r = j + 1
-        elif isnum(t): out.append(str(t - NUM0)); r = j + 1
+        elif isnum(t): out.append(str(num_val(e, j))); r = j + tlen(e, j)
         elif isvar(t): out.append(chr(t)); r = j + 1
         elif ismeta(t): out.append('?' + chr(t + 32)); r = j + 1
         elif t == 95: out.append('_'); r = j + 1
@@ -255,6 +261,7 @@ def subst(e, v, rep):
             out.extend(rep); return
         if t in (EX, ALL):
             out.append(t); out.append(e[i + 1]); walk(i + 2, shadow or e[i + 1] == v); return
+        if isnum(t): out.extend(sub(e, i)); return
         out.append(t)
         for c in children(e, i): walk(c, shadow)
     walk(0, False)
@@ -277,6 +284,7 @@ def match(p, pi, t, ti, metas, bind, pbv=None, tbv=()):
             bind[tok] = st; return True
         return t[ti] == tok
     if tok != t[ti]: return False
+    if isnum(tok): return sub(p, pi) == sub(t, ti)
     if tok in (EX, ALL):
         npbv = dict(pbv); npbv[p[pi + 1]] = t[ti + 1]
         return match(p, pi + 2, t, ti + 2, metas, bind, npbv, tbv + (t[ti + 1],))
@@ -703,20 +711,20 @@ def closed_val(t, i=0):
     """value of closed numeral term made of 0/succ/numerals/+,*,^ ; None if has vars"""
     x = t[i]
     if x == ZERO: return 0
-    if isnum(x): return x - NUM0
+    if isnum(x): return num_val(t, i)
     if isvar(x): return None
     if x == SUCC:
-        v = closed_val(t, i + 1); return None if v is None else v + 1
+        v = closed_val(t, i + 1); return None if v is None or v > 60000 else v + 1
     if x == PRED:
         v = closed_val(t, i + 1); return None if v is None else max(v - 1, 0)
     if x == FACT:
-        v = closed_val(t, i + 1); return None if v is None else min(__import__('math').factorial(min(v, 9)), 60000)
+        v = closed_val(t, i + 1); return None if v is None or v > 8 else __import__('math').factorial(v)
     if x in (ADD, MUL, POW):
         a, b = children(t, i)
         u, w = closed_val(t, a), closed_val(t, b)
         if u is None or w is None: return None
-        r = u + w if x == ADD else u * w if x == MUL else u ** w
-        return min(r, 60000)
+        r = u + w if x == ADD else u * w if x == MUL else 60001 if u > 1 and w > 15 else u ** w
+        return None if r > 60000 else r                        # too large to say anything
     return None
 
 def head_kind(t):
@@ -732,7 +740,7 @@ def atom_forced(p):
     if p[0] == EQ:
         l, r = eq_sides(p)
         if l == r: return True
-        if all(isnum(x) or x in (ZERO, SUCC) for x in l + r): return closed_val(l) == closed_val(r)
+        if all(isnum(x) or isnuml(x) or x in (ZERO, SUCC) for x in l + r): return closed_val(l) == closed_val(r)
     if p[0] == TRUE: return True
     if p[0] == FALSE: return False
     return None

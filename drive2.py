@@ -206,11 +206,16 @@ def enter_term(gb, term, mode, vars_sorted):
             copy_piece(gb, term[i:i + l]); used += term[i:i + l]; i += l; continue
         t = term[i]; i += 1
         t = next((b for a, b in reversed(bound) if a == t), t)
-        if NUM0 + 10 <= t <= NUM0 + 120:                        # on the dial
-            cur[kind] = move(gb, cur[kind], pal.index(DIAL), 'left', 'right'); gb.press('a', 24); d = t - NUM0 - 10
-            for _ in range(d // 10): gb.press('right', 12)
-            for _ in range(d % 10): gb.press('up', 12)
-            gb.press('a', 24); used.append(t); continue
+        if isnum(t) and t > NUM0 + 9:                           # digit by digit
+            d = f'{num_val(term, i - 1):03}'; i += tlen(term, i - 1) - 1
+            cur[kind] = move(gb, cur[kind], pal.index(DIAL), 'left', 'right'); gb.press('a', 24)      # 010, on the middle one
+            def digit(have, want):
+                k = (want - have) % 10
+                for _ in range(min(k, 10 - k)): gb.press('up' if k <= 5 else 'down', 12)
+            digit(1, int(d[1]))
+            if d[0] != '0': gb.press('left', 12); digit(0, int(d[0])); gb.press('right', 12)
+            if d[2] != '0': gb.press('right', 12); digit(0, int(d[2]))
+            gb.press('a', 24); used += num_toks(int(d)); continue
         if t not in pal: copy_piece(gb, [t]); used.append(t); continue
         cur[kind] = move(gb, cur[kind], pal.index(t), 'left', 'right'); gb.press('a', 10 if len(used) < 12 else 24)
         used.append(t)

@@ -7,7 +7,7 @@ import simp as SM, eng
 from eng import *
 from drive2 import goal_state
 MAPT = open('/home/claude/nng2/gb/nng4.map').read(); E = lambda k, *a: [k] + sum(a, [])
-v = lambda c: [ord(c)]; n = lambda k: [ZERO] if k == 0 else [NUM0 + k]
+v = lambda c: [ord(c)]; n = lambda k: num_toks(k)
 A, B, C = v('a'), v('b'), v('c'); add = lambda *x: x[0] if len(x) == 1 else E(ADD, add(*x[:-1]), x[-1]); mul = lambda *x: x[0] if len(x) == 1 else E(MUL, mul(*x[:-1]), x[-1])
 AC, MC = ['add_assoc', 'add_left_comm', 'add_comm'], ['mul_comm']
 CASES = [(E(EQ, mul(A, n(1)), A), ['mul_one']), (E(EQ, add(A, n(0), B), add(n(0), B, A)), ['add_comm']), (E(EQ, mul(n(0), A), n(0)), ['zero_mul']),

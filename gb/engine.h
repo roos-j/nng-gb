@@ -25,7 +25,14 @@
 #define T_FACT 20
 #define T_NOT 21     /* only while a statement is being entered (main.c) */
 #define T_LT 22      /* a < b, notation for S a ≤ b */
+/* Numbers: 0 is T_ZERO, 1 to 95 are one byte, NUM0 + n. The larger ones have two: NUMB + n / 32, then NUML + n % 32, a code that stands for
+   nothing else, so that a search through the bytes never finds a number inside another. arity says 0 (a number has no parts), tlen knows. Read and
+   write them with num_val and num_put. The largest that is ever made is NUM_MAX (there is room for 1023) */
 #define NUM0 0x80
+#define NUMB 0xE0
+#define NUML 0x20
+#define NUM_MAX 999
+#define ISNUML(t) ((t) >= NUML && (t) < NUML + 32)
 #define ISVAR(t) ((t) >= 'a' && (t) <= 'z')
 #define ISMETA(t) ((t) >= 'A' && (t) <= 'Z')
 #define ISNUM(t) ((t) > NUM0)
@@ -68,6 +75,8 @@ extern const char *err_msg;
 
 uint8_t arity(uint8_t t);
 uint8_t tlen(const uint8_t *b);
+uint16_t num_val(const uint8_t *e);              /* the number at e (ISNUM) */
+uint8_t num_put(uint8_t *o, uint16_t v);        /* writes it, returns its length */
 uint8_t is_term_head(uint8_t t);
 uint8_t eq_bytes(const uint8_t *a, const uint8_t *b) BANKED;
 

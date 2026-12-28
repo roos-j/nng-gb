@@ -28,6 +28,8 @@ __asm
     ld a, c
     ret
 00002$:
+    cp a, #0xE0                 ; (a large number: one more byte)
+    jr nc, 00001$
     dec b
     jr nz, 00001$
     ld a, c
@@ -37,10 +39,20 @@ __endasm;
 #else
 uint8_t tlen(const uint8_t *b) {
     uint8_t i = 0; int8_t need = 1;
-    while (need) need += (int8_t)arity(b[i++]) - 1;
+    while (need) { need += (int8_t)arity(b[i]) - 1; if (b[i++] >= NUMB) i++; }
     return i;
 }
 #endif
+uint16_t num_val(const uint8_t *e) {
+    uint8_t t = *e;
+    if (t < NUMB) return t - NUM0;
+    return ((uint16_t)(t & 31) << 5) | (e[1] & 31);
+}
+uint8_t num_put(uint8_t *o, uint16_t v) {
+    if (v < NUMB - NUM0) { *o = v ? NUM0 + (uint8_t)v : T_ZERO; return 1; }
+    *o++ = NUMB | (uint8_t)(v >> 5); *o = NUML | ((uint8_t)v & 31);
+    return 2;
+}
 uint8_t is_term_head(uint8_t t) {
     if (t < sizeof(operands)) return (t && t <= T_PRED) || t == T_FACT;
     return ISVAR(t) || ISNUM(t) || ISMETA(t);

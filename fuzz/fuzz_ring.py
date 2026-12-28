@@ -5,7 +5,7 @@ from eng import show
 random.seed(int(sys.argv[1]))
 def poly_term(d):
     if d <= 0 or random.random() < 0.3:
-        return [random.choice(VARS)] if random.random() < 0.6 else [random.choice([ZERO, NUM0 + 1, NUM0 + 2, NUM0 + 3])]
+        return [random.choice(VARS)] if random.random() < 0.6 else num_toks(random.choice([0, 1, 2, 3, 0, 1, 2, 3, 95, 96, 100, 999]))
     op = random.choice([ADD, MUL, POW, SUCC])
     if op == SUCC: return [SUCC] + poly_term(d - 1)
     if op == POW: return [POW] + poly_term(d - 1) + [random.choice([ZERO, NUM0 + 1, NUM0 + 2])]
@@ -17,7 +17,7 @@ def shuffle_equal(t):
         if n[0] in (ADD, MUL) and random.random() < 0.5: return [n[0]] + go(n[2]) + go(n[1])
         if n[0] in (ADD, MUL, POW): return [n[0]] + go(n[1]) + go(n[2])
         if n[0] == SUCC: return [ADD] + go(n[1]) + [NUM0 + 1] if random.random() < 0.5 else [SUCC] + go(n[1])
-        return list(n) if len(n) == 1 else None
+        return num_toks(n[0] - NUM0) if n[0] > NUM0 else list(n)
     return go(n)
 cases = []
 while len(cases) < 3000:

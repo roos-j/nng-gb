@@ -27,6 +27,9 @@
 #define T_FACT 20
 #define T_LT 22
 #define NUM0 0x80
+#define NUMB 0xE0
+#define NUML 0x20
+#define NUM_MAX 999
 #define ISVAR(t) ((t) >= 'a' && (t) <= 'z')
 #define ISNUM(t) ((t) > NUM0)
 #define E_OK 0
@@ -43,8 +46,10 @@ uint8_t arity(uint8_t t) {
     if (t == T_EX || t == T_ALL) return 2;
     return 2;
 }
-uint8_t tlen(const uint8_t *e) { uint8_t need = 1, i = 0; while (need) { uint8_t t = e[i++]; if (t == T_EX || t == T_ALL) { i++; need += 0; continue; } need += arity(t) - 1; } return i; }
+uint8_t tlen(const uint8_t *e) { uint8_t need = 1, i = 0; while (need) { uint8_t t = e[i++]; if (t == T_EX || t == T_ALL) { i++; need += 0; continue; } if (t >= NUMB) i++; need += arity(t) - 1; } return i; }
 uint8_t is_term_head(uint8_t t) { return t == T_ZERO || t == T_SUCC || t == T_ADD || t == T_MUL || t == T_POW || t == T_PRED || t == T_FACT || ISVAR(t) || ISNUM(t); }
+uint16_t num_val(const uint8_t *e) { return *e < NUMB ? *e - NUM0 : (*e & 31) << 5 | (e[1] & 31); }
+uint8_t num_put(uint8_t *o, uint16_t v) { if (v < 96) { *o = v ? NUM0 + v : T_ZERO; return 1; } o[0] = NUMB | v >> 5; o[1] = NUML | (v & 31); return 2; }
 static char ebuf[40];
 static uint8_t fail(const char *m) { strcpy(ebuf, m); err_msg = ebuf; return E_FAIL; }
 #define G0 (&st.g[0])

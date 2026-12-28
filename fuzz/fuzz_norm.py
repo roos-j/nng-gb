@@ -1,6 +1,6 @@
 import sys, random, subprocess, itertools
 sys.path.insert(0, '/home/claude/nng2')
-from eng import show
+from eng import show, num_toks, num_val, tlen
 ZERO, SUCC, ADD, MUL, POW, PRED, EQ, NE, LE, OR, AND, IMP, FALSE, TRUE, ISZERO, EX, ALL, DVD, PRIME, FACT = range(1, 21); LT = 22
 NUM0 = 0x80
 def arity(t):
@@ -9,6 +9,7 @@ def arity(t):
     return 0
 def parse(e, i=0):
     t = e[i]
+    if t > NUM0: return (NUM0 + num_val(e, i),), i + tlen(e, i)
     if t in (EX, ALL):
         body, j = parse(e, i + 2); return (t, e[i + 1], body), j
     args = []; j = i + 1
@@ -58,7 +59,8 @@ def rterm(d, bound):
     if d <= 0 or r < 0.3:
         c = random.random()
         if c < 0.5: return [random.choice(vs)]
-        k = random.choice([0, 0, 1, 1, 2, 3, 5]); return [ZERO] if k == 0 else [NUM0 + k]
+        small = [0, 0, 1, 1, 2, 3, 5]                      # (quantifiers are only tried on 0 to 79)
+        return num_toks(random.choice(small if bound else small + [12, random.choice([31, 32, 95, 96, 97, 127, 128, 250, 500, 998, 999])]))
     op = random.choice([ADD, ADD, MUL, MUL, POW, SUCC, SUCC, PRED, FACT])
     if op in (SUCC, PRED): return [op] + rterm(d - 1, bound)
     if op == FACT: return [op] + [random.choice([ZERO, NUM0 + 1, NUM0 + 2, NUM0 + 3])]

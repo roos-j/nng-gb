@@ -48,8 +48,7 @@ class Elab:
         """returns new expr for subterm at i unfolded one step, or None"""
         t = e[i]
         if isnum(t):
-            k = t - NUM0
-            return [SUCC] + ([ZERO] if k == 1 else [NUM0 + k - 1])
+            return [SUCC] + num_toks(num_val(e, i) - 1)
         if t == NE:
             a, b = children(e, i)
             return [IMP, EQ] + sub(e, a) + sub(e, b) + [FALSE]
@@ -70,7 +69,7 @@ class Elab:
         if t == PRED:
             x = e[i + 1]
             if x == SUCC: return sub(e, i + 2)
-            if isnum(x): k = x - NUM0; return [ZERO] if k == 1 else [NUM0 + k - 1]
+            if isnum(x): return num_toks(num_val(e, i + 1) - 1)
             if x == ZERO: return [NUM0 + 7]          # pred 0 := 7 (37 in NNG; GB writes 37 as 7)
         if t == ISZERO:
             x = e[i + 1]
@@ -99,6 +98,7 @@ class Elab:
             if free_vars(val) & set(mm.keys()): return False      # would capture a bound variable
             self.sub[m] = val
             return True
+        if isnum(ta) and isnum(tb): return sub(a, i) == sub(b, j)
         if isvar(ta) and isvar(tb):
             if ta in ma or tb in mb: return ma.get(ta) == tb and mb.get(tb) == ta
             return ta == tb

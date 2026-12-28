@@ -12,7 +12,7 @@ def P_(s):
     t = s.replace('¬', ' ¬ ').split(); return t
 E_ = lambda op, *a: [op] + [x for y in a for x in y]
 v = lambda c: [ord(c)]
-n = lambda k: [ZERO] if k == 0 else [NUM0 + k]
+n = lambda k: num_toks(k)
 def plain(t):
     """NOT p -> p -> False"""
     if t[0] != NOT and t[0] not in (IMP, AND, OR, ALL, EX): return t

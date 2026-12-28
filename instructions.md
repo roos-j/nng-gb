@@ -440,3 +440,9 @@ exact wording was not kept; they are summarized.
   - The editor's menu can check only the theorem at the cursor.
   - Found on the way: `axiom` never worked in the sandbox on the Game Boy.
 - **2026-12-28 07:29** — The user wants other music for the Temple of Primes, mysterious and a bit dramatic. Proposals were made; nothing is chosen yet.
+- **2026-12-28 07:45** — Build 76: numbers up to 999 in the levels (the last of the three builds of 06:14).
+  - "10+" in the builder of numbers opens three digits: left and right choose one, up and down change it. The dial from 10 to 120 is gone.
+  - Tactics compute with numbers up to 999 (norm_num made none above 127), exactly up to 60000 on the way.
+  - Found on the way: decide and trivial took two results above 60000 for equal, so 300 * 300 = 400 * 400 could be proved. Such results count as unknown now.
+  - Found on the way: A and SELECT pressed at the same moment in the builder could crash the game, also in earlier builds.
+- **2026-12-28 07:56** — The user wants to hear the six proposals for the Temple of Primes as the Game Boy would play them, before any of them goes into a build.

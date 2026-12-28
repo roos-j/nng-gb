@@ -353,7 +353,7 @@ uint8_t t_exfalso(void) BANKED {
 static uint16_t cv(const uint8_t *t) {
     uint8_t x = *t; uint16_t u, w; uint32_t r;
     if (x == T_ZERO) return 0;
-    if (ISNUM(x)) return x - NUM0;
+    if (ISNUM(x)) return num_val(t);
     if (x == T_SUCC || x == T_PRED || x == T_FACT) {
         u = cv(t + 1);
         if (u == 0xFFFF) return u;
@@ -387,7 +387,7 @@ static uint8_t emit_e(const uint8_t *e) {
    Each pass rebuilds the expression bottom-up, rewriting a node once its parts are done;
    passes repeat until nothing changes. */
 static uint8_t nt[ML + 8], wk[ML + 8];
-#define NUM(v) ((v) ? NUM0 + (v) : T_ZERO)
+static uint8_t emit_num(uint16_t v) { uint8_t b[2]; num_put(b, v); return emit_e(b); }
 static uint8_t same(const uint8_t *p, const uint8_t *q) { uint8_t l = tlen(p); return tlen(q) == l && !memcmp(p, q, l); }
 static uint8_t has_tok(const uint8_t *p, uint8_t c) { uint8_t l = tlen(p), i; for (i = 0; i < l; i++) if (p[i] == c) return 1; return 0; }
 static uint8_t is0(const uint8_t *p) { return p[0] == T_ZERO; }
@@ -407,6 +407,7 @@ static uint8_t emit_sub(const uint8_t *p, uint8_t x, const uint8_t *a) {
         if (p[1] == x) return emit_e(p);
         return emit(t) && emit(p[1]) && emit_sub(p + 2, x, a);
     }
+    if (ISNUM(t)) return emit_e(p);
     if (!emit(t)) return 0;
     n = arity(t); p++;
     for (k = 0; k < n; k++) { if (!emit_sub(p, x, a)) return 0; p += tlen(p); }
@@ -426,10 +427,10 @@ static const uint8_t *offs(const uint8_t *p, uint16_t *k) {
     *k = 0; return p;
 }
 static uint8_t emit_offs(const uint8_t *core, uint16_t k) {
-    if (k > 127) { nfail = 1; return 0; }
-    if (!core) return emit(NUM(k));
+    if (k > NUM_MAX) { nfail = 1; return 0; }
+    if (!core) return emit_num(k);
     if (!k) return emit_e(core);
-    return emit(T_ADD) && emit_e(core) && emit(NUM(k));
+    return emit(T_ADD) && emit_e(core) && emit_num(k);
 }
 /* rewrite the node just built at ob[start..on]: 1 if a lemma fired (the result replaces it) */
 static uint8_t rw_node(uint8_t start) {
@@ -443,7 +444,7 @@ static uint8_t rw_node(uint8_t start) {
     /* numerals: closed terms are computed */
     if (t != T_ZERO && !ISNUM(t) && !ISVAR(t) && is_term_head(t)) {
         v = cv(n);
-        if (v != 0xFFFF && v <= 127) return X(emit(NUM(v)));
+        if (v != 0xFFFF && v <= NUM_MAX) return X(emit_num(v));
     }
     switch (t) {
     case T_SUCC: return X(emit(T_ADD) && emit_e(A) && emit(NUM0 + 1));               /* Nat.succ_eq_add_one */
@@ -582,6 +583,7 @@ static uint8_t rw_node(uint8_t start) {
 static void norm(const uint8_t *e) {
     uint8_t start = on, t = e[0], k, a;
     if (nfail) return;
+    if (ISNUM(t)) { emit_e(e); return; }
     if (!emit(t)) return;
     if (t == T_EX || t == T_ALL) { if (!emit(e[1])) return; norm(e + 2); }
     else { a = arity(t); e++; for (k = 0; k < a; k++) { norm(e); e += tlen(e); } }
@@ -654,7 +656,7 @@ static void peval(const uint8_t *e, Poly *dst) {
     const uint8_t *b = e + 1 + (arity(t) == 2 ? tlen(e + 1) : 0);
     if (rbad) return;
     if (t == T_ZERO) return;
-    if (ISNUM(t)) { pconst(dst, t - NUM0); return; }
+    if (ISNUM(t)) { pconst(dst, num_val(e)); return; }
     if (t == T_SUCC) { peval(e + 1, dst); pconst(dst, 1); return; }
     if (t == T_ADD) {
         Poly *q = palloc();

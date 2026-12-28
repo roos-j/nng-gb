@@ -37,16 +37,6 @@ def target(gi=0):
     m, base = where(gi)
     return [m[base + i] for i in range(ML)]
 
-def tlen(e):
-    from eng import arity  # noqa
-    need, i = 1, 0
-    while need:
-        t = e[i]; i += 1
-        need += (2 if t in (16, 17) and False else 0)
-        if t in (16, 17): need += 0; i += 1; need += 1 - 1
-        need += arity(t) - 1
-    return i
-
 ok = True
 def case(src, expect, hyp=None):
     global ok
@@ -103,4 +93,14 @@ case('a = b ∧ True', 'a = b')
 case('(a = a → b = c) ∨ False', 'b = c')
 case('x = 0', 'closed', hyp='2 ≤ 1')
 case('x = 0', 'b + 1 ≤ a', hyp='¬ (a ≤ b)')
+case('27 * 37 = 999', 'closed')
+case('x = 500 + 499', 'x = 999')
+case('x + 96 = 500', 'x = 404')
+case('x + 404 = y + 500', 'x = y + 96')
+case('500 + 500 = x', 'error:nothing to compute')
+case('500 + 500 = 1000', 'closed')
+case('prime 997', 'closed')
+case('prime 961', 'error:false')
+case('x = 0', 'closed', hyp='200 * 200 = 500')
+case('200 = 199', 'error:false')
 print('ALL OK' if ok else 'SOME FAILED')

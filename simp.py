@@ -74,7 +74,7 @@ def lt(a, b, order):
         if lt(x, y, order): return True
         if lt(y, x, order): return False
     return False
-def num(e): return 0 if e[0] == ZERO else e[0] - NUM0
+def num(e): return 0 if e[0] == ZERO else num_val(e)
 
 def pmatch(p, e):
     """one-way: the capital letters of p"""

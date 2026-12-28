@@ -4,12 +4,12 @@ PACKS=1, 2 or 3 (with c): with the shop's simp packs. ALL=1: simp_all (a state i
 import json,sys,random,re,subprocess,os; HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE+'/..'); sys.path.insert(0,HERE+'/..')
 import simp as SM, replay as RP
 from eng import *
-PK=int(os.environ.get('PACKS','0')); ALLH=os.environ.get('ALL')=='1'; mode_=sys.argv[1]; seed=int(sys.argv[2]); N=int(sys.argv[3]); R=random.Random(seed)
+BIGN=os.environ.get('BIG','1')=='1' and sys.argv[1]=='c'; PK=int(os.environ.get('PACKS','0')); ALLH=os.environ.get('ALL')=='1'; mode_=sys.argv[1]; seed=int(sys.argv[2]); N=int(sys.argv[3]); R=random.Random(seed)
 EQS=['add_succ','mul_zero','mul_succ','succ_eq_add_one','succ_add','add_comm','add_assoc','add_right_comm','add_left_comm','mul_one','zero_mul','succ_mul','mul_comm','one_mul','two_mul','mul_add','add_mul','mul_assoc','pow_two','pow_add','mul_pow','zero_pow_succ','pred_succ','is_zero_zero','is_zero_succ','add_sq','one_eq_succ_zero','two_eq_succ_one']
 PR=['zero_le','le_refl','zero_ne_one','one_ne_zero','succ_ne_zero','zero_ne_succ','mul_ne_zero','dvd_refl','dvd_zero','dvd_mul_right','le_succ_self','add_left_eq_self','mul_left_ne_zero']
 V=[ord(c) for c in 'abc']
 def tm(d,vs):
-    if d==0 or R.random()<.25: return R.choice([[v] for v in vs]*2+[[ZERO],[NUM0+1],[NUM0+2]])
+    if d==0 or R.random()<.25: return R.choice([[v] for v in vs]*2+[[ZERO],[NUM0+1],[NUM0+2]]+([num_toks(R.choice([95,96,100,128,999]))] if BIGN else []))
     k=R.choice([ADD]*4+[MUL]*3+[POW,SUCC,SUCC])
     return [k]+(tm(d-1,vs) if k==SUCC else tm(d-1,vs)+tm(R.randint(0,d-1),vs))
 def pp(d,vs):
