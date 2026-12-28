@@ -7,7 +7,7 @@
 #include "common.h"
 
 #define END 0xFF
-#define HOLD 0xFE                          /* no new note: the one before rings on */
+#define HOLD 0x7E                          /* no new note: the one before rings on */
 #define NV 4
 /* periods from C3 up; the wave channel sounds an octave lower with the same number */
 static const uint16_t period[48] = {1046,1102,1155,1205,1253,1297,1339,1379,1417,1452,1486,1517,1547,1575,1602,1627,1650,1673,1694,1714,1732,1750,1767,1783,1797,1812,1825,1837,1849,1860,1871,1881,1890,1899,1907,1915,1923,1930,1936,1943,1949,1954,1959,1964,1969,1974,1978,1982};
@@ -19,6 +19,7 @@ const Song *sg;                           /* what is playing: a song, or a jingl
 const uint8_t *const *ord[NV];            /* the current bar of each voice, 0: silent */
 const uint8_t *vp[NV];
 uint8_t cnt[NV];
+static uint8_t len[NV];                   /* the length that holds until the bar gives another */
 uint8_t song_now = M_NONE;                /* (these are not static: the tests read them) */
 static uint8_t jbusy;
 static const uint8_t *fx, *nx;            /* effects: a melody on square 1, a sequence of noises */
@@ -81,9 +82,9 @@ void snd_tick(void) {
             }
             vp[v] = *ord[v];
         }
-        cnt[v] = vp[v][1] * sg->unit;
-        play(v, vp[v][0], cnt[v]);
-        vp[v] += 2;
+        if (*vp[v] & 0x80) len[v] = *vp[v]++ & 0x7F;
+        cnt[v] = len[v] * sg->unit;
+        play(v, *vp[v]++, cnt[v]);
     }
 }
 /* the calls below come with interrupts off */

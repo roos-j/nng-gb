@@ -456,3 +456,8 @@ exact wording was not kept; they are summarized.
   - The entry animation (since build 74) wrote the address of its raster table in two halves; the screen refresh between them read a wrong table and switched the display off for good. The same could happen when the animation was set up.
   - Similar places are protected now, too: title, file screen, the text's own raster table; and the bar of the results, which could run on into other memory when it was stopped at the wrong moment.
   - `gb_race.py` sends interrupts to these places and to random ones. The build now fails when bank 0 is too full.
+- **2026-12-28 16:16** — New music for Addition World and Advanced Addition World, by Bach; the user got samples of three pieces for each.
+- **2026-12-28 16:24** — Build 81: Addition World has the Air on the G string, Advanced Addition World the Toccata in D minor in a steady arrangement.
+  - The Toccata: strict time, no silences; the three calls over running notes, the cascade, then the beginning of the fugue, which leads back to the opening.
+  - Music takes a third less room: a length is only stored where it changes.
+- **2026-12-28 16:28-16:35** — The user heard the shop's music again and wants proposals for another one: smooth, and like a shop.
