@@ -125,7 +125,7 @@ sys.path.insert(0, '/home/claude/nng2')
 import replay as RP
 from eng import *
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
-              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'constructor', 'by_cases', 'strong_induction', 'xyzzy']
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'constructor', 'by_cases', 'strong_induction', 'xyzzy', 'specialize']
 HOLE = 95
 NOT = 21
 
@@ -179,7 +179,8 @@ def pieces(e, i=0, keys=()):
         while e[k] == t: k += 1; n += 1
         yield from pieces(e, j, keys + ('down',) + ('up',) * (n - 1))
     else: yield from pieces(e, j, keys + ('down',))
-    if t in (OR, AND, IMP) and e[j2] == t: yield from pieces(e, j2, keys + ('down', 'right', 'up'))
+    if t == IMP and e[j2] == FALSE: return                       # not P
+    if t in (OR, AND, IMP) and e[j2] == t and not (t == IMP and e[j2 + 1 + tlen(e, j2 + 1)] == FALSE): yield from pieces(e, j2, keys + ('down', 'right', 'up'))
     elif t in (ADD, MUL) and e[j] == t: yield from pieces(e, j2, keys + ('down',) + ('up',) * (n - 1) + ('right',))
     else: yield from pieces(e, j2, keys + ('down', 'right'))
 def copy_piece(gb, want):
@@ -229,7 +230,7 @@ class Player:
     def choose_tactic(self, avail, name, again=False):
         """by what is on the screen: down to the row, then right to the variant"""
         gb = self.gb; import gen
-        group = next(g for g in gen.TAC_GROUPS if name in g)
+        group = [gen.TAC_LABEL(t) for t in next(g for g in gen.TAC_GROUPS if name in g)]; name = gen.TAC_LABEL(name)
         if not again:
             for _ in range(80):                       # repeat may take a while
                 if gb.text()[16].startswith(' A:tactic') or gb.has('CLEAR') or gb.has('PERFECT'): break
@@ -265,16 +266,16 @@ class Player:
         self.gb.tick(8)                                            # (a long list takes a moment to come up)
         self.rw_cur = move(self.gb, self.rw_cur, target)
 
-    def term(self, enc, cx, vars_sorted, rev=None):
+    def term(self, enc, cx, vars_sorted, rev=None, head=True):
         """enter a term with the head chooser + editor"""
         gb = self.gb; nr = cx['nrules']; rules = cx['rules']
         idx, args = enc
-        self.cursor_to(idx, nr)
+        if head: self.cursor_to(idx, nr)
         if rev is not None and rev != self.rw_rev:
             gb.press('select'); self.rw_rev = rev
         if not args:
             gb.press('a', 10); return
-        gb.press('start', 40)                                      # the first input is asked for at once
+        gb.press('start', 40) if head else gb.tick(40)             # the first input is asked for at once
         def fill(args, first=False):
             for a in args:
                 if not first:
@@ -350,6 +351,9 @@ class Player:
         elif k == 'exact':
             _, enc, cx = act
             self.term(enc, cx, vars_sorted)
+        elif k == 'specialize':
+            _, enc, cx = act
+            self.choose_index(enc[0]); gb.tick(20); self.term(enc, cx, vars_sorted, head=False)
         elif k == 'apply':
             _, enc, li, cx = act
             self.term(enc, cx, vars_sorted)

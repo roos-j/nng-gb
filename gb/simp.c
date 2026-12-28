@@ -355,14 +355,8 @@ static void lemma_rules(uint8_t li, uint8_t rev) {
     const uint8_t *s = lemmas[li].stmt;
     memcpy(S->w, s, tlen(s)); rules(S->w, rev, 0, 0, 0);
 }
-static uint8_t simp(uint8_t loc) {
-    uint8_t *t = loc ? G->h[loc - 1].e : G->t, *e = S->e[0], i, k, l;
-    nr = 0; np = 0; bad = 0; steps = 0; dep = 0;
-    for (i = cf.term[0]; i; i--) {                           /* the last one is tried first */
-        k = cf.term[i]; l = (cf.nth >> (i - 1)) & 1;
-        if (k & 0x80) { const uint8_t *h = G->h[k & 0x7F].e; memcpy(S->w, h, tlen(h)); rules(S->w, l, 0, 0, 0); }
-        else lemma_rules(k, l);
-    }
+static void base_rules(void) {
+    uint8_t i, k;
     for (i = 0; i < 2; i++) { k = i ? LEM_ZERO_ADD : LEM_ADD_ZERO; if (lemma_available(k, cur_level)) lemma_rules(k, 0); }
     for (i = 0; i < PACK1 + PACK2; i++) {                    /* the simp packs: what is proved of them */
         if (!((uint8_t)(shop_owned >> 8) & (i < PACK1 ? 1 << (OWN_PACK1 - 8) : 1 << (OWN_PACK1 - 7)))) continue;
@@ -373,16 +367,62 @@ static uint8_t simp(uint8_t loc) {
             mk(0, 0, 0, s, s + tlen(s));
         } else lemma_rules(k, 0);
     }
-    if (bad) { err_msg = M26; return E_FAIL; }
-    l = tlen(t);
+}
+static void hyp_rules(uint8_t k, uint8_t rev) { const uint8_t *h = G->h[k].e; memcpy(S->w, h, tlen(h)); rules(S->w, rev, 0, 0, 0); }
+static void clean(void) { nr = 0; np = 0; bad = 0; steps = 0; dep = 0; }
+/* t with the rules that are there: 0: as before, 1: changed, 2: an error */
+static uint8_t run(uint8_t *t) {
+    uint8_t *e = S->e[0], k, l = tlen(t);
+    if (bad) { err_msg = M26; return 2; }
     memcpy(e, t, l); apart(e); memcpy(S->old, e, l); memset(S->c[0], 0, EL);
     norm();
-    if (bad) { err_msg = bad == 1 ? M1 : M38; return bad == 1 ? E_LONG : E_FAIL; }
-    if (*e == (loc ? T_FALSE : T_TRUE)) { close_goal(); return E_OK; }
+    if (bad) { err_msg = bad == 1 ? M1 : M38; return 2; }
     k = tlen(e);
-    if (k == l && !memcmp(e, S->old, l)) { err_msg = loc ? M37 : M39; return E_FAIL; }
+    if (k == l && !memcmp(e, S->old, l)) return 0;
     memcpy(t, e, k); if (k < ML) t[k] = 0;
+    return 1;
+}
+static uint8_t simp(uint8_t loc) {
+    uint8_t *t = loc ? G->h[loc - 1].e : G->t, i, k, l;
+    clean();
+    for (i = cf.term[0]; i; i--) {                           /* the last one is tried first */
+        k = cf.term[i]; l = (cf.nth >> (i - 1)) & 1;
+        if (k & 0x80) hyp_rules(k & 0x7F, l); else lemma_rules(k, l);
+    }
+    base_rules();
+    k = run(t);
+    if (k == 2) return bad == 1 ? E_LONG : E_FAIL;
+    if (*t == (loc ? T_FALSE : T_TRUE)) { close_goal(); return E_OK; }
+    if (!k) { err_msg = loc ? M37 : M39; return E_FAIL; }
     return E_OK;
+}
+/* Lean's simp_all: every hypothesis with all the others, then the goal, again and again until nothing changes. The caller puts the state back
+   when it fails */
+static uint8_t simp_all(void) {
+    uint8_t i, j, k, any = 0, mod = 1, rounds = 0;
+    while (mod) {
+        if (++rounds > 12) { err_msg = M38; return E_FAIL; }
+        for (mod = 0, i = 0; i <= G->nh; i++) {
+            uint8_t goal = i == G->nh, *t = goal ? G->t : G->h[i].e;
+            clean();
+            for (j = G->nh; j; j--) if (j - 1 != i && G->h[j - 1].e[0] != T_TRUE) hyp_rules(j - 1, 0);
+            base_rules();
+            k = run(t);
+            if (k == 2) return E_FAIL;
+            if (*t == (goal ? T_TRUE : T_FALSE)) { close_goal(); return E_OK; }
+            if (k) any = mod = 1;
+        }
+    }
+    for (i = G->nh; i; i--) if (G->h[i - 1].e[0] == T_TRUE) { t_clear(i - 1); any = 1; }
+    if (!any) { err_msg = M40; return E_FAIL; }
+    return E_OK;
+}
+uint8_t t_simp_all(void) BANKED {
+    uint8_t r;
+    ENABLE_RAM; SWITCH_RAM(0);
+    r = simp_all();
+    DISABLE_RAM;
+    return r;
 }
 /* the theorems in cf.term: how many, then each one's number (a hypothesis: + 0x80); the bits of cf.nth: reversed */
 uint8_t t_simp(uint8_t loc) BANKED {

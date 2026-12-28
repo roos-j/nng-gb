@@ -17,9 +17,11 @@ extern uint8_t cur_level;
 uint8_t pbl;
 uint8_t pr_metaq;
 static const uint8_t *pr_sel;               /* this part of the expression is shown light on dark */
+#define C_NOT 20
 static void pch(uint8_t c) { if (pbl < sizeof(pb)) pb[pbl++] = c; }
 static void pstr(const char *s) { while (*s) pch(*s++); }
 /* right: bit 0: the right operand; bit 1: more follows without a bracket (a quantifier then needs one) */
+static uint8_t is_not(const uint8_t *e) { return *e == T_IMP && e[1 + tlen(e + 1)] == T_FALSE; }       /* (apart from pr: that one's stack counts many times) */
 static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
     uint8_t t = *e, par = 0, prec = 0, assoc = 0, sym = 0;
     const uint8_t *r;
@@ -51,6 +53,12 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
         if (par) pch('(');
         pch(t == T_EX ? C_EX : C_ALL); pr(e + 1, 0, 0); pch(','); pch(' ');
         r = pr(e + 2, 0, 1);
+        if (par) pch(')');
+    }
+    else if (is_not(e)) {          /* not P, as Lean writes it */
+        par = ctx > 40;
+        if (par) pch('(');
+        pch(C_NOT); r = pr(e + 1, 40, par ? 1 : 1 | (right & 2)) + 1;
         if (par) pch(')');
     }
     else {
@@ -91,7 +99,6 @@ static uint8_t tb_n;
 #define tb_len (MM.p.pbuf[2])      /* at the first symbol of each entry: how many symbols it has (a quantifier and its letter, or what was copied) */
 #define PAL_MAX 40
 #define W_DIV 9      /* first world with ∣ and prime */
-#define C_NOT 20
 #define MAXGAPS 12
 #define T_DIAL 23                             /* in the palette: a number of two digits or more, on a dial */
 #define DIAL_MAX 120
@@ -212,9 +219,10 @@ static uint8_t cp_side(const uint8_t *e, uint8_t i, uint8_t right) {
     t = e[p];
     if (arity(t) < 2 || IS_QUANT(t)) return i;
     q = cp_second(e, p);
+    if (t == T_IMP && e[q] == T_FALSE) return i;          /* not P: there is only P */
     if (right) {
         if (i != q) {                                 /* from the left operand: the first piece on the right */
-            if (!LEFTY(t) && CHAINS(t) && e[q] == t) q++;
+            if (!LEFTY(t) && CHAINS(t) && e[q] == t && !(t == T_IMP && e[cp_second(e, q)] == T_FALSE)) q++;
             return q;
         }
         if (!LEFTY(t)) return i;

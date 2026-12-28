@@ -519,14 +519,19 @@ uint8_t t_cases(uint8_t target) BANKED {
     err_msg = M19; return E_FAIL;
 }
 
-/* obtain: hypothesis k - 1 (0: every one) is taken apart down to where nothing is an "exists" or an "and" any more. Only the
+/* obtain: hypothesis k - 1 is taken apart down to where nothing is an "exists" or an "and" any more. Only the
    hypothesis itself is unfolded (<= and |), not what comes out of it. */
+uint8_t t_clear(uint8_t k) BANKED {
+    Goal *g = G();
+    for (g->nh--; k < g->nh; k++) memcpy(&g->h[k], &g->h[k + 1], sizeof(Hyp));
+    return E_OK;
+}
 uint8_t t_obtain(uint8_t k) BANKED {
     Goal *g = G();
-    uint8_t whole = k ? 1 << (k - 1) : 0xFF, parts = 0, i, b, h, some = 0;
+    uint8_t whole = 1 << (k - 1), parts = 0, i, b, h, some = 0;
     for (i = 0; i < g->nh; ) {
         h = g->h[i].e[0]; b = 1 << i;
-        if (((whole | parts) & b) && (h == T_EX || h == T_AND || ((whole & b) && (h == T_LE || h == T_LT || h == T_DVD || (k && h == T_PRIME))))) {
+        if (((whole | parts) & b) && (h == T_EX || h == T_AND || ((whole & b) && (h == T_LE || h == T_LT || h == T_DVD || h == T_PRIME)))) {
             uint8_t n = g->nh;
             if (t_cases(i) != E_OK) { if (some) break; return E_FAIL; }
             some = 1; whole &= ~b; parts |= b;

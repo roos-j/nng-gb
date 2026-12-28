@@ -30,7 +30,7 @@ check('  and saved so, without the mark of a shop tactic', gb.p.memory[0, 0xA010
 os.environ['SHOP'] = '0x3F'
 drive2.CUR_WORLD[0] = RP.LEVELS[30]['world']
 gb = gb_with_progress(30); goto_level(gb, 30)
-avail = gb_avail(30) + ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?']
+avail = gb_avail(30) + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?']
 P = Player(gb); P.level_start()
 Rf, _ = RP.run_level(30)
 for a in Rf.actions[:3]: P.do(a[:-1], avail, a[-1], None); gb.tick(40)

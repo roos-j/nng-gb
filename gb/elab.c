@@ -400,6 +400,13 @@ static uint8_t do_have(void) {
     return E_OK;
 }
 
+/* a hypothesis with inputs takes the place of the hypothesis */
+static uint8_t do_specialize(void) {
+    if (!TT->tn[0].nargs) { err_msg = M_PLACE; return E_FAIL; }
+    if (!elab_node(0, 0, 255)) return E_FAIL;
+    if (ES->nholes || nat_unassigned()) { err_msg = M_PLACE; return E_FAIL; }
+    return set_e(G->h[TT->tn[0].ref].e, ES->tb[0]) ? E_OK : E_FAIL;
+}
 /* apply ... at h (Mathlib): introduce binders until a premise unifies with h */
 static uint8_t do_apply_at(uint8_t loc) {
     uint8_t *ty = ES->tb[0], *prem = ES->pcopy[0], *rest = ES->rest[0], *h, k, ne = 0, i;
@@ -594,6 +601,7 @@ static uint8_t do_trivial(void) {
 
 uint8_t x_exact(void) BANKED { ENTER; LEAVE(do_exact()); }
 uint8_t x_have(void) BANKED { ENTER; LEAVE(do_have()); }
+uint8_t x_specialize(void) BANKED { ENTER; LEAVE(do_specialize()); }
 uint8_t x_apply(uint8_t loc) BANKED { ENTER; LEAVE(loc ? do_apply_at(loc) : do_apply()); }
 uint8_t x_rw(uint8_t rev, uint8_t loc, uint8_t nth) BANKED { ENTER; LEAVE(do_rw(rev, loc, nth)); }
 uint8_t x_trivial(void) BANKED { ENTER; LEAVE(do_trivial()); }

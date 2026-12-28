@@ -38,4 +38,5 @@ const char M35[] = "no contradiction";
 const char M36[] = "goal is not \x10";
 const char M37[] = "simp: no progress";
 const char M39[] = "no progress at goal";
+const char M40[] = "simp_all: no change";
 const char M38[] = "simp: does not end";

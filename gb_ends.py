@@ -5,7 +5,7 @@ ok = True
 def check(name, c, gb):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, flush=True)
     if not c: print('\n'.join(gb.text()))
-SHOPT = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude']
+SHOPT = ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude']
 def play(i, k=None, last=None):
     os.environ['SHOP'] = '0x7F'; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
     gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); av = gb_avail(i) + SHOPT

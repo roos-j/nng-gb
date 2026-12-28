@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 71, 116 texts
+// Natural Number Game Boy, build 72, 120 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -391,10 +391,10 @@ norm_num.
 
 It calculates almost as fast as I do.
 
-### alfons.sold.push_neg
-push_neg.
+### alfons.sold.repeat_rw
+repeat rw.
 
-It puts every ¬ in its place. A fine choice.
+A shortcut. Very busy people like me need such things.
 
 ### alfons.sold.ring
 ring.
@@ -444,6 +444,18 @@ It rewrites and is done at once.
 
 I work like that, too.
 
+### alfons.sold.simp_all
+simp_all.
+
+It looks at everything at once.
+
+I always do.
+
+### alfons.sold.clear
+clear.
+
+What you do not need must go. My desk is always empty.
+
 ### alfons.sold.simp-pack-1
 Now simp knows more about * and ≤.
 
@@ -462,9 +474,9 @@ That one leads into the absurd. Only a few come back. I did.
 // a tactic that cannot be bought yet
 Numbers are afraid of it. More I will not say.
 
-### alfons.not-yet.push_neg
+### alfons.not-yet.repeat_rw
 // a tactic that cannot be bought yet
-Nobody says no as well as this one. Except me.
+You can do without it. It only takes you longer.
 
 ### alfons.not-yet.ring
 // a tactic that cannot be bought yet
@@ -503,6 +515,16 @@ There is more inside than you think. That is true of me as well.
 One letter more, one step less.
 
 You will understand it one day.
+
+### alfons.not-yet.simp_all
+// a tactic that cannot be bought yet
+simp looks at one thing. This one looks at all of them. Later.
+
+### alfons.not-yet.clear
+// a tactic that cannot be bought yet
+It makes things disappear.
+
+Only what you do not need.
 
 ### alfons.not-yet.simp-pack-1
 // a tactic that cannot be bought yet

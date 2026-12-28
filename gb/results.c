@@ -313,7 +313,7 @@ static void hint(uint8_t brief) {
         if (t == 27) {
             static const char *const rule[] = {"no induction", "only rw with \x02", "leave h as it is", "no simp", "add_zero c first"};
             strcpy(b, brief ? "Style: " : "For full style: "); strcat(b, rule[ls.rule - 1]);
-        } else strcat(b, t == 23 ? "rw with \x02" : t < NCORE_TAC ? tactic_names[t] :         /* (no level asks for xyzzy, which is 23, too) */
+        } else strcat(b, t == 23 ? "rw with \x02" : !t ? tactic_names[TAC_SPECIALIZE] : t < 24 ? tactic_names[t] :         /* (no level asks for xyzzy, which is 23, too) */
             t == 24 ? "rw or apply at" : t == 25 ? "generalizing" : lemmas[ls.keylem[t - 28]].name);
         say(b);
         return;

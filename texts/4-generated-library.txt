@@ -1,6 +1,6 @@
 // The library: tactics, theorems and definitions that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 71, 43 texts
+// Natural Number Game Boy, build 72, 46 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -38,6 +38,19 @@ After strong_induction n with n ih the goal is unchanged, and you get a new hypo
 
 There is no base case: for small n the hypothesis ih is simply useless.
 
+### tactic.specialize
+Summary
+
+specialize h x puts a value into a hypothesis that speaks about every number: if h : ∀ a, P a, then after specialize h 3 it says h : P 3.
+
+If h : P → Q and hp : P, then specialize h hp turns it into h : Q. Several inputs can be given at once: specialize h 3 hp.
+
+The old h is gone. If you still need it, use have h2 := h 3 instead.
+
+Example
+
+If h : ∀ a, a ∣ p → a = 1 ∨ a = p and h3 : 3 ∣ p, then specialize h 3 h3 changes h to 3 = 1 ∨ 3 = p.
+
 ### tactic.exfalso
 Summary
 
@@ -64,12 +77,12 @@ It fails if the goal becomes False, or if nothing changes. norm_num at h simplif
 
 Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.
 
-### tactic.push_neg
+### tactic.repeat_rw
 Summary
 
-push_neg pushes ¬ inwards in the goal (or push_neg at h in a hypothesis):
+A shortcut: repeat rw [h] does rw [h] again and again, until it finds nothing more to rewrite.
 
-¬ ∃ x, P x becomes ∀ x, ¬ P x, ¬ ∀ x, P x becomes ∃ x, ¬ P x, ¬ (P ∧ Q) becomes P → ¬ Q, ¬ (P ∨ Q) becomes ¬ P ∧ ¬ Q, ¬ (P → Q) becomes P ∧ ¬ Q, ¬ ¬ P becomes P, ¬ a = b becomes a ≠ b, and ¬ a ≤ b becomes S b ≤ a.
+It is the same as choosing repeat and then rw, but it is one entry in the list, to the left of rw. It is one step, too, no matter how often it rewrites.
 
 Bought in the shop. It costs no style marks and no bonus.
 
@@ -132,7 +145,7 @@ Summary
 
 obtain takes a hypothesis apart completely in one step, where cases takes one layer at a time.
 
-∃ c, P c becomes a number c and the hypothesis P c; P ∧ Q becomes two hypotheses, and so on inside them. a ≤ b and a ∣ b are read as ∃ c, b = a + c and ∃ c, b = a * c. With all it does this for every hypothesis. It leaves P ∨ Q alone: use cases for that.
+∃ c, P c becomes a number c and the hypothesis P c; P ∧ Q becomes two hypotheses, and so on inside them. a ≤ b and a ∣ b are read as ∃ c, b = a + c and ∃ c, b = a * c. It leaves P ∨ Q alone: use cases for that.
 
 In Lean you write down the new names yourself. Here they are chosen for you.
 
@@ -144,6 +157,26 @@ Summary
 rwa [h] rewrites like rw [h] and then closes the goal with assumption: two steps in one.
 
 rwa [h] at h2 rewrites in the hypothesis h2 first; then one of your hypotheses must be the goal. If none is, the whole step fails and nothing changes.
+
+Bought in the shop. It costs no style marks and no bonus.
+
+### tactic.simp_all
+Summary
+
+simp_all simplifies everything at once: all hypotheses and the goal. It uses the same theorems as simp, and every hypothesis to simplify the others. It goes on until nothing changes any more.
+
+For example, with hc : b = a * 0 and h : b ≠ 0 it finds the contradiction and proves the goal (if simp knows mul_zero: that is in Simp pack 1).
+
+A hypothesis that becomes True is removed. It fails if nothing changes.
+
+Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.
+
+### tactic.clear
+Summary
+
+clear h removes the hypothesis h.
+
+Use it when there are things in your way that you do not need any more, or when there are too many hypotheses. It does not count as a step.
 
 Bought in the shop. It costs no style marks and no bonus.
 

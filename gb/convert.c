@@ -1,5 +1,5 @@
 #pragma bank 9
-/* Files of older builds become NGBD when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
+/* Files of older builds become NGBE when they are read (levels and hints: oldsave.h). The cartridge RAM is on, bank 0.
    NGB2: 79 levels;  NGB3: 98 levels (the Temple of Primes had two levels where NGB4 has one
    strong-induction level: 96 (exists_prime_factor) became 95, 97 became 96);  NGB4 to NGB7: 97 levels
    NGB6: without shop2;  NGB4, NGB5: also without the second part (bought hints, best steps)
@@ -8,7 +8,8 @@
    NGB9: without the library's marks (slot_read in shop.c)
    NGB8 to NGBB: 102 levels. Advanced Multiplication World ended with 9 mul_left_cancel, 10 mul_le_left_cancel, 11 mul_right_eq_self; in NGBB with
    9 mul_right_eq_self, 10 mul_left_cancel, 11 mul_le_left_cancel. That one is gone. Up to NGBA level 7 of Algorithm World had two hints
-   NGBC (build 63): worlds that had been complete before did not retire their theorems, and seven tactics retired, too */
+   NGBC (build 63): worlds that had been complete before did not retire their theorems, and seven tactics retired, too
+   NGBD (to build 71): without specialize, simp_all and clear; push_neg was for sale where repeat rw is now, for 50 coins */
 #include <gb/gb.h>
 #include <string.h>
 #include "data.h"
@@ -126,17 +127,33 @@ static void revalue(Save *s) {
     if (s->met & MET_SB) spent += SB_PRICE;
     s->spent = spent > earned ? earned : spent;           /* nobody has less than nothing */
 }
+/* from the tactics of NGBD to those of now: what is bought, and the library's marks */
+static uint8_t *mark(Save *s, uint8_t k) { k >>= 3; return k < 4 ? s->away + k : s->away2 + (k - 4); }
+static void newshop(Save *s) {
+    uint16_t own = SHOP_BITS(s);
+    uint8_t k, b, m;
+    if (own & 4) s->spent -= 50;
+    own = (own & 0x7FB) | (own >> 11 & 3) << OWN_PACK1;
+    s->shop = own; s->shop2 = own >> 8;
+    for (k = 139; k >= 117; k--) {                        /* 117: the shop's tactics, 128: the worlds, 139: the small font */
+        m = 1 << (k & 7); b = *mark(s, k) & m; *mark(s, k) &= ~m;
+        if (b && k != 119) { m = k + (k < 128 ? 1 : 3); *mark(s, m) |= 1 << (m & 7); }
+    }
+}
 void convert(uint8_t s, Save *out) BANKED {              /* (out is empty) */
     static const uint8_t back[] = {TAC_NTH, TAC_SIMP_ADD, TAC_TRIVIAL, TAC_CONTRAPOSE, TAC_ASSUMPTION, TAC_CONTRADICTION, TAC_EXFALSO};
     const uint8_t *r = SRAM + 16 + (uint16_t)s * 256;
-    if (r[3] == 'C') {
+    if (r[3] >= 'C') {
         memcpy(out, r, SAVE_MAIN); memcpy(out->best, SRAM + 0x310 + (uint16_t)s * EXT_STRIDE, SAVE_EXT);
+        newshop(out);
+        if (r[3] == 'D') return;
         for (s = 0; s < sizeof(back); s++) { uint8_t k = AWAY_TAC(back[s]); out->away2[(k >> 3) - 4] &= ~(1 << (k & 7)); }
         out->fresh = ALL_FRESH;
         return;
     }
     if (r[3] > '7') reorder(s, out);
     else relocate(s, r, r[3] - '0', out);
+    newshop(out);
     if (r[3] < '9') revalue(out);
     out->fresh = ALL_FRESH;                               /* worlds that are complete retire their theorems now */
 }

@@ -624,6 +624,7 @@ static void input_item(uint8_t i, char *out) {
     else if (i > st.g[0].nh) strcpy(out, "_ (placeholder)");
     else strcpy(out, st.g[0].h[i - 1].name);
 }
+static uint8_t open_editor(const char *vb);
 /* choose the head and edit; returns 1 to run */
 static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
     uint8_t ri = choose_rule(verb, can_flip, rev, 0), go = 1;
@@ -633,17 +634,21 @@ static uint8_t get_term(const char *verb, uint8_t can_flip, uint8_t *rev) {
     TT->tn[0].ref = rule_idx[ri]; TT->tn[0].nargs = 0;
     if (go) return 1;
     {
-        /* a head that takes no inputs needs no editor: just continue */
-        uint8_t kk, tmp[ML + 8];
-        elab_preview(0, 0, &kk, tmp, ed_res);
-        if (!kk) return 1;
-    }
-    {
         char vb[16];
         strcpy(vb, verb);
         if (*rev) { uint8_t l = strlen(vb); vb[l] = ' '; vb[l + 1] = C_LARR; vb[l + 2] = 0; }
-        return term_editor(vb);
+        return open_editor(vb);
     }
+}
+/* (apart, so that its buffer is off the stack before the editor starts) */
+static uint8_t no_inputs(void) {
+    uint8_t kk, tmp[ML + 8];
+    elab_preview(0, 0, &kk, tmp, ed_res);
+    return !kk;
+}
+static uint8_t open_editor(const char *vb) {
+    if (no_inputs()) return 1;                     /* a head that takes no inputs needs no editor */
+    return term_editor(vb);
 }
 
 /* ------------------------------------------------------------ tactic runner */
@@ -674,9 +679,9 @@ TacCfg cf;
 uint8_t rw_rev;                /* the last direction of rw, until the level ends (not static: the tests read it) */
 static void nth_item(uint8_t i, char *out) { out[0] = '1' + i; out[1] = 0; }
 
-static void obtain_item(uint8_t i, char *out) { strcpy(out, i < st.g[0].nh ? st.g[0].h[i].name : "all"); }
+static uint8_t rrw;                      /* rw is configured for "repeat rw" */
 static uint8_t configure(uint8_t t) {
-    const char *name = tactic_names[t];
+    const char *name = tactic_names[rrw ? TAC_RRW : t];
     uint8_t k;
     cf.t = t; cf.loc = 0; cf.rev = 0;
     switch (t) {
@@ -745,11 +750,24 @@ static uint8_t configure(uint8_t t) {
         cf.v = ilist[k]; return 1;
     case TAC_OBTAIN:
         if (!st.g[0].nh) { err_msg = "no hypothesis"; return 2; }
-        k = choose_bottom("obtain from?", st.g[0].nh + 1, obtain_item, 0);
+        k = choose_bottom("obtain from?", st.g[0].nh, hyp_item, 0);
         if (k == 255) return 0;
-        cf.k = k == st.g[0].nh ? 0 : k + 1; return 1;
+        cf.k = k + 1; return 1;
+    case TAC_CLEAR:
+        if (!st.g[0].nh) { err_msg = "no hypothesis"; return 2; }
+        k = choose_bottom("clear which?", st.g[0].nh, hyp_item, 0);
+        if (k == 255) return 0;
+        cf.k = k + 1; return 1;
+    case TAC_SPECIALIZE:
+        if (!st.g[0].nh) { err_msg = "no hypothesis"; return 2; }
+        k = choose_bottom("specialize which?", st.g[0].nh, hyp_item, 0);
+        if (k == 255) return 0;
+        TT->tn[0].kind = TK_HYP; TT->tn[0].ref = k; TT->tn[0].nargs = 0;
+        k = open_editor(name);
+        if (k == 1 && !TT->tn[0].nargs) { err_msg = "it takes no input"; return 2; }
+        return k;
     case TAC_SIMP: if (choose_rule(name, CH_MULTI, &cf.rev, 0) == 255) return 0;       /* fall through */
-    case TAC_NORM_NUM: case TAC_PUSH_NEG:
+    case TAC_NORM_NUM:
         return (cf.loc = choose_loc()) != 255;
     default: return 1;
     }
@@ -817,7 +835,15 @@ static uint8_t execute(void) {
     case TAC_CONSTRUCTOR: return t_constructor();
     case TAC_EXFALSO: return t_exfalso();
     case TAC_NORM_NUM: return t_norm_num(cf.loc);
-    case TAC_PUSH_NEG: return t_push_neg(cf.loc);
+    case TAC_SIMP_ALL: {
+        uint8_t r;
+        memset(scr[14], ' ', 80); put(0, 14, "Simplifying...", 0); flush();
+        r = t_simp_all();
+        if (r != E_OK) { pop_undo(); push_undo(); }
+        return r;
+    }
+    case TAC_SPECIALIZE: return x_specialize();
+    case TAC_CLEAR: return t_clear(cf.k - 1);
     case TAC_RING: return t_ring();
     case TAC_EXACTQ: case TAC_APPLYQ:         /* up to two seconds */
         memset(scr[14], ' ', 80); put(0, 14, "Searching...", 0); flush();
@@ -839,12 +865,16 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
 uint8_t run_tactic(uint8_t t) {
     uint8_t c;
     err_msg = 0;
-    if (t == TAC_REPEAT) {
+    if (t == TAC_REPEAT || t == TAC_RRW) {
         uint8_t n = 0, others = st.ng - 1, k;
-        k = choose_tactic("repeat which?", 0);
-        if (k == 255 || tac_avail[k] == TAC_REPEAT) return E_CANCEL;
-        if (tac_avail[k] == TAC_EXACTQ || tac_avail[k] == TAC_APPLYQ) return run_tactic(tac_avail[k]);      /* (what they find is chosen once) */
-        c = configure(tac_avail[k]);
+        if (t == TAC_REPEAT) {
+            k = choose_tactic("repeat which?", 0);
+            if (k == 255 || (t = tac_avail[k]) == TAC_REPEAT) return E_CANCEL;
+        }
+        if (t == TAC_EXACTQ || t == TAC_APPLYQ || t == TAC_CLEAR || t == TAC_SPECIALIZE) return run_tactic(t);      /* (what they find is chosen once, and the other two change what they were told) */
+        rrw = t == TAC_RRW;
+        c = configure(rrw ? TAC_RW : t);
+        rrw = 0;
         if (c != 1) return c == 0 && err_msg != no_rules ? E_CANCEL : E_FAIL;
         step_text(1);
         /* repeat t: run t until it fails (on the goals it creates); never fails itself */
@@ -888,7 +918,9 @@ void start_level_state(void) {
     undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; rw_rev = 0; view_scroll = AUTO_SCROLL;
 }
 
-uint8_t proof_steps;
+uint8_t proof_steps;           /* lines of the log */
+static uint8_t free_steps;     /* so many of them are clear, which is no step */
+uint8_t log_free(void) BANKED; /* shop.c */
 
 /* help screen: level description, SELECT for hints */
 void help_screen(void) {
@@ -925,10 +957,10 @@ uint8_t play_level(uint8_t lvl) BANKED {
     start_level_state();
     build_tactics();
    
-    proof_steps = 0; kpos = 0; vl_ok = 0;
+    proof_steps = free_steps = 0; kpos = 0; vl_ok = 0;
     wait_release();
     while (1) {
-        if (st.ng == 0) { last_feat = st.feat; return 1; }
+        if (st.ng == 0) { last_feat = st.feat; proof_steps -= free_steps; return 1; }
         if (dirty == 2) { draw_state_area(); view_rule(); flush(); dirty = 0; }     /* scrolling: the lines are already built */
         if (dirty) {
             draw_proof();
@@ -940,7 +972,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 wrap_buf(mbuf2, ml, 14, 15);
             }
             keys(16, "A:tactic B:undo"); keys(17, "SEL:help START:menu");
-            put(16, 16, "step", INV); put_num(proof_steps > 99 ? 17 : proof_steps > 9 ? 18 : 19, 17, proof_steps, INV);
+            { uint8_t n = proof_steps - free_steps; put(16, 16, "step", INV); put_num(n > 99 ? 17 : n > 9 ? 18 : 19, 17, n, INV); }
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
@@ -969,7 +1001,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 else {
                     st.feat |= step_features(tac_avail[c]);
                     msg = info_msg; info_msg = 0;
-                    log_step(0); if (proof_steps < 255) proof_steps++;
+                    log_step(0); if (proof_steps < 255) { proof_steps++; if (cf.t == TAC_CLEAR) free_steps++; }
                     sfx(st.ng < ng0 ? SFX_GOAL : SFX_OK);
                 }
                
@@ -979,7 +1011,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             wait_release();
         } else if (k & J_B) {
             vl_ok = 0;
-            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) proof_steps--; view_scroll = AUTO_SCROLL; }
+            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) { if (free_steps && log_free()) free_steps--; proof_steps--; } view_scroll = AUTO_SCROLL; }
             else { msg = "Nothing to undo"; sfx(SFX_ERR); }
         } else if (k & J_SELECT) {
             sfx(SFX_MOVE); help_screen(); wait_release();
@@ -988,7 +1020,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             sfx(SFX_MOVE);
             uint8_t c = choose_bottom("menu", 4, pause_item, 0);
             if (c == 1) { house_list(0); build_tactics(); tac_cur = 0; vl_ok = 0; }
-            else if (c == 2) { start_level_state(); proof_steps = 0; vl_ok = 0; msg = "Restarted."; }
+            else if (c == 2) { start_level_state(); proof_steps = free_steps = 0; vl_ok = 0; msg = "Restarted."; }
             else if (c == 3) return 0;
             wait_release();
         }

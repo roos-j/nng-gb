@@ -316,6 +316,14 @@ def t_have_term(ctx, term):
     g.hyps.append([name, E.inst(ty)])
     return [g], name
 
+def t_specialize(ctx, term):
+    g = ctx.goal; E = Elab()
+    ty = E.elab(term, ctx)
+    if E.proof_holes: raise LeanError("don't know how to synthesize placeholder")
+    check_nat_metas(E, ty)
+    g.hyp(term[1])[1] = E.inst(ty)
+    return [g]
+
 def t_trivial(ctx):
     g = ctx.goal
     if g.target == [TRUE]: return []

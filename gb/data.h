@@ -21,7 +21,7 @@
 #define RW_AT_LEVEL 8
 #define GEN_LEVEL 71
 #define NWORLDS 11
-#define NTACTICS 35
+#define NTACTICS 38
 #define NHINTS 177
 #define TEXT_GAME 0
 #define TEXT_PACK1 12
@@ -38,10 +38,10 @@
 #define R_BYHAND 4              /* no simp */
 #define R_FIRST 5               /* the first rewrite with the key theorem names the variable c */
 #define F_KEY0 (1UL << 28)
-#define NCORE_TAC 24
-#define NSHOP 11
-#define OWN_PACK1 11          /* bits of shop_owned behind the tactics: the simp packs */
-#define SHOP_AUTO 0x4a      /* the automation: no style marks, no bonus */
+#define NCORE_TAC 25
+#define NSHOP 13
+#define OWN_PACK1 13          /* bits of shop_owned behind the tactics: the simp packs */
+#define SHOP_AUTO 0x84a      /* the automation: no style marks, no bonus */
 #define PRE_ALGO(w) ((w) < 5)      /* the worlds before Algorithm World: simp, simp_add, decide, tauto and trivial are automation there, too */
 #define TAC_RFL 0
 #define TAC_RW 1
@@ -67,17 +67,20 @@
 #define TAC_BY_CASES 21
 #define TAC_STRONG 22
 #define TAC_XYZZY 23
-#define TAC_EXFALSO 24
-#define TAC_NORM_NUM 25
-#define TAC_PUSH_NEG 26
-#define TAC_RING 27
-#define TAC_EXACTQ 28
-#define TAC_APPLYQ 29
-#define TAC_CLAUDE 30
-#define TAC_ASSUMPTION 31
-#define TAC_CONTRADICTION 32
-#define TAC_OBTAIN 33
-#define TAC_RWA 34
+#define TAC_SPECIALIZE 24
+#define TAC_EXFALSO 25
+#define TAC_NORM_NUM 26
+#define TAC_RRW 27
+#define TAC_RING 28
+#define TAC_EXACTQ 29
+#define TAC_APPLYQ 30
+#define TAC_CLAUDE 31
+#define TAC_ASSUMPTION 32
+#define TAC_CONTRADICTION 33
+#define TAC_OBTAIN 34
+#define TAC_RWA 35
+#define TAC_SIMP_ALL 36
+#define TAC_CLEAR 37
 
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;

@@ -6,7 +6,7 @@ import difflib, re
 from convert import convert
 M = '\ue000'                     # turns code on and off
 KEY = set('''rfl rw nth_rewrite induction exact apply intro symm cases use left right tauto have simp simp_add trivial contrapose decide repeat by_cases strong_induction constructor
-exfalso norm_num push_neg ring claude assumption contradiction obtain rwa xyzzy at with generalizing by theorem macro instance show match fun sorry'''.split())
+exfalso norm_num simp_all specialize clear ring claude assumption contradiction obtain rwa xyzzy at with generalizing by theorem macro instance show match fun sorry'''.split())
 WORD = re.compile(r'\w+|\s+|[^\w\s]')
 def marked(md):
     """the converted text and which of its letters are code"""

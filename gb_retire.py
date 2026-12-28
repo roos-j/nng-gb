@@ -8,7 +8,7 @@ N = len(RP.LEVELS); W = [l['world'] for l in RP.LEVELS]; FLT = 31; ok = True
 names = [n for n, _ in gen.lem_sorted]; TACS = gen.GB_TACTICS + gen.SHOP_TACTICS
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
-def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='D'):
+def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='E'):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     d = [100 if i in done else 0 for i in range(N)]; bits = [sum(1 << (b & 7) for b in away if b >> 3 == k) for k in range(18)]
     rev = sum(1 << w for w in range(11) if all(i in done or i == FLT for i in range(N) if W[i] in RP.PREREQ[w])) | 1
@@ -65,7 +65,7 @@ if __name__ == '__main__':
     check('all in all', told == {n for n, x in gen.RETIRE.items() if x}, told ^ {n for n, x in gen.RETIRE.items() if x}); print(len(told))
     # build 63: worlds that had been complete before did not retire anything; and it had put away tactics
     T = lambda *ts: [len(names) + TACS.index(t) for t in ts]
-    ws = [0, 1, 2, 4, 3]; gb = boot(upto(ws), 255, 0, 0, 0, away=T('nth_rewrite', 'exfalso', 'symm') + [names.index('add_comm')], ver='C')
+    ws = [0, 1, 2, 4, 3]; gb = boot(upto(ws), 255, 0, 0, 0, away=T('nth_rewrite', 'symm') + [len(names) + 24] + [names.index('add_comm')], ver='C')
     want = {n for n, x in gen.RETIRE.items() if x and not x & ~sum(1 << w for w in ws)}
     check(f'build 63 catches up: {len(want)} theorems, the tactics are back', state(gb) == (want | {'add_comm'}, {'symm'}, 0x7FF & ~0x1F), state(gb))
     gb = boot(upto(order), 255, 0, 0, 0x7FF); gb.tick(300); check('worlds that were complete before: nothing happens', state(gb) == (set(), set(), 0), state(gb))

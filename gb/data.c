@@ -507,11 +507,11 @@ const World worlds[NWORLDS] = {
   {"Divisibility World", "Div", "Divisibility", 82, 12, 247, 10},
   {"Temple of Primes", "Prime", "Primes", 94, 7, 759, 11},
 };
-const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","constructor","by_cases","strong_induction","xyzzy","exfalso","norm_num","push_neg","ring","exact?","apply?","claude","assumption","contradiction","obtain","rwa"};
-const uint16_t tactic_docs[NTACTICS] = {646,647,648,649,650,651,652,653,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680};
-const uint8_t tactic_hidden[NTACTICS] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0};
-const Def defs[NDEFS] = {{"\x13""",2,681},{"a+b",4,682},{"a*b",13,683},{"a^b",22,684},{"a\x0c""b",39,685},{"a\x0d""b",50,686},{"a<b",61,687},{"a|b",82,688},{"n!",92,689},{"prime p",94,690}};
-static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,75,76,78,79,80,5,49,98,99,31,255,255,255,255,255,255,255,255,255,255,255};
+const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","constructor","by_cases","strong_induction","xyzzy","specialize","exfalso","norm_num","repeat rw","ring","exact?","apply?","claude","assumption","contradiction","obtain","rwa","simp_all","clear"};
+const uint16_t tactic_docs[NTACTICS] = {646,647,648,649,650,651,652,653,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683};
+const uint8_t tactic_hidden[NTACTICS] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+const Def defs[NDEFS] = {{"\x13""",2,684},{"a+b",4,685},{"a*b",13,686},{"a^b",22,687},{"a\x0c""b",39,688},{"a\x0d""b",50,689},{"a<b",61,690},{"a|b",82,691},{"n!",92,692},{"prime p",94,693}};
+static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,75,76,78,79,80,5,49,98,99,31,94,255,255,255,255,255,255,255,255,255,255,255,255,255};
 static const uint8_t disabled[][2] = {{77,58}};
 
 #define W_ALGO 8

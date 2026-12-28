@@ -5,7 +5,7 @@ int main(int argc, char **argv) {
         n = 0; while (scanf("%d", &c) == 1 && c >= 0) buf[n++] = c;
         memset(&st, 0, sizeof st); st.ng = 1; closed = 0; err_msg = 0;
         memcpy(st.g[0].t, buf, n);
-        int r = mode == 1 ? t_push_neg(0) : t_ring();
+        int r = t_ring();
         uint8_t *e = st.g[0].t;
         printf("%d %d %s |", r, closed, err_msg ? err_msg : "");
         { int l = tlen(e); for (int i = 0; i < l; i++) printf(" %d", e[i]); }

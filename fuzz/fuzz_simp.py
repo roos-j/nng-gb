@@ -1,10 +1,10 @@
 """simp on random goals. fuzz_simp.py c SEED N: simp.c (compiled for the host) against simp.py. fuzz_simp.py lean SEED N: simp.py against
 real Lean with the original project (NNG_LEAN: a built checkout, lake on the PATH). AC=0..1: how often the theorems for sums are all given.
-PACKS=1, 2 or 3 (with c): with the shop's simp packs."""
+PACKS=1, 2 or 3 (with c): with the shop's simp packs. ALL=1: simp_all (a state is the hypotheses that are left, then the goal)."""
 import json,sys,random,re,subprocess,os; HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE+'/..'); sys.path.insert(0,HERE+'/..')
 import simp as SM, replay as RP
 from eng import *
-PK=int(os.environ.get('PACKS','0')); mode_=sys.argv[1]; seed=int(sys.argv[2]); N=int(sys.argv[3]); R=random.Random(seed)
+PK=int(os.environ.get('PACKS','0')); ALLH=os.environ.get('ALL')=='1'; mode_=sys.argv[1]; seed=int(sys.argv[2]); N=int(sys.argv[3]); R=random.Random(seed)
 EQS=['add_succ','mul_zero','mul_succ','succ_eq_add_one','succ_add','add_comm','add_assoc','add_right_comm','add_left_comm','mul_one','zero_mul','succ_mul','mul_comm','one_mul','two_mul','mul_add','add_mul','mul_assoc','pow_two','pow_add','mul_pow','zero_pow_succ','pred_succ','is_zero_zero','is_zero_succ','add_sq','one_eq_succ_zero','two_eq_succ_one']
 PR=['zero_le','le_refl','zero_ne_one','one_ne_zero','succ_ne_zero','zero_ne_succ','mul_ne_zero','dvd_refl','dvd_zero','dvd_mul_right','le_succ_self','add_left_eq_self','mul_left_ne_zero']
 V=[ord(c) for c in 'abc']
@@ -30,7 +30,7 @@ for _ in range(N):
     if mode<.35: goal=[EQ]+tm(3,V)+tm(R.randint(0,3),V)
     else: goal=pp(R.randint(0,3),V)
     if len(goal)>30: goal=goal=[EQ]+tm(2,V)+tm(2,V)
-    for i in range(R.randint(0,2)): hyps.append(['hk'[i],pp(R.choice([0,0,1]),V)])
+    for i in range(R.randint(1,3) if ALLH else R.randint(0,2)): hyps.append(['hkm'[i],pp(R.choice([0,0,1]),V)])
     ls=[]
     for _ in range(R.choice([0,0,1,1,2,3])):
         x=R.random()
@@ -41,15 +41,21 @@ for _ in range(N):
     if R.random()<float(os.environ.get('AC','.2')): ls=[('add_assoc',False),('add_left_comm',False),('add_comm',False)]+([('mul_assoc',False),('mul_left_comm',False),('mul_comm',False)] if 0 else [])
     loc=R.choice(hyps)[0] if hyps and R.random()<.25 else None
     if loc and loc in [l[0] for l in ls]: loc=None
+    if ALLH: ls=[]; loc=None
     cases.append((hyps,goal,ls,loc))
 src='import Game.Levels.Algorithm\nimport Game.Levels.Power\nimport Game.Levels.Prime\nopen MyNat\nnamespace MyNat\nset_option linter.all false\n'
 base=src.count('\n')
 for hyps,goal,ls,loc in cases:
     s='simp'+(' ['+', '.join(('← ' if r else '')+n for n,r in ls)+']' if ls else '')+(f' at {loc}' if loc else '')
+    if ALLH: s='simp_all'
     src+=f"example (a b c : ℕ) {' '.join(f'({n} : {lean(p)})' for n,p in hyps)} : ({lean(goal)} : Prop) := by first | ({s}; trace_state; sorry) | ({s}; done) | (trace \"FAIL\"; sorry)\n"
 LM=dict(RP.LEMMAS)
 def ours_of(hyps,goal,ls,loc):
-    g=Goal(['a','b','c'],hyps,goal)
+    g=Goal(['a','b','c'],[list(h) for h in hyps],goal)
+    if ALLH:
+        try: r=SM.tac_simp_all(g,[LM[n].prop for n in SM.MARKED+(SM.MARKED_POW if mode_=='lean' else [])]+SM.pack([n for k in (0,1) if PK>>k&1 for n in SM.PACKS[k]],LM))
+        except TacticError as e: return 'fail',str(e)
+        return ('solved',None) if not r else ('state',[h[1] for h in r[0].hyps]+[r[0].target])
     try: r=SM.tac_simp(g,[(LM[n].prop if n in LM else dict(hyps)[n],r) for n,r in ls],loc,[LM[n].prop for n in SM.MARKED+(SM.MARKED_POW if mode_=='lean' else [])]+SM.pack([n for k in (0,1) if PK>>k&1 for n in SM.PACKS[k]],LM))
     except TacticError as e: return 'fail',str(e)
     return ('solved',None) if not r else ('state',r[0].hyp(loc)[1] if loc else r[0].target)
@@ -62,14 +68,14 @@ if mode_=='c':
         for _,p in hyps: x+=[len(p)]+p
         x+=[len(goal)]+goal+[len(ls)]
         for n,r in ls: x+=[LI[n] if n in LI else 128+hn.index(n),int(r)]
-        inp.append(' '.join(map(str,x+[1+hn.index(loc) if loc else 0])))
+        inp.append(' '.join(map(str,x+[99 if ALLH else 1+hn.index(loc) if loc else 0])))
     P=subprocess.run([T+'/simp',str(PK)],input='\n'.join(inp),capture_output=True,text=True); print(P.stderr[:1500]); out=P.stdout.split('\n'); bad=0; st={'fail':0,'solved':0,'state':0}
     for (hyps,goal,ls,loc),o in zip(cases,out):
         k,v=ours_of(hyps,goal,ls,loc); st[k]+=1
-        c=('fail',o[2:]) if o.startswith('E') else ('solved',None) if o=='solved' else ('state',[int(t) for t in o.split()])
+        c=('fail',o[2:]) if o.startswith('E') else ('solved',None) if o=='solved' else ('state',[[int(t) for t in q.split()] for q in (' '+o).split(' 0 ')[:-1]] if ALLH else [int(t) for t in o.split()])
         if c[0]!=k or (k=='state' and c[1]!=v):
             bad+=1
-            if bad<9: print(show(goal),[(n,show(p)) for n,p in hyps],ls,loc,'\n   py:',k,show(v) if k=='state' else v,'\n   c :',c[0],show(c[1]) if c[0]=='state' else c[1])
+            if bad<9: print(show(goal),[(n,show(p)) for n,p in hyps],ls,loc,'\n   py:',k,([show(q) for q in v] if ALLH else show(v)) if k=='state' else v,'\n   c :',c[0],([show(q) for q in c[1]] if ALLH else show(c[1])) if c[0]=='state' else c[1])
     print(st,'answers',len(out)-1,'different',bad); sys.exit(bad>0 or len(out)-1<N)
 fn=f'/tmp/simp_{seed}.lean'; open(fn,'w').write(src)
 P=subprocess.run(f'cd $NNG_LEAN && timeout 100 lake env lean --json {fn} 2>&1',shell=True,capture_output=True,text=True).stdout
@@ -96,6 +102,23 @@ def rd(s):
 bad=0; st={'solved':0,'fail':0,'state':0,'skip':0}
 for i,(hyps,goal,ls,loc) in enumerate(cases):
     m='\n'.join(x for x in msg.get(i,[]) if not x.startswith('W '))
+    if ALLH:                                    # the hypotheses that are left in any order, then the goal
+        ours,v=ours_of(hyps,goal,ls,loc)
+        if ours=='state': ours=sorted(map(str,map(canon,v[:-1])))+[canon(v[-1])]
+        if 'FAIL' in m: th='fail'
+        elif 'error' in m or 'Tactic' in m or 'unexpected' in m or 'nvalid' in m: st['skip']+=1; continue
+        elif not m.strip(): th='solved'
+        else:
+            L=[x for x in re.sub(r'\n\s+',' ',m).split('\n') if re.match(r'(⊢|[hkm✝ ]+ :) ',x)]
+            try: th=sorted(str(canon(rd(x.split(' : ',1)[1]))) for x in L if x[0]!='⊢' for _ in x.split(' : ',1)[0].split())+[canon(rd(next(x for x in L if x[0]=='⊢')[2:]))]
+            except Exception as e: st['skip']+=1; print('PARSE',m,e); continue
+        st['state' if isinstance(th,list) else th]+=1
+        if ours!=th:
+            old=sorted(str(canon(p)) for _,p in hyps)+[canon(goal)]
+            if ours=='fail' and th==old: continue
+            bad+=1
+            if bad<=int(os.environ.get('SHOW','14')): print('---',i,src.split('\n')[base+i].split(' := by first')[0][17:]); print('   lean:',m if th!='solved' else 'solved'); print('   ours:',[show(q) for q in v] if isinstance(ours,list) else (ours,v))
+        continue
     g=Goal(['a','b','c'],hyps,goal)
     giv=[(LM[n].prop if n in LM else dict(hyps)[n],r) for n,r in ls]
     try:

@@ -1,0 +1,51 @@
+"""specialize, clear (free of charge, also undone), simp_all, repeat rw, and not P as it is shown and copied."""
+import os, sys; sys.path.insert(0, '/home/claude/nng2')
+os.environ['SHOP'] = '0x3FFF'
+from debug_at import *
+import drive2, gen
+ok = True
+def check(name, c, x=''):
+    global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x, flush=True)
+def start(i, k=0):
+    global gb, P
+    drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start()
+    while not gb.has('A:tactic'): gb.press('b', 40)
+    for a in RP.run_level(i)[0].actions[:k]: P.do(a[:-1], None, a[-1], None); gb.tick(40)
+steps = lambda: int(gb.text()[17].split()[-1])
+line = lambda s: any(r.strip().replace(' ', '') == s.replace(' ', '') for r in gb.text()[1:13])
+idx = lambda t: next(i for i, l in enumerate(RP.LEVELS) if t in l['title'])
+# ---- specialize
+i = idx('Not prime'); start(i); check('¬ in the goal', line('⊢ ¬prime 57'), gb.text())
+gb.press('select', 60); t = ''
+for _ in range(9):
+    gb.settle(); t += ' '.join(gb.text()[1:17]); gb.press('down', 60)
+gb.press('b', 60); check('the level explains it', 'specialize' in t and 'newtactic' in t.replace(' ', '').lower(), t)
+start(i, 5); n = steps(); P.choose_tactic(None, 'specialize'); gb.tick(20); check('it asks for the hypothesis', gb.has('specialize which?'), gb.text())
+a = RP.run_level(i)[0].actions[5]; assert a[0] == 'specialize'; gb.press('b', 30); P.do(a[:-1], None, a[-1], None); gb.tick(60)
+check('specialize hr 3 h2: in its place', line('hr : 3=1 ∨ 3=57') and line('specialize hr 3 h2') and steps() == n + 1, gb.text())
+gb.press('b', 60); check('  undone', any('∀' in r for r in gb.text()) and steps() == n, gb.text())
+P.choose_tactic(None, 'specialize'); gb.tick(20); P.choose_index(0); gb.tick(60); check('nothing to put in: an error', gb.has('takes no input'), gb.text())
+P.do(a[:-1], None, a[-1], None); gb.tick(60); P.choose_tactic(None, 'tauto'); gb.tick(900); check('the level: full style, perfect', gb.has('PERFECT'), gb.text())
+start(i, 5); P.do(('apply', (1, []), 3, a[2]), None, a[-1], None); gb.tick(60); P.choose_tactic(None, 'tauto'); gb.tick(900); check('without it: the results name it', gb.has('specialize') and not gb.has('PERFECT'), gb.text())
+# ---- clear
+i = idx('dvd_bounds'); start(i, 1); n = steps(); P.choose_tactic(None, 'clear'); gb.tick(20); P.choose_index(0); gb.tick(60)
+check('clear h1: gone, and no step', not any(r.startswith('h1') for r in gb.text()) and line('clear h1') and steps() == n, gb.text())
+P.choose_tactic(None, 'intro'); gb.tick(40); P.choose_tactic(None, 'exfalso'); gb.tick(40); check('the next one counts', steps() == n + 1, gb.text()); gb.press('b', 60); check('undone', steps() == n and line('clear h1'), gb.text())
+gb.press('b', 60); check('clear undone: it is back, the steps stay', steps() == n and any(r.startswith('h1') for r in gb.text()), gb.text()); gb.press('b', 60); check('  and the step before', steps() == n - 1, gb.text())
+start(33); P.choose_tactic(None, 'have'); P.choose_index(1); gb.tick(40); gb.press('a', 60); P.choose_tactic(None, 'clear'); gb.tick(20); P.choose_index(0) ; gb.tick(60); s0 = steps(); print(s0, gb.text()[1:12])
+# ---- simp_all
+start(i); P.choose_tactic(None, 'constructor'); gb.tick(40); P.choose_tactic(None, 'cases'); P.choose_index(0); gb.tick(40); P.choose_tactic(None, 'cases'); P.choose_index(4); gb.tick(60); check('b = a * 0', line('hc : b=a*0'), gb.text())
+P.choose_tactic(None, 'simp_all'); gb.tick(300); check('simp_all sees the contradiction', gb.has('Goal 1/2') and line('hc : b=a*S d'), gb.text())
+gb.press('b', 60); check('  undone', line('hc : b=a*0'), gb.text())
+start(0); P.choose_tactic(None, 'simp_all'); gb.tick(400); check('automation', gb.has('Try without'), gb.text())
+i = idx('mul_assoc'); start(i); P.choose_tactic(None, 'simp_all'); gb.tick(300); check('nothing to do: an error, no step', gb.has('no change') and steps() == 0, gb.text())
+# ---- repeat rw
+i = 37; start(5); gb.press('a', 30)
+for _ in range(30):
+    if drive2.tac_row(gb)[0] == 'rw': break
+    gb.press('down', 8)
+gb.press('left', 10); check('to the left of rw', drive2.tac_row(gb)[0] == 'repeat rw', gb.text()); gb.press('b', 30)
+rules = RP.available(5)[1]; P.choose_tactic(None, 'repeat_rw'); gb.tick(20); check('the list says what is done', gb.text()[0].strip().startswith('repeat rw ['), gb.text()); P.cursor_to(rules.index('add_zero'), len(rules)); gb.press('a', 60)
+if gb.has('where?'): gb.press('a', 60)
+check('repeat rw [add_zero]: both at once, one step', line('repeat rw [add_zero]') and steps() == 1 and '0' not in ''.join(r for r in gb.text() if r.startswith('⊢')), gb.text())
+print('ALL OK' if ok else 'FAILED')

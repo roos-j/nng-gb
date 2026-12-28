@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 71, 303 texts
+// Natural Number Game Boy, build 72, 310 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -131,8 +131,12 @@
 "have h :=" = "have h :="
 "strong_induction on?" = "strong_induction on?"
 "obtain from?" = "obtain from?"
+"clear which?" = "clear which?"
+"specialize which?" = "specialize which?"
+"it takes no input" = "it takes no input"
 "Try exact: A:ok B:no" = "Try exact: A:ok B:no"
 "Try apply: A:ok B:no" = "Try apply: A:ok B:no"
+"Simplifying..." = "Simplifying..."
 "Searching..." = "Searching..."
 "repeat which?" = "repeat which?"
 "Restart level" = "Restart level"
@@ -216,6 +220,7 @@
 "goal is not ∧" = "goal is not ∧"
 "simp: no progress" = "simp: no progress"
 "no progress at goal" = "no progress at goal"
+"simp_all: no change" = "simp_all: no change"
 "simp: does not end" = "simp: does not end"
 
 //////// Hints and talks ////////
@@ -319,7 +324,7 @@
 
 "Turns any goal into False." = "Turns any goal into False."
 "Simplifies with simp lemmas and computes with numbers." = "Simplifies with simp lemmas and computes with numbers."
-"Pushes ¬ inwards: ¬∃ becomes ∀¬, and so on." = "Pushes ¬ inwards: ¬∃ becomes ∀¬, and so on."
+"A shortcut for repeat, then rw: one entry to the left of rw." = "A shortcut for repeat, then rw: one entry to the left of rw."
 "Proves equations of + and * by multiplying out." = "Proves equations of + and * by multiplying out."
 "Finds a hypothesis or theorem that closes the goal." = "Finds a hypothesis or theorem that closes the goal."
 "Finds a theorem you can apply to the goal." = "Finds a theorem you can apply to the goal."
@@ -328,6 +333,8 @@
 "Proves anything if two hypotheses clash." = "Proves anything if two hypotheses clash."
 "Takes hypotheses apart in one step." = "Takes hypotheses apart in one step."
 "Rewrites, then closes the goal with a hypothesis." = "Rewrites, then closes the goal with a hypothesis."
+"Simplifies the goal and all hypotheses with each other." = "Simplifies the goal and all hypotheses with each other."
+"Removes a hypothesis you do not need. Costs no step." = "Removes a hypothesis you do not need. Costs no step."
 "Adds simp lemmas like a*1 = a, a ≤ 0 ↔ a = 0 and other lemmas helping with mul and ineq." = "Adds simp lemmas like a*1 = a, a ≤ 0 ↔ a = 0 and other lemmas helping with mul and ineq."
 "Adds simp lemmas like a | a, a | 1 ↔ a = 1 and other lemmas helping with dvd." = "Adds simp lemmas like a | a, a | 1 ↔ a = 1 and other lemmas helping with dvd."
 "Simp pack 1" = "Simp pack 1"
@@ -342,10 +349,10 @@
 "apply? found nothing" = "apply? found nothing"
 "the goal is false" = "the goal is false"
 "nothing to compute" = "nothing to compute"
-"no ¬ to push" = "no ¬ to push"
 "goal is not =" = "goal is not ="
 "too big for ring" = "too big for ring"
 "the sides differ" = "the sides differ"
+"clear" = "clear"
 "⇥A:talk SEL:info" = "⇥A:talk SEL:info"
 "⇥A:play SEL:info" = "⇥A:play SEL:info"
 "⇥A:playSEL:info" = "⇥A:playSEL:info"

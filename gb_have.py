@@ -26,7 +26,7 @@ def plen(t, i):
 def start(idx, shop='0x7F'):
     os.environ['SHOP'] = shop; drive2.CUR_WORLD[0] = RP.LEVELS[idx]['world']
     gb = gb_with_progress(idx); goto_level(gb, idx); P = Player(gb); P.level_start(); return gb, P
-SHOPT = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude']
+SHOPT = ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude']
 av = lambda i: gb_avail(i) + SHOPT
 def have(gb, P, i, t, vs, tac='have'):
     P.choose_tactic(av(i), tac)

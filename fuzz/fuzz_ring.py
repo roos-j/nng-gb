@@ -37,19 +37,3 @@ for e, o in zip(cases, out):
         if not eq: bad += 1; print('UNSOUND', show(e))
     elif eq and 'sides differ' in rest: miss += 1; print('missed', show(e), rest.split('|')[0]) if miss < 4 else None
 print('ring cases', len(cases), 'closed', closed_n, 'unsound', bad, 'missed equal', miss)
-# push_neg
-cases = []
-while len(cases) < 3000:
-    e = rprop(3)
-    if len(e) <= 40: cases.append(e)
-inp = ''.join("1 " + ' '.join(map(str, e)) + " -1\n" for e in cases)
-out = subprocess.run(['/tmp/shop_ring'], input=inp, capture_output=True, text=True).stdout.strip().split('\n')
-bad = changed = 0
-for e, o in zip(cases, out):
-    r, closed, rest = o.split(' ', 2); msg, toks = rest.split('|')
-    if r != '0': continue
-    changed += 1
-    res, _ = parse([int(x) for x in toks.split()]); orig, _ = parse(e)
-    if [pv(orig, en) for en in envs()] != [pv(res, en) for en in envs()]:
-        bad += 1; print('PUSH_NEG BAD', show(e), '->', show([int(x) for x in toks.split()])) if bad < 5 else None
-print('push_neg cases', len(cases), 'changed', changed, 'not equivalent', bad)

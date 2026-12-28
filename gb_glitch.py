@@ -36,9 +36,9 @@ if __name__ == '__main__':
     gb.press('right', 160); go(gb, 'into a level', 'a', 400); go(gb, 'level text', 'a'); gb.press('b', 60); go(gb, 'level menu', 'start'); go(gb, 'level menu, back', 'b')
     gb = map_boot(last=0); gb.press('a', 400); go(gb, 'talk', 'a'); gb.press('b', 100); go(gb, 'out of a world', 'b', 400)
     os.environ['SHOP'] = '0x7F'
-    i = 12; drive2.CUR_WORLD[0] = 1; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(i) + ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude'], 'claude')
+    i = 12; drive2.CUR_WORLD[0] = 1; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(i) + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude'], 'claude')
     gb.tick(500); go(gb, 'end screen to the medal', 'a'); go(gb, 'medal to the island', 'a', 400)
-    i = 9; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(i) + ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude'], 'claude')
+    i = 9; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(i) + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude'], 'claude')
     gb.tick(500); go(gb, 'end screen to the world', 'a', 400)
     # the results are drawn into the font's tiles: back in the world the letters must be whole again
     gb = map_boot(last=1); gb.press('a', 400); gb.press('right', 160); m = gb.p.memory

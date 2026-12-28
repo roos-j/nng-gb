@@ -27,7 +27,7 @@ for i, tac in ((30, 'ring'), (99, 'exact?'), (72, 'apply?'), (16, 'norm_num'), (
     drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
     gb = gb_with_progress(i); paint(gb); goto_level(gb, i)
     P = Player(gb); P.level_start()
-    P.choose_tactic(gb_avail(i) + ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude'], tac); gb.tick(400)
+    P.choose_tactic(gb_avail(i) + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude'], tac); gb.tick(400)
     for _ in range(5): gb.press('a', 60)
     note(gb, tac)
 # the deepest statements that fit, for the tactics that go through them part by part
@@ -37,12 +37,12 @@ L = H.L
 chain = lambda op, k, last: [op] * k + last
 for nm, t in (('17 times not', chain(NOT, 17, [EQ, ord('a'), ZERO])), ('and/or nested', [AND, OR] * 5 + [EQ, ord('a'), ZERO] + [FALSE] * 10),
               ('implications', [IMP, FALSE] * 11 + [EQ, ord('a'), ZERO]), ('quantifiers', [x for k in range(8) for x in ((ALL, EX)[k & 1], 65 + k)] + [EQ, 65, 72])):
-    for tac in ('tauto', 'norm_num', 'push_neg', 'trivial', 'intro'):
-        os.environ['SHOP'] = '0x7F'; drive2.CUR_WORLD[0] = RP.LEVELS[L]['world']
+    for tac in ('tauto', 'norm_num', 'simp_all', 'trivial', 'intro'):
+        os.environ['SHOP'] = '0x1FFF'; drive2.CUR_WORLD[0] = RP.LEVELS[L]['world']
         gb = gb_with_progress(L); paint(gb); goto_level(gb, L); P = Player(gb); P.level_start()
         H.have(gb, P, L, t, ['a', 'n'])
         P.choose_tactic(H.av(L), tac); gb.tick(400)
-        if tac in ('norm_num', 'push_neg'): gb.press('a', 200)
+        if tac == 'norm_num': gb.press('a', 200)
         assert gb.has('A:tactic') or gb.has('LEVEL CLEAR'), gb.text()
         note(gb, f'{nm}: {tac}')
 print('ALL OK' if worst - HEAP > 60 else 'SOME FAILED: less than 60 bytes left')

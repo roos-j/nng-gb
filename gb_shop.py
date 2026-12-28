@@ -3,7 +3,7 @@ import os, sys; sys.path.insert(0, '/home/claude/nng2')
 os.environ['SHOP'] = '0x3F'
 from debug_at import *
 
-SHOP = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?']
+SHOP = ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?']
 
 def setup(idx, nact):
     drive2.CUR_WORLD[0] = RP.LEVELS[idx]['world']
@@ -54,7 +54,7 @@ check('exfalso makes the goal False', gb.has('⊢ False'), gb)
 i_bc = [a[0] for a in RP.run_level(100)[0].actions].index('by_cases')
 gb, P, avail, Rf = setup(100, i_bc + 2)
 hyps = [r for r in gb.text() if r.startswith('h4')]
-run(gb, P, avail, 'push_neg', loc=None, wait=10)
+run(gb, P, avail, 'norm_num', loc=None, wait=10)
 # where? menu: goal, then the hypotheses in order; h4 is the last one
 names = [r.split(':')[0].strip() for r in gb.text()[2:13] if ':' in r]
 for _ in range(30):
@@ -62,7 +62,7 @@ for _ in range(30):
     gb.tick(4)
 gb.press('up', 12); gb.press('a', 12); gb.tick(100)
 for _ in range(10): gb.press('up', 8)
-check('push_neg at h4: ¬ n ≤ p becomes p < n', ':p<n' in screen(gb), gb)
+check('norm_num at h4: ¬ n ≤ p becomes p + 1 ≤ n', ':p+1≤n' in screen(gb), gb)
 gb.shot('/home/claude/nng2/shots/shop_pushneg.png')
 
 gb, P, avail, Rf = setup(34, 0)

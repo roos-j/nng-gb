@@ -1,6 +1,6 @@
 // The levels that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 71, 143 texts
+// Natural Number Game Boy, build 72, 143 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -348,6 +348,8 @@ You have to prove ¬ prime 57, that is prime 57 → False. So start with intro h
 
 To calculate with numbers you need the decide tactic. It is taught in Algorithm World.
 
+There is a new tactic: specialize. The definition gives you a fact about every number a. If you have h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57 and h3 : 3 ∣ 57, then specialize h2 3 h3 puts the number and the proof in: h2 becomes 3 = 1 ∨ 3 = 57.
+
 ### primes-1.hint1
 Assume that 57 is prime: intro h.
 
@@ -373,7 +375,7 @@ decide can calculate. It is taught in Algorithm World.
 
 ### primes-1.hint7
 // comes only when one asks for more help
-apply hr at h2
+specialize hr 3 h2
 
 ### primes-1.conclusion
 57 = 3 * 19. It has been called a prime ever since, but only as a joke.

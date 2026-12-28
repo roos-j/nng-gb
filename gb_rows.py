@@ -1,7 +1,7 @@
 """The tactic list: rows of variants, left and right turn them, a level that brings a tactic begins with it, the choice stays until the level ends,
 what is put away comes one by one behind More...; exact? counts like exact."""
 import os, sys; sys.path.insert(0, '/home/claude/nng2')
-os.environ['SHOP'] = '0x7FF'
+os.environ['SHOP'] = '0x1FFF'
 from debug_at import *
 from drive2 import tac_row
 import gen
@@ -31,13 +31,14 @@ def want(i):
     for g in tab:
         g = [t for t in g if t in have and t != 'xyzzy']
         k = next((k for k, t in enumerate(g) if t in new), 0)
+        g = [gen.TAC_LABEL(t) for t in g]
         if g: out.append(g[k:] + g[:k])
     return out
 for i in (0, 7, 32, 56, 65, 76, 79, 80, 98, 99, 100):
     gb, P = start(i); r = rows(gb); check(f'{RP.LEVELS[i]["wkey"]} {RP.LEVELS[i]["num"]}: {len(r)} rows, {sum(map(len, r))} tactics', r == want(i), (r, want(i)))
 gb.press('a', 24); gb.shot('/tmp/rows1.png'); gb.press('down', 6); gb.shot('/tmp/rows2.png'); f = tac_row(gb)[0]
-gb.press('left', 6); check('left goes the other way', tac_row(gb)[0] == 'nth_rewrite', tac_row(gb)); gb.shot('/tmp/rows3.png'); gb.press('b', 24)
-gb.press('a', 24); gb.press('down', 6) if tac_row(gb)[0] == 'rfl' else None; check('the choice stays', tac_row(gb)[0] == 'nth_rewrite', tac_row(gb)); gb.press('b', 24)
+gb.press('left', 6); check('left goes the other way', tac_row(gb)[0] == 'repeat rw', tac_row(gb)); gb.shot('/tmp/rows3.png'); gb.press('b', 24)
+gb.press('a', 24); gb.press('down', 6) if tac_row(gb)[0] == 'rfl' else None; check('the choice stays', tac_row(gb)[0] == 'repeat rw', tac_row(gb)); gb.press('b', 24)
 gb.press('start', 40); gb.press('down', 14); gb.press('down', 14); gb.press('a', 100); gb.press('a', 24); gb.press('down', 6) if tac_row(gb)[0] == 'rfl' else None
 print('after a restart:', tac_row(gb))
 # put away: rw's variant, and a whole row
@@ -47,7 +48,7 @@ def away(t):
     k = base + gen.GB_TACTICS.index(t); m[sv + 13 + 2 * N + 10 + 23 + 6 + N + (k >> 3) - 4] |= 1 << (k & 7)
 away('rwa'); away('symm'); gb.press('start', 40); gb.press('down', 14); gb.press('a', 60); gb.press('b', 60)
 while not gb.has('A:tactic'): gb.press('b', 40)
-r = rows(gb); check('what is put away is not in the rows', ['rw', 'nth_rewrite'] in r and ['symm'] not in r and r[-1] == ['More...'], r)
+r = rows(gb); check('what is put away is not in the rows', ['rw', 'nth_rewrite', 'repeat rw'] in r and ['symm'] not in r and r[-1] == ['More...'], r)
 gb.press('a', 24); gb.press('up', 6) if tac_row(gb)[0] == 'rfl' else None
 for _ in range(30):
     if tac_row(gb)[0] == 'More...': break

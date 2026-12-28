@@ -122,7 +122,7 @@ def available(level_idx):
 
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases',
               'use', 'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose',
-              'decide', 'xyzzy', 'by_cases', 'strong_induction', 'constructor']
+              'decide', 'xyzzy', 'by_cases', 'strong_induction', 'constructor', 'specialize']
 TAC_UNLOCK_NAME = {'left': 'left', 'right': 'right', 'have': 'have', 'nth_rewrite': 'nth_rewrite'}
 
 # ---------------------------------------------------------------- replay
@@ -373,6 +373,11 @@ class Replay:
         new, name = L.t_have_term(self.ctxo(g), term)
         self.names[m.group(1)] = name
         self.replace_goal(new); self.actions.append(('have_lemma', enc, cx))
+
+    def t_specialize(self, g, line):
+        cx = self.ctx(g); term = self.build(line[11:], g); enc = self.enc(term, g)
+        assert term[0] == 'hyp' and term[2]
+        self.replace_goal(L.t_specialize(self.ctxo(g), term)); self.actions.append(('specialize', enc, cx))
 
     # ---- Lean terms
     class _Ctx:

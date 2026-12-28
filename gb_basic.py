@@ -7,7 +7,7 @@ ok = True
 def check(name, c, gb):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, flush=True)
     if not c: print('\n'.join(gb.text()))
-SHOPT = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain']
+SHOPT = ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain']
 idx = lambda t: next(i for i, l in enumerate(RP.LEVELS) if t in l['title'])
 def start(i, k=0):
     os.environ['SHOP'] = '0x3FF'; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
@@ -21,10 +21,10 @@ gb, P, av, R = start(33, 0); par = RP.LEVELS[33]
 for a in R.actions[:-1]: P.do(a[:-1], av, a[-1], None); gb.tick(40)
 P.choose_tactic(av, 'assumption'); gb.tick(700); check('assumption closes the goal; no loss through the shop', gb.has('LEVEL CLEAR') and not gb.has('utomation'), gb); gb.shot('/tmp/ba0.png')
 gb, P, av, R = start(33, 0); P.choose_tactic(av, 'assumption'); gb.tick(60); check('assumption fails where there is none', gb.has('no such hypothesis'), gb)
-# obtain on transitivity of ≤ and of ∣: all hypotheses in one step
+# obtain on transitivity of ≤ and of ∣
 for t in ('x ≤ y and y ≤ z', 'dvd_trans'):
-    i = idx(t); gb, P, av, R = start(i); P.choose_tactic(av, 'obtain'); gb.tick(20); gb.shot('/tmp/ba1.png'); gb.press('up', 20); gb.press('a', 80)
-    check(f'obtain all: {it(gb)}', sum('=' in r and not r.startswith('⊢') for r in it(gb)) == 2 and not any(('≤' in r or '∣' in r) and not r.startswith('⊢') for r in it(gb)), gb)
+    i = idx(t); gb, P, av, R = start(i); P.choose_tactic(av, 'obtain'); gb.tick(20); gb.shot('/tmp/ba1.png'); check('the hypotheses, and no "all"', not any(r.strip('► ') == 'all' for r in gb.text()), gb); gb.press('up', 20); gb.press('a', 80)
+    check(f'obtain: the last one: {it(gb)}', sum('=' in r and not r.startswith('⊢') for r in it(gb)) == 1, gb)
     gb.press('b', 60); check('  undone in one step', gb.has('Undone'), gb)
     P.choose_tactic(av, 'obtain'); gb.tick(20); gb.press('a', 80); check(f'obtain one: {it(gb)}', sum('=' in r and not r.startswith('⊢') for r in it(gb)) == 1, gb)
 P.choose_tactic(av, 'contradiction'); gb.tick(60); check('contradiction fails without one', gb.has('no contradiction'), gb)

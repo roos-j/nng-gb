@@ -274,19 +274,19 @@ static void smark(uint8_t n, uint16_t *m) {
     if (t->kind == TK_HYP || t->kind == TK_LEM) for (uint8_t i = 0; i < t->nargs; i++) smark(t->arg[i], m);
 }
 uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t gen, uint8_t k, uint8_t lvl) BANKED {
-    uint32_t f = ct < NCORE_TAC ? 1UL << ct : (SHOP_AUTO >> (ct - NCORE_TAC)) & 1 ? F_SHOP : 0;     /* F_SHOP: automation, no style marks */
+    uint32_t f = ct == TAC_RFL ? 0 : ct == TAC_SPECIALIZE ? 1 : ct < NCORE_TAC ? 1UL << ct : (SHOP_AUTO >> (ct - NCORE_TAC)) & 1 ? F_SHOP : 0;     /* F_SHOP: automation, no style marks */
     uint8_t i, j;
     LevelStyle ls;
     level_style(lvl, &ls);
     if (PRE_ALGO(levels[lvl].world) && (ct == TAC_SIMP || ct == TAC_SIMP_ADD || ct == TAC_DECIDE || ct == TAC_TAUTO || ct == TAC_TRIVIAL)) f = F_SHOP;
     if (ct == TAC_CLAUDE && lvl == FLT_LEVEL) f = 0;                  /* the only way there is: a perfect proof */
     if (ct == TAC_EXACTQ || ct == TAC_APPLYQ) { ct = ct == TAC_EXACTQ ? TAC_EXACT : TAC_APPLY; f = 1UL << ct; }      /* what it found is in TT */
-    if (t == TAC_REPEAT) f |= 1UL << TAC_REPEAT;
+    if (t == TAC_REPEAT || t == TAC_RRW) f |= 1UL << TAC_REPEAT;
     if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;
     if ((ct == TAC_RW || ct == TAC_NTH || ct == TAC_APPLY || ct == TAC_SYMM || ct == TAC_SIMP) && loc) f |= F_AT;
     if (ct == TAC_INDUCTION && gen) f |= F_GEN;
-    if (ct == TAC_RW || ct == TAC_NTH || ct == TAC_EXACT || ct == TAC_APPLY || (ct == TAC_HAVE && k)) {
+    if (ct == TAC_RW || ct == TAC_NTH || ct == TAC_EXACT || ct == TAC_APPLY || ct == TAC_SPECIALIZE || (ct == TAC_HAVE && k)) {
         uint16_t m = 0;
         smark(0, &m);
         for (i = 0; i < MAXTN; i++)

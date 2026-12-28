@@ -65,7 +65,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   `decide`: = and ≠ of numbers without variables, with factorials.
 - `simp` (`gb/simp.c`, twin `simp.py`) is Lean's: a rewriter with the theorems the original marks (add_zero, zero_add), those of the simp packs once
   bought and proved (`PACKS` in `simp.py`; only what Mathlib marks, too), and up to six that the player gives, at the goal or a hypothesis; it may leave a simplified goal. `simp_add` is that with three theorems, as in the
-  original. `fuzz/fuzz_simp.py` compares simp.c with simp.py (`c`) and simp.py with real Lean (`lean`): the outcome must be the same in
+  original. `ALL=1` does the same for `simp_all`. `fuzz/fuzz_simp.py` compares simp.c with simp.py (`c`) and simp.py with real Lean (`lean`): the outcome must be the same in
   ordinary uses, and it must be fast (`gb_simp.py`). `rw` takes one theorem only.
 - Fermat's Last Theorem is perfect with `claude`, the only way there is. It counts for the medal and check mark of Power World (`world_done`); nothing
   else may depend on it (`wdone` leaves it out).
@@ -103,13 +103,16 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   What is done of it can be used in every world after Implication World (`avail_item`).
 - The library (`house_list` in `gb/house.c`), also in the level menu: tactics, theorems by world, definitions. What is not equipped is in `away`, `away2`
   of the save (`AWAY_*`), a world's switch apart from the marks of its theorems. `build_rules` and `build_tactics` put it behind the rest, and the choosers show
-  it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The save has two bytes left in its first part, one in the second: `gb_library.py`.
+  it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The marks have one bit left: `gb_library.py`.
 - Retiring (`retire` in `gb/house.c`, `gb/retire.h` from the end of `gen.py`): when a complete world is left for the first time (`fresh` in the save), theorems
   whose last use was in complete worlds are put away, silently. `BASICS` never retire, nor what the Temple needs. A retired
   theorem is still in "More...", in its own world and in the library. Older files catch up when they are read. Tactics do not retire: `gb_retire.py`.
 - The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
   begins with it, and the choice stays until the level ends: `gb_rows.py`. In a list of theorems left and right go to the first or last one in sight, then to the end of the list,
   then open "More..."; SELECT tapped turns the direction of `rw` and `simp`, held it opens the help page: `gb_pick.py`. In the list of tactics SELECT opens the help page (`doc_fn`).
+- `clear` is free: it has a line in the log, but is no step (`free_steps` in `gb/main.c`). `repeat rw` is `repeat` and `rw` in one entry (`TAC_RRW`), left of `rw`. `specialize` is
+  taught in the first level of the Temple; its style bit is that of `rfl` (`TBIT` in `gen.py`), as there are no more bits. All three, `simp_all` and ¬: `gb_newtac.py`.
+- `P → False` is always shown as `¬P` (`pr` in `gb/builder.c`, `show` in `eng.py`); inside it stays an implication.
 - `exact?` and `apply?` only find (`x_search`, up to 8, in `gb/shop.c`); the player chooses, with the state after it in sight (`search` in `gb/main.c`). What is run
   and counted for style is the `exact` or `apply` that was chosen. The tests find a tactic by what is
   on the screen (`choose_tactic` in `drive2.py`).
@@ -175,6 +178,6 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
 - `gb_stack.py`: how much stack is left (keep 60 bytes or more). `gb_timing.py`: the waits a player sees, in frames;
   `gb_prof.py` shows where one of them goes.
-- `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num, ring and
-  push_neg (compiled from gb/shop.c for the host) against brute-force evaluation: they must never prove a false goal.
+- `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num and
+  ring (compiled from gb/shop.c for the host) against brute-force evaluation: they must never prove a false goal.
 - `python3 sandbox/tests/run_tests.py`: sandbox reference tests.

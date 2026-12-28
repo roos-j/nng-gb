@@ -139,14 +139,12 @@ It fails if the goal becomes `False`, or if nothing changes.
 Like the real one, it does not use your hypotheses.
 
 Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
- 'push_neg': '''## Summary
+ 'repeat_rw': '''## Summary
 
-`push_neg` pushes `¬` inwards in the goal (or `push_neg at h` in a hypothesis):
+A shortcut: `repeat rw [h]` does `rw [h]` again and again, until it finds nothing more to rewrite.
 
-`¬ ∃ x, P x` becomes `∀ x, ¬ P x`, `¬ ∀ x, P x` becomes `∃ x, ¬ P x`,
-`¬ (P ∧ Q)` becomes `P → ¬ Q`, `¬ (P ∨ Q)` becomes `¬ P ∧ ¬ Q`,
-`¬ (P → Q)` becomes `P ∧ ¬ Q`, `¬ ¬ P` becomes `P`,
-`¬ a = b` becomes `a ≠ b`, and `¬ a ≤ b` becomes `succ b ≤ a`.
+It is the same as choosing `repeat` and then `rw`, but it is one entry in the list, to the left of `rw`. It is one step, too,
+no matter how often it rewrites.
 
 Bought in the shop. It costs no style marks and no bonus.''',
  'ring': '''## Summary
@@ -208,9 +206,26 @@ Bought in the shop. It costs no style marks and no bonus.''',
 
 `∃ c, P c` becomes a number `c` and the hypothesis `P c`; `P ∧ Q` becomes two hypotheses, and so on inside them.
 `a ≤ b` and `a ∣ b` are read as `∃ c, b = a + c` and `∃ c, b = a * c`.
-With `all` it does this for every hypothesis. It leaves `P ∨ Q` alone: use `cases` for that.
+It leaves `P ∨ Q` alone: use `cases` for that.
 
 In Lean you write down the new names yourself. Here they are chosen for you.
+
+Bought in the shop. It costs no style marks and no bonus.''',
+ 'simp_all': '''## Summary
+
+`simp_all` simplifies everything at once: all hypotheses and the goal. It uses the same theorems as `simp`, and every hypothesis to
+simplify the others. It goes on until nothing changes any more.
+
+For example, with `hc : b = a * 0` and `h : b ≠ 0` it finds the contradiction and proves the goal (if `simp` knows `mul_zero`: that is in Simp pack 1).
+
+A hypothesis that becomes `True` is removed. It fails if nothing changes.
+
+Bought in the shop. This is automation: a proof that uses it gets no style marks, no under-par bonus and no PERFECT.''',
+ 'clear': '''## Summary
+
+`clear h` removes the hypothesis `h`.
+
+Use it when there are things in your way that you do not need any more, or when there are too many hypotheses. It does not count as a step.
 
 Bought in the shop. It costs no style marks and no bonus.''',
  'rwa': '''## Summary
@@ -236,9 +251,10 @@ LEM_INDEX = {n: i for i, (n, _) in enumerate(lem_sorted)}
 
 # ---------------------------------------------------------------- tactics
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
-              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'constructor', 'by_cases', 'strong_induction', 'xyzzy']
+              'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'constructor', 'by_cases', 'strong_induction', 'xyzzy', 'specialize']
 # tactics bought in the shop: no level introduces them. The automation among them (SHOP_AUTO) costs style marks and bonus
-SHOP_TACTICS = ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa']
+SHOP_TACTICS = ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa', 'simp_all', 'clear']
+TAC_LABEL = lambda t: 'repeat rw' if t == 'repeat_rw' else t          # as the game shows it
 NCORE_TAC = len(GB_TACTICS)
 GB_TACTICS = GB_TACTICS + SHOP_TACTICS
 TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDUCTION', 'exact': 'EXACT',
@@ -246,7 +262,7 @@ TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDU
               'right': 'RIGHT', 'tauto': 'TAUTO', 'have': 'HAVE', 'simp': 'SIMP', 'simp_add': 'SIMP_ADD',
               'trivial': 'TRIVIAL', 'contrapose': 'CONTRAPOSE', 'decide': 'DECIDE', 'repeat': 'REPEAT', 'xyzzy': 'XYZZY', 'by_cases': 'BY_CASES',
               'strong_induction': 'STRONG', 'constructor': 'CONSTRUCTOR', 'exfalso': 'EXFALSO', 'norm_num': 'NORM_NUM',
-              'push_neg': 'PUSH_NEG', 'ring': 'RING', 'exact?': 'EXACTQ', 'apply?': 'APPLYQ', 'claude': 'CLAUDE',
+              'repeat_rw': 'RRW', 'simp_all': 'SIMP_ALL', 'clear': 'CLEAR', 'specialize': 'SPECIALIZE', 'ring': 'RING', 'exact?': 'EXACTQ', 'apply?': 'APPLYQ', 'claude': 'CLAUDE',
               'assumption': 'ASSUMPTION', 'contradiction': 'CONTRADICTION', 'obtain': 'OBTAIN', 'rwa': 'RWA'}
 
 # ---------------------------------------------------------------- levels, hints
@@ -306,7 +322,8 @@ RULES = {'rewriting backwards': R_ALLREV,         # "this time by changing succ 
          'add_left_comm': R_BYHAND}               # "we need to prove it manually"
 MUST = {'succ_add': 'induction', 'add_assoc (associativity of addition)': 'induction', 'decide again': 'decide', 'dvd_fact': 'induction'}
 FREE = ('add_left_cancel', 'mul_left_ne_zero', 'mul_ne_zero')    # the text leaves the choice of the way: nothing is asked for
-assert NCORE_TAC <= 24 and GB_TACTICS.index('xyzzy') == 23     # its bit is F_REV
+assert NCORE_TAC == 25 and GB_TACTICS.index('xyzzy') == 23 and GB_TACTICS[24] == 'specialize'     # xyzzy's bit is F_REV, and specialize has that of rfl: no level asks for these two
+TBIT = lambda t: 0 if t == 'specialize' else GB_TACTICS.index(t)
 STYLE, KEYLEM = {}, {}
 flat_acts = lambda acts: [x for a in acts for x in ([('repeat',), a[1] + (a[2],)] if a[0] == 'repeat' else [a])]       # repeat, and what it repeats
 def _lemmas_in(enc, names, out):
@@ -322,19 +339,19 @@ for i, l in enumerate(LEVELS):
     for a in flat_acts(SOLUTIONS[i]):
         k = a[0]
         t = {'have_prop': 'have', 'have_lemma': 'have'}.get(k, k)
-        if t in GB_TACTICS: feat |= 1 << GB_TACTICS.index(t)
+        if t in GB_TACTICS and t != 'rfl': feat |= 1 << TBIT(t)
         if k == 'rw' and a[2]: feat |= F_REV
         if k == 'nth_rewrite' and a[3]: feat |= F_REV
         if (k == 'rw' and a[3]) or (k == 'nth_rewrite' and a[4]) or (k == 'apply' and a[2]) or (k == 'symm' and a[1]): feat |= F_AT
         if k == 'induction' and a[2]: feat |= F_GEN
-        if k in ('rw', 'nth_rewrite', 'exact', 'apply', 'have_lemma'):
+        if k in ('rw', 'nth_rewrite', 'exact', 'apply', 'have_lemma', 'specialize'):
             enc_ = a[2] if k == 'nth_rewrite' else a[1]
             cx = a[-2]
             _lemmas_in(enc_, cx['names'], used_lem)
     req = 0
     for t, name in enumerate(GB_TACTICS):
-        if not (feat >> t) & 1 or name in ('rfl', 'repeat', 'xyzzy'): continue
-        if name in words: req |= 1 << t           # only what the introduction tells you to use
+        if name in ('rfl', 'repeat', 'xyzzy') or name in SHOP_TACTICS or not (feat >> TBIT(name)) & 1: continue
+        if name in words: req |= 1 << TBIT(name)           # only what the introduction tells you to use
     if feat & F_REV and '←' in code: req |= F_REV
     if feat & F_AT and re.search(r'\bat\b', code): req |= F_AT
     if feat & F_GEN and 'generalizing' in words: req |= F_GEN
@@ -408,8 +425,8 @@ H = f'''// generated by gen.py
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC {NCORE_TAC}
 #define NSHOP {len(SHOP_TACTICS)}
-#define OWN_PACK1 11          /* bits of shop_owned behind the tactics: the simp packs */
-#define SHOP_AUTO {hex(sum(1 << i for i, t in enumerate(SHOP_TACTICS) if t in ('norm_num', 'ring', 'claude')))}      /* the automation: no style marks, no bonus */
+#define OWN_PACK1 {len(SHOP_TACTICS)}          /* bits of shop_owned behind the tactics: the simp packs */
+#define SHOP_AUTO {hex(sum(1 << i for i, t in enumerate(SHOP_TACTICS) if t in ('norm_num', 'ring', 'claude', 'simp_all')))}      /* the automation: no style marks, no bonus */
 #define PRE_ALGO(w) ((w) < 5)      /* the worlds before Algorithm World: simp, simp_add, decide, tauto and trivial are automation there, too */
 ''' + ''.join(f'#define TAC_{TAC_DEFINE[t]} {k}\n' for k, t in enumerate(GB_TACTICS)) + '''
 typedef struct { uint8_t bank; const char *p; } TextRef;
@@ -490,7 +507,7 @@ for wi, w in enumerate(WORLDS):
     C.append(f'  {{{inline_str(final(f"W{wi}T", wt))}, {inline_str(SHORT[wi])}, {inline_str(final(f"W{wi}M", MENU[wi]))}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
     first += cnt
 C.append('};')
-C.append('const char * const tactic_names[NTACTICS] = {' + ','.join(inline_str(t) for t in GB_TACTICS) + '};')
+C.append('const char * const tactic_names[NTACTICS] = {' + ','.join(inline_str(TAC_LABEL(t)) for t in GB_TACTICS) + '};')
 C.append('const uint16_t tactic_docs[NTACTICS] = {' + ','.join(str(x) for x in tactic_docs) + '};')
 C.append('const uint8_t tactic_hidden[NTACTICS] = {' + ','.join('1' if t in RP.HIDDEN_TACTICS else '0' for t in GB_TACTICS) + '};')
 C.append('const Def defs[NDEFS] = {' + ','.join(f'{{{inline_str(DEF_LABEL.get(n, n))},{i},{d}}}' for n, i, d in DEFS) + '};')
@@ -671,8 +688,8 @@ with open('gb/retire.h', 'w') as f:
     f.write('/* generated by gen.py: the worlds that need a theorem (0: it never retires) */\n')
     f.write('static const uint16_t lem_need[NLEMMAS] = {' + ','.join(hex(RETIRE[n]) for n in _names) + '};\n')
 # the rows of the tactic list: left and right go through the variants, those that one has
-TAC_GROUPS = [g.split() for g in ('''rfl|rw rwa nth_rewrite|induction strong_induction|exact exact? assumption|apply apply?|intro|symm|cases obtain by_cases|use|left right
-|tauto decide contradiction exfalso trivial|have|simp simp_add norm_num ring|contrapose push_neg|repeat|constructor|claude|xyzzy''').split('|')]
+TAC_GROUPS = [g.split() for g in ('''rfl|rw rwa nth_rewrite repeat_rw|induction strong_induction|exact exact? assumption|apply apply?|intro|symm|cases obtain by_cases|use|left right
+|tauto decide contradiction exfalso trivial|have specialize|clear|simp simp_all simp_add norm_num ring|contrapose|repeat|constructor|claude|xyzzy''').split('|')]
 _all = GB_TACTICS; assert sorted(sum(TAC_GROUPS, [])) == sorted(_all), set(sum(TAC_GROUPS, [])) ^ set(_all)
 with open('gb/tacrows.h', 'w') as f:
     f.write('/* generated by gen.py: the tactics as they are listed, and the row of each */\n')

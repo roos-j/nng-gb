@@ -7,7 +7,7 @@
 #include "data.h"
 uint8_t lemma_away(uint8_t i) { return 0; }      /* (the library: everything is equipped) */
 #include "simp.h"
-ModeMem MM; uint8_t cur_level = 101; TacCfg cf;
+ModeMem MM; uint8_t cur_level = 100; TacCfg cf;
 extern const uint8_t *done_flags;
 static int rd(void) { int x; if (scanf("%d", &x) != 1) return -1; return x; }
 int main(int argc, char **argv) {
@@ -20,9 +20,10 @@ int main(int argc, char **argv) {
         int l = rd(); for (int j = 0; j < l; j++) g->t[j] = rd();
         cf.term[0] = rd(); for (int i = 1; i <= cf.term[0]; i++) { cf.term[i] = rd(); cf.nth |= rd() << (i - 1); }
         int loc = rd(); err_msg = 0;
-        uint8_t r = t_simp(loc);
+        uint8_t r = loc == 99 ? t_simp_all() : t_simp(loc);
         if (r) { printf("E %s\n", err_msg ? err_msg : "?"); continue; }
         if (!st.ng) { printf("solved\n"); continue; }
+        if (loc == 99) { for (int j = 0; j <= g->nh; j++) { uint8_t *e = j < g->nh ? g->h[j].e : g->t; for (int i = 0; i < tlen(e); i++) printf("%d ", e[i]); printf("0 "); } printf("\n"); continue; }
         uint8_t *e = loc ? g->h[loc - 1].e : g->t; for (int i = 0; i < tlen(e); i++) printf("%d ", e[i]);
         printf("\n");
     }

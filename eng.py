@@ -190,6 +190,11 @@ def show(e, i=0, hl=None):
             out.append(('∃' if t == EX else '∀') + chr(e[j + 1]) + ', ')
             r = pr(j + 2, 0, 1)
             if par: out.append(')')
+        elif t == IMP and e[j + 1 + tlen(e, j + 1)] == FALSE:          # ¬P, as Lean writes it
+            par = ctx > 40
+            if par: out.append('(')
+            out.append('¬'); r = pr(j + 1, 40, 1 if par else 1 | (right & 2)) + 1
+            if par: out.append(')')
         else:
             prec, sym, assoc = {ADD: (65, '+', 'l'), MUL: (70, '*', 'l'), POW: (75, '^', 'r'),
                                 EQ: (50, '=', 'n'), NE: (50, '≠', 'n'), LE: (50, '≤', 'n'), LT: (50, '<', 'n'), DVD: (50, '∣', 'n'),

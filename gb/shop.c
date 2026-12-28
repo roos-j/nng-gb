@@ -1,6 +1,6 @@
 #pragma bank 14
 /* Save files, the tactic shop in the house, and the shop tactics
-   (exfalso, norm_num, push_neg, ring). exact? and apply? live in main.c. */
+   (exfalso, norm_num, ring). exact? and apply? live in main.c. */
 #include <gb/gb.h>
 #include <string.h>
 #include "common.h"
@@ -33,13 +33,13 @@ uint16_t wallet_of(const Save *s) BANKED {
 #define PACK_1 NSHOP
 #define PACK_2 (NSHOP + 1)
 /* the order of the list */
-static const uint8_t shop_order[NITEMS] = {7, 10, 0, 8, 3, 1, 4, 5, 9, 2, PACK_1, PACK_2, 6};
+static const uint8_t shop_order[NITEMS] = {7, 12, 10, 2, 0, 8, 3, 1, 4, 5, 9, 11, PACK_1, PACK_2, 6};
 /* the tactics come on sale in batches, in this order as one goes through the worlds */
-static const uint8_t shop_batch[NITEMS] = {0, 1, 2, 0, 1, 1, 5, 0, 0, 2, 0, 2, 4};
+static const uint8_t shop_batch[NITEMS] = {0, 1, 0, 0, 1, 1, 5, 0, 0, 2, 0, 2, 0, 2, 4};
 static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list builds on is not named again) */
     0x010,      /* exfalso: Implication */
     0x108,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Power, Algorithm */
-    0x140,      /* push_neg: Inequality, Algorithm */
+    0x010,      /* repeat rw: Implication */
     0x008,      /* ring: Power (without Fermat's Last Theorem) */
     0x100,      /* exact?: Algorithm */
     0x100,      /* apply?: Algorithm */
@@ -48,6 +48,8 @@ static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list b
     0x010,      /* contradiction: Implication */
     0x040,      /* obtain: Inequality */
     0x010,      /* rwa: Implication */
+    0x140,      /* simp_all: Inequality, Algorithm */
+    0x010,      /* clear: Implication */
     0x144,      /* Simp pack 1: Multiplication, Inequality, Algorithm */
     0x300,      /* Simp pack 2: Algorithm, Divisibility */
 };
@@ -57,11 +59,11 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > 'D') ok = 0;
-    else if (r[3] == 'D') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > 'E') ok = 0;
+    else if (r[3] == 'E') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
     else convert(s, out);
     DISABLE_RAM;
-    out->magic[3] = 'D';
+    out->magic[3] = 'E';
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
@@ -82,7 +84,7 @@ void slot_erase(uint8_t s) BANKED {
 static const char *const shop_blurb[NITEMS] = {
     "Turns any goal into False.",
     "Simplifies with simp lemmas and computes with numbers.",
-    "Pushes \x14 inwards: \x14\x11 becomes \x12\x14, and so on.",
+    "A shortcut for repeat, then rw: one entry to the left of rw.",
     "Proves equations of + and * by multiplying out.",
     "Finds a hypothesis or theorem that closes the goal.",
     "Finds a theorem you can apply to the goal.",
@@ -91,6 +93,8 @@ static const char *const shop_blurb[NITEMS] = {
     "Proves anything if two hypotheses clash.",
     "Takes hypotheses apart in one step.",
     "Rewrites, then closes the goal with a hypothesis.",
+    "Simplifies the goal and all hypotheses with each other.",
+    "Removes a hypothesis you do not need. Costs no step.",
     "Adds simp lemmas like a*1 = a, a \x0d 0 \x15 a = 0 and other lemmas helping with mul and ineq.",
     "Adds simp lemmas like a | a, a | 1 \x15 a = 1 and other lemmas helping with dvd.",
 };
@@ -570,51 +574,6 @@ uint8_t t_norm_num(uint8_t loc) BANKED {
     return E_OK;
 }
 
-/* push_neg */
-static uint8_t pn(const uint8_t *e);
-static uint8_t ng(const uint8_t *e) {      /* writes ¬e with the negation pushed in */
-    const uint8_t *a = e + 1, *b = e + 1 + tlen(e + 1);
-    uint8_t c0 = changed;
-    changed = 1;
-    switch (e[0]) {
-    case T_EX: return emit(T_ALL) && emit(e[1]) && ng(e + 2);
-    case T_ALL: return emit(T_EX) && emit(e[1]) && ng(e + 2);
-    case T_AND: return emit(T_IMP) && pn(a) && ng(b);
-    case T_OR: return emit(T_AND) && ng(a) && ng(b);
-    case T_IMP: if (b[0] == T_FALSE) return pn(a);
-                return emit(T_AND) && pn(a) && ng(b);
-    case T_EQ: return emit(T_NE) && emit_e(a) && emit_e(b);
-    case T_NE: return emit(T_EQ) && emit_e(a) && emit_e(b);
-    case T_LE: return emit(T_LT) && emit_e(b) && emit_e(a);
-    case T_LT: return emit(T_LE) && emit_e(b) && emit_e(a);
-    case T_FALSE: return emit(T_TRUE);
-    case T_TRUE: return emit(T_FALSE);
-    }
-    changed = c0;   /* an atom (like prime p): ¬ stays in front */
-    return emit(T_IMP) && emit_e(e) && emit(T_FALSE);
-}
-static uint8_t pn(const uint8_t *e) {
-    const uint8_t *a = e + 1, *b = e + 1 + tlen(e + 1);
-    switch (e[0]) {
-    case T_IMP:
-        if (b[0] == T_FALSE) return ng(a);
-        /* fall through */
-    case T_AND: case T_OR:
-        return emit(e[0]) && pn(a) && pn(b);
-    case T_EX: case T_ALL:
-        return emit(e[0]) && emit(e[1]) && pn(e + 2);
-    }
-    return emit_e(e);
-}
-uint8_t t_push_neg(uint8_t loc) BANKED {
-    uint8_t *e = loc_expr(loc);
-    on = 0; changed = 0;
-    if (!pn(e)) return fail("too long");
-    if (!changed) return fail("no \x14 to push");
-    put_e(e, ob, on);
-    return E_OK;
-}
-
 /* ring: both sides of an equation as polynomials over atoms (variables and other blocks) */
 #define NAT_ATOMS 4
 #define MAXMON 16
@@ -733,7 +692,7 @@ void step_text(uint8_t repeat) BANKED {
     switch (t) {
     case TAC_NTH: b[1] = '0' + cf.nth; sadd(b);   /* fall through */
     case TAC_RW: case TAC_RWA: sadd(" ["); if (cf.rev) { b[0] = C_LARR; b[1] = ' '; sadd(b); } sterm(); sadd("]"); break;
-    case TAC_EXACT: case TAC_APPLY: sadd(" "); sterm(); break;
+    case TAC_EXACT: case TAC_APPLY: case TAC_SPECIALIZE: sadd(" "); sterm(); break;
     case TAC_SIMP: {
         uint8_t i, n = cf.term[0], k;
         for (i = 1; i <= n; i++) {
@@ -755,7 +714,7 @@ void step_text(uint8_t repeat) BANKED {
         if (cf.k < G0->nh) sadd(G0->h[cf.k].name);
         else { char vs[MAXV]; goal_sorted_vars(vs); b[1] = vs[cf.k - G0->nh]; sadd(b + 1); }
         break;
-    case TAC_OBTAIN: sadd(" "); sadd(cf.k ? G0->h[cf.k - 1].name : "all"); break;
+    case TAC_OBTAIN: case TAC_CLEAR: sadd(" "); sadd(G0->h[cf.k - 1].name); break;
     case TAC_CONTRAPOSE: sadd(" at "); sadd(G0->h[cf.k].name); break;
     case TAC_USE: sadd(" "); sexpr(cf.term); break;
     case TAC_HAVE: case TAC_BY_CASES:
@@ -763,7 +722,7 @@ void step_text(uint8_t repeat) BANKED {
         else { sadd(" "); if (t == TAC_HAVE) snew(); else sadd("h"); sadd(" : "); sexpr(cf.term); }
         break;
     }
-    if (cf.loc && (t == TAC_RW || t == TAC_SIMP || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM || t == TAC_PUSH_NEG)) {
+    if (cf.loc && (t == TAC_RW || t == TAC_SIMP || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM)) {
         sadd(" at "); sadd(G0->h[cf.loc - 1].name);
     }
 }
@@ -774,6 +733,14 @@ void log_step(uint8_t xyzzy) BANKED {
     p = SLOG + (uint16_t)(proof_steps % SL_N) * SL_W;
     memcpy(p, stepbuf, SL_W);
     DISABLE_RAM;
+}
+/* is the last step of the log a clear? They are free */
+uint8_t log_free(void) BANKED {
+    uint8_t c;
+    ENABLE_RAM; SWITCH_RAM(0);
+    c = !memcmp(SLOG + (uint16_t)((uint8_t)(proof_steps - 1) % SL_N) * SL_W, "clear", 5);
+    DISABLE_RAM;
+    return c;
 }
 /* the level map's bottom line (world.c) */
 #include "npc.h"

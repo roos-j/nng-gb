@@ -10,7 +10,7 @@ GOAL = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
 ST = MM + 1280
 drive2.CUR_WORLD[0] = 0
 gb = gb_with_progress(0); goto_level(gb, 0)
-avail = gb_avail(0) + ['exfalso', 'norm_num', 'push_neg', 'ring', 'exact?', 'apply?']
+avail = gb_avail(0) + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?']
 P = Player(gb); P.level_start()
 m = gb.p.memory
 

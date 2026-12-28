@@ -43,6 +43,7 @@ uint8_t x_exact(void) BANKED;
 uint8_t x_apply(uint8_t loc) BANKED;
 uint8_t x_rw(uint8_t rev, uint8_t loc, uint8_t nth) BANKED;
 uint8_t x_have(void) BANKED;
+uint8_t x_specialize(void) BANKED;
 uint8_t x_trivial(void) BANKED;
 uint8_t x_decide(void) BANKED;
 uint8_t x_assumption(void) BANKED;

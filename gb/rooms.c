@@ -15,7 +15,7 @@ extern const uint8_t *const room_px[4], room_nt[4], *const room_cells[4];       
 extern const char *const room_code[4];
 extern const uint8_t medal_x[11], medal_y[11];
 extern const uint8_t medal_small[12][144], medal_big[11][576];                  /* medals.c */
-#define MEDAL_BANK 56
+#define MEDAL_BANK 16
 #define TMP MM.p.scratch         /* medal tiles pass through here on their way to the screen */
 void house_list(uint8_t tab) BANKED;        /* house.c */
 void text_mode_b(void) BANKED;

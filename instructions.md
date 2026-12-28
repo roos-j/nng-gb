@@ -407,3 +407,10 @@ exact wording was not kept; they are summarized.
   - The steps show the name that `have` gives to a new fact: `have h2 : ...`.
   - `simp` on the goal says "no progress at goal", as perhaps a hypothesis was meant.
   - Only discussed: `obtain all`, `push_neg`, `simp_all`, the symbol ¬, `specialize`.
+- **2026-12-27 20:52** — Build 72: new tactics, and ¬ in the proofs.
+  - `specialize` is taught in the first level of the Temple of Primes, which explains it and uses it.
+  - The shop has three new tactics: `clear` (10 coins, after Implication World; it does not count as a step), `repeat rw` (20 coins, a shortcut, to the left of `rw`) and `simp_all`
+    (150 coins, automation: no style marks). `simp_all` was compared with real Lean on random goals.
+  - `push_neg` is gone from the shop; who had it gets the 50 coins back. `obtain` takes one hypothesis, as in Lean; "all" is gone.
+  - `P → False` is shown as `¬P`.
+  - Files of earlier builds are converted.

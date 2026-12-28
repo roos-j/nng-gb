@@ -231,6 +231,31 @@ def pack(names, lemmas):
         if n in IFF: l = sub(p, 1); out.append((l, p[1 + len(l):]))
         else: out.append(p)
     return out
+def tac_simp_all(g, marked=()):
+    """Lean's simp_all: every hypothesis with all the others, then the goal, again and again until nothing changes"""
+    names = [ord(v) if isinstance(v, str) else v for v in g.vars]; order = {v: i for i, v in enumerate(names)}
+    base = []
+    for st in marked: base += mk((), (), *st) if isinstance(st, tuple) else rules(list(st), False)
+    hs = [apart(h[1], names) for h in g.hyps]; t = apart(g.target, names); old = (list(hs), t); mod = True; rounds = 0
+    def run(e, skip):
+        rs = []
+        for j in reversed(range(len(hs))):
+            if j != skip and hs[j] != [TRUE]: rs += rules(list(hs[j]), False)
+        try: return apart(S(rs + base, order).norm(e), names)
+        except Loop: raise TacticError('simp loops')
+    while mod:
+        mod = False; rounds += 1
+        if rounds > 12: raise TacticError('simp loops')
+        for i in range(len(hs)):
+            e = run(hs[i], i)
+            if e == [FALSE]: return []
+            if e != hs[i]: hs[i] = e; mod = True
+        e = run(t, None)
+        if e == [TRUE]: return []
+        if e != t: t = e; mod = True
+    if (hs, t) == old and [TRUE] not in hs: raise TacticError('no progress')
+    g.hyps[:] = [[h[0], e] for h, e in zip(g.hyps, hs) if e != [TRUE]]; g.target = t
+    return [g]
 def tac_simp(g, given, loc, marked=()):
     """given: (statement with metavariables, reversed) in order; loc: None or the name of a hypothesis"""
     rs = []

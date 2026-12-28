@@ -4453,7 +4453,7 @@
      "file": "L01not_prime_57",
      "level": 1,
      "title": "Not prime",
-     "introduction": "\nWelcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the\nnumber itself divide. In this game:\n\n`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.\n\nA famous mathematician was once asked for an example of a prime number. He took `57`.\nShow him that it is not one.\n\nYou have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.\n",
+     "introduction": "\nWelcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the\nnumber itself divide. In this game:\n\n`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.\n\nA famous mathematician was once asked for an example of a prime number. He took `57`.\nShow him that it is not one.\n\nYou have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.\n\nThere is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have\n`h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57` and `h3 : 3 ∣ 57`, then `specialize h2 3 h3` puts the number and the proof in: `h2` becomes `3 = 1 ∨ 3 = 57`.\n",
      "conclusion": "\n`57 = 3 * 19`. It has been called a prime ever since, but only as a joke.\n",
      "statement": ": ¬ prime 57",
      "items": [
@@ -4510,18 +4510,20 @@
       [
        "hint",
        true,
-       "`apply {h2} at {h3}`"
+       "`specialize {h2} 3 {h3}`"
       ],
       [
        "tac",
-       "apply h2 at h3"
+       "specialize h2 3 h3"
       ],
       [
        "tac",
        "tauto"
       ]
      ],
-     "newtactic": [],
+     "newtactic": [
+      "specialize"
+     ],
      "newtheorem": [],
      "newdef": [
       "prime"
@@ -5720,6 +5722,11 @@
   "DefinitionDoc:prime": {
    "text": "`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`:\n`p` is at least `2`, and nothing divides it except `1` and `p` itself.\n\n* If you have `hp : prime p`, take it apart with `cases hp with h1 h2`.\n* If `prime p` is your goal, split it with `constructor`.\n\n(In Lean with Mathlib this is the theorem `Nat.prime_def`.)",
    "as": "prime",
+   "tab": null
+  },
+  "TacticDoc:specialize": {
+   "text": "## Summary\n\n`specialize h x` puts a value into a hypothesis that speaks about *every* number: if `h : ∀ a, P a`,\nthen after `specialize h 3` it says `h : P 3`.\n\nIf `h : P → Q` and `hp : P`, then `specialize h hp` turns it into `h : Q`. Several inputs can be given at once:\n`specialize h 3 hp`.\n\nThe old `h` is gone. If you still need it, use `have h2 := h 3` instead.\n\n## Example\n\nIf `h : ∀ a, a ∣ p → a = 1 ∨ a = p` and `h3 : 3 ∣ p`, then `specialize h 3 h3`\nchanges `h` to `3 = 1 ∨ 3 = p`.",
+   "as": null,
    "tab": null
   },
   "TheoremDoc:prime_two": {
