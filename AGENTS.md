@@ -109,7 +109,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   theorem is still in "More...", in its own world and in the library. Older files catch up when they are read. Tactics do not retire: `gb_retire.py`.
 - The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
   begins with it, and the choice stays until the level ends: `gb_rows.py`. In a list of theorems left and right go to the first or last one in sight, then to the end of the list,
-  then open "More..."; SELECT tapped turns the direction of `rw` and `simp`, held it opens the help page: `gb_pick.py`.
+  then open "More..."; SELECT tapped turns the direction of `rw` and `simp`, held it opens the help page: `gb_pick.py`. In the list of tactics SELECT opens the help page (`doc_fn`).
 - `exact?` and `apply?` only find (`x_search`, up to 8, in `gb/shop.c`); the player chooses, with the state after it in sight (`search` in `gb/main.c`). What is run
   and counted for style is the `exact` or `apply` that was chosen. The tests find a tactic by what is
   on the screen (`choose_tactic` in `drive2.py`).
@@ -132,7 +132,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `gb/world.c`, `SB_PRICE` and `MET_SB` in
   `gb/save.h`), once every level but Fermat's Last Theorem is done.
 - `term_builder` (`gb/builder.c`) builds numbers and statements from the outside in, offers only what fits the next gap, and is done when there
-  is none. SELECT copies a statement of the context or a part of it (`copy_part`); it is one entry for B. Players
+  is none. SELECT copies a statement of the context or a part of it (`copy_part`); it is one entry for B. Numbers from 10 on come from a dial (`T_DIAL`). Players
   can write any quantified statement, so every tactic must keep bound variables apart (`avoid_capture`, `apart`): run `fuzz/engine`.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).

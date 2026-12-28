@@ -380,7 +380,7 @@ static uint8_t simp(uint8_t loc) {
     if (bad) { err_msg = bad == 1 ? M1 : M38; return bad == 1 ? E_LONG : E_FAIL; }
     if (*e == (loc ? T_FALSE : T_TRUE)) { close_goal(); return E_OK; }
     k = tlen(e);
-    if (k == l && !memcmp(e, S->old, l)) { err_msg = M37; return E_FAIL; }
+    if (k == l && !memcmp(e, S->old, l)) { err_msg = loc ? M37 : M39; return E_FAIL; }
     memcpy(t, e, k); if (k < ML) t[k] = 0;
     return E_OK;
 }

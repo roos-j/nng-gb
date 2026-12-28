@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 70, 299 texts
+// Natural Number Game Boy, build 71, 303 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -92,6 +92,7 @@
 "A:more  SEL:hint" = "A:more  SEL:hint"
 "A:more  B:back" = "A:more  B:back"
 "Goal 1/" = "Goal 1/"
+"SEL:doc" = "SEL:doc"
 "More..." = "More..."
 " More..." = " More..."
 " goal" = " goal"
@@ -169,6 +170,8 @@
 "number input" = "number input"
 "have h :" = "have h :"
 "by_cases h :" = "by_cases h :"
+"A:ok   B:back" = "A:ok   B:back"
+"Which number?" = "Which number?"
 "A:add B:undo SEL:copy" = "A:add B:undo SEL:copy"
 "A:add B:back SEL:copy" = "A:add B:back SEL:copy"
 "Next: a statement" = "Next: a statement"
@@ -212,6 +215,7 @@
 "no contradiction" = "no contradiction"
 "goal is not ∧" = "goal is not ∧"
 "simp: no progress" = "simp: no progress"
+"no progress at goal" = "no progress at goal"
 "simp: does not end" = "simp: does not end"
 
 //////// Hints and talks ////////

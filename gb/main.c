@@ -160,6 +160,7 @@ typedef void (*item_fn)(uint8_t i, char *out);
 static uint8_t in_editor;
 static void (*preview)(uint8_t cur);                    /* makes the state that the proof view shows for a row, or 0 */
 static void (*side_fn)(uint8_t cur, uint8_t left);       /* what left and right do with a row, or 0 */
+static void (*doc_fn)(uint8_t cur);                     /* SELECT: the help page of a row, or 0 */
 uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
     uint8_t cur = start < n ? start : 0, top = 0, dirty = 2;
     char buf[21];
@@ -171,6 +172,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
             memset(scr[13], ' ', 5 * 20);
             view_rule();
             put(0, 13, title, INV);
+            if (doc_fn) put(15, 13, "SEL:doc", INV);
             if (cur < top) top = cur;
             if (cur >= top + 4) top = cur - 3;
             for (uint8_t i = 0; i < 4 && top + i < n; i++) {
@@ -186,6 +188,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
         if (k & J_UP) { cur = cur ? cur - 1 : n - 1; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { cur = cur + 1 < n ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
         if (side_fn && (k & (J_LEFT | J_RIGHT))) { side_fn(cur, k & J_LEFT); sfx(SFX_MOVE); dirty = 1; }
+        if (doc_fn && (k & J_SELECT)) { doc_fn(cur); dirty = 2; }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
         if (k & J_A) { sfx(SFX_MOVE); return cur; }
     }
@@ -242,15 +245,21 @@ static void tac_item(uint8_t r, char *out) {
     strcat(out, tactic_names[tac_avail[i]]);
     if (v) { i = strlen(out); out[i] = ' '; out[i + 1] = C_RTRI; out[i + 2] = 0; }
 }
+static void tac_doc(uint8_t r) {
+    uint8_t i = row_at(r);
+    if (i == tshown && !tac_all) { sfx(SFX_ERR); return; }
+    i = tac_avail[i];
+    sfx(SFX_MOVE); show_text_id(tactic_docs[i], tactic_names[i], "A:back"); wait_release();
+}
 /* the index in tac_avail */
 static uint8_t choose_tactic(const char *title, uint8_t start) {
     uint8_t k = 0, n, i;
     for (tac_all = tshown == ntac || start >= tshown; row_at(k) < start && row_at(k) < ntac; k++) ;
     while (1) {
         for (n = i = 0; i < (tac_all ? ntac : tshown); n++) i = row_end(i);
-        side_fn = turn;
+        side_fn = turn; doc_fn = tac_doc;
         k = choose_bottom(title, n + !tac_all, tac_item, k);
-        side_fn = 0;
+        side_fn = 0; doc_fn = 0;
         if (k == 255) {
             if (!tac_all || tshown == ntac) return 255;
             tac_all = 0;                                      /* back to the short list */

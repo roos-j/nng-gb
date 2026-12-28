@@ -93,6 +93,8 @@ static uint8_t tb_n;
 #define W_DIV 9      /* first world with ∣ and prime */
 #define C_NOT 20
 #define MAXGAPS 12
+#define T_DIAL 23                             /* in the palette: a number of two digits or more, on a dial */
+#define DIAL_MAX 120
 #define GAP_STMT 0x80
 static uint8_t pal[PAL_MAX];
 static uint8_t npal;
@@ -104,6 +106,7 @@ static const char *pal_label(uint8_t t, char *b) {
     if (t == T_ZERO) { b[0] = '0'; return b; }
     if (ISNUM(t)) { b[0] = '0' + (t - NUM0); return b; }
     if (t == HOLE_TOK) return "_";
+    if (t == T_DIAL) return "10+";
     switch (t) {
         case T_ADD: return "+"; case T_MUL: return "*"; case T_POW: return "^";
         case T_SUCC: return "S";
@@ -155,6 +158,7 @@ static void tb_palette(uint8_t mode, const char *vs, uint8_t nv) {
     for (i = 0; i < nv; i++) pal[npal++] = vs[i];
     pal[npal++] = T_ZERO;
     for (i = 1; i <= 9; i++) pal[npal++] = NUM0 + i;
+    pal[npal++] = T_DIAL;
     pal[npal++] = T_ADD; pal[npal++] = T_MUL; pal[npal++] = T_POW; pal[npal++] = T_SUCC;
     if (cur_level >= FACT_LEVEL) pal[npal++] = T_FACT;
     if (mode == 2) pal[npal++] = HOLE_TOK;
@@ -330,7 +334,7 @@ pick:
 uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
     static const char *const prompts[] = {"number input", "use", "have h :", "by_cases h :"};
     uint8_t mode = what == TB_NUM ? 2 : what == TB_USE ? 0 : 1;
-    uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4, built = 0;
+    uint8_t cur[2], stmt = 0, dirty = 2, i, n = 0, cols = 4, built = 0, dial = 0;
     char vs[MAXV], lb[3];
     uint8_t nv = goal_sorted_vars(vs), show[ML + MAXGAPS + 4];
     cur[0] = cur[1] = 0;
@@ -339,17 +343,27 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
     while (1) {
         if (dirty) {
             if (dirty == 2) {
+                if (dial) { tb_tok[tb_n] = NUM0 + dial; tb_len[tb_n++] = 1; }
                 tb_scan(mode);
                 n = tb_write(show);
-                if (!ngap) { memcpy(out, show, n); sfx(SFX_OK); return 1; }
-                tb_palette(mode, vs, nv); stmt = gap[ngap - 1] >> 7;
-                if (cur[stmt] >= npal) cur[stmt] = 0;
+                if (dial) tb_n--;
+                else if (!ngap) { memcpy(out, show, n); sfx(SFX_OK); return 1; }
+                if (!dial) {
+                    tb_palette(mode, vs, nv); stmt = gap[ngap - 1] >> 7;
+                    if (cur[stmt] >= npal) cur[stmt] = 0;
+                }
                 cls(); header(prompts[what]);
                 render_expr(show);
                 vw_begin(1, 6); view_ctx(vw_wrap(0, vw_last - 1, pb, pbl), built); vw_end();
                 built = CTX_BUILT;
                 hline(7);
             } else memset(scr[8], ' ', 8 * 20);         /* the cursor moved: only the palette again */
+            if (dial) {
+                put(8, 10, "\x08", 0); put_num(8, 11, dial, 0); put(8, 12, "\x09", 0);
+                put(3, 14, "\x08\x09:1   \x07\x03:10", 0);
+                keys(16, "A:ok   B:back"); keys(17, "Which number?");
+                flush(); dirty = 0;
+            } else {
             cols = stmt ? 3 : 4;
             for (i = 0; i < npal; i++) {
                 uint8_t x = i % cols * (stmt ? 7 : 5), y = 8 + i / cols;
@@ -360,8 +374,22 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
             keys(16, tb_n ? "A:add B:undo SEL:copy" : "A:add B:back SEL:copy");
             keys(17, stmt ? "Next: a statement" : "Next: a number");
             flush(); dirty = 0;
+            }
         }
         uint8_t k = getkey();
+        if (dial) {
+            i = dial;
+            if (k & J_UP) i++;
+            if (k & J_DOWN) i--;
+            if (k & J_RIGHT) i += 10;
+            if (k & J_LEFT) i -= 10;
+            if (i > 200 || i < 10) i = 10;                       /* (the smaller ones are in the palette) */
+            if (i > DIAL_MAX) i = DIAL_MAX;
+            if (i != dial) { dial = i; sfx(SFX_MOVE); dirty = 2; }
+            if (k & J_A) { tb_tok[tb_n] = NUM0 + dial; tb_len[tb_n++] = 1; }
+            if (k & (J_A | J_B)) { dial = 0; built = 0; dirty = 2; sfx(SFX_MOVE); }
+            continue;
+        }
         if (k & (J_LEFT | J_RIGHT | J_UP | J_DOWN)) {
             uint8_t c = cur[stmt];
             if (k & J_LEFT) c = c ? c - 1 : npal - 1;
@@ -372,7 +400,9 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
             sfx(SFX_MOVE); dirty = 1;
         }
         if (k & J_A) {
-            uint8_t t = pal[cur[stmt]], v = 0, ok = ngap < MAXGAPS && n + 4 < ML;     /* (closing the gaps never makes it longer than that) */
+            uint8_t t = pal[cur[stmt]], v = 0;
+            if (t == T_DIAL) { dial = 10; sfx(SFX_MOVE); dirty = 2; wait_release(); continue; }
+            uint8_t ok = ngap < MAXGAPS && n + 4 < ML;     /* (closing the gaps never makes it longer than that) */
             if (arity(t) == 0) ok = 1;
             if (ok && IS_QUANT(t)) { v = tb_letter(vs, nv); if (!v || (gap[ngap - 1] & 0x7F) >= 8) ok = 0; }
             if (ok) { tb_len[tb_n] = v ? 2 : 1; tb_tok[tb_n++] = t; if (v) tb_tok[tb_n++] = v; sfx(SFX_MOVE); dirty = 2; }

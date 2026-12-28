@@ -715,6 +715,14 @@ static void sadd(const char *p) { while (*p && sbl < SL_W - 1) stepbuf[sbl++] = 
 static void saddb(const uint8_t *p, uint8_t n) { while (n-- && sbl < SL_W - 1) stepbuf[sbl++] = *p++ & ~INV; stepbuf[sbl] = 0; }
 static void sterm(void) { uint8_t b[SL_W]; saddb(b, term_text(b, SL_W)); }
 static void sexpr(const uint8_t *e) { uint8_t b[SL_W]; saddb(b, render_to(e, b, SL_W)); }
+/* the name that a new fact is going to get: the first of h2, h3, ... that is free (fresh_hyp in engine.c, do_have in elab.c) */
+static void snew(void) {
+    char nm[3];
+    uint8_t i;
+    nm[0] = 'h'; nm[1] = '2'; nm[2] = 0;
+    for (i = 0; i < G0->nh && nm[1] < '9'; ) if (strcmp(G0->h[i].name, nm)) i++; else { nm[1]++; i = 0; }
+    sadd(nm);
+}
 void step_text(uint8_t repeat) BANKED {
     char b[4];
     uint8_t t = cf.t;
@@ -751,8 +759,8 @@ void step_text(uint8_t repeat) BANKED {
     case TAC_CONTRAPOSE: sadd(" at "); sadd(G0->h[cf.k].name); break;
     case TAC_USE: sadd(" "); sexpr(cf.term); break;
     case TAC_HAVE: case TAC_BY_CASES:
-        if (t == TAC_HAVE && cf.k) { sadd(" := "); sterm(); }
-        else { sadd(" h : "); sexpr(cf.term); }
+        if (t == TAC_HAVE && cf.k) { sadd(" "); snew(); sadd(" := "); sterm(); }
+        else { sadd(" "); if (t == TAC_HAVE) snew(); else sadd("h"); sadd(" : "); sexpr(cf.term); }
         break;
     }
     if (cf.loc && (t == TAC_RW || t == TAC_SIMP || t == TAC_RWA || t == TAC_NTH || t == TAC_APPLY || t == TAC_SYMM || t == TAC_NORM_NUM || t == TAC_PUSH_NEG)) {

@@ -401,3 +401,9 @@ exact wording was not kept; they are summarized.
   - The simp packs have a page that lists their theorems (SELECT in the shop).
   - The island's music is slower and calmer; the whole house has one piece of music.
   - Only looked into, not built: a tactic that removes hypotheses, and `repeat rw` as something to buy.
+- **2026-12-27 20:32** — Build 71: help for the marked tactic, numbers from 10 on, names of new facts.
+  - In the list of tactics SELECT opens the help page of the marked one.
+  - The builder of numbers has an entry "10+": a dial for 10 to 120, up and down by one, left and right by ten.
+  - The steps show the name that `have` gives to a new fact: `have h2 : ...`.
+  - `simp` on the goal says "no progress at goal", as perhaps a hypothesis was meant.
+  - Only discussed: `obtain all`, `push_neg`, `simp_all`, the symbol ¬, `specialize`.

@@ -154,11 +154,12 @@ CUR_WORLD = [0]
 FACT_THERE = [False]       # the last two levels of Divisibility World have !
 LT_THERE = [False]         # the last two levels of Inequality World have <, too
 GAPS = {EQ: 'nn', NE: 'nn', LE: 'nn', LT: 'nn', DVD: 'nn', PRIME: 'n', FALSE: '', IMP: 'ss', AND: 'ss', OR: 'ss', NOT: 's', ALL: 's', EX: 's'}
+DIAL = 'dial'
 def palette(kind, nvars_sorted, bound, hole):
     """what the builder offers for a gap: 's' a statement, 'n' a number"""
     w = CUR_WORLD[0]
     if kind == 's': return [EQ, NE, LE] + ([LT] if w >= 7 or LT_THERE[0] else []) + [IMP, AND, OR, NOT, ALL, EX, FALSE] + ([DVD, PRIME] if w >= 9 else [])
-    return bound[::-1] + [ord(v) for v in nvars_sorted] + [ZERO] + [NUM0 + i for i in range(1, 10)] + [ADD, MUL, POW, SUCC] + ([FACT] if w > 9 or FACT_THERE[0] else []) + ([HOLE] if hole else [])
+    return bound[::-1] + [ord(v) for v in nvars_sorted] + [ZERO] + [NUM0 + i for i in range(1, 10)] + [DIAL] + [ADD, MUL, POW, SUCC] + ([FACT] if w > 9 or FACT_THERE[0] else []) + ([HOLE] if hole else [])
 def goal_state(gb):
     """the statements the copying helper offers: the goal, then the hypotheses, as token lists (read from the game's memory)"""
     import re
@@ -204,6 +205,11 @@ def enter_term(gb, term, mode, vars_sorted):
             copy_piece(gb, term[i:i + l]); used += term[i:i + l]; i += l; continue
         t = term[i]; i += 1
         t = next((b for a, b in reversed(bound) if a == t), t)
+        if NUM0 + 10 <= t <= NUM0 + 120:                        # on the dial
+            cur[kind] = move(gb, cur[kind], pal.index(DIAL), 'left', 'right'); gb.press('a', 24); d = t - NUM0 - 10
+            for _ in range(d // 10): gb.press('right', 12)
+            for _ in range(d % 10): gb.press('up', 12)
+            gb.press('a', 24); used.append(t); continue
         if t not in pal: copy_piece(gb, [t]); used.append(t); continue
         cur[kind] = move(gb, cur[kind], pal.index(t), 'left', 'right'); gb.press('a', 10 if len(used) < 12 else 24)
         used.append(t)

@@ -30,6 +30,7 @@ extern const char M29[];
 extern const char M30[];
 extern const char M36[];
 extern const char M37[];
+extern const char M39[];             /* simp at the goal: perhaps a hypothesis was meant */
 extern const char M38[];
 extern const char M31[];
 extern const char M32[];
