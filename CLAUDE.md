@@ -157,6 +157,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   can write any quantified statement, so every tactic must keep bound variables apart (`avoid_capture`, `apart`): run `fuzz/engine`.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
+- Interrupts: PyBoy's timing never varies, so a race does not show in the ordinary tests. An address that an interrupt reads is only written in `CRITICAL`; `gb_race.py` strikes at exactly
+  these places and at random ones. Bank 0 is almost full; `gb/build.sh` says so when it overflows (the ROM would crash at once).
 - The title screen: `gen_title.py` makes the data (pictures in `art/title.py`), `gb/title.c` plays it, `split_on` 2 in `gb/common.c` scrolls its four strips. The code that runs up
   the screen is every level with its proof, without a gap and over and over, from Addition World on (Tutorial World comes last): `sandbox/title_code.py` lays `sandbox/levels` out for 20 characters. Run alone, it has the sandbox's
   Lean check the result (real Lean takes it, too). After a change of levels: `gen_levels.py`, then `gen_title.py`. The code moves one pixel in every frame, always. `gb_title.py`

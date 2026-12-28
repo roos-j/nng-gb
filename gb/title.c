@@ -27,7 +27,7 @@ static void strips(uint8_t h, uint16_t t) {
     p = put_strip(p, h, (uint8_t)t + h, 0, CODE_L);
     p = put_strip(p, BAR_Y, 72 + 15, 0, TOP_L);          /* one black line, then the row with the text */
     *p = 0xFF;
-    title_tab = tab;
+    CRITICAL { title_tab = tab; }
 }
 /* the next line of the code, out of its bank (gen_title.py has packed it), and after the last one the first */
 static uint16_t code_at;

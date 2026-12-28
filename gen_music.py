@@ -164,11 +164,23 @@ song('implication', 8, 8, 'D5:2 r A4 D5:2 r A4 | D5 A4 D5 F#5 A5:2 r:2 | G5:2 r 
 _s = 'D5:2 D5:3 E5 | E5:2 E5:2 r:2 | F5:2 F5:3 G5 | G5:2 G5:2 r:2 | A5:2 A5:3 Bb5 | G5:2 G5:3 A5 |'
 song('advadd', 9, 6, _s + 'F5:2 F5:3 G5 | E5:2 E5:2 r:2 |' + _s + 'F5:2 E5:2 C#5:2 | D5:4 r:2 | D5 F5 E5 D5 C#5 D5 | E5 C#5 A4 C#5 E5 C#5 | F5 A5 G5 F5 E5 F5 | G5 E5 C5 E5 G5 E5 |'
      'A5 C6 Bb5 A5 G5 A5 | G5 E5 C5 E5 G5 E5 | F5 D5 A4 E5 C#5 A4 | D5:4 r:2', 'Dm A Dm C F C Dm A Dm A Dm C F C Dm,A Dm Dm A Dm C F C Dm,A Dm', 'six', 'waltz', env=0x95, henv=0x43)
-# the observatory: Mozart's variations on what we know as Twinkle, Twinkle, Little Star
-_t = 'D5:2 D5:2 C5:2 C5:2 | B4:2 B4:2 A4:3 r |' * 2
-song('le', 9, 8, 'G4:2 G4:2 D5:2 D5:2 | E5:2 E5:2 D5:3 r | C5:2 C5:2 B4:2 B4:2 | A4:3 B4:.5 A4:.5 G4:3 r |' + _t +
-     '|'.join(map(s16, ('A4 G4 F#4 G4 F#4 G4 F#4 G4 E5 D5 C#5 D5 C#5 D5 C#5 D5', 'D#5 E5 G5 F#5 A5 G5 F#5 E5 E5 D5 B5 A5 G5 F#5 E5 D5', 'D5 C5 A5 G5 F#5 E5 D5 C5 C5 B4 G5 F#5 E5 D5 C5 B4', 'B4 A4 E5 D5 C5 B4 A4 F#4 G4:3 r:1'))) + '|' + _t,
-     'G C,G Am,G D7,G G,D7 G,D G,D7 G,D G C,G Am,G D7,G G,D7 G,D G,D7 G,D', 'roll ' * 8 + 'pluck ' * 4 + 'roll ' * 4, 'one', env=0x84, henv=0x43)
+# the observatory: Beethoven, the Moonlight Sonata, first movement, the first 28 bars. A quarter is three 'eighths' here: the triplets
+_t=lambda *g:' '.join(' '.join([x]*n) for x,n in g); _q='G#4:2.5 G#4:.5'
+_m=['r:12']*4+['r:9 '+_q,'G#4:9 '+_q,'G#4:6 A4:6','G#4:6 F#4:3 B4:3','E4:3 r:9','r:9 G4:2.5 G4:.5','G4:9 G4:2.5 G4:.5','G4:9 F#4:3','F#4:6 G4:3 E4:3','F#4:6 F#4:6',
+     'B3:3 r:6 B4:3','C5:9 A#4:3','B4:9 B4:3','C5:9 A#4:3','B4:6 B4:6','B4:6 A4:6','G4:6 F#4:6','C#4:6 C#4:3 C#4:3','r:9 C#5:2.5 C#5:.5','C#5:9 C#5:2.5 C#5:.5',
+     'C#5:6 B#4:3 C#5:3','D#5:9 D#5:3','E5:6 D#5:3 C#5:3','r:3 G#4:3 A4:3 F#4:3']
+_a='G#3 C#4 E4'
+_h=[_t((_a,4)),_t((_a,4)),_t(('A3 C#4 E4',2),('A3 D4 F#4',2)),'G#3 B#3 F#4 G#3 C#4 E4 G#3 C#4 D#4 F#3 B#3 D#4','E3 G#3 C#4 '+_t((_a,3)),_t(('G#3 D#4 F#4',4)),_t((_a,
+     2),('A3 C#4 F#4',2)),_t(('G#3 B3 E4',2),('A3 B3 D#4',2)),_t(('G#3 B3 E4',4)),_t(('G3 B3 E4',4)),_t(('G3 B3 F4',4)),
+ 'G3 C4 E4 G3 B3 E4 G3 C#4 E4 F#3 C#4 E4',_t(('F#3 B3 D4',2))+' G3 B3 C#4 E3 B3 C#4',_t(('F#3 B3 D4',2),('F#3 A#3 C#4',2)),_t(('B3 D4 F#4',2),('B3 D#4 F#4',2)),
+     _t(('B3 E4 G4',4)),_t(('B3 D#4 F#4',4)),_t(('B3 E4 G4',4)),_t(('B3 D#4 F#4',2),('B3 D4 E#4',2)),_t(('B3 C#4 G#4',2),('A3 C#4 F#4',2)),_t(('G3 B3 D4',2),
+     ('F#3 A3 D#4',2)),_t(('C#3 F#3 A3',2))+' C#3 F#3 G#3 C#3 E#3 G#3',
+ 'F#3 A3 C#4 A3 C#4 F#4 '+_t(('C#4 F#4 A4',2)),_t(('C#4 G#4 B4',4)),_t(('C#4 F#4 A4',2))+' B#3 F#4 A4 C#4 F#4 A4',_t(('D#4 F#4 G#4',4)),_t(('E4 G#4 C#5',
+     2))+' D#4 F#4 A4 C#4 E4 A#4','B#4 B#3 D#4 G#4 B#3 D#4 A4 B#3 D#4 F#4 B#3 D#4']
+_b=['C#3:12','B2:12','A2:6 F#2:6','G#2:6 G#2:6','C#3:12','B#2:12','C#3:6 F#2:6','B2:6 B2:6','E2:12','E2:12','D2:12','C2:3 B2:3 A#2:6','B2:6 E2:3 G2:3','F#2:6 F#2:6',
+     'B2:12','B2:3 E2:3 G2:3 E2:3','B2:12','B2:3 E2:3 G2:3 E2:3','B2:6 G#2:6','E#2:6 F#2:6','B2:6 B#2:6','C#2:6 C#3:6','F#2:12','E#3:12','F#3:6 D#3:3 C#3:3',
+     'B#2:9 B#2:3','C#3:6 F#2:3 G2:3','G#2:12']
+song('le',9,12,'|'.join(_m),h='|'.join(_h),b='|'.join(_b),env=0xA6,henv=0x53)
 # the laboratory: Grieg, In the Hall of the Mountain King, on tiptoe between the flasks
 def _g(o):
     return '|'.join(' '.join(re.sub(r'^([A-G][#b]?)(\d)', lambda m: m[1] + str(int(m[2]) + o), x) for x in b.split()) for b in (

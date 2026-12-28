@@ -25,10 +25,11 @@ uint8_t *put_keys(uint8_t *d, uint8_t *end, const char *s, uint8_t inv) {
 }
 void put(uint8_t x, uint8_t y, const char *s, uint8_t inv) { put_keys(&scr[y][x], &scr[y][20], s, inv); }
 void putc_at(uint8_t x, uint8_t y, uint8_t c) { if (x < 20 && y < 18) scr[y][x] = c; }
-void bar(uint8_t y) { memset(scr[y], ' ' | INV, 20); }
+static void row_of(uint8_t y, uint8_t c) { memset(scr[y], c, 20); }
+void bar(uint8_t y) { row_of(y, ' ' | INV); }
 /* a footer line: what the buttons do */
 void keys(uint8_t y, const char *s) { bar(y); put(1, y, s, INV); }
-void hline(uint8_t y) { for (uint8_t x = 0; x < 20; x++) scr[y][x] = C_HLINE; }
+void hline(uint8_t y) { row_of(y, C_HLINE); }
 void put_num(uint8_t x, uint8_t y, uint16_t n, uint8_t inv) {
     char b[6]; uint8_t i = 5; b[5] = 0;
     do { b[--i] = '0' + n % 10; n /= 10; } while (n && i);
@@ -113,6 +114,9 @@ extern const uint8_t hero_tiles[];
 /* ------------------------------------------------------------ map mode: raster split + landmark pools */
 #include "mapgfx.h"
 volatile uint8_t split_on;
+/* What the interrupts share with the program: an address is written in two halves, so it is only ever changed in CRITICAL (an interrupt between them would take
+   its table from anywhere, and LCDC from there: the display off, for good). Who changes the kind of table also drops a raster interrupt that is still waiting: it
+   would go on in the old one. gb_race.py sets interrupts to exactly these places. */
 /* Raster effects, one at a time (split_on, vw_next). On maps (1) the bottom three rows (the window) use the font tiles instead of the map
    tiles. The title screen (2) has strips that scroll on their own.
    3 is the same with BGP in the place of SCX: how a level's first screen comes in (rows.c). In text mode, rows vw_a .. vw_a+vw_n-1 can show the proportional text drawn by
@@ -149,7 +153,7 @@ static void lcd_isr(void) {
 uint8_t bar_at, bar_end;
 static void bar_vbl(void) {
     uint8_t k, m, *p;
-    if (bar_at == bar_end) return;
+    if (bar_at >= bar_end) return;
     m = 0x80 >> (bar_at & 7); p = bar_tab[bar_at >> 3];
     bar_at++;
     for (k = 16; k; k--) *p++ |= m;
@@ -172,7 +176,7 @@ void split_init(void) {
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
 }
 void split_set(uint8_t on) {
-    CRITICAL { vw_on = 0; vw_next = vw_cur = 0; vw_want = 0; split_on = on; LYC_REG = on == 2 ? 255 : 119; map_wx = 7; }      /* (2: its table counts from the next picture on) */
+    CRITICAL { vw_on = 0; vw_next = vw_cur = 0; vw_want = 0; split_on = on; LYC_REG = on == 2 ? 255 : 119; IF_REG &= ~LCD_IFLAG; map_wx = 7; }      /* (2: its table counts from the next picture on) */
     if (!on) LCDC_REG &= ~0x18;
 }
 /* the whole text screen (view.c) */

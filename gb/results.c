@@ -423,7 +423,7 @@ static void count_up(uint16_t top) {            /* top: what the steps are worth
     if (R.half) top >>= 1;
     h = (uint16_t)(top >> 5) * 139 / 200;                      /* so far for the steps */
     if (h > fin) h = fin;
-    if (!skip) { bar_at = 10; bar_end = 10 + fin; }
+    if (!skip) CRITICAL { bar_at = 10; bar_end = 10 + fin; }
     while (!skip) {
         f = bar_at - 10;
         big_step((uint16_t)f * R.score / fin);
@@ -437,7 +437,8 @@ static void count_up(uint16_t top) {            /* top: what the steps are worth
         }
         if (!(++turn & 3) && (tick() & (J_A | J_B | J_START))) skip = 1;      /* (a tick lasts until the next frame) */
     }
-    bar_end = bar_at; full = 0;
+    CRITICAL { bar_end = bar_at; }
+    full = 0;
     bar_to(fin - 1); big(R.score); steps_line(0); steps_line(R.steps);
     if (R.half) dots(R.nok, 2);
 }

@@ -25,7 +25,7 @@ static void show_rows(const uint8_t *k) {
     p[0] = 0; p[1] = k[0]; p += 2;
     for (r = 1; r < 18; r++) if (k[r] != k[r - 1] && p < t + VR_LEN - 2) { p[0] = r * 8 - 1; p[1] = k[r]; p += 2; }
     *p = 0xFF;
-    vw_next = t;
+    CRITICAL { vw_next = t; }
 }
 /* white until the next flush: rows a to e - 1 */
 static void white(uint8_t a, uint8_t e) {
@@ -120,7 +120,7 @@ void flush_b(void) BANKED {
     odd_shown = odd_used;
     show_rows(k);
     if (change) wait_vbl_done();
-    if (!m) { vw_next = 0; vw_on = 0; vs_m = vs_n = 0; return; }
+    if (!m) { CRITICAL { vw_next = 0; } vw_on = 0; vs_m = vs_n = 0; return; }
     vw_on = 1; vs_m = m; vs_a = vw_a; vs_n = vw_n;
 }
 
@@ -136,7 +136,7 @@ extern const uint8_t vr_bgp[6];             /* bank 0 */
 void enter_white(void) BANKED {
     if (opts & OPT_SKIP) return;
     nothing[3] = LCDC_REG; nothing[4] = 0xFF;            /* (the rest is 0: white) */
-    CRITICAL { title_tab = nothing; split_on = 3; LYC_REG = 255; }
+    CRITICAL { title_tab = nothing; split_on = 3; LYC_REG = 255; IF_REG &= ~LCD_IFLAG; }
     wait_vbl_done();
 }
 static uint8_t *seg(uint8_t *p, uint8_t *last, uint8_t y, uint8_t scy, uint8_t c) {
@@ -161,10 +161,10 @@ void enter_proof(void) BANKED {
         p = seg(p, last, h - o, 0, VR_WHITE);
         for (r = z, y = 144 - b; r < 18 && y < 144; r++, y += 8) p = seg(p, last, y, b - d, k[r]);
         *p = 0xFF;
-        title_tab = q;
+        CRITICAL { title_tab = q; }
         for (y = (uint8_t)sys_time; (uint8_t)sys_time == y; ) ;     /* (wait_vbl_done would not wait if a refresh was missed, and this one is still in use) */
     }
     while (LY_REG < 138 || LY_REG > 143) ;                  /* this picture's last change is over, and the next begins as always */
-    CRITICAL { split_on = 0; vw_cur = 0; }
+    CRITICAL { split_on = 0; vw_cur = 0; IF_REG &= ~LCD_IFLAG; }
     if (!vw_next) { wait_vbl_done(); BGP_REG = 0xE4; }
 }

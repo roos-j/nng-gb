@@ -451,3 +451,8 @@ exact wording was not kept; they are summarized.
   - One seamless scroll, without imports or any other sign of where a file ends; after three minutes it begins again.
   - Laid out for 20 characters; names of more than 15 letters are shortened (`succ` is S, `zero` is 0). Real Lean accepts the text; Fermat's Last Theorem is `sorry`.
 - **2026-12-28 13:22** — Build 79: the scroll on the title screen begins with `zero_add`; the levels of Tutorial World come at the end of the round, after Euclid's theorem.
+- **2026-12-28 14:43** — Build 80: the observatory (≤ World) has the first movement of the Moonlight Sonata, bars 1 to 28, in place of the variations on Twinkle, Twinkle. The user also asked for a list of all songs.
+- **2026-12-28 14:46** — A crash while a level of Addition World was loading: found and fixed in build 80, with everything similar.
+  - The entry animation (since build 74) wrote the address of its raster table in two halves; the screen refresh between them read a wrong table and switched the display off for good. The same could happen when the animation was set up.
+  - Similar places are protected now, too: title, file screen, the text's own raster table; and the bar of the results, which could run on into other memory when it was stopped at the wrong moment.
+  - `gb_race.py` sends interrupts to these places and to random ones. The build now fails when bank 0 is too full.

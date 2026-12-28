@@ -25,6 +25,9 @@ $LCC -DBUILD_NO=$BUILD_NO -Wa-l -Wm-yt0x1B -Wm-ya16 -Wm-yo64 -Wm-yn"NNG4 GB" -Wl
 python3 -c "
 import re,sys
 bad=[(m.group(1), int(m.group(2),16)) for m in re.finditer(r'^(_CODE_\d+)\s+\w+\s+(\w+)', open('nng4.map').read(), re.M) if int(m.group(2),16) > 16384]
+# the areas of bank 0 lie behind each other and must end before 0x4000
+bad += [(m.group(1), int(m.group(2), 16) + int(m.group(3), 16)) for m in re.finditer(r'^(_CODE|_HOME|_BASE|_INITIALIZER|_GSINIT|_GSFINAL)\s+(\w+)\s+(\w+) =', open('nng4.map').read(), re.M)
+        if int(m.group(3), 16) and int(m.group(2), 16) < 0x4010 and int(m.group(2), 16) + int(m.group(3), 16) > 0x4000]
 [print('BANK OVERFLOW:', b, n) for b, n in bad]
 sys.exit(1 if bad else 0)" 
 [ -f nng4.gb ] || { echo "BUILD FAILED (no ROM)"; exit 1; }

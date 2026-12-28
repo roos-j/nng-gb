@@ -85,7 +85,7 @@ static void strips(uint8_t h) {
     *p++ = h ? h - 1 : 0; *p++ = 256 - CARDS_Y; *p++ = 0; *p++ = FILES_L;
     *p++ = 134; *p++ = (uint8_t)(24 + 15 - 135); *p++ = 0; *p++ = TOP_L;
     *p = 0xFF;
-    title_tab = tab;
+    CRITICAL { title_tab = tab; }
 }
 static void draw(uint8_t cur) {
     uint8_t s, i, y;
