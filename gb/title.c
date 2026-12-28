@@ -1,5 +1,5 @@
 #pragma bank 19
-/* The title screen (gen_title.py makes the pictures): Lean code runs up the screen; a bank of clouds brings the title down.
+/* The title screen (gen_title.py makes the pictures): all levels with their proofs run up the screen, for three minutes, and again; a bank of clouds brings the title down.
    Four strips, each scrolling on its own (title_tab, common.c): the bank and its edge from the first tile map, the code from the second, which it
    goes round and round in, and the bar at the bottom. */
 #include <gb/gb.h>
@@ -29,7 +29,22 @@ static void strips(uint8_t h, uint16_t t) {
     *p = 0xFF;
     title_tab = tab;
 }
-static void code_row(uint8_t line, uint8_t row) { set_tiles(0, row & 31, 20, 1, (uint8_t *)0x9C00, tl_code + (uint16_t)line * 20); }
+/* the next line of the code, out of its bank (gen_title.py has packed it), and after the last one the first */
+static uint16_t code_at;
+static uint8_t *cell;
+static void sym(uint8_t s) {
+    while (s > TL_NSYM) { const uint8_t *p = tl_pair + ((uint16_t)(uint8_t)(s - TL_NSYM - 1) << 1); sym(p[0]); s = p[1]; }
+    *cell++ = tl_sym[s - 1];
+}
+static void code_row(uint8_t row) {
+    uint8_t in[21], out[20], *s = in;
+    far_copy(in, tl_code + code_at, 21, TL_CODE_BANK);
+    memset(out, TL_BLANK, 20); cell = out;
+    while (*s) sym(*s++);
+    code_at += (uint8_t)(s - in) + 1;
+    if (code_at == TL_CODE) code_at = 0;
+    set_tiles(0, row & 31, 20, 1, (uint8_t *)0x9C00, out);
+}
 /* "build N" in the small font, top right, into tiles of its own */
 static void build_no(void) {
     uint8_t b[9] = "build ", x[9], t[16], line[56], n = BUILD_NO, i = 6, k, w = 0;
@@ -49,7 +64,7 @@ static void build_no(void) {
 }
 void title_screen_b(void) BANKED {
     const uint8_t *m = tl_move;
-    uint8_t h = 0, i, n, old = 0, line = ROWS, black[20];
+    uint8_t h = 0, i, n, old = 0, black[20];
     uint16_t t = 0, a = SKIP ? TL_FIRST : 0;             /* how far the code has run; frames of the film, which SKIP leaves out */
     if (a) h = TL_DEEP;
     lcd_off();
@@ -59,7 +74,8 @@ void title_screen_b(void) BANKED {
     set_bkg_tiles(0, 9, 16, 2, tl_edge); set_bkg_tiles(16, 9, 16, 2, tl_edge);
     memset(black, TL_BLACK, 20); set_bkg_tiles(0, 11, 20, 1, black);
     build_no();
-    for (i = 0; i < ROWS; i++) code_row(i, i);
+    code_at = 0;
+    for (i = 0; i < ROWS; i++) code_row(i);
     BGP_REG = 0xE4; OBP0_REG = 0xE0;
     strips(h, 0);
     split_set(2);
@@ -80,7 +96,7 @@ void title_screen_b(void) BANKED {
             a = TL_FIRST; h = TL_DEEP;                    /* during the film: on to the finished title */
             for (i = 0; i < 40; i++) shadow_OAM[i].y = 0;
         }
-        if (!(t & 7)) { code_row(line, (uint8_t)(t >> 3) + ROWS); if (++line == TL_LINES) line = 0; }
+        if (!(t & 7)) code_row((uint8_t)(t >> 3) + ROWS);
         if (a >= TL_FIRST && !((uint8_t)(a - TL_FIRST) & 31)) set_tiles(0, 11, 20, 1, (uint8_t *)0x9800, (uint8_t)(a - TL_FIRST) & 32 ? black : tl_bar);
         t++;
         if (++a == TL_FIRST + 64) a = TL_FIRST;

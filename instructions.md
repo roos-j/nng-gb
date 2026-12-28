@@ -447,3 +447,6 @@ exact wording was not kept; they are summarized.
   - Found on the way: A and SELECT pressed at the same moment in the builder could crash the game, also in earlier builds.
 - **2026-12-28 07:56** — The user wants to hear the six proposals for the Temple of Primes as the Game Boy would play them, before any of them goes into a build.
 - **2026-12-28 08:40** — Build 77: the Temple of Primes has the music of the title screen, in place of Satie's Gymnopédie; none of the six proposals.
+- **2026-12-28 09:32-09:35** — Build 78: the code on the title screen is every level of the game with its proof, from the first of Tutorial World to Euclid's theorem.
+  - One seamless scroll, without imports or any other sign of where a file ends; after three minutes it begins again.
+  - Laid out for 20 characters; names of more than 15 letters are shortened (`succ` is S, `zero` is 0). Real Lean accepts the text; Fermat's Last Theorem is `sorry`.
