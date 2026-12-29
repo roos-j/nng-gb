@@ -58,4 +58,9 @@ void hero_pose(uint8_t on) BANKED {
     set_sprite_data(0, 4, hero_tiles + (on ? 24 * 16 : 0));
 }
 #include "mapgfx.h"
+/* a level with a draft: three dots, in place of the lock, which only the island needs */
+void gfx_draft(void) BANKED {
+    static const uint8_t dots[16] = {0, 0, 0, 0, 0, 0, 0xDB, 0xDB, 0xDB, 0xDB, 0, 0, 0, 0, 0, 0};
+    set_sprite_data(MT_LOCK, 1, dots);
+}
 void gfx_states(void) BANKED { set_sprite_data(MT_BORDER, N_STATE, state_tiles); }

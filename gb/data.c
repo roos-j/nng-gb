@@ -489,7 +489,7 @@ const Level levels[NLEVELS] = {
   {10, 1, "Not prime", "", 0, "", 0, "", LH94, LG94, 464, 465, 138, 7, 7, 3},
   {10, 2, "Two primes", "eq_of_prime_dvd", 2, "pq", 3, "hp hq h", LH95, LG95, 479, 480, 145, 4, 8, 3},
   {10, 3, "Two is prime", "prime_two", 0, "", 0, "", LH96, LG96, 489, 490, 149, 6, 14, 4},
-  {10, 4, "Products", "not_prime_mul", 2, "ab", 2, "ha hb", LH97, LG97, 502, 503, 155, 4, 13, 4},
+  {10, 4, "Products", "not_prime_mul", 2, "ab", 2, "ha hb", LH97, LG97, 502, 503, 155, 4, 13, 3},
   {10, 5, "Prime or composite", "prime_or_dvd", 1, "n", 1, "h1", LH98, LG98, 511, 512, 159, 6, 27, 5},
   {10, 6, "Strong induction", "exists_prime_factor", 1, "n", 1, "h", LH99, LG99, 525, 526, 165, 4, 17, 4},
   {10, 7, "Euclid's theorem", "infinite_primes", 1, "n", 0, "", LH100, LG100, 535, 536, 169, 8, 27, 5},

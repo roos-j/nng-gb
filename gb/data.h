@@ -39,6 +39,7 @@
 #define R_FIRST 5               /* the first rewrite with the key theorem names the variable c */
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC 25
+#define DRAFT_SIG 0xfb84u          /* other tactics, theorems or levels: older drafts are gone */
 #define TACTIC_DOC(t) (uint16_t)(646 + (t))          /* (bank 0 is full: no tables) */
 #define TACTIC_HIDDEN(t) ((t) == TAC_XYZZY)
 #define NSHOP 14

@@ -114,8 +114,11 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
   begins with it, and the choice stays until the level ends: `gb_rows.py`. In a list of theorems left and right go to the first or last one in sight, then to the end of the list,
   then open "More..."; SELECT tapped turns the direction of `rw` and `simp`, held it opens the help page: `gb_pick.py`. In the list of tactics SELECT opens the help page (`doc_fn`).
+- Drafts (`gb/draft.c`): "Save and leave" keeps the steps of an unfinished proof, one draft per level and file, in bank 1 of the cartridge RAM (all files together; the oldest goes when it
+  is full). Only leaving saves, not every step. Entering the level makes the steps again (`resume` in `gb/main.c`); each has a check sum of the state after it. A new tactic with inputs must be
+  added to `step` in `draft.c`. `DRAFT_SIG` (`gen.py`) drops the drafts when tactics, theorems or levels change. On the map such a level has three dots. `gb_draft.py`, `gb_monkey.py`.
 - Limits: ten hypotheses, five goals, 64 steps of undo; the log keeps 128 lines; the counter of steps stops at 255. Only the first goal is in the work RAM. The others wait in bank 0 of the
-  cartridge RAM (`WG` in `gb/engine.h`): what goes there switches the cartridge RAM on, `execute` switches it off. Undo has banks 1-13, the log bank 14 (`gb/shop.c`, `gb/view.h`). Bank 15 has the
+  cartridge RAM (`WG` in `gb/engine.h`): what goes there switches the cartridge RAM on, `execute` switches it off. Undo has banks 2-13, the log bank 14 (`gb/shop.c`, `gb/view.h`). Bank 15 has the
   user's sandbox files: never touch it. `gb_limits.py`.
 - In the log `have h : P` ends in `:= by`, and what proves P is indented (`log_step`); no other step does that.
 - Texts write `cases h`, `induction n`, `strong_induction n` without `with ...`, as the game chooses the names (`gbify` in `gen.py`).
@@ -197,6 +200,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_glitch.py`: no flashes when the screen changes. `gb_flicker.py`: every scan line of every frame inside a level. `gb_features.py`: what the
   Tutorial unlocks of `rw`, the buttons of the builders, `rwa`, the two windows of the proof view, running. `gb_basic.py`: assumption, contradiction, obtain.
 - `gb_help.py [LEVEL ...]`: the help of every level, told completely by the right person, and buying a hint.
+- `gb_draft.py`: drafts; with numbers: these levels, each left before its last step and entered again (all of them take 20 minutes).
 - `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
 - `gb_monkey.py SEED SECONDS`: random buttons in random levels, with checks of the state, the screen and the stack; for a hunt, not in the suite.

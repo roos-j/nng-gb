@@ -469,3 +469,10 @@ exact wording was not kept; they are summarized.
   - `assumption` and `contradiction` compared statements with quantifiers in cartridge RAM without switching it on, so in "Prime or composite" the hypothesis was not found. The fuzz test of the engine now fills that memory with garbage before each step.
   - Save format NGBF, because the simp packs and the library's marks move by one; NGBE is converted.
   - Bank 0: two tables of the tactics are formulas now.
+- **2026-12-28 19:09-19:21** — Build 84: drafts of unfinished proofs.
+  - In a level's menu "Save and leave" takes the place of "Back to map" once a step is made; whoever comes back goes on where they were, undo included. Only leaving saves, not every step.
+  - Each save file has its own drafts, one per level; they share 8 KB, and the oldest goes when it is full. The sandbox gives a ninth of its memory for it (its largest file needs less than half).
+  - A level with a draft has three dots on the map, and its line says "draft" and "A:resume". Finishing the proof, or restarting and leaving, removes the draft.
+  - The screen that asks which statement to copy from says "Copy from statement" instead of "From where?"; the next screen stays as it is.
+  - "Products" in the Temple of Primes has 3 stars instead of 4.
+  - The list of steps said "apply?" instead of what was found: the compiler lost an address there.

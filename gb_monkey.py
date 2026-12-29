@@ -1,5 +1,5 @@
 """Random buttons in random levels: gb_monkey.py SEED SECONDS. After each burst: the state is well formed, the menu looks as it always does, the screen is the
-same after it, and the stack had 50 bytes left. Not part of the suite. OPTS 2 in debug_at.py is the small font."""
+same after it, a draft brings it back, and the stack had 50 bytes left. Not part of the suite. OPTS 2 in debug_at.py is the small font."""
 import sys,os,random,time; sys.path.insert(0,'/home/claude/nng2')
 seed=int(sys.argv[1]); T=float(sys.argv[2]); R=random.Random(seed)
 import numpy as np, re
@@ -9,6 +9,7 @@ os.environ['SHOP']='0xFFBF'
 from debug_at import *
 import drive2
 from eng import tlen
+import gb_draft as D
 HEAP=int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b',open('gb/nng4.map').read())[1],16)
 src=open('gb/engine.h').read(); C=lambda n:int(re.search(r'#define '+n+r' (\d+)',src)[1])
 ML,MAXH,MAXG,MAXV=map(C,('ML','MAXH','MAXG','MAXV'))
@@ -69,11 +70,16 @@ while time.time()-t0<T:
         if not any('Restart' in x for x in gb.text()): report(gb,'no menu',log,i,op,p); break
         men=pic(gb)[113:144]
         gb.press('b',60); gb.tick(20); q=pic(gb); nchk+=1
-        kk=(op&2,); REF.setdefault(kk,men)
+        kk=(op&2,gb.p.memory[D.STEPS]>0); REF.setdefault(kk,men)
         if (REF[kk]!=men).any(): report(gb,'menu looks odd %d'%(REF[kk]!=men).sum(),log,i,op,Image.fromarray and np.pad(men,((113,0),(0,0))))
         d=(p!=q); d[112:128]=False
         if d.any(): report(gb,'redraw %d'%d.sum(),log,i,op,p); 
+    # the draft: left and entered again
+    if not op&2 and 'A:tactic' in gb.text()[16]:
+        a=D.full(gb); D.leave(gb); D.enter(gb); b=D.full(gb)
+        if a!=b: report(gb,'draft %s %s'%(a,b),log,i,op)
+        nd=globals().get('nd',0)+(a[2]>0)
     lo=next(a for a in range(HEAP,0xE000) if gb.p.memory[a]!=0xA5)-HEAP
     if lo<50: report(gb,'stack %d'%lo,log,i,op)
     gb.p.stop(save=False)
-print('levels',nlev,'checks',nchk,'bugs',bugs)
+print('levels',nlev,'checks',nchk,'drafts',globals().get('nd',0),'bugs',bugs)

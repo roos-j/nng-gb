@@ -9,6 +9,7 @@
 #include "common.h"
 #include "data.h"
 #include "save.h"
+#include "draft.h"
 #include "npc.h"
 #include "modemem.h"
 #include "vwf.h"
@@ -527,6 +528,7 @@ uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BAN
     if (!o || b < o) sv.best[lvl] = b;
     sv.done[lvl] = R.score > old ? R.score : old;
     slot_write();          /* before the show: switching off during it must not lose the level */
+    draft_drop(cur_slot, lvl);
     if (!quiet) {
         music_stop(); music(M_VICTORY);
         skip = SKIP;

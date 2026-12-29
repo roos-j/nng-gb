@@ -29,6 +29,7 @@ uint16_t wallet_of(const Save *s) BANKED {
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
    it would make trivial are complete. */
 #include "prices.h"
+#include "draft.h"
 /* the list's items: the tactics NCORE_TAC + k, then the simp packs */
 #define PACK_1 NSHOP
 #define PACK_2 (NSHOP + 1)
@@ -79,6 +80,7 @@ void slot_erase(uint8_t s) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     memset(slot_addr(s), 0, SAVE_MAIN);
     DISABLE_RAM;
+    draft_drop(s, 255);
 }
 
 /* ------------------------------------------------------------ the shop */
@@ -212,11 +214,11 @@ uint8_t shop_screen(void) BANKED {
 static char ebuf[40];
 static uint8_t fail(const char *m) { strcpy(ebuf, m); err_msg = ebuf; return E_FAIL; }
 
-/* Undo snapshots in cartridge RAM banks 1-13, which are the sandbox's otherwise (it makes everything anew when it starts; bank 15 has the user's files).
+/* Undo snapshots in cartridge RAM banks 2-13, which are the sandbox's otherwise (it makes everything anew when it starts; bank 15 has the user's files).
    They are a ring of goals: a snapshot takes as many as were open. What a snapshot has besides its goals is in bank 14, behind the log */
 #define UNDO_N 64
 #define PER_BANK 14
-#define UGOALS (13 * PER_BANK)
+#define UGOALS (12 * PER_BANK)
 typedef struct { uint8_t ng, at, blame; uint32_t feat; } Snap;
 #define SNAPS ((Snap *)(SLOG + (uint16_t)SL_N * SL_S))
 typedef char snaps_fit[(uint16_t)SL_N * SL_S + UNDO_N * sizeof(Snap) <= 0x2000 ? 1 : -1];
@@ -226,7 +228,7 @@ static uint8_t undo_top, undo_cnt, ug_top, ug_used;
 
 static Goal *undo_goal(uint8_t i) {
     if (i >= UGOALS) i -= UGOALS;
-    SWITCH_RAM(1 + i / PER_BANK);
+    SWITCH_RAM(2 + i / PER_BANK);
     return (Goal *)SRAM + i % PER_BANK;
 }
 static Snap *snap(uint8_t i) { SWITCH_RAM(LOG_BANK); return SNAPS + i % UNDO_N; }
@@ -817,6 +819,9 @@ void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     n = 0;
     for (k = levels[li].diff; k; k--) b[n++] = C_STAR;
     t = "\tA:play SEL:info";
+    if (draft_has(li)) {                                  /* an unfinished proof waits here */
+        strcpy(b + n, " draft\tA:resume"); hud(a, b); return;
+    }
     if (sv.done[li]) {
         /* the score; 100 with a little plus: perfect and under par (paid more than the stars are worth) */
         uint8_t full = sv.done[li] == PERFECT, plus = full && sv.coins[li] > 10 * n && (sv.best[li] & ~BEST_SHOP) < levels[li].par;

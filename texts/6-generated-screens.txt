@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 83, 312 texts
+// Natural Number Game Boy, build 84, 316 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -141,8 +141,11 @@
 "repeat which?" = "repeat which?"
 "Restart level" = "Restart level"
 "Back to map" = "Back to map"
+"Save and leave" = "Save and leave"
 "B:back  SEL:hint" = "B:back  SEL:hint"
 "Prove:" = "Prove:"
+"Draft loaded." = "Draft loaded."
+"The draft works only up to here." = "The draft works only up to here."
 "A:tactic B:undo" = "A:tactic B:undo"
 "SEL:help START:menu" = "SEL:help START:menu"
 "step" = "step"
@@ -164,7 +167,7 @@
 "B: back." = "B: back."
 "Copy a statement" = "Copy a statement"
 "Copy a number" = "Copy a number"
-"From where?" = "From where?"
+"Copy from statement" = "Copy from statement"
 "A:choose SEL:help" = "A:choose SEL:help"
 "▲▼◄► choose a part" = "▲▼◄► choose a part"
 "A:take B:back SEL:help" = "A:take B:back SEL:help"
@@ -357,4 +360,5 @@
 "clear" = "clear"
 "⇥A:talk SEL:info" = "⇥A:talk SEL:info"
 "⇥A:play SEL:info" = "⇥A:play SEL:info"
+" draft⇥A:resume" = " draft⇥A:resume"
 "⇥A:playSEL:info" = "⇥A:playSEL:info"

@@ -8,7 +8,9 @@
 #include "mapgfx.h"
 #include "npc.h"
 
+#include "draft.h"
 uint8_t play_level(uint8_t lvl) BANKED;
+void gfx_draft(void) BANKED;       /* gfxload.c */
 void house_rooms(void) BANKED;          /* rooms.c */
 void medal_award(uint8_t w) BANKED;
 #include "menu.h"
@@ -369,6 +371,7 @@ static void map_enter(uint16_t px, uint16_t py) {
     lcd_off();
     gfx_hero(24);               /* proportional text overwrites the hero */
     gfx_states();
+    if (!vmode) gfx_draft();
     compute_map();
     cam_reset(px, py);
     for (uint8_t k = 4; k < 12; k++) { move_sprite(k, 0, 0); set_sprite_prop(k, 0); }
@@ -392,6 +395,7 @@ static uint8_t warn_missing(uint8_t li) { done_flags = sv.done; return warn_miss
 static uint8_t lm_world;
 /* road shape inside each world (row of each level) */
 extern const uint8_t lvl_y[NWORLDS][13];   /* worldtab.c */
+#define open_kind(li) (draft_has(li) ? 4 : 1)       /* 4: the lock of the island is three dots here (gfx_draft) */
 static void lm_build(uint8_t w) {
     uint8_t n = worlds[w].count, f = worlds[w].first, i;
     lm_world = w; map_theme = w;
@@ -402,7 +406,7 @@ static void lm_build(uint8_t w) {
     nperf = 0;
     for (i = 0; i < n; i++) {
         uint8_t li = f + i;
-        if (add_node(10 + 6 * i, lvl_y[w][i], sv.done[li] ? 2 : level_unlocked(li) ? 1 : 3) && sv.done[li] == PERFECT) nperf |= 1UL << (i + 1);
+        if (add_node(10 + 6 * i, lvl_y[w][i], sv.done[li] ? 2 : level_unlocked(li) ? open_kind(li) : 3) && sv.done[li] == PERFECT) nperf |= 1UL << (i + 1);
     }
     add_edge4(0, 1, 8, 9, 8, ny[1], 1);
     for (i = 0; i + 1 < n; i++) {
@@ -529,6 +533,7 @@ static void level_map(uint8_t w) {
                     lm_hud(cur);
                 }
             } else {
+                if (!sv.done[li]) nk[cur] = open_kind(li);
                 fade_out(); map_enter(hx, hy); lm_hud(cur); fade_in();
             }
             wait_release();

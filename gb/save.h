@@ -44,6 +44,7 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 #define MET_ALFONS 0x4000       /* the shopkeeper has introduced himself */
 /* the first talk with a world's person, who explains the world: bits 1-10, and bit 11 for the Tutorial */
 #define MET_WORLD(w) (1U << ((w) ? (w) : 11))
+#define DRAFT_BANK 1            /* of the cartridge RAM (draft.c) */
 #define CHEAT_SLOT 1            /* the second file: A B A B wins a level (world.c, main.c) */
 uint8_t cheat(uint8_t lvl) BANKED;
 void cheat_win(uint8_t lvl) BANKED;

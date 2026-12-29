@@ -10,6 +10,7 @@
 #include "common.h"
 #include "elab.h"
 #include "npc.h"
+#include "draft.h"
 uint8_t cheat(uint8_t lvl) BANKED;      /* screens.c */
 
 uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max);
@@ -784,6 +785,8 @@ uint8_t x_try(uint8_t i, uint8_t run) BANKED;
 const char *x_found(uint8_t i) BANKED;
 static void found_item(uint8_t i, char *out) { strncpy(out, x_found(i), 19); out[19] = 0; }
 static void found_show(uint8_t i) { x_try(i, cf.t == TAC_APPLYQ); vl_ok = 0; view_scroll = AUTO_SCROLL; }
+/* (a function of its own: in search the compiler loses the address of cf behind the two strings) */
+static void picked(uint8_t exact) { cf.t = exact ? TAC_EXACT : TAC_APPLY; cf.loc = 0; how = 3 - exact; }
 static uint8_t search(void) {
     uint8_t exact = cf.t == TAC_EXACTQ, n = x_search(exact), k;
     if (!n) return E_FAIL;
@@ -792,7 +795,7 @@ static uint8_t search(void) {
     preview = 0; vl_ok = 0;
     x_try(k, 0);                              /* the state as it was */
     if (k == 255) return E_CANCEL;
-    cf.t = exact ? TAC_EXACT : TAC_APPLY; cf.loc = 0;
+    picked(exact);
     step_text(0);
     return x_try(k, 1);
 }
@@ -870,12 +873,25 @@ uint8_t last_blame;
 uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t gen, uint8_t k, uint8_t lvl) BANKED;   /* house.c */
 #define step_features(tt_) style_features(tt_, cf.t, cf.rev, cf.loc, (uint8_t)cf.gen, cf.k, cur_level)
 
+/* repeat t: run t until it fails (on the goals it creates); never fails itself */
+static uint8_t again(void) {
+    uint8_t n = 0, others = st.ng - 1;
+    how = 1;
+    while (n < 30 && st.ng > others) {
+        push_undo();
+        if (execute() != E_OK) { pop_undo(); break; }
+        drop_undo();
+        n++;
+    }
+    err_msg = 0;
+    return E_OK;
+}
 /* run tactic t (index in tactic_names) */
 uint8_t run_tactic(uint8_t t) {
     uint8_t c;
-    err_msg = 0;
+    err_msg = 0; how = 0;
     if (t == TAC_REPEAT || t == TAC_RRW) {
-        uint8_t n = 0, others = st.ng - 1, k;
+        uint8_t k;
         if (t == TAC_REPEAT) {
             k = choose_tactic("repeat which?", 0);
             if (k == 255 || (t = tac_avail[k]) == TAC_REPEAT) return E_CANCEL;
@@ -886,15 +902,7 @@ uint8_t run_tactic(uint8_t t) {
         rrw = 0;
         if (c != 1) return c == 0 && err_msg != no_rules ? E_CANCEL : E_FAIL;
         step_text(1);
-        /* repeat t: run t until it fails (on the goals it creates); never fails itself */
-        while (n < 30 && st.ng > others) {
-            push_undo();
-            if (execute() != E_OK) { pop_undo(); break; }
-            drop_undo();
-            n++;
-        }
-        err_msg = 0;
-        return E_OK;
+        return again();
     }
     c = configure(t);
     if (c != 1) return c == 0 && err_msg != no_rules ? E_CANCEL : E_FAIL;
@@ -904,8 +912,9 @@ uint8_t run_tactic(uint8_t t) {
 
 /* ------------------------------------------------------------ proof screen */
 static uint8_t tac_cur;
-static const char *const pause_items[] = {"Resume", "Library", "Restart level", "Back to map"};
-static void pause_item(uint8_t i, char *out) { strcpy(out, pause_items[i]); }
+static const char *const pause_items[] = {"Resume", "Library", "Restart level", "Back to map", "Save and leave"};
+uint8_t proof_steps;           /* lines of the log */
+static void pause_item(uint8_t i, char *out) { strcpy(out, pause_items[i == 3 && proof_steps ? 4 : i]); }
 
 void start_level_state(void) {
     const Level *lv = &levels[cur_level];
@@ -927,7 +936,6 @@ void start_level_state(void) {
     undo_reset(); msg = 0; tac_cur = 0; rw_cur = 0; rw_top = 0; rw_rev = 0; view_scroll = AUTO_SCROLL;
 }
 
-uint8_t proof_steps;           /* lines of the log */
 static uint8_t free_steps;     /* so many of them are clear, which is no step */
 uint8_t log_free(void) BANKED; /* shop.c */
 
@@ -960,6 +968,27 @@ static const uint8_t konami[10] = {J_UP, J_UP, J_DOWN, J_DOWN, J_LEFT, J_RIGHT, 
 static uint8_t kpos;
 
 void enter_white(void) BANKED; void enter_proof(void) BANKED;     /* rows.c */
+/* tactic tt was successful; ng0: how many goals there were */
+static void took(uint8_t tt, uint8_t ng0) {
+    if (tt != TAC_XYZZY) st.feat |= step_features(tt);
+    log_step(tt == TAC_XYZZY, ng0);
+    if (proof_steps < 255) { proof_steps++; if (cf.t == TAC_CLEAR) free_steps++; }
+    draft_add(tt);
+}
+/* the steps of the draft, made again (nothing is seen of it) */
+static void resume(void) {
+    uint8_t tt, ng0, r;
+    if (!draft_begin(cur_level)) return;
+    msg = "Draft loaded.";
+    while ((tt = draft_next()) != 255) {
+        ng0 = st.ng; push_undo();
+        if (tt != TAC_XYZZY) step_text(how == 1);
+        r = tt == TAC_XYZZY ? t_xyzzy() : how == 1 ? again() : how ? draft_redo() : execute();
+        if (!draft_same(r)) { pop_undo(); msg = "The draft works only up to here."; break; }
+        took(tt, ng0);
+    }
+    err_msg = 0; info_msg = 0;
+}
 /* returns 0 = quit to map, 1 = solved */
 uint8_t play_level(uint8_t lvl) BANKED {
     uint8_t dirty = 1;
@@ -969,6 +998,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
    
     proof_steps = free_steps = 0; kpos = 0; vl_ok = 0;
     enter_white();
+    resume();
     while (1) {
         if (st.ng == 0) { last_feat = st.feat; last_blame = st.blame; proof_steps -= free_steps; return 1; }
         if (dirty == 2) { draw_state_area(); view_rule(); flush(); dirty = 0; }     /* scrolling: the lines are already built */
@@ -994,7 +1024,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
         if (kpos == 10) {
             kpos = 0; vl_ok = 0;
             if (tactic_available(TAC_XYZZY, cur_level) && cur_level != FLT_LEVEL) {   /* only claude proves FLT */
-                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); log_step(1, st.ng + 1); if (proof_steps < 255) proof_steps++;
+                push_undo(); t_xyzzy(); sfx(SFX_MAGIC); cf.t = TAC_XYZZY; how = 0; took(TAC_XYZZY, st.ng + 1);
                 msg = "xyzzy!";
                 continue;
             }
@@ -1010,9 +1040,8 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 uint8_t r = run_tactic(tac_avail[c]);
                 if (r != E_OK) { drop_undo(); report(r); }
                 else {
-                    st.feat |= step_features(tac_avail[c]);
                     msg = info_msg; info_msg = 0;
-                    log_step(0, ng0); if (proof_steps < 255) { proof_steps++; if (cf.t == TAC_CLEAR) free_steps++; }
+                    took(tac_avail[c], ng0);
                     sfx(st.ng < ng0 ? SFX_GOAL : SFX_OK);
                 }
                
@@ -1022,7 +1051,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             wait_release();
         } else if (k & J_B) {
             vl_ok = 0;
-            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); if (proof_steps) { if (free_steps && log_free()) free_steps--; proof_steps--; } view_scroll = AUTO_SCROLL; }
+            if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); draft_pop(); if (proof_steps) { if (free_steps && log_free()) free_steps--; proof_steps--; } view_scroll = AUTO_SCROLL; }
             else { msg = "Nothing to undo"; sfx(SFX_ERR); }
         } else if (k & J_SELECT) {
             sfx(SFX_MOVE); help_screen(); wait_release();
@@ -1031,8 +1060,8 @@ uint8_t play_level(uint8_t lvl) BANKED {
             sfx(SFX_MOVE);
             uint8_t c = choose_bottom("menu", 4, pause_item, 0);
             if (c == 1) { house_list(0); build_tactics(); tac_cur = 0; vl_ok = 0; }
-            else if (c == 2) { start_level_state(); proof_steps = free_steps = 0; vl_ok = 0; msg = "Restarted."; }
-            else if (c == 3) return 0;
+            else if (c == 2) { start_level_state(); proof_steps = free_steps = 0; vl_ok = 0; draft_restart(); msg = "Restarted."; }
+            else if (c == 3) { draft_leave(); return 0; }
             wait_release();
         }
     }

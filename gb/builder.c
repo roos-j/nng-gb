@@ -307,7 +307,7 @@ pick:
             } while (top++ < which);
             if (top > which) top = which;
             vw_end();
-            keys(16, "From where?"); keys(17, "A:choose SEL:help");
+            keys(16, "Copy from statement"); keys(17, "A:choose SEL:help");
             flush(); dirty = 0;
         }
         k = getkey();
