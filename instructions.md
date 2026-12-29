@@ -499,3 +499,12 @@ exact wording was not kept; they are summarized.
     A: faster, START: on to the title. Afterwards the title screen. Music: Dvorak, the Largo from the New World.
   - From the next time on Claude is a pet in the house, with a basket on the other side of the hall from the dog's.
   - His music plays in the level of Fermat's Last Theorem, too; the way in has a run up the scale of its own that leads into it.
+- **2026-12-29 09:11** — Build 88: new credits.
+  - Half as fast, in Computer Modern (roman, headings bold), drawn letter by letter while the sky rolls. Without the parts of "About" that tell beginners what to do.
+  - Music: Handel, See, the conquering hero comes, with drums; the passage in the middle is arranged freely.
+  - New pictures for Claude were a company's logo and are not used; his figure stays.
+- **2026-12-29 09:17-09:24** — Build 88, too: the game's own engine compared with the real Lean (`fuzz/engine/against_lean.py`); what differs on purpose may stay, bugs may not.
+  - 25,000 random steps, half of them aimed at `exact`, `apply`, `apply ... at`, `rw`, `nth_rewrite`, `have` and `specialize` with instances of the theorems of the library. What both accept has the same result, and the
+    engine accepts nothing that Lean refuses.
+  - One bug: `apply h` was refused when the goal is word for word what h says and begins with a "for all"; `exact h` worked.
+  - Differs on purpose: numbers that nothing fixes have to be given, statements have at most 48 signs, `symm` is only for equations, `specialize` wants all its proofs.

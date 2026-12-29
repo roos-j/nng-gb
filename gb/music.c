@@ -770,87 +770,96 @@ static const uint8_t p703[] = {130,15,134,0,130,13,134,0,255};
 static const uint8_t p704[] = {130,10,134,0,130,12,134,0,255};
 static const uint8_t p705[] = {130,17,134,0,130,5,134,0,255};
 static const uint8_t *const o62[] = {p698,p699,p700,p701,p702,p703,p704,p705,0};
-static const uint8_t p706[] = {134,29,130,32,136,32,255};
-static const uint8_t p707[] = {134,29,130,27,136,25,255};
-static const uint8_t p708[] = {134,27,130,29,134,32,130,29,255};
-static const uint8_t p709[] = {144,27,255};
-static const uint8_t p710[] = {132,27,29,134,27,130,25,255};
-static const uint8_t p711[] = {144,25,255};
-static const uint8_t p712[] = {132,34,140,37,255};
-static const uint8_t p713[] = {132,36,32,136,34,255};
-static const uint8_t p714[] = {132,34,37,36,32,255};
-static const uint8_t p715[] = {144,34,255};
-static const uint8_t p716[] = {134,37,130,39,136,41,255};
-static const uint8_t p717[] = {132,39,37,134,39,130,34,255};
-static const uint8_t p718[] = {144,37,255};
-static const uint8_t *const o63[] = {p706,p707,p708,p709,p706,p707,p710,p711,p712,p713,p714,p715,p712,p713,p714,p715,p706,p707,p708,p709,p706,p716,p717,p718,0};
-static const uint8_t p719[] = {130,8,13,17,20,17,13,17,13,255};
-static const uint8_t p720[] = {130,10,13,17,22,10,13,18,22,255};
-static const uint8_t p721[] = {130,8,12,18,20,18,12,18,12,255};
-static const uint8_t p722[] = {130,8,12,17,20,10,13,17,22,255};
-static const uint8_t p723[] = {130,10,13,18,22,8,12,17,20,255};
-static const uint8_t p724[] = {130,10,13,17,22,17,13,17,13,255};
-static const uint8_t p725[] = {130,10,13,18,22,8,12,18,20,255};
-static const uint8_t *const o64[] = {p719,p720,p721,p94,p719,p720,p721,p719,p93,p722,p723,p724,p93,p722,p723,p724,p719,p720,p721,p94,p719,p724,p725,p719,0};
-static const uint8_t p726[] = {136,13,8,255};
-static const uint8_t p727[] = {132,10,17,6,13,255};
-static const uint8_t p728[] = {136,8,15,255};
-static const uint8_t p729[] = {132,17,12,10,17,255};
-static const uint8_t p730[] = {132,6,13,17,12,255};
-static const uint8_t p731[] = {132,6,13,8,15,255};
-static const uint8_t *const o65[] = {p726,p727,p728,p728,p726,p727,p728,p726,p168,p729,p730,p373,p168,p729,p730,p373,p726,p727,p728,p728,p726,p373,p731,p726,0};
-static const uint8_t p732[] = {135,20,22,23,134,22,23,25,133,23,25,27,132,25,27,28,131,27,28,31,32,34,35,37,140,39,142,28,27,255};
-static const uint8_t *const o66[] = {p732,0};
-static const uint8_t p733[] = {149,15,146,16,143,19,140,22,137,25,140,28,31,156,0,255};
-static const uint8_t *const o67[] = {p733,0};
-static const uint8_t p734[] = {135,15,15,15,134,15,15,15,133,15,15,15,132,15,15,15,131,15,15,15,15,15,15,15,140,15,156,0,255};
-static const uint8_t *const o68[] = {p734,0};
-static const uint8_t p735[] = {149,3,146,3,143,3,140,3,131,2,2,2,2,2,2,2,168,1,255};
-static const uint8_t *const o69[] = {p735,0};
-static const uint8_t p736[] = {135,25,27,29,142,32,135,34,36,142,37,135,36,37,142,39,182,37,255};
-static const uint8_t *const o70[] = {p736,0};
-static const uint8_t p737[] = {149,17,142,17,18,17,20,18,182,17,255};
-static const uint8_t *const o71[] = {p737,0};
-static const uint8_t p738[] = {149,13,142,13,18,22,20,20,182,13,255};
-static const uint8_t *const o72[] = {p738,0};
-static const uint8_t p739[] = {134,25,27,29,156,32,255};
-static const uint8_t *const o73[] = {p739,0};
-static const uint8_t p740[] = {146,0,156,29,255};
-static const uint8_t *const o74[] = {p740,0};
-static const uint8_t p741[] = {146,13,156,13,255};
-static const uint8_t *const o75[] = {p741,0};
-static const uint8_t p742[] = {133,32,34,36,154,39,255};
-static const uint8_t *const o76[] = {p742,0};
-static const uint8_t p743[] = {143,0,154,36,255};
-static const uint8_t *const o77[] = {p743,0};
-static const uint8_t p744[] = {143,20,154,20,255};
-static const uint8_t *const o78[] = {p744,0};
-static const uint8_t p745[] = {134,0,133,20,22,24,27,156,32,255};
-static const uint8_t *const o79[] = {p745,0};
-static const uint8_t p746[] = {154,0,156,24,255};
-static const uint8_t *const o80[] = {p746,0};
-static const uint8_t p747[] = {134,0,148,20,156,20,255};
-static const uint8_t *const o81[] = {p747,0};
-static const uint8_t p748[] = {134,20,20,20,142,25,133,21,21,21,140,27,133,24,24,24,138,30,132,27,27,27,136,33,131,30,30,30,134,36,131,32,32,32,146,37,255};
-static const uint8_t *const o82[] = {p748,0};
-static const uint8_t p749[] = {146,16,142,16,143,18,140,18,143,18,138,21,140,21,136,24,137,24,134,27,137,28,146,28,255};
-static const uint8_t *const o83[] = {p749,0};
-static const uint8_t p750[] = {146,13,142,13,143,12,140,12,143,8,138,8,140,12,136,12,137,8,134,8,137,13,146,13,255};
-static const uint8_t *const o84[] = {p750,0};
-static const uint8_t p751[] = {134,2,2,2,142,1,133,2,2,2,140,1,133,2,2,2,138,1,132,2,2,2,136,1,131,2,2,2,134,1,131,2,2,2,146,1,255};
-static const uint8_t *const o85[] = {p751,0};
-static const uint8_t p752[] = {136,25,132,25,27,140,29,32,136,30,29,30,140,34,136,32,178,37,255};
-static const uint8_t *const o86[] = {p752,0};
-static const uint8_t p753[] = {144,17,140,13,17,152,22,140,25,136,24,178,29,255};
-static const uint8_t *const o87[] = {p753,0};
-static const uint8_t p754[] = {144,13,140,13,13,152,18,140,18,136,20,178,13,255};
-static const uint8_t *const o88[] = {p754,0};
-static const uint8_t p755[] = {135,17,20,24,134,20,24,29,133,24,29,32,132,29,32,36,131,32,36,40,41,43,44,46,140,48,142,43,40,255};
-static const uint8_t *const o89[] = {p755,0};
-static const uint8_t p756[] = {149,12,146,17,143,20,140,24,137,28,140,31,34,156,0,255};
-static const uint8_t *const o90[] = {p756,0};
-static const uint8_t p757[] = {135,17,17,17,134,17,17,17,133,17,17,17,132,17,17,17,131,12,12,12,12,12,12,12,140,12,156,0,255};
-static const uint8_t *const o91[] = {p757,0};
+static const uint8_t p706[] = {135,34,129,0,134,31,130,32,255};
+static const uint8_t p707[] = {135,34,129,0,135,27,129,0,255};
+static const uint8_t p708[] = {130,29,31,32,34,132,32,31,255};
+static const uint8_t p709[] = {140,29,132,0,255};
+static const uint8_t p710[] = {130,32,31,29,27,134,29,130,27,255};
+static const uint8_t p711[] = {140,27,132,0,255};
+static const uint8_t p712[] = {130,31,29,31,32,132,31,31,255};
+static const uint8_t p713[] = {130,29,27,29,31,132,29,29,255};
+static const uint8_t p714[] = {130,27,26,27,29,132,27,24,255};
+static const uint8_t p715[] = {140,26,132,0,255};
+static const uint8_t p716[] = {130,31,29,31,32,132,31,36,255};
+static const uint8_t p717[] = {130,34,32,31,29,132,27,32,255};
+static const uint8_t p718[] = {132,31,29,27,24,255};
+static const uint8_t p719[] = {136,29,34,255};
+static const uint8_t p720[] = {135,34,129,0,135,39,129,0,255};
+static const uint8_t p721[] = {135,39,129,0,134,34,130,36,255};
+static const uint8_t *const o63[] = {p706,p707,p708,p709,p706,p707,p710,p711,p712,p713,p714,p715,p716,p717,p718,p719,p706,p720,p708,p709,p721,p707,p710,p711,0};
+static const uint8_t p722[] = {129,10,10,19,10,10,10,19,10,10,10,19,10,10,10,19,10,255};
+static const uint8_t p723[] = {129,10,10,20,10,10,10,20,10,10,10,19,10,10,10,19,10,255};
+static const uint8_t p724[] = {129,10,10,17,10,10,10,17,10,10,10,17,10,10,10,17,10,255};
+static const uint8_t p725[] = {129,10,10,19,10,10,10,19,10,12,12,19,12,12,12,19,12,255};
+static const uint8_t p726[] = {129,12,12,20,12,12,12,20,12,10,10,17,10,10,10,17,10,255};
+static const uint8_t p727[] = {130,12,15,19,24,19,15,19,15,255};
+static const uint8_t p728[] = {130,10,14,17,22,17,14,17,14,255};
+static const uint8_t p729[] = {130,12,15,20,24,20,15,20,15,255};
+static const uint8_t p730[] = {130,10,15,19,22,12,15,20,24,255};
+static const uint8_t p731[] = {130,10,15,19,22,12,17,20,24,255};
+static const uint8_t p732[] = {130,10,14,20,22,20,14,20,14,255};
+static const uint8_t *const o64[] = {p722,p722,p723,p724,p722,p725,p726,p722,p727,p728,p729,p728,p730,p730,p731,p732,p722,p722,p723,p724,p722,p725,p726,p722,0};
+static const uint8_t p733[] = {130,15,10,15,10,12,7,12,7,255};
+static const uint8_t p734[] = {132,12,7,12,7,255};
+static const uint8_t p735[] = {132,8,15,8,15,255};
+static const uint8_t p736[] = {130,15,10,15,10,8,15,8,15,255};
+static const uint8_t p737[] = {130,15,10,15,10,17,12,17,12,255};
+static const uint8_t *const o65[] = {p677,p677,p681,p680,p677,p733,p678,p677,p734,p680,p735,p680,p736,p736,p737,p680,p677,p677,p681,p680,p677,p733,p678,p677,0};
+static const uint8_t p738[] = {132,1,2,1,130,2,2,255};
+static const uint8_t p739[] = {132,1,130,2,2,1,129,2,2,130,2,2,255};
+static const uint8_t *const o66[] = {p738,p738,p738,p739,p738,p738,p738,p739,p738,p738,p738,p739,p738,p738,p738,p739,p738,p738,p738,p739,p738,p738,p738,p739,0};
+static const uint8_t p740[] = {135,20,22,23,134,22,23,25,133,23,25,27,132,25,27,28,131,27,28,31,32,34,35,37,140,39,142,28,27,255};
+static const uint8_t *const o67[] = {p740,0};
+static const uint8_t p741[] = {149,15,146,16,143,19,140,22,137,25,140,28,31,156,0,255};
+static const uint8_t *const o68[] = {p741,0};
+static const uint8_t p742[] = {135,15,15,15,134,15,15,15,133,15,15,15,132,15,15,15,131,15,15,15,15,15,15,15,140,15,156,0,255};
+static const uint8_t *const o69[] = {p742,0};
+static const uint8_t p743[] = {149,3,146,3,143,3,140,3,131,2,2,2,2,2,2,2,168,1,255};
+static const uint8_t *const o70[] = {p743,0};
+static const uint8_t p744[] = {135,25,27,29,142,32,135,34,36,142,37,135,36,37,142,39,182,37,255};
+static const uint8_t *const o71[] = {p744,0};
+static const uint8_t p745[] = {149,17,142,17,18,17,20,18,182,17,255};
+static const uint8_t *const o72[] = {p745,0};
+static const uint8_t p746[] = {149,13,142,13,18,22,20,20,182,13,255};
+static const uint8_t *const o73[] = {p746,0};
+static const uint8_t p747[] = {134,25,27,29,156,32,255};
+static const uint8_t *const o74[] = {p747,0};
+static const uint8_t p748[] = {146,0,156,29,255};
+static const uint8_t *const o75[] = {p748,0};
+static const uint8_t p749[] = {146,13,156,13,255};
+static const uint8_t *const o76[] = {p749,0};
+static const uint8_t p750[] = {133,32,34,36,154,39,255};
+static const uint8_t *const o77[] = {p750,0};
+static const uint8_t p751[] = {143,0,154,36,255};
+static const uint8_t *const o78[] = {p751,0};
+static const uint8_t p752[] = {143,20,154,20,255};
+static const uint8_t *const o79[] = {p752,0};
+static const uint8_t p753[] = {134,0,133,20,22,24,27,156,32,255};
+static const uint8_t *const o80[] = {p753,0};
+static const uint8_t p754[] = {154,0,156,24,255};
+static const uint8_t *const o81[] = {p754,0};
+static const uint8_t p755[] = {134,0,148,20,156,20,255};
+static const uint8_t *const o82[] = {p755,0};
+static const uint8_t p756[] = {134,20,20,20,142,25,133,21,21,21,140,27,133,24,24,24,138,30,132,27,27,27,136,33,131,30,30,30,134,36,131,32,32,32,146,37,255};
+static const uint8_t *const o83[] = {p756,0};
+static const uint8_t p757[] = {146,16,142,16,143,18,140,18,143,18,138,21,140,21,136,24,137,24,134,27,137,28,146,28,255};
+static const uint8_t *const o84[] = {p757,0};
+static const uint8_t p758[] = {146,13,142,13,143,12,140,12,143,8,138,8,140,12,136,12,137,8,134,8,137,13,146,13,255};
+static const uint8_t *const o85[] = {p758,0};
+static const uint8_t p759[] = {134,2,2,2,142,1,133,2,2,2,140,1,133,2,2,2,138,1,132,2,2,2,136,1,131,2,2,2,134,1,131,2,2,2,146,1,255};
+static const uint8_t *const o86[] = {p759,0};
+static const uint8_t p760[] = {136,25,132,25,27,140,29,32,136,30,29,30,140,34,136,32,178,37,255};
+static const uint8_t *const o87[] = {p760,0};
+static const uint8_t p761[] = {144,17,140,13,17,152,22,140,25,136,24,178,29,255};
+static const uint8_t *const o88[] = {p761,0};
+static const uint8_t p762[] = {144,13,140,13,13,152,18,140,18,136,20,178,13,255};
+static const uint8_t *const o89[] = {p762,0};
+static const uint8_t p763[] = {135,17,20,24,134,20,24,29,133,24,29,32,132,29,32,36,131,32,36,40,41,43,44,46,140,48,142,43,40,255};
+static const uint8_t *const o90[] = {p763,0};
+static const uint8_t p764[] = {149,12,146,17,143,20,140,24,137,28,140,31,34,156,0,255};
+static const uint8_t *const o91[] = {p764,0};
+static const uint8_t p765[] = {135,17,17,17,134,17,17,17,133,17,17,17,132,17,17,17,131,12,12,12,12,12,12,12,140,12,156,0,255};
+static const uint8_t *const o92[] = {p765,0};
 const uint8_t s_coin[] = {36,4,41,12,0xFF};
 const uint8_t s_bling[] = {41,2,48,4,0xFF};
 const uint8_t s_reveal[] = {37,3,41,3,44,3,0xFF};
@@ -885,15 +894,15 @@ const Song songs[] = {      /* by M_* */
     {{o53, o54, o55, 0}, 7, 0x84, 0x42, 0x80, 0x80},    /* battle */
     {{o56, o57, o58, o59}, 5, 0xA4, 0x52, 0x80, 0x80},    /* victory */
     {{o60, o61, o62, 0}, 8, 0x82, 0x31, 0x40, 0x80},    /* claude */
-    {{o63, o64, o65, 0}, 13, 0x96, 0x32, 0x80, 0x80},    /* credits */
+    {{o63, o64, o65, o66}, 9, 0xB6, 0x52, 0x80, 0x80},    /* credits */
 };
 const Song jingles[] = {    /* by JG_* */
-    {{o66, o67, o68, o69}, 1, 0xB4, 0x63, 0x80, 0x40},    /* enter */
-    {{o70, o71, o72, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* world */
-    {{o73, o74, o75, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* start */
-    {{o76, o77, o78, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* perfect */
-    {{o79, o80, o81, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* unlock */
-    {{o82, o83, o84, o85}, 1, 0xB4, 0x63, 0x80, 0x40},    /* enter_boss */
-    {{o86, o87, o88, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* medal */
-    {{o89, o90, o91, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* enter_claude */
+    {{o67, o68, o69, o70}, 1, 0xB4, 0x63, 0x80, 0x40},    /* enter */
+    {{o71, o72, o73, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* world */
+    {{o74, o75, o76, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* start */
+    {{o77, o78, o79, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* perfect */
+    {{o80, o81, o82, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* unlock */
+    {{o83, o84, o85, o86}, 1, 0xB4, 0x63, 0x80, 0x40},    /* enter_boss */
+    {{o87, o88, o89, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* medal */
+    {{o90, o91, o92, 0}, 1, 0xB4, 0x63, 0x80, 0x40},    /* enter_claude */
 };

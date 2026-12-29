@@ -208,10 +208,13 @@ SONGS[-1]['d'] *= 4
 song('claude', 8, 8, 'G5:.5 E5:.5 G5 F#5 D#5 E5 D5:.5 D5:.5 D5 C#5:.5 C#5:.5 | C#5 C5:.5 C5:.5 C5 B4:.5 E5:.5 C5:.5 E5:.5 B4 r:2 | E5:.5 C5:.5 E5 D#5 B4 C5 B4:.5 B4:.5 B4 Bb4:.5 Bb4:.5 |'
      'A4 F#4:.5 A4:.5 D#5 E5:.5 B4:.5 G4:.5 B4:.5 E4 r:2 | E5:.5 G5:.5 B5 r:2 D#5:.5 F#5:.5 A5 r:2 | D5:.5 F5:.5 Ab5 r:2 C5:.5 E5:.5 G5 r:2 | C5:.5 E5:.5 A5 r:2 B4:.5 D#5:.5 F#5 r:2 | E5 B4 G4 B4 E4:2 r:2',
      'Em Em Am B7,Em Em,B Do,C Am,B Em', 'off', b='E3 r E3 r D3 r C#3 r | r C3 r:2 E3 r B2 r | A2 r A2 r G2 r G2 r | F#2 r B2 r E3 r E2 r | E3 r:3 D#3 r:3 | D3 r:3 C3 r:3 | A2 r:3 B2 r:3 | E3 r:3 E2 r:3', env=0x82, henv=0x31, duty=0x40)
-# ---- the credits: Dvorak, the Largo from the New World
-_l = 'E5:3 G5 G5:4 | E5:3 D5 C5:4 |'; _n = _l + 'D5:3 E5 G5:3 E5 | D5:8 |' + _l + 'D5:2 E5:2 D5:3 C5 | C5:8 |'; _m = 'A5:2 C6:6 | B5:2 G5:2 A5:4 | A5:2 C6:2 B5:2 G5:2 | A5:8 |'
-song('credits', 13, 8, _n + _m + _m + _l + 'D5:3 E5 G5:3 E5 | D5:8 | E5:3 G5 G5:4 | C6:3 D6 E6:4 | D6:2 C6:2 D6:3 A5 | C6:8',
-     'C Am,F G7 G C Am,F G7 C ' + 'F Em,Am F,Em Am ' * 2 + 'C Am,F G7 G C Am F,G7 C', 'roll', 'two', env=0x96, henv=0x32, lo='G3')
+# ---- the credits: Handel, See, the conquering hero comes (Judas Maccabaeus), with drums; the passage between is arranged freely
+_a = 'A5:3.5 r:.5 F#5:3 G5 | A5:3.5 r:.5 D5:3.5 r:.5 | E5 F#5 G5 A5 G5:2 F#5:2 | E5:6 r:2 | A5:3.5 r:.5 F#5:3 G5 | A5:3.5 r:.5 D5:3.5 r:.5 | G5 F#5 E5 D5 E5:3 D5 | D5:6 r:2 |'
+_b = 'F#5 E5 F#5 G5 F#5:2 F#5:2 | E5 D5 E5 F#5 E5:2 E5:2 | D5 C#5 D5 E5 D5:2 B4:2 | C#5:6 r:2 | F#5 E5 F#5 G5 F#5:2 B5:2 | A5 G5 F#5 E5 D5:2 G5:2 | F#5:2 E5:2 D5:2 B4:2 | E5:4 A5:4 |'
+_hi = 'A5:3.5 r:.5 F#5:3 G5 | A5:3.5 r:.5 D6:3.5 r:.5 | E5 F#5 G5 A5 G5:2 F#5:2 | E5:6 r:2 | D6:3.5 r:.5 A5:3 B5 | A5:3.5 r:.5 D5:3.5 r:.5 | G5 F#5 E5 D5 E5:3 D5 | D5:6 r:2'
+_c = 'D D A7,D A D D,Bm G,A D '
+song('credits', 9, 8, _a + _b + _hi, _c + 'Bm A G A D,G D,G D,Em A7 ' + _c, 'chug ' * 8 + 'roll ' * 8 + 'chug ' * 8, 'walk', env=0xB6, henv=0x52, lo='A3',
+     drums=([[(1, 4), (2, 4), (1, 4), (2, 2), (2, 2)]] * 3 + [[(1, 4), (2, 2), (2, 2), (1, 2), (2, 1), (2, 1), (2, 2), (2, 2)]]) * 6)
 
 # ---- jingles: (note, frames) for melody, harmony and bass; most from the motif of counting, four steps up the scale (1 2 3 5). JG_* in common.h
 def j(text, low=3): return [(note(t.split(':')[0], low), int(t.split(':')[1])) for t in text.split()]

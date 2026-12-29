@@ -4,6 +4,7 @@ import os
 from gb_retire import *
 from gb_visit import hear, up, panel, SV, MET
 from PIL import Image
+import numpy as np
 def begin(anim=0, done=None):
     d = (set(range(N)) if done is None else done) | {FLT}
     gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', '/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
@@ -20,10 +21,9 @@ def begin(anim=0, done=None):
 MAP = open('/home/claude/nng2/gb/nng4.map').read()
 SCY, STAGE, OVER = (sym(n) for n in ('fin_scy', 'fin_stage', 'fin_over'))
 def credits(gb): return bytes(gb.p.memory[0xFF00 + r] for r in (0x47,)) == b'\x1b'
-def rows(gb): m = gb.p.memory; return [''.join(chr(m[0x9C00 + 32 * y + x]) if 32 < m[0x9C00 + 32 * y + x] < 127 else ' ' for x in range(20)) for y in range(32)]
 if __name__ == '__main__' and sys.argv[1:2] == ['film']:
     out = sys.argv[2]; os.makedirs(out, exist_ok=True); gb = begin(1); gb.p.button('a', delay=4); k = 0; last = 0; state_ = 'scene'; n = 0
-    while n < 9000:
+    while n < 12000:
         gb.tick(4); n += 4; k += 1; gb.p.screen.image.convert('L').save(f'{out}/{k:05d}.png')
         if up(gb) and n - last > 420: gb.p.button('a', delay=4); last = n
         if credits(gb) and state_ == 'scene': state_ = k; print('credits from', k)
@@ -37,19 +37,38 @@ elif __name__ == '__main__':
         if credits(gb): break
     check('then the credits, with their own music', credits(gb) and song(gb) == 21, song(gb))
     check('  and it is saved at once', gb.p.memory[0, 0xA110 + 13 + 2 * N + 5] & 0x80, '')
-    # the text as it comes up: row (SCY >> 3) + 13 is the last one that is whole
-    got = []; seen = -1; night = set(); m = gb.p.memory
-    gb.p.button_press('a')
-    for _ in range(9000):
-        gb.tick(1);
-        y = m[SCY]; r = y >> 3
-        if r != seen: seen = r; got.append(rows(gb)[(r + 13) & 31])
-        if m[STAGE] >= 20: break
-    gb.p.button_release('a')
-    text = ''.join(chr(c & 127) if (c & 127) >= 32 else ' ' for c in bytes(gen.shaded('GAME', '', gen.TEXT_LOG['GAME'][1])))
-    sq = lambda t: re.sub(r'\W+', '', t); a = sq(' '.join(got)); b = sq(text)
-    check('the whole text of About, then who has played', a.startswith(b) and a[len(b):] == 'ProvedbyEMMY', (a[:200], b[:200], a[-60:]))
-    for _ in range(300):
+    # the text as it goes out at the top, pixel by pixel
+    import gen_finale as F
+    m = gb.p.memory
+    def shown(row):
+        p = np.zeros((16, 160), int)
+        for y in range(2):
+            for x in range(20):
+                c = m[0x9C00 + 32 * ((row + y) & 31) + x]; a = (0x9000 if c < 128 else 0x8000) + 16 * c; b = m[a:a + 16]
+                for q in range(8):
+                    for k in range(8): p[y * 8 + q, x * 8 + k] = (b[2 * q] >> (7 - k) & 1) | (b[2 * q + 1] >> (7 - k) & 1) << 1
+        return p
+    def wanted(l):
+        p = np.zeros((16, 160), int); b = l[:1] == '*'; l = 'EMMY' if l == '@' else l[b:]; x = (160 - sum(F.G[b][c][0] for c in l)) >> 1
+        for c in l:
+            adv, x0, cols = F.G[b][c]
+            for k, (lo, hi) in enumerate(cols):
+                for y in range(16): p[y, x + x0 + k] |= (lo >> y & 1) | (hi >> y & 1) << 1
+            x += adv
+        return p
+    bad = []; n = 0; first = gb.p.frame_count
+    for fast in (1, 0):
+        for i in range(*((0, 40) if fast else (40, len(F.TEXT)))):
+            if fast: gb.p.button_press('a')
+            for _ in range(400):
+                if m[SCY] == (112 + 16 * i & 255): break                  # line i is the first on the screen
+                gb.tick(1)
+            if not (shown(m[SCY] >> 3) == wanted(F.TEXT[i])).all(): bad.append(F.TEXT[i])
+            n += 1; gb.tick(2)
+        gb.p.button_release('a')
+    check(f'the {n} lines of the text, and who has played', not bad and n == len(F.TEXT), bad)
+    a = m[SCY]; gb.tick(160); check('  a line of the sky in eight pictures', m[SCY] - a & 255 == 20, m[SCY] - a)
+    for _ in range(600):
         gb.tick(10)
         if m[OVER]: break
     gb.tick(60); check('the title stands still', m[OVER] == 1 and song(gb) == 21, '')
@@ -69,7 +88,7 @@ elif __name__ == '__main__':
         if gb.hud()[0] == 'Claude': break
         gb.p.button('up', delay=2); gb.tick(3)
     check('  Claude is there', gb.hud() == ['Claude', '\tA:pet B:outside'], gb.hud()); gb.shot('/tmp/f_house.png'); said = set()
-    for _ in range(80):                                            # (the dog comes by and wants to be petted, too: then wait)
+    for _ in range(300):                                            # (the dog comes by and wants to be petted, too: then wait)
         if len(said) == 8: break
         if gb.hud()[0] != 'Claude': gb.tick(20); continue
         gb.press('a', 8); said.add(tuple(gb.hud())); gb.tick(200)
@@ -78,7 +97,7 @@ elif __name__ == '__main__':
     for _ in range(60):
         if credits(gb): break
         gb.press('a', 40)
-    gb.tick(60); gb.press('start', 600); check('START leaves the text out', m is not gb.p.memory and gb.p.memory[OVER] == 1, gb.p.memory[STAGE])
+    gb.tick(60); gb.press('start', 3000); check('START leaves the text out', gb.p.memory[OVER] == 1, gb.p.memory[STAGE])
     # the music of the level itself
     gb = boot(set(range(N)) - {FLT}, 3, FLT - W.index(3), 0, 0xFFFF); gb.press('a', 500)
     for _ in range(FLT - W.index(3) + 3):

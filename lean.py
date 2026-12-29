@@ -184,13 +184,6 @@ def binders_and_concl(E, ty):
         if b is None: return bs, E.inst(ty)
         bs.append(b); ty = b[2]
 
-def count_arrows(E, ty):
-    n = 0
-    while True:
-        b = E.peel(ty)
-        if b is None or b[0] == 'nat': return n
-        n += 1; ty = b[2]
-
 def check_nat_metas(E, *exprs):
     left = set()
     for m in E.nat_metas:
@@ -213,7 +206,7 @@ def t_apply(ctx, term):
     ty = E.elab(term, ctx)
     holes0 = list(E.proof_holes)
     bs, _ = binders_and_concl(E, ty)
-    n = len(bs); tc = count_arrows(E, g.target)
+    n = len(bs); tc = len(binders_and_concl(E, g.target)[0])        # (all of them: the goal may be word for word what the theorem says)
     for i in range(max(0, n - tc), n + 1):
         F = E.copy()
         t2 = ty; new = []

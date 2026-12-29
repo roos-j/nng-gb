@@ -1,5 +1,5 @@
 #pragma bank 42
-/* The credits, after Fermat's Last Theorem: the text of "About" rolls up a night sky while the hero, Little Fermat and Claude walk home past everybody they have met; then the title
+/* The credits, after Fermat's Last Theorem: the credits roll, in Computer Modern, up a night sky while the hero, Little Fermat and Claude walk home past everybody they have met; then the title
    of the game comes up, with fireworks. Two strips that scroll on their own (title_tab, common.c): the sky from the second tile map, the land from the first.
    gen_finale.py makes the pictures. A held down: faster. START: on to the title. It ends with the title screen. */
 #include <gb/gb.h>
@@ -14,7 +14,6 @@
 #include "modemem.h"
 #include "finaledata.h"
 
-uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max);
 void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
 
 #define SKY 112                    /* lines of the sky; below: 16 of hills, 16 of the way */
@@ -31,7 +30,7 @@ void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
 #define NGUEST 14
 #define GAP 112                    /* pixels between two people beside the way */
 #define LOGO_Y 20
-#define WIDE 18                    /* letters in a line */
+#define SLOW 8                     /* pictures for each line that the sky moves */
 
 uint8_t fin_scy, fin_stage, fin_over;                       /* (not static: the tests read them) */
 #define scy fin_scy
@@ -39,10 +38,8 @@ uint8_t fin_scy, fin_stage, fin_over;                       /* (not static: the 
 #define over fin_over
 static uint16_t t, walk;           /* pictures shown; pixels gone */
 /* scy: the line of the sky at the top of the screen; over: the title stands */
-static uint16_t off;
 /* in the memory of the screens, not in variables of its own: those would be taken from the stack of the levels */
-#define buf ((char *)MM.p.scratch + 256)
-
+#define LINE (MM.p.scratch + 384)             /* the pixels of a line of text: two rows of 20 tiles */
 static void strips(void) {
     static uint8_t which;
     uint8_t *p = MM.p.scratch + (which ? 32 : 0), *tab = p;
@@ -52,36 +49,6 @@ static void strips(void) {
     *p++ = SKY + 15; *p++ = 0; *p++ = (uint8_t)walk; *p++ = LAND_L;          /* (the maps rows 14 and 16 are lines 112 and 128) */
     *p = 0xFF;
     CRITICAL { title_tab = tab; }
-}
-/* the next line of the text, in the middle of its row. 0: that was all */
-static uint8_t line(uint8_t *out) {
-    uint8_t n = 0, i, cut = 0;
-    memset(out, ' ', 20);
-    if (off == 0xFFFF) return 0;
-    text_copy(TEXT_GAME, off, buf, 40);
-    for (i = 0; i < 40 && buf[i]; i++) buf[i] &= 0x7F;
-    if (!buf[0]) {                                        /* behind the text: the one who has played it */
-        off = 0xFFFF;
-        return 1;
-    }
-    if (buf[0] == C_PARA || buf[0] == C_NL) { off++; return 1; }
-    for (i = 0; ; i++) {
-        uint8_t c = buf[i];
-        if (!c || c == ' ' || c == C_NL || c == C_PARA) { cut = i; if (c != ' ') break; }
-        if (i == WIDE) break;
-    }
-    if (!cut) cut = WIDE;
-    n = cut;
-    memcpy(out + ((20 - n) >> 1), buf, n);
-    off += cut;
-    if (buf[cut] == ' ' || (buf[cut] == C_NL)) off++;
-    return 1;
-}
-static void thanks(uint8_t *out, uint8_t k) {
-    const char *s = k ? sv.name : "Proved by";
-    uint8_t n = strlen(s);
-    memset(out, ' ', 20);
-    memcpy(out + ((20 - n) >> 1), s, n);
 }
 static void sky_row(uint8_t row, const uint8_t *cells) { set_tiles(0, row & 31, 20, 1, (uint8_t *)0x9C00, (uint8_t *)cells); }
 
@@ -127,7 +94,7 @@ static void stars(void) {
     o->x = star_xy[k * 2]; o->y = star_xy[k * 2 + 1];
 }
 static void moon(void) {
-    uint8_t y = t < 1920 ? 128 - (uint8_t)(t >> 4) : 8, k;       /* it rises */
+    uint8_t y = t < 3840 ? 128 - (uint8_t)(t >> 5) : 8, k;       /* it rises */
     for (k = 0; k < 4; k++) {
         OAM_item_t *o = &shadow_OAM[O_MOON + k];
         o->tile = T_SPR + 3 + k; o->prop = S_PALETTE | S_PRIORITY;
@@ -157,29 +124,98 @@ static void tiles(uint16_t slot, uint8_t n, const uint8_t *src) {
     }
 }
 #define NOTHING FIN_NIGHT          /* a black cell that stays when the letters go */
-/* what comes up in the next row: the text, who has proved it, nothing for a while (then the letters are out of sight and the title takes their tiles), the title */
-#define ST_LOGO 20
-#define ST_END (ST_LOGO + 9)
-static void next_row(uint8_t *c) {
-    uint8_t i;
-    if (stage == 0 && !line(c)) stage = 1;
-    if (stage) {
-        memset(c, ' ', 20);
-        if (stage < 3) thanks(c, stage - 1);
-        else if (stage >= ST_LOGO && stage < ST_END) { far_copy(c, fin_logo_c + (uint16_t)(stage - ST_LOGO) * 20, 20, FIN_BANK); stage++; return; }
-        if (stage == ST_LOGO - 1) tiles(256, FIN_LOGO, fin_logo);
-        if (stage < ST_END + 9) stage++;
+/* The text. A line of it (16 pixels high) is made below the screen, a little in every picture: a letter, or two tiles brought to the screen. Its tiles go round in the FIN_NT that nothing else
+   uses; gen_finale.py has made sure that those in sight are not taken */
+typedef struct {
+    uint16_t at, end;              /* in fin_text: the letter that is next, behind the last one; the name: in sv.name */
+    uint8_t name, bold, x;
+    uint8_t cell, stop;            /* the tiles from the first to the last column that has something */
+    uint8_t slot, row;             /* the next free tile; the row in the map */
+    uint8_t busy;                  /* 1 letters, 2 tiles, 0 it is there */
+    uint8_t cells[40];
+} Maker;
+#define MK (*(Maker *)(MM.p.scratch + 256))
+/* column c of its bits, two words from the top line on */
+static uint8_t g_adv, g_x, g_n;
+static uint16_t g_at;
+static void letter(uint8_t c) {
+    uint8_t e[5];
+    far_copy(e, fin_gidx + (uint16_t)(MK.bold ? 95 + c - 32 : c - 32) * 5, 5, FIN_FONT_BANK);
+    g_adv = e[0]; g_x = e[1]; g_n = e[2]; g_at = e[3] | (uint16_t)e[4] << 8;
+}
+static uint8_t char_at(uint16_t i) { uint8_t c; if (MK.name) return sv.name[i]; far_copy(&c, fin_text + i, 1, FIN_BANK); return c; }
+/* 0: the text is at its end */
+static uint8_t line_begin(uint8_t row) {
+    uint8_t c; uint16_t i, w = 0;
+    MK.at = MK.end; MK.name = MK.bold = 0;
+    c = char_at(MK.at);
+    if (!c) return 0;
+    if (c == '*') { MK.bold = 1; MK.at++; }
+    for (i = MK.at; (c = char_at(i)) != '\n'; i++) if (c != '@') { letter(c); w += g_adv; }
+    MK.end = i + 1; MK.row = row;
+    if (i == MK.at) return 1;
+    if (char_at(MK.at) == '@') {
+        MK.name = 1; MK.at = 0;
+        for (w = 0, i = 0; (c = sv.name[i]); i++) { if (c < 32 || c > 126) return 1; letter(c); w += g_adv; }
+        if (w > 158) return 1;
     }
-    for (i = 0; i < 20; i++) if (c[i] == ' ') c[i] = NOTHING;
+    memset(LINE, 0, 640); memset(MK.cells, NOTHING, 40);
+    MK.x = (160 - (uint8_t)w) >> 1;
+    MK.cell = MK.x >> 3; MK.stop = (uint8_t)(MK.x + (uint8_t)w + 8) >> 3;       /* (nor does it always end where the next one begins) */
+    if (MK.cell && !(MK.x & 7)) MK.cell--;                /* (a letter can begin a little further left) */
+    MK.busy = 1;
+    return 1;
+}
+static void line_more(void) {
+    uint8_t c, i, x, y, b, col[64], *p;
+    uint16_t m;
+    if (MK.busy == 1) {
+        c = char_at(MK.at);
+        if (!c || c == '\n') { MK.busy = 2; return; }
+        MK.at++; letter(c);
+        if (g_n) far_copy(col, fin_gdat + g_at, g_n << 2, FIN_FONT_BANK);
+        for (i = 0; i < g_n; i++) {
+            x = MK.x + g_x + i; b = 0x80 >> (x & 7);
+            for (c = 0; c < 2; c++) {
+                p = LINE + ((uint16_t)(x >> 3) << 4) + c;
+                m = col[(i << 2) + c * 2] | (uint16_t)col[(i << 2) + c * 2 + 1] << 8;
+                for (y = 0; m; y++, m >>= 1, p += 2) { if (y == 8) p += 304; if (m & 1) *p |= b; }
+            }
+        }
+        MK.x += g_adv;
+        return;
+    }
+    for (c = 0; c < 2; c++) {
+        i = MK.slot < 128 ? MK.slot : MK.slot + FIN_LAND;
+        if (++MK.slot == FIN_NT) MK.slot = 0;
+        MK.cells[MK.cell + c * 20] = i;
+        set_bkg_data(i, 1, LINE + (uint16_t)(MK.cell + c * 20) * 16);
+    }
+    if (++MK.cell == MK.stop) {
+        sky_row(MK.row, MK.cells); sky_row(MK.row + 1, MK.cells + 20);
+        MK.busy = 0;
+    }
+}
+/* what comes up in the next two rows: 0 the text; then nothing for a while, until the letters are out of sight; then the title in their tiles */
+#define ST_LOGO 9
+#define ST_END (ST_LOGO + 1)
+static void next_line(uint8_t row) {
+    uint8_t i, c[20];
+    memset(c, NOTHING, 20); sky_row(row, c); sky_row(row + 1, c);
+    if (!stage) { if (line_begin(row)) return; }
+    if (++stage != ST_END) return;
+    tiles(256, FIN_LOGO, fin_logo);
+    for (i = 0; i < 9; i++) { far_copy(c, fin_logo_c + (uint16_t)i * 20, 20, FIN_BANK); sky_row(row + i, c); }
+    memset(c, NOTHING, 20); for (; i < 16; i++) sky_row(row + i, c);        /* (the map goes round: the last lines of the text) */
 }
 void credits(void) BANKED {
-    uint8_t i, k, cells[32], left = 0;
+    uint8_t i, k, cells[32], left = 0, pace, third = 0;
     sv.met |= MET_FINALE; slot_write();
     split_set(0);
     lcd_off();
     memset(shadow_OAM, 0, 160);
     HIDE_WIN; SPRITES_8x8;
-    gfx_font(0); gfx_hero(24);
+    gfx_hero(24);
     dog_frame(T_DOG, 4); dog_frame(T_DOG + 4, 5);
     far_copy(MM.p.scratch + 64, npc_fig[NPC_CLAUDE], 128, NPC_BANK); set_sprite_data(T_CLAUDE, 8, MM.p.scratch + 64);
     far_copy(circle, fin_circle, 24, FIN_BANK);
@@ -193,7 +229,10 @@ void credits(void) BANKED {
         set_tiles(0, 14 + i, 32, 1, (uint8_t *)0x9800, cells);
     }
     BGP_REG = 0xFF; OBP0_REG = 0xFF; OBP1_REG = 0xFF;
-    t = walk = off = 0; scy = stage = over = 0; have[0] = have[1] = 255; fage = 255;
+    MK.end = 0; MK.slot = MK.busy = 0; pace = 0;
+    t = walk = 0; scy = stage = over = 0; have[0] = have[1] = 255; fage = 255;
+    next_line(SKY >> 3); while (MK.busy) line_more();
+    next_line((SKY >> 3) + 2);
     strips();
     SHOW_BKG; SHOW_SPRITES;
     split_set(2);
@@ -206,22 +245,21 @@ void credits(void) BANKED {
         if (t == 8) { BGP_REG = 0x6F; OBP0_REG = 0xF9; OBP1_REG = 0xF9; } else if (t == 16) { BGP_REG = 0x1B; OBP0_REG = 0xE0; OBP1_REG = 0xE0; }
         if (!over) {
             k = key_down();
-            if (!(t & 1)) walk++;
-            if (k & J_START && t > 60 && stage < 3) {     /* on to the title */
+            if (++third == 3) { third = 0; walk++; }
+            if (k & J_START && t > 60 && !stage) {     /* on to the title */
                 memset(cells, NOTHING, 20); for (i = 0; i < 32; i++) sky_row(i, cells);
-                off = 0xFFFF; stage = ST_LOGO - 1;
+                stage = ST_LOGO; MK.busy = 0;
             }
-            if (!(t & 3) || (k & J_A && t > 60)) {
-                scy++;
-                if (stage >= ST_END && !--left) {
+            if (MK.busy) line_more();
+            if (++pace >= (k & J_A && t > 60 ? 1 : SLOW) && !(MK.busy && (scy & 15) == 15)) {
+                pace = 0; scy++;
+                if (stage == ST_END && !--left) {
                     over = 1; for (i = O_STAR; i < 40; i++) shadow_OAM[i].y = 0;
                     dog_frame(T_DOG, 6); dog_frame(T_DOG + 4, 7); hero_pose(1); sfx(SFX_REVEAL); wait_release();
                     OBP1_REG = 0x90;
-                } else if (!(scy & 7)) {
-                    k = stage;
-                    next_row(cells);
-                    sky_row((scy >> 3) + (SKY >> 3), cells);
-                    if (stage == ST_END && k < ST_END) left = SKY - 64 - LOGO_Y;      /* the last row of the title is in its place: so many lines more */
+                } else if (!(scy & 15) && stage < ST_END) {
+                    next_line((scy >> 3) + (SKY >> 3) + 2);        /* two rows ahead */
+                    if (stage == ST_END) left = SKY + 16 - LOGO_Y;       /* so many lines until the title is in its place */
                 }
             }
             if (!over) stars();

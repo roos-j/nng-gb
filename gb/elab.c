@@ -434,11 +434,11 @@ static uint8_t do_apply_at(uint8_t loc) {
 }
 
 /* count binders of a type */
-static uint8_t nbinders(const uint8_t *ty0, uint8_t only_prem) {
+static uint8_t nbinders(const uint8_t *ty0) {
     uint8_t *tmp = ES->tmp, *prem = ES->pcopy[1], *rest = ES->rest[1], k, n = 0;
     memcpy(tmp, ty0, tlen(ty0));
     while ((k = peel(tmp, prem, rest))) {
-        if (k == 1) { if (only_prem) break; memmove(tmp, tmp + 2, tlen(tmp) - 2); }
+        if (k == 1) { memmove(tmp, tmp + 2, tlen(tmp) - 2); }
         else memcpy(tmp, rest, tlen(rest));
         n++;
     }
@@ -452,8 +452,8 @@ static uint8_t do_apply(void) {
     if (!elab_node(0, 0, 255)) return E_FAIL;
     memcpy(ty0, ES->tb[0], tlen(ES->tb[0]));
     memcpy(&ES->base, G, sizeof(Goal));
-    nb = nbinders(ty0, 0);
-    tc = nbinders(G->t, 1);
+    nb = nbinders(ty0);
+    tc = nbinders(G->t);              /* (all of them: the goal may be word for word what the theorem says) */
     memcpy(ES->sm2, ES->msub, 26); s_p = ES->mptr; s_n = ES->mnext; s_h = ES->nholes; s_nat = ES->natmask;
     for (i = nb > tc ? nb - tc : 0; i <= nb; i++) {
         memcpy(ES->msub, ES->sm2, 26); ES->mptr = s_p; ES->mnext = s_n; ES->nholes = s_h; ES->natmask = s_nat;
