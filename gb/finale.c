@@ -40,7 +40,8 @@ uint8_t fin_scy, fin_stage, fin_over;                       /* (not static: the 
 static uint16_t t, walk;           /* pictures shown; pixels gone */
 /* scy: the line of the sky at the top of the screen; over: the title stands */
 static uint16_t off;
-static char buf[48];
+/* in the memory of the screens, not in variables of its own: those would be taken from the stack of the levels */
+#define buf ((char *)MM.p.scratch + 256)
 
 static void strips(void) {
     static uint8_t which;
@@ -135,7 +136,7 @@ static void moon(void) {
 }
 /* one firework after the other, in place of the stars */
 static uint8_t fx, fy, fage = 255;
-static int8_t circle[24];
+#define circle ((int8_t *)MM.p.scratch + 320)
 static void fireworks(void) {
     uint8_t k;
     if (fage > 47) { fage = 0; fx = 24 + (rand() & 31) + (rand() & 1 ? 100 : 0); fy = 40 + (rand() & 31); sfx(SFX_WIND); }

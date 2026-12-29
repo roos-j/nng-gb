@@ -69,7 +69,10 @@ elif __name__ == '__main__':
         if gb.hud()[0] == 'Claude': break
         gb.p.button('up', delay=2); gb.tick(3)
     check('  Claude is there', gb.hud() == ['Claude', '\tA:pet B:outside'], gb.hud()); gb.shot('/tmp/f_house.png'); said = set()
-    for _ in range(9): gb.press('a', 8); said.add(tuple(gb.hud())); gb.tick(70)
+    for _ in range(80):                                            # (the dog comes by and wants to be petted, too: then wait)
+        if len(said) == 8: break
+        if gb.hud()[0] != 'Claude': gb.tick(20); continue
+        gb.press('a', 8); said.add(tuple(gb.hud())); gb.tick(200)
     check('  and says something else every time', len(said) == 8 and all(len(x) <= 20 for s in said for x in s), said)
     gb = begin(1); gb.press('a', 300)
     for _ in range(60):
