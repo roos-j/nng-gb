@@ -298,7 +298,7 @@ pick:
     dirty = 1;
     while (1) {
         if (dirty) {
-            cls(); header(stmt ? "Copy a statement" : "Copy a number");
+            cls(); header("Copy from stmt");
             if (which < top) top = which;
             do {                                      /* the first one that lets the chosen one be seen whole */
                 vw_begin(1, 12);
@@ -307,7 +307,7 @@ pick:
             } while (top++ < which);
             if (top > which) top = which;
             vw_end();
-            keys(16, "Copy from statement"); keys(17, "A:choose SEL:help");
+            keys(17, "A:choose SEL:help");
             flush(); dirty = 0;
         }
         k = getkey();

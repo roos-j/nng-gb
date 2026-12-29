@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 88, 333 texts
+// Natural Number Game Boy, build 89, 333 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -165,10 +165,10 @@
 "Left, right: its neighbours." = "Left, right: its neighbours."
 "A: take it." = "A: take it."
 "B: back." = "B: back."
+"Copy from stmt" = "Copy from stmt"
+"A:choose SEL:help" = "A:choose SEL:help"
 "Copy a statement" = "Copy a statement"
 "Copy a number" = "Copy a number"
-"Copy from statement" = "Copy from statement"
-"A:choose SEL:help" = "A:choose SEL:help"
 "▲▼◄► choose a part" = "▲▼◄► choose a part"
 "A:take B:back SEL:help" = "A:take B:back SEL:help"
 "That is a number." = "That is a number."

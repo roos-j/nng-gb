@@ -1,6 +1,6 @@
 // The levels of the original game: titles, introductions, hints, conclusions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 88, 371 texts
+// Natural Number Game Boy, build 89, 371 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.

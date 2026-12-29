@@ -90,7 +90,7 @@ if __name__ == '__main__':
     # ---- done by itself, and SELECT: copying statements and parts of them
     gb, P = start(L); st = goal_state(gb); print([eng.show(e) for e in st])
     P.choose_tactic(av(L), 'have'); P.choose_index(0); gb.tick(30); gb.press('select', 30)
-    check('SELECT: the statements to copy from', gb.has('Copy a statement') and any(r.startswith('⊢') for r in gb.text()) and any(r.startswith('ha') for r in gb.text()), gb); gb.shot('/tmp/copy1.png')
+    check('SELECT: the statements to copy from', gb.has('Copy from stmt') and any(r.startswith('⊢') for r in gb.text()) and any(r.startswith('ha') for r in gb.text()), gb); gb.shot('/tmp/copy1.png')
     gb.press('select', 40); check('  its help', gb.has('Copying') and gb.has('Pick a statement'), gb); gb.shot('/tmp/copy2.png'); gb.press('b', 30)
     gb.press('a', 30); gb.shot('/tmp/copy3.png'); gb.press('a', 60)
     check('  the whole goal: done at once', goal(gb) == squash(eng.show(st[0])) and gb.has('A:tactic'), gb)
