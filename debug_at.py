@@ -4,7 +4,7 @@ from pyboy import PyBoy
 import drive2, replay as RP
 from drive2 import GB, Player, GB_TACTICS, cursor_row, nav_to_world
 
-AWAY_SMALL = 93 + 39 - 1 + 11             # as in gb/save.h: theorems, tactics, worlds
+AWAY_SMALL = sum(int(__import__('re').search(rf'#define {n} (\d+)', open('/home/claude/nng2/gb/data.h').read())[1]) for n in ('NLEMMAS', 'NTACTICS', 'NWORLDS'))      # as in gb/save.h
 def gb_with_progress(upto):
     gb = GB.__new__(GB)
     gb.p = PyBoy(__import__('os').environ.get('NNG_ROM','/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False)
@@ -16,7 +16,7 @@ def gb_with_progress(upto):
     name = [ord(c) for c in 'TEST'] + [0] * 5
     N = len(RP.LEVELS)
     done = [0 if i == upto else 1 for i in range(N)]
-    data = [ord(c) for c in 'NGBE'] + name + done + [5] * N + [0xFF, 0x0F] + [w, upto - first] + [0xFF, 0x07, 0, 0] + [int(os.environ.get('SHOP', '0'), 0) & 255, int(os.environ.get('SHOP', '0'), 0) >> 8] + [0] * 23
+    data = [ord(c) for c in 'NGBF'] + name + done + [5] * N + [0xFF, 0x0F] + [w, upto - first] + [0xFF, 0x07, 0, 0] + [int(os.environ.get('SHOP', '0'), 0) & 255, int(os.environ.get('SHOP', '0'), 0) >> 8] + [0] * 23
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     o = int(os.environ.get('OPTS', '0'))           # the settings: 1 no music, 2 small font (the driver cannot read it), 4 no animations
     for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b

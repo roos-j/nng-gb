@@ -16,7 +16,7 @@ CASES = [(E(EQ, mul(A, n(1)), A), ['mul_one']), (E(EQ, add(A, n(0), B), add(n(0)
          (E(NE, E(SUCC, A), n(0)), ['succ_ne_zero']), (E(EQ, E(SUCC, add(A, B)), E(SUCC, add(B, A))), ['add_comm']), (E(AND, E(LE, n(0), A), E(EQ, add(A, n(0)), A)), ['zero_le']),
          (E(EX, v('x'), E(EQ, add(A, n(0)), v('x'))), []), (E(EQ, add(A, B, C, A, B), add(B, A, B, C, A)), AC), (E(EQ, add(A, B), C), ['mul_one'])]
 def main(limit=1.4, packs=0):
-    os.environ['SHOP'] = hex(packs << 13)
+    os.environ['SHOP'] = hex(packs << 14)
     LV = 100; gb = gb_with_progress(LV); goto_level(gb, LV); P = Player(gb); P.level_start(); bad = 0
     P.level_start(); a = int(re.search(r'(\w{8})\s+_MM\s', MAPT)[1], 16) + 1280; m = gb.p.memory
     av = gb_avail(LV)

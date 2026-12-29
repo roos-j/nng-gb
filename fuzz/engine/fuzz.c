@@ -68,19 +68,19 @@ static int mktree(int d,int ulem){ int n=TT->ntn++; TNode*t=&TT->tn[n]; if(n>=9)
  if(ulem&&R(2)){t->kind=TK_LEM;t->ref=R(NLEMMAS);}else{ if(!st.g[0].nh)return -1; t->kind=TK_HYP;t->ref=R(st.g[0].nh);} t->nargs=0;
  int na=R(4); for(int i=0;i<na&&i<MAXARG;i++){int k=R(5);int c; if(k<2){ if(TT->ntn>=9||TT->numptr>80)return -1; c=TT->ntn++; uint8_t b[60];nsc=0;int l=mk(b,1,0); if(R(4)==0){b[0]=HOLE_TOK;l=1;} memcpy(TT->numpool+TT->numptr,b,l);TT->tn[c].kind=TK_NAT;TT->tn[c].ref=TT->numptr;TT->tn[c].nargs=0;TT->numptr+=l;}
   else if(k==2||d>=2){if(TT->ntn>=9)return -1;c=TT->ntn++;TT->tn[c].kind=TK_HOLE;TT->tn[c].nargs=0;} else c=mktree(d+1,ulem); if(c<0)return -1; t=&TT->tn[n]; t->arg[t->nargs++]=c;} return n;}
-static const char*names[]={"intro","cases","induction","use","exact","apply","apply at","rw","rw at","have","clear","tauto","have_prop","by_cases","constructor","norm_num","strong","symm","trivial","nth","assumption","contradiction","obtain"};
-static int act(int a,uint32_t seed){ uint32_t sv=rs; int r; rs=seed; Goal*g=&st.g[0]; uint8_t b[600]; err_msg=0;
+static const char*names[]={"intro","cases","induction","use","exact","apply","apply at","rw","rw at","have","clear","tauto","have_prop","by_cases","constructor","norm_num","strong","symm","trivial","nth","assumption","contradiction","obtain","intros"};
+static int act(int a,uint32_t seed){ uint32_t sv=rs; int r; rs=seed; Goal*g=&st.g[0]; uint8_t b[600]; err_msg=0; memset(&es_work,0x41,sizeof es_work); /* whatever was there: each tactic must begin afresh */
  switch(a){case 0:r=t_intro();break;case 1:if(!(g->nh+g->nv)){r=1;break;}r=t_cases(R(g->nh+g->nv));break;case 2:{if(!g->nv){r=1;break;}int i=R(g->nv);char v=g->v[i],gn=0;if(g->nv>1&&R(2)){gn=g->v[(i+1)%g->nv];}r=t_induction(v,gn);break;}
  case 3:nsc=0;mk(b,2,0);r=t_use(b);break;
  case 4:r=x_exact();break;case 5:r=x_apply(0);break;case 6:r=x_apply(1+R(g->nh));break;case 7:r=x_rw(R(2),0,0);break;case 8:r=x_rw(R(2),1+R(g->nh),0);break;case 9:r=x_have();break;
  case 10:if(!g->nh){r=1;break;}r=t_clear(R(g->nh));break;case 11:r=t_tauto();break;
  case 12:nsc=0;mk(b,2,1);r=t_have_prop(b);break;case 13:nsc=0;mk(b,2,1);r=t_by_cases(b);break;case 14:r=t_constructor();break;case 15:r=t_norm_num(R(g->nh+1));break;
- case 16:if(!g->nv){r=1;break;}r=t_strong(g->v[R(g->nv)]);break;case 17:r=t_symm(R(g->nh+1));break;case 18:r=x_trivial();break;case 19:r=x_rw(R(2),R(g->nh+1),1+R(3));break;case 20:r=x_assumption();break;case 21:r=x_contradiction();break;case 22:r=g->nh?t_obtain(1+R(g->nh)):1;break;}
+ case 16:if(!g->nv){r=1;break;}r=t_strong(g->v[R(g->nv)]);break;case 17:r=t_symm(R(g->nh+1));break;case 18:r=x_trivial();break;case 19:r=x_rw(R(2),R(g->nh+1),1+R(3));break;case 20:r=x_assumption();break;case 21:r=x_contradiction();break;case 22:r=g->nh?t_obtain(1+R(g->nh)):1;break;case 23:r=t_intros();break;}
  rs=sv; return r;}
-int main(int argc,char**argv){ long N=atol(argv[1]); rs=argc>2?atoi(argv[2]):7; long okc[23]={0},bad=0,tried[23]={0},alpha=0;
+int main(int argc,char**argv){ long N=atol(argv[1]); rs=argc>2?atoi(argv[2]):7; long okc[24]={0},bad=0,tried[24]={0},alpha=0;
  for(long it=0;it<N&&bad<12;it++){ memset(&st,0,sizeof st); st.ng=1; Goal*g=&st.g[0]; g->nv=R(4); 
   static const char vp[]="xycdab"; int of=R(6); for(int i=0;i<g->nv;i++)g->v[i]=vp[(of+i)%6]; nfv=g->nv;memcpy(FV,g->v,nfv);
-  int a=R(23); int ex=a>=4&&a<=9||a==19; g->nh=(ex||a==6)?1+R(3):R(4);
+  int a=R(24); int ex=a>=4&&a<=9||a==19; g->nh=(ex||a==6)?1+R(3):R(4);
   for(int i=0;i<g->nh;i++){g->h[i].name[0]='h';g->h[i].name[1]='1'+i;mk(g->h[i].e,3,1);} mk(g->t,3,1);
   int ulem=0; TT->ntn=0;TT->numptr=0; if(ex){ulem=R(3)==0; if(mktree(0,ulem)<0)continue;
     if((a==7||a==8||a==19)&&R(2)&&!ulem){ /* make the head an equation */ uint8_t b[600];bt=b;bl_=0;nsc=0; int q=R(3); for(int i=0;i<q;i++){E(T_ALL);uint8_t v=BN[R(6)];E(v);scope[nsc++]=v;} E(T_EQ);term(1);term(0);nsc=0; if(bl_<30){memcpy(g->h[TT->tn[0].ref].e,b,bl_);g->h[TT->tn[0].ref].e[bl_]=0;} }
@@ -92,4 +92,4 @@ int main(int argc,char**argv){ long N=atol(argv[1]); rs=argc>2?atoi(argv[2]):7; 
   /* the same with other letters for the quantifiers */
   st=s0; *TT=t0; if(!uniq(&st.g[0]))continue; {State u=st; int r2=act(a,seed); alpha++; if(a==12||a==13)continue; if((r==E_OK)!=(r2==E_OK)||(r==E_OK&&!eqst(&s1,&st))){ if(a==15||a==11)continue; printf("ALPHA %s r=%d %d %s\n",names[a],r,r2,err_msg?err_msg:"");ss(&s0);printf(" =>\n");ss(&s1);printf(" other\n");ss(&u);printf(" =>\n");ss(&st);bad++;}}
   nx:;}
- for(int i=0;i<23;i++)printf("%s %ld/%ld  ",names[i],okc[i],tried[i]);printf("\nalpha %ld bad %ld\n",alpha,bad);return bad!=0;}
+ for(int i=0;i<24;i++)printf("%s %ld/%ld  ",names[i],okc[i],tried[i]);printf("\nalpha %ld bad %ld\n",alpha,bad);return bad!=0;}

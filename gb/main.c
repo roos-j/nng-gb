@@ -222,7 +222,7 @@ void build_tactics(void) {
     for (uint8_t p = 0; p < 2; p++) {
         for (j = 0; j < NTACTICS; j++) {
             i = tac_order[j];
-            if (tactic_available(i, cur_level) && !tactic_hidden[i] && is_away(AWAY_TAC(i)) == p) tac_avail[ntac++] = i;
+            if (tactic_available(i, cur_level) && !TACTIC_HIDDEN(i) && is_away(AWAY_TAC(i)) == p) tac_avail[ntac++] = i;
         }
         if (!p) tshown = ntac;
     }
@@ -249,7 +249,7 @@ static void tac_doc(uint8_t r) {
     uint8_t i = row_at(r);
     if (i == tshown && !tac_all) { sfx(SFX_ERR); return; }
     i = tac_avail[i];
-    sfx(SFX_MOVE); show_text_id(tactic_docs[i], tactic_names[i], "A:back"); wait_release();
+    sfx(SFX_MOVE); show_text_id(TACTIC_DOC(i), tactic_names[i], "A:back"); wait_release();
 }
 /* the index in tac_avail */
 static uint8_t choose_tactic(const char *title, uint8_t start) {
@@ -839,10 +839,12 @@ static uint8_t execute_(void) {
     case TAC_CONSTRUCTOR: return t_constructor();
     case TAC_EXFALSO: return t_exfalso();
     case TAC_NORM_NUM: return t_norm_num(cf.loc);
-    case TAC_SIMP_ALL: {
+    case TAC_INTROS: case TAC_SIMP_ALL: {
         uint8_t r;
+        if (cf.t == TAC_INTROS) { r = t_intros(); goto whole; }
         memset(scr[14], ' ', 80); put(0, 14, "Simplifying...", 0); flush();
         r = t_simp_all();
+    whole:
         if (r != E_OK) { pop_undo(); push_undo(); }
         return r;
     }

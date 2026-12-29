@@ -21,7 +21,7 @@ def as_before(data):
 def sandbox(files=(), magic='F'):
     """the file manager; files: (name, bytes) as an old build left them"""
     gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', '/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
-    data = [ord(c) for c in 'NGBE'] + [ord(c) for c in 'SB\0'] + [0] * 6 + [1] * N + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x7F, 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'SB\0'] + [0] * 6 + [1] * N + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x7F, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA010 + i] = b
     if files and magic in 'GH':                           # as build 74 left them, and as this one does
         a = 0xA004 + 20 * 17 + 8 * 12; m[15, 0xA000] = ord('S'); m[15, 0xA001] = ord(magic); m[15, 0xA002] = len(files)

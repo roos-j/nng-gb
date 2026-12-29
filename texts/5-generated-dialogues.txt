@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 82, 120 texts
+// Natural Number Game Boy, build 83, 122 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -456,6 +456,11 @@ clear.
 
 What you do not need must go. My desk is always empty.
 
+### alfons.sold.intros
+intros.
+
+Everybody comes in at once. I prefer to enter alone.
+
 ### alfons.sold.simp-pack-1
 Now simp knows more about * and ≤.
 
@@ -525,6 +530,10 @@ simp looks at one thing. This one looks at all of them. Later.
 It makes things disappear.
 
 Only what you do not need.
+
+### alfons.not-yet.intros
+// a tactic that cannot be bought yet
+They all wait at the door. Soon you can let them in together.
 
 ### alfons.not-yet.simp-pack-1
 // a tactic that cannot be bought yet

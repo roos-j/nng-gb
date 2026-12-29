@@ -607,10 +607,11 @@ uint8_t x_apply(uint8_t loc) BANKED { ENTER; LEAVE(loc ? do_apply_at(loc) : do_a
 uint8_t x_rw(uint8_t rev, uint8_t loc, uint8_t nth) BANKED { ENTER; LEAVE(do_rw(rev, loc, nth)); }
 uint8_t x_trivial(void) BANKED { ENTER; LEAVE(do_trivial()); }
 /* some hypothesis is the goal */
-uint8_t x_assumption(void) BANKED {
+static uint8_t do_assumption(void) {
     for (uint8_t i = 0; i < G->nh; i++) if (unify(G->h[i].e, G->t, 1)) { close_goal(); return E_OK; }
     err_msg = M34; return E_FAIL;
 }
+uint8_t x_assumption(void) BANKED { ENTER; LEAVE(do_assumption()); }
 /* the hypotheses clash: False; P and P -> False; a = b and a <> b; a <> a; 0 = succ n; a false equation of numbers */
 static uint8_t clash(void) {
     uint8_t i, j, a;
@@ -631,10 +632,11 @@ static uint8_t clash(void) {
     }
     return 0;
 }
-uint8_t x_contradiction(void) BANKED {
+static uint8_t do_contradiction(void) {
     if (clash()) { close_goal(); return E_OK; }
     err_msg = M35; return E_FAIL;
 }
+uint8_t x_contradiction(void) BANKED { ENTER; LEAVE(do_contradiction()); }
 
 /* the original's own decide never fails (it does nothing then); here, as in plain Lean, it does */
 uint8_t x_decide(void) BANKED {

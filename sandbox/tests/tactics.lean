@@ -65,3 +65,6 @@ example (p q : Prop) (h : p ∧ (q ∨ False)) : q ∧ p := by
     exact h1
   exfalso
   exact h2
+theorem intros_stop (p : Prop) (h : ¬ p) : ∀ x : MyNat, x = x → ¬ p := by
+  intros
+  exact h

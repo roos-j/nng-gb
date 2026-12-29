@@ -21,7 +21,7 @@
 #define RW_AT_LEVEL 8
 #define GEN_LEVEL 71
 #define NWORLDS 11
-#define NTACTICS 38
+#define NTACTICS 39
 #define NHINTS 177
 #define TEXT_GAME 0
 #define TEXT_PACK1 12
@@ -39,8 +39,10 @@
 #define R_FIRST 5               /* the first rewrite with the key theorem names the variable c */
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC 25
-#define NSHOP 13
-#define OWN_PACK1 13          /* bits of shop_owned behind the tactics: the simp packs */
+#define TACTIC_DOC(t) (uint16_t)(646 + (t))          /* (bank 0 is full: no tables) */
+#define TACTIC_HIDDEN(t) ((t) == TAC_XYZZY)
+#define NSHOP 14
+#define OWN_PACK1 14          /* bits of shop_owned behind the tactics: the simp packs */
 #define NO_NORM(l) ((l) == 82 || (l) == 83 || (l) == 84 || (l) == 94 || (l) == 96)      /* norm_num does all that these levels are about: automation there */
 #define PRE_ALGO(w) ((w) < 5)      /* the worlds before Algorithm World: simp, simp_add, decide, tauto and trivial are automation there: no style marks, no bonus */
 #define PRE_DIV(w) ((w) < 9)       /* the worlds before Divisibility World: ring, simp_all and norm_num as well */
@@ -82,6 +84,7 @@
 #define TAC_RWA 35
 #define TAC_SIMP_ALL 36
 #define TAC_CLEAR 37
+#define TAC_INTROS 38
 
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;
@@ -95,8 +98,6 @@ extern const Level levels[NLEVELS];
 extern const Hint hints[];
 extern const World worlds[NWORLDS];
 extern const char * const tactic_names[NTACTICS];
-extern const uint16_t tactic_docs[NTACTICS];
-extern const uint8_t tactic_hidden[NTACTICS];
 #define NDEFS 10
 typedef struct { const char *name; uint8_t intro; uint16_t doc; } Def;
 extern const Def defs[NDEFS];

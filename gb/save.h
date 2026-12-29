@@ -23,7 +23,7 @@ typedef struct {
 /* bits of away: a theorem i is i; then the tactics, then the worlds, whose theorems can be put away all together */
 #define AWAY_TAC(t) (NLEMMAS + (t))
 #define AWAY_WORLD(w) (NLEMMAS + NTACTICS + (w))
-#define AWAY_SMALL (NLEMMAS + NTACTICS + NWORLDS)       /* not the library's: the small font. One more bit is free */
+#define AWAY_SMALL (NLEMMAS + NTACTICS + NWORLDS)       /* not the library's: the small font. No bit is free behind it */
 void flip_away(uint8_t k) BANKED;
 uint16_t retire(void) BANKED;                  /* on the world map: what no later world needs is put away, once. Which worlds have just been completed */
 #define ALL_FRESH 0x7FF
@@ -51,7 +51,7 @@ void cheat_win(uint8_t lvl) BANKED;
 uint16_t wallet_of(const Save *s) BANKED;
 uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */
 uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BANKED;     /* score, coins, best steps, the save, and the screen that shows them */
-void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build: NGB2 to NGBD */
+void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build: NGB2 to NGBE */
 extern Save sv;
 extern uint8_t cur_slot;
 #define SHOP_BITS(s) ((s)->shop | (uint16_t)(s)->shop2 << 8)

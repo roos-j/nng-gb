@@ -1,6 +1,6 @@
 """Which automation costs the style marks, where, and what the results say about it."""
 import sys, os; sys.path.insert(0, '/home/claude/nng2')
-os.environ['SHOP'] = '0x3FFF'
+os.environ['SHOP'] = '0x7FFF'
 from debug_at import *
 import re
 ok = True

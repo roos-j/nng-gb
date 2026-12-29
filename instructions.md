@@ -463,3 +463,9 @@ exact wording was not kept; they are summarized.
 - **2026-12-28 16:28-16:35** — The user heard the shop's music again and wants proposals for another one: smooth, and like a shop.
 - **2026-12-28 16:40-16:48** — More proposals for the shop's music: a Turkish bazaar with shady dealings, mischievous pieces, and The Entertainer in several arrangements (smooth, capricious, slower).
 - **2026-12-28 16:52** — Build 82: the shop has Tárrega's Capricho árabe in place of the Habanera.
+- **2026-12-28 18:14** — The user asked for the texts of build 82 as files again.
+- **2026-12-28 18:23-18:25** — Build 83: `intros` in the shop, and `assumption` finds hypotheses with quantifiers.
+  - `intros` (10 coins, after Implication World) introduces everything in front of the goal in one step, all of it or nothing. As in Lean it does not open `≠` and `¬`; the sandbox's `intros` did, and is now like Lean, too.
+  - `assumption` and `contradiction` compared statements with quantifiers in cartridge RAM without switching it on, so in "Prime or composite" the hypothesis was not found. The fuzz test of the engine now fills that memory with garbage before each step.
+  - Save format NGBF, because the simp packs and the library's marks move by one; NGBE is converted.
+  - Bank 0: two tables of the tactics are formulas now.

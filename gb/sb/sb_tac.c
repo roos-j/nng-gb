@@ -68,9 +68,8 @@ static void ta_intro(Syn *t) {
         if (t->a) {
             for (;;) {
                 SbNode p;
-                E ty = meta_whnf(st_gtype(g));
-                sb_rd(ty, &p);
-                if (TAG(p) != T_PI) break;
+                sb_rd(meta_inst(st_gtype(g)), &p);
+                if (TAG(p) != T_PI && TAG(p) != T_LET) break;       /* (not unfolded, as in Lean) */
                 st_intro1(g, 0xFFFF, &ng); g = ng;
             }
         } else { st_intro1(g, 0xFFFF, &ng); g = ng; }

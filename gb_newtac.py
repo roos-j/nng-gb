@@ -1,6 +1,6 @@
-"""specialize, clear (free of charge, also undone), simp_all, repeat rw, and not P as it is shown and copied."""
-import os, sys; sys.path.insert(0, '/home/claude/nng2')
-os.environ['SHOP'] = '0x3FFF'
+"""specialize, clear (free of charge, also undone), simp_all, repeat rw, intros, not P as it is shown and copied, and assumption with quantifiers."""
+import os, sys, re; sys.path.insert(0, '/home/claude/nng2')
+os.environ['SHOP'] = '0x7FFF'
 from debug_at import *
 import drive2, gen
 ok = True
@@ -68,4 +68,23 @@ for _ in range(6): gb.press('up', 60)
 again = []
 for _ in range(6): r = [r for r in gb.text()[14:18] if r.startswith('►')]; again.append((r[0][1:].strip() if r else '', gb.text()[14:18])); gb.press('down', 60)
 check('  every row keeps its name while the state above changes', all(set(x.replace('►', ' ').strip() for x in b) <= {a for a, _ in seen} | {''} for _, b in seen) and [a for a, _ in seen] == [a for a, _ in again], (seen, again))
+# ---- intros: all at once, one step; all of it or nothing; "not" and "is not" stay closed, as in Lean
+goal = lambda: [r for r in gb.text() if r.startswith('⊢')][0].replace(' ', '')
+hyps = lambda: [r.split(':')[0].strip() for r in gb.text()[1:12] if re.match(r'h\w* :', r)]
+i = idx('dvd_bounds'); start(i); P.choose_tactic(None, 'have'); P.choose_index(0); gb.tick(40); V = [ord('a')], [ord('b')]; Z = [drive2.ZERO]; Q = lambda x, y: [drive2.EQ] + x + y
+drive2.enter_term(gb, [drive2.IMP] + Q(V[0], Z) + [drive2.IMP] + Q(V[1], Z) + [drive2.IMP] + Q(V[1], V[0]) + [drive2.NE] + V[0] + V[1], 1, ['a', 'b']); gb.tick(60)
+g0, h0 = goal(), hyps(); s0 = steps(); print(g0); P.choose_tactic(None, 'intros'); gb.tick(60); g1, h1 = goal(), hyps()
+check('intros: one step, and ≠ stays', steps() == s0 + 1 and line('intros') and g1 == '⊢a≠b' and len(h1) == len(h0) + 3, gb.text())
+gb.press('b', 60); check('  undone', (goal(), hyps()) == (g0, h0) and steps() == s0, gb.text())
+k = 0
+while '→' in goal() or '∀' in goal(): P.choose_tactic(None, 'intro'); gb.tick(60); k += 1
+check(f'  the same as {k} times intro', k > 1 and (goal(), hyps()) == (g1, h1), gb.text())
+n = steps(); P.choose_tactic(None, 'intros'); gb.tick(60); check('nothing left: an error, no step', gb.has('nothing to intro') and steps() == n, gb.text())
+i = idx('Not prime'); start(i); g0 = goal(); P.choose_tactic(None, 'intros'); gb.tick(60); check('¬ stays closed', gb.has('nothing to intro') and goal() == g0 and steps() == 0, gb.text())
+# ---- assumption and contradiction with quantifiers (they compared in memory that was switched off)
+i = idx('Prime or composite'); start(i, 2); P.choose_tactic(None, 'assumption'); gb.tick(100); check('assumption finds ∃ a, ...', gb.has('prime n') and not gb.has('Goal 1/2') and not gb.has('no such'), gb.text())
+start(i, 1); a = RP.run_level(i)[0].actions[0]; P.do(a[:-1], None, a[-1], None); gb.tick(60); check('  the same case again', gb.has('Goal 1/3'), gb.text())
+gb.press('b', 60); P.choose_tactic(None, 'contradiction'); gb.tick(60); check('contradiction: there is none', gb.has('Goal 1/2') and steps() == 1, gb.text())
+P.do(a[:-1], None, a[-1], None); gb.tick(60); P.choose_tactic(None, 'right'); gb.tick(40); P.choose_tactic(None, 'assumption'); gb.tick(100); check('  assumption with two of them', gb.has('Goal 1/2') and gb.has('¬'), gb.text())
+P.choose_tactic(None, 'contradiction'); gb.tick(100); check('contradiction finds ∃ and ¬ ∃', not gb.has('Goal 1/2') and not gb.has('clash'), gb.text())
 print('ALL OK' if ok else 'FAILED')

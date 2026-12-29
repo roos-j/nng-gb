@@ -1,6 +1,6 @@
 // The library: tactics, theorems and definitions that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 82, 46 texts
+// Natural Number Game Boy, build 83, 47 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -177,6 +177,17 @@ Summary
 clear h removes the hypothesis h.
 
 Use it when there are things in your way that you do not need any more, or when there are too many hypotheses. It does not count as a step.
+
+Bought in the shop. It costs no style marks and no bonus.
+
+### tactic.intros
+Summary
+
+intros introduces everything in front of the goal at once: every variable after ∀ and every hypothesis before →.
+
+If the goal is ∀ x, x = 0 → P x → Q x then intros gives you x and two hypotheses, and the goal becomes Q x. It is one step, no matter how much it introduces.
+
+It leaves a ≠ b and ¬ P as they are. Use intro to open them.
 
 Bought in the shop. It costs no style marks and no bonus.
 

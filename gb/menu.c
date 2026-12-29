@@ -188,7 +188,7 @@ static void overview(void) {
         for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) { if (sv.done[i]) n++; else all = 0; if (sv.done[i] == PERFECT) p++; }
         m += all;
     }
-    for (i = 0; i < NTACTICS; i++) if (!tactic_hidden[i]) {
+    for (i = 0; i < NTACTICS; i++) if (!TACTIC_HIDDEN(i)) {
         if (i < NCORE_TAC) { nt++; if (tactic_unlocked(i)) t++; } else if (tactic_unlocked(i)) sh++;
     }
     for (i = 0; i < NLEMMAS; i++) if (lemmas[i].strict && lemmas[i].intro != 255) { nth++; if (sv.done[lemmas[i].intro]) th++; }

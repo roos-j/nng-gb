@@ -33,9 +33,9 @@ uint16_t wallet_of(const Save *s) BANKED {
 #define PACK_1 NSHOP
 #define PACK_2 (NSHOP + 1)
 /* the order of the list */
-static const uint8_t shop_order[NITEMS] = {7, 12, 10, 2, 0, 8, 3, 1, 4, 5, 9, 11, PACK_1, PACK_2, 6};
+static const uint8_t shop_order[NITEMS] = {7, 12, 13, 10, 2, 0, 8, 3, 1, 4, 5, 9, 11, PACK_1, PACK_2, 6};
 /* the tactics come on sale in batches, in this order as one goes through the worlds */
-static const uint8_t shop_batch[NITEMS] = {0, 1, 0, 0, 1, 1, 5, 0, 0, 2, 0, 2, 0, 2, 4};
+static const uint8_t shop_batch[NITEMS] = {0, 1, 0, 0, 1, 1, 5, 0, 0, 2, 0, 2, 0, 0, 2, 4};
 static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list builds on is not named again) */
     0x010,      /* exfalso: Implication */
     0x108,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Power, Algorithm */
@@ -50,6 +50,7 @@ static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list b
     0x010,      /* rwa: Implication */
     0x140,      /* simp_all: Inequality, Algorithm */
     0x010,      /* clear: Implication */
+    0x010,      /* intros: Implication */
     0x144,      /* Simp pack 1: Multiplication, Inequality, Algorithm */
     0x300,      /* Simp pack 2: Algorithm, Divisibility */
 };
@@ -59,11 +60,11 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > 'E') ok = 0;
-    else if (r[3] == 'E') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > 'F') ok = 0;
+    else if (r[3] == 'F') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
     else convert(s, out);
     DISABLE_RAM;
-    out->magic[3] = 'E';
+    out->magic[3] = 'F';
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
@@ -95,6 +96,7 @@ static const char *const shop_blurb[NITEMS] = {
     "Rewrites, then closes the goal with a hypothesis.",
     "Simplifies the goal and all hypotheses with each other.",
     "Removes a hypothesis you do not need. Costs no step.",
+    "Introduces everything in front of the goal at once.",
     "Adds simp lemmas like a*1 = a, a \x0d 0 \x15 a = 0 and other lemmas helping with mul and ineq.",
     "Adds simp lemmas like a | a, a | 1 \x15 a = 1 and other lemmas helping with dvd.",
 };
@@ -153,7 +155,7 @@ uint8_t shop_screen(void) BANKED {
             k = shop_order[cur];
             if (greet) {
                 greet = 0; flush();
-                keeper_say(shop_owned == (1U << NITEMS) - 1 ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
+                keeper_say(shop_owned == (uint16_t)(0xFFFFU >> (16 - NITEMS)) ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
                 if (!(sv.met & MET_ALFONS)) { sv.met |= MET_ALFONS; slot_write(); }
                 continue;
             }
@@ -181,7 +183,7 @@ uint8_t shop_screen(void) BANKED {
                 else {
                     strcpy(back, "A:back");
                     sfx(SFX_MOVE);
-                    show_text_id(tactic_docs[NCORE_TAC + t], tactic_names[NCORE_TAC + t], back);
+                    show_text_id(TACTIC_DOC(NCORE_TAC + t), tactic_names[NCORE_TAC + t], back);
                 }
             } else if (lk) { sfx(SFX_MOVE); keeper_say(SECRET(t) ? KS_SECRET : KS_TEASE + t, 0, 0); }
             else if (own) { sfx(SFX_MOVE); keeper_say(KS_OWNED, 0, 0); }

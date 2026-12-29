@@ -5,7 +5,7 @@ seed=int(sys.argv[1]); T=float(sys.argv[2]); R=random.Random(seed)
 import numpy as np, re
 from PIL import Image
 REF={}
-os.environ['SHOP']='0x7FBF'
+os.environ['SHOP']='0xFFBF'
 from debug_at import *
 import drive2
 from eng import tlen

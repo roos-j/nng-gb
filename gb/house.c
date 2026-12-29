@@ -67,7 +67,7 @@ static uint8_t collect(uint8_t tab, uint8_t *total) {
     uint8_t n = 0, i, t = 0, w, last = 255;
     nlib = 0;
     if (tab == 0) {
-        for (i = 0; i < NTACTICS; i++) if (!tactic_hidden[i]) { t++; if (tactic_unlocked(i)) items[n++] = i; }
+        for (i = 0; i < NTACTICS; i++) if (!TACTIC_HIDDEN(i)) { t++; if (tactic_unlocked(i)) items[n++] = i; }
         nlib = n;
     } else if (tab == 1) {
         memset(has_n, 0, NWORLDS); memset(on_n, 0, NWORLDS);
@@ -174,7 +174,7 @@ void house_list(uint8_t tab) BANKED {
         if (tab == 1 && i & 0x80) i = AWAY_WORLD(i & 0x7F);
         else if (k & J_A) {
             sfx(SFX_MOVE);
-            if (tab == 0) show_text_id(tactic_docs[i], tactic_names[i], "A:back");
+            if (tab == 0) show_text_id(TACTIC_DOC(i), tactic_names[i], "A:back");
             else if (tab == 2) show_text_id(defs[i].doc, defs[i].name, "A:back");
             else lemma_detail(i);
             wait_release(); dirty = 1; continue;
@@ -286,6 +286,7 @@ uint32_t style_features(uint8_t t, uint8_t ct, uint8_t rev, uint8_t loc, uint8_t
     if (f == F_SHOP && (!st.blame || ct == TAC_CLAUDE)) st.blame = ct;
     if (ct == TAC_EXACTQ || ct == TAC_APPLYQ) { ct = ct == TAC_EXACTQ ? TAC_EXACT : TAC_APPLY; f = 1UL << ct; }      /* what it found is in TT */
     if (t == TAC_REPEAT || t == TAC_RRW) f |= 1UL << TAC_REPEAT;
+    if (ct == TAC_INTROS) f = 1UL << TAC_INTRO;
     if (ct == TAC_RWA) { ct = TAC_RW; f |= 1UL << TAC_RW; }           /* rwa counts as rw */
     if ((ct == TAC_RW || ct == TAC_NTH) && rev) f |= F_REV;
     if ((ct == TAC_RW || ct == TAC_NTH || ct == TAC_APPLY || ct == TAC_SYMM || ct == TAC_SIMP) && loc) f |= F_AT;

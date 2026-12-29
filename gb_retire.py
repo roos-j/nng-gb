@@ -8,7 +8,7 @@ N = len(RP.LEVELS); W = [l['world'] for l in RP.LEVELS]; FLT = 31; ok = True
 names = [n for n, _ in gen.lem_sorted]; TACS = gen.GB_TACTICS + gen.SHOP_TACTICS
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
-def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='E'):
+def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='F'):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     d = [100 if i in done else 0 for i in range(N)]; bits = [sum(1 << (b & 7) for b in away if b >> 3 == k) for k in range(18)]
     rev = sum(1 << w for w in range(11) if all(i in done or i == FLT for i in range(N) if W[i] in RP.PREREQ[w])) | 1
@@ -68,6 +68,10 @@ if __name__ == '__main__':
     ws = [0, 1, 2, 4, 3]; gb = boot(upto(ws), 255, 0, 0, 0, away=T('nth_rewrite', 'symm') + [len(names) + 24] + [names.index('add_comm')], ver='C')
     want = {n for n, x in gen.RETIRE.items() if x and not x & ~sum(1 << w for w in ws)}
     check(f'build 63 catches up: {len(want)} theorems, the tactics are back', state(gb) == (want | {'add_comm'}, {'symm'}, 0x7FF & ~0x1F), state(gb))
+    # build 82: intros came between the shop's tactics and the worlds
+    gb = boot(upto(order), 255, 0, 0, 0x7001, away=[names.index('add_comm'), len(names) + 38 + 2, len(names) + 38 + 11] + T('symm', 'clear'), ver='E'); m = gb.p.memory; o = sym('sv') + 13 + 2 * N + 8
+    b = [m[o + 25 + k] for k in range(4)] + [m[sym('sv') + 13 + 2 * N + 39 + N + k] for k in range(14)]; on = {k for k in range(144) if b[k >> 3] >> (k & 7) & 1}
+    check('build 82: what is bought and what is put away', (m[o], m[o + 1]) == (1, 0xD0) and on == {names.index('add_comm'), len(names) + 39 + 2, len(names) + 39 + 11} | set(T('symm', 'clear')), (m[o], m[o + 1], on))
     gb = boot(upto(order), 255, 0, 0, 0x7FF); gb.tick(300); check('worlds that were complete before: nothing happens', state(gb) == (set(), set(), 0), state(gb))
     gb = boot(upto([0, 1]), 255, 0, 0x7FC, away=[names.index('add_comm')]); gb.press('up', 200); check("one's own choice stays", state(gb)[0] == {'add_comm'}, state(gb))
     print('ALL OK' if ok else 'FAILED')

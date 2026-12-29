@@ -154,6 +154,7 @@ static const char *const kline[] = {
     "rwa.|It rewrites and is done at once.|I work like that, too.",
     "simp_all.|It looks at everything at once.|I always do.",
     "clear.|What you do not need must go. My desk is always empty.",
+    "intros.|Everybody comes in at once. I prefer to enter alone.",
     "Now simp knows more about * and \x0d.|Not as much as I do, but more than you.",
     "Now simp knows its way around divisors.|You are welcome.",
     /* what he says about each one while it is not for sale */
@@ -170,6 +171,7 @@ static const char *const kline[] = {
     "One letter more, one step less.|You will understand it one day.",
     "simp looks at one thing. This one looks at all of them. Later.",
     "It makes things disappear.|Only what you do not need.",
+    "They all wait at the door. Soon you can let them in together.",
     "simp is a good pupil. I could teach it a little more. Later.",
     "Even a good pupil can learn more. From me, of course.",
     "That? It is not on the shelf yet, and I do not talk about it."

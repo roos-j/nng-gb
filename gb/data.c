@@ -507,11 +507,9 @@ const World worlds[NWORLDS] = {
   {"Divisibility World", "Div", "Divisibility", 82, 12, 247, 10},
   {"Temple of Primes", "Prime", "Primes", 94, 7, 759, 11},
 };
-const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","constructor","by_cases","strong_induction","xyzzy","specialize","exfalso","norm_num","repeat rw","ring","exact?","apply?","claude","assumption","contradiction","obtain","rwa","simp_all","clear"};
-const uint16_t tactic_docs[NTACTICS] = {646,647,648,649,650,651,652,653,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683};
-const uint8_t tactic_hidden[NTACTICS] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
-const Def defs[NDEFS] = {{"\x13""",2,684},{"a+b",4,685},{"a*b",13,686},{"a^b",22,687},{"a\x0c""b",39,688},{"a\x0d""b",50,689},{"a<b",61,690},{"a|b",82,691},{"n!",92,692},{"prime p",94,693}};
-static const uint8_t tac_intro[NTACTICS] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,75,76,78,79,80,5,49,98,99,31,94,255,255,255,255,255,255,255,255,255,255,255,255,255};
+const char * const tactic_names[NTACTICS] = {"rfl","rw","nth_rewrite","induction","exact","apply","intro","symm","cases","use","left","right","tauto","have","simp","simp_add","trivial","contrapose","decide","repeat","constructor","by_cases","strong_induction","xyzzy","specialize","exfalso","norm_num","repeat rw","ring","exact?","apply?","claude","assumption","contradiction","obtain","rwa","simp_all","clear","intros"};
+const Def defs[NDEFS] = {{"\x13""",2,685},{"a+b",4,686},{"a*b",13,687},{"a^b",22,688},{"a\x0c""b",39,689},{"a\x0d""b",50,690},{"a<b",61,691},{"a|b",82,692},{"n!",92,693},{"prime p",94,694}};
+static const uint8_t tac_intro[NCORE_TAC] = {0,1,7,8,32,34,37,41,47,50,56,56,65,68,75,76,78,79,80,5,49,98,99,31,94};
 static const uint8_t disabled[][2] = {{77,58}};
 
 #define W_ALGO 8
@@ -529,9 +527,10 @@ static uint8_t avail_item(uint8_t intro, uint8_t strict, uint8_t lvl) {
    in its own introducing level it may of course be used */
 uint16_t shop_owned;
 uint8_t tactic_unlocked(uint8_t t) {
-    uint8_t i = tac_intro[t];
+    uint8_t i;
     if (t == TAC_RFL) return 1;
     if (t >= NCORE_TAC) return (shop_owned >> (t - NCORE_TAC)) & 1;
+    i = tac_intro[t];
     if (i == 255) return 0;
     return done_flags && done_flags[i];
 }
@@ -542,7 +541,7 @@ uint8_t tactic_available(uint8_t t, uint8_t lvl) {
     if (tac_intro[t] == 255) return 0;
     return tac_intro[t] == lvl || tactic_unlocked(t);
 }
-uint8_t tactic_intro_level(uint8_t t) { return tac_intro[t]; }
+uint8_t tactic_intro_level(uint8_t t) { return t < NCORE_TAC ? tac_intro[t] : 255; }
 uint8_t lemma_available(uint8_t i, uint8_t lvl) {
     for (uint8_t k = 0; k < 1; k++) if (disabled[k][0] == lvl && disabled[k][1] == i) return 0;
     if (!avail_item(lemmas[i].intro, lemmas[i].strict, lvl)) return 0;

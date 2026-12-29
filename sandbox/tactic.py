@@ -193,8 +193,7 @@ def t_intro(st, tac):
     if not names:
         if tac[0] == 'intros':
             while True:
-                t = st.m.whnf(st.gtype(g))
-                if t.k != 'pi': break
+                if st.gtype(g).k not in ('pi', 'let'): break       # (not unfolded, as in Lean: ≠ and ¬ stay)
                 f, g = st.intro1(g)
         else:
             f, g = st.intro1(g)

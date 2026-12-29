@@ -91,6 +91,7 @@ void avoid_capture(uint8_t *e, const uint8_t *in, uint8_t inl, const uint8_t *r,
 
 uint8_t t_rfl(void) BANKED;
 uint8_t t_intro(void) BANKED;
+uint8_t t_intros(void) BANKED;
 uint8_t t_symm(uint8_t loc) BANKED;
 uint8_t t_induction(char v, char gen) BANKED;
 uint8_t t_cases(uint8_t target) BANKED;

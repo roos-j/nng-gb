@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 82, 311 texts
+// Natural Number Game Boy, build 83, 312 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -335,6 +335,7 @@
 "Rewrites, then closes the goal with a hypothesis." = "Rewrites, then closes the goal with a hypothesis."
 "Simplifies the goal and all hypotheses with each other." = "Simplifies the goal and all hypotheses with each other."
 "Removes a hypothesis you do not need. Costs no step." = "Removes a hypothesis you do not need. Costs no step."
+"Introduces everything in front of the goal at once." = "Introduces everything in front of the goal at once."
 "Adds simp lemmas like a*1 = a, a ≤ 0 ↔ a = 0 and other lemmas helping with mul and ineq." = "Adds simp lemmas like a*1 = a, a ≤ 0 ↔ a = 0 and other lemmas helping with mul and ineq."
 "Adds simp lemmas like a | a, a | 1 ↔ a = 1 and other lemmas helping with dvd." = "Adds simp lemmas like a | a, a | 1 ↔ a = 1 and other lemmas helping with dvd."
 "Simp pack 1" = "Simp pack 1"

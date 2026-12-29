@@ -326,7 +326,7 @@ static void news(void) {
     uint8_t t;
     if (R.old) return;
     strcpy(b, "New: ");
-    for (t = 0; t < NTACTICS; t++) if (tactic_intro_level(t) == R.lvl && !tactic_hidden[t] && t != TAC_RFL) {
+    for (t = 0; t < NTACTICS; t++) if (tactic_intro_level(t) == R.lvl && !TACTIC_HIDDEN(t) && t != TAC_RFL) {
         if (b[5]) strcat(b, ", ");
         strcat(b, tactic_names[t]);
     }

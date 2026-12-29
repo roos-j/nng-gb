@@ -249,6 +249,19 @@ uint8_t t_intro(void) BANKED {
     return E_OK;
 }
 
+/* everything in front of the goal. As in Lean, "not P" and "a is not b" are left as they are: only intro opens them. If there is no room for
+   all of it the caller takes the step back */
+uint8_t t_intros(void) BANKED {
+    uint8_t n = 0, r, *t;
+    while (t = G()->t, t[0] == T_ALL || (t[0] == T_IMP && t[1 + tlen(t + 1)] != T_FALSE)) {
+        r = t_intro();
+        if (r != E_OK) return r;
+        n = 1;
+    }
+    if (n) return E_OK;
+    err_msg = M13; return E_FAIL;
+}
+
 uint8_t t_symm(uint8_t loc) BANKED {
     uint8_t *e = loc_expr(loc);
     if (e[0] != T_EQ && e[0] != T_NE) { err_msg = M14; return E_FAIL; }

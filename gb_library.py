@@ -47,8 +47,8 @@ ALL = set(range(N))
 DISC = ['#.######.#', '.########.', '########.#', '#######..#', '##.###..##', '##..#..###', '###...####', '####.#####', '.########.', '#.######.#']
 if __name__ == '__main__':
     # ---- the first level, with every tactic: nothing to choose from, no crash
-    os.environ['SHOP'] = '0x1FFF'
-    tacs = [t for t in GB_TACTICS if t != 'xyzzy'] + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa', 'simp_all', 'clear']
+    os.environ['SHOP'] = '0x3FFF'
+    tacs = [t for t in GB_TACTICS if t != 'xyzzy'] + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa', 'simp_all', 'clear', 'intros']
     for t in tacs:
         gb = gb_with_progress(0); goto_level(gb, 0); P = Player(gb); P.level_start()
         P.choose_tactic(tacs, t); gb.tick(60)
@@ -108,7 +108,7 @@ if __name__ == '__main__':
     check('a world that comes back has all its marks', any('Tutorial' in x and '7/7' in x for x in L) and any('Addition' in x and '4/5' in x for x in L), gb)
     gb.press('b', 60); m = gb.p.memory; ex = [m[0, 0xA010 + 248 + k] for k in range(4)] + [m[0, 0xA310 + N + k] for k in range(14)]
     on = {k for k in range(140) if ex[k >> 3] >> (k & 7) & 1}; order = [l for l in re.findall(r'\{"(\w+)", LS', open('/home/claude/nng2/gb/data.c').read())]
-    check('saved', on == {order.index('add_comm'), 93 + 2, 93 + 38 + 2} and bytes(m[0, 0xA010 + k] for k in range(4)) == b'NGBE', gb)
+    check('saved', on == {order.index('add_comm'), 93 + 2, 93 + 39 + 2} and bytes(m[0, 0xA010 + k] for k in range(4)) == b'NGBF', gb)
     # ---- the book on the table in the library: the definitions, from every side
     gb = G.boot([100 if i % 3 else 70 for i in range(N)]); gb.press('a', 260)
     pos = lambda: (gb.p.memory[0xFE01] - 8, gb.p.memory[0xFE00] - 16)

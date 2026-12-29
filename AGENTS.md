@@ -85,7 +85,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - Automation costs all style marks (`style_features` in `gb/house.c`): simp, simp_add, decide, tauto and trivial in the worlds before Algorithm World (`PRE_ALGO`), ring, simp_all and
   norm_num in those before Divisibility World (`PRE_DIV`), norm_num also in the five levels it does alone (`NO_NORM` in `gen.py`; their introductions say "Try without `norm_num`", its help page
   does not name them), claude everywhere but in Fermat's Last Theorem, and with claude the steps count only a quarter. The results name the tactic (`blame` in the state): `gb_rules.py`.
-  What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBE; older files are converted when they are
+  What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBF; older files are converted when they are
   read (`gb/convert.c`, `reorder` for NGB8 to NGBB, tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
   Older saves may break: the game is not released yet, so a better save format goes before converting old files.
 - Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `gb/music.c` (longer pieces note by note in `music_notes.py`); `gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
@@ -120,6 +120,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - In the log `have h : P` ends in `:= by`, and what proves P is indented (`log_step`); no other step does that.
 - Texts write `cases h`, `induction n`, `strong_induction n` without `with ...`, as the game chooses the names (`gbify` in `gen.py`).
 - A level's first screen comes in from above and below (`enter_proof` in `gb/rows.c`): a table for each picture, read by the raster interrupt (`split_on` 3). No change in line 0 or behind the last line.
+- `intros` (`t_intros` in `gb/engine.c`) is all of it or nothing, and stops at `≠` and `¬` as Lean's does. Everything in `gb/elab.c` that calls `unify` works in cartridge RAM: enter through `ENTER`/`LEAVE`.
 - `clear` is free: it has a line in the log, but is no step (`free_steps` in `gb/main.c`). `repeat rw` is `repeat` and `rw` in one entry (`TAC_RRW`), left of `rw`. `specialize` is
   taught in the first level of the Temple; its style bit is that of `rfl` (`TBIT` in `gen.py`), as there are no more bits. All three, `simp_all` and ¬: `gb_newtac.py`.
 - `P → False` is always shown as `¬P` (`pr` in `gb/builder.c`, `show` in `eng.py`); inside it stays an implication.

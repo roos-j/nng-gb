@@ -40,7 +40,7 @@ def check(name, c, gb):
     if not c: ok = False; print('FAIL', name); print('\n'.join(gb.text()))
 def boot(o=4):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
-    data = [ord(c) for c in 'NGBETRY'] + [0] * 6 + [50] * 101 + [5] * 101 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
+    data = [ord(c) for c in 'NGBFTRY'] + [0] * 6 + [50] * 101 + [5] * 101 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
     for i, b in enumerate(data + [0] * (256 - len(data))): m[0, 0xA110 + i] = b
     for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b
     gb.tick(90)

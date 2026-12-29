@@ -38,7 +38,7 @@ chain = lambda op, k, last: [op] * k + last
 for nm, t in (('17 times not', chain(NOT, 17, [EQ, ord('a'), ZERO])), ('and/or nested', [AND, OR] * 5 + [EQ, ord('a'), ZERO] + [FALSE] * 10),
               ('implications', [IMP, FALSE] * 11 + [EQ, ord('a'), ZERO]), ('quantifiers', [x for k in range(8) for x in ((ALL, EX)[k & 1], 65 + k)] + [EQ, 65, 72])):
     for tac in ('tauto', 'norm_num', 'simp_all', 'trivial', 'intro'):
-        os.environ['SHOP'] = '0x1FFF'; drive2.CUR_WORLD[0] = RP.LEVELS[L]['world']
+        os.environ['SHOP'] = '0x3FFF'; drive2.CUR_WORLD[0] = RP.LEVELS[L]['world']
         gb = gb_with_progress(L); paint(gb); goto_level(gb, L); P = Player(gb); P.level_start()
         H.have(gb, P, L, t, ['a', 'n'])
         P.choose_tactic(H.av(L), tac); gb.tick(400)
