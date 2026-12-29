@@ -6,7 +6,13 @@ Miller patterns, with lazy delta reduction; the kernel re-checks everything."""
 import itertools
 from . import level as L
 from .expr import *
-from .kernel import TypeChecker, KernelError, Decl, get_app_fn_args
+from .kernel import TypeChecker, KernelError, Decl, get_app_fn_args, NAT_BIN
+
+
+def nat_closed(e):
+    if e.k == 'lit': return True
+    f, args = get_app_fn_args(e)
+    return f.k == 'const' and (f.a == 'Nat.zero' or f.a == 'Nat.succ' or f.a in NAT_BIN) and all(nat_closed(a) for a in args)
 
 
 class ElabError(Exception):
@@ -293,10 +299,14 @@ class Meta:
         t1, s1 = self.tc.whnf_core(t), self.tc.whnf_core(s)
         if t1 is not t or s1 is not s: return self._unify(self.inst(t1), self.inst(s1), depth + 1)
         # nat literals
-        n1, n2 = self.tc.reduce_nat(t), self.tc.reduce_nat(s)
+        def value(e):                                     # (without unfolding, only what is built of numerals has a value)
+            return None if self.reducible_only and not nat_closed(e) else self.tc.reduce_nat(e)
+        n1, n2 = value(t), value(s)
         if n1 is not None or n2 is not None: return self._unify(n1 or t, n2 or s, depth + 1)
         r = self.tc.nat_succ_eq_meta(t, s, lambda a, b: self._unify(self.inst(a), self.inst(b), depth + 1))
         if r is not None: return r
+        pt, ps = self.nat_pred(t), self.nat_pred(s)               # n + 1 and succ n
+        if pt is not None and ps is not None: return self._unify(self.inst(pt), self.inst(ps), depth + 1)
         # lazy delta
         dt, ds = self.tc.delta_decl(t), self.tc.delta_decl(s)
         if self.reducible_only:
@@ -333,6 +343,16 @@ class Meta:
         except (KernelError, ElabError):
             pass
         return False
+
+    def nat_pred(self, x):
+        if x.k == 'lit': return lit(x.a - 1) if x.a else None
+        f, a = get_app_fn_args(x)
+        if f.k != 'const': return None
+        if f.a == 'Nat.succ' and len(a) == 1: return a[0]
+        if f.a == 'Nat.add' and len(a) == 2:
+            n = self.inst(a[1])                                      # (only n + a numeral, as in Lean: a + succ b is no offset)
+            if n.k == 'lit' and n.a: return a[0] if n.a == 1 else apps(f, a[0], lit(n.a - 1))
+        return None
 
     def eta(self, t, s, depth):
         st = self.whnf(self.infer(s))

@@ -167,11 +167,54 @@ static void pp(E e, uint16_t prec, uint8_t depth);
 #define PAR_OPEN(p) uint8_t _par = (p) < prec; if (_par) ch('(')
 #define PAR_CLOSE() if (_par) ch(')')
 
+/* the type of the name pushed last: it stands outside of that name (whose place the names in the type use meanwhile) */
+static void pp_ty(E t, uint8_t depth) {
+    uint8_t k = --pnn, s = 0;
+    uint16_t n = 0;
+    if (k < MAXPNM) { n = pn_name[k]; s = pn_suf[k]; }
+    pp(t, 0, depth);
+    pnn = k;
+    if (k < MAXPNM) { pn_name[k] = n; pn_suf[k] = s; }
+    pnn++;
+}
+
+/* imax a b is 0 where b is, and so on */
+static E lv_simp(E l) {
+    SbNode n, m;
+    E a, b, t;
+    uint8_t im;
+    sb_rd(l, &n);
+    if (TAG(n) == T_LSUCC) { a = lv_simp(n.a); return a == n.a ? l : lv_succ(a); }
+    if (TAG(n) != T_LMAX && TAG(n) != T_LIMAX) return l;
+    im = TAG(n) == T_LIMAX;
+    a = lv_simp(n.a); b = lv_simp(n.b);
+    if (im) {
+        if (lv_is_zero(b) || lv_is_zero(a)) return b;
+        for (t = b;;) {                         /* never 0: the same as max */
+            sb_rd(t, &m);
+            if (TAG(m) == T_LSUCC) { im = 0; break; }
+            if (TAG(m) != T_LIMAX) break;
+            t = m.b;
+        }
+        if (im) return lv_imax(a, b);
+    }
+    if (lv_is_zero(a) || expr_eq(a, b)) return b;
+    if (lv_is_zero(b)) return a;
+    {   /* k and l steps above the same: the higher one */
+        E x = a, y = b;
+        int8_t d = 0;
+        for (;; x = n.a, d++) { sb_rd(x, &n); if (TAG(n) != T_LSUCC) break; }
+        for (;; y = m.a, d--) { sb_rd(y, &m); if (TAG(m) != T_LSUCC) break; }
+        if (expr_eq(x, y)) return d >= 0 ? a : b;
+    }
+    return lv_max(a, b);
+}
+
 static void pp_sort(E l, uint16_t prec) {
     SbNode n;
     uint16_t k = 0;
     E b;
-    l = meta_inst_level(l);
+    l = lv_simp(meta_inst_level(l));
     b = l;
     for (;;) { sb_rd(b, &n); if (TAG(n) != T_LSUCC) break; k++; b = n.a; }
     if (TAG(n) == T_LZERO) {
@@ -200,7 +243,7 @@ static void pp_lam(E e, uint16_t prec, uint8_t depth) {
         push_name(n.c);
         out_bound(0);
         S(" : ");
-        pnn--; pp(n.a, 0, depth + 1); pnn++;
+        pp_ty(n.a, depth + 1);
         ch(BINFO(n) == BI_DEFAULT ? ')' : '}');
         e = n.b;
     }
@@ -247,14 +290,14 @@ static void pp_pi(E e, uint16_t prec, uint8_t depth) {
                 e = n.b;
             }
             S(" : ");
-            { uint8_t p2 = pnn; pnn = saved; pp(ty, 0, depth + 1); pnn = p2; }
+            pp(lift(ty, pnn - saved, 0), 0, depth + 1);
         } else {
             for (;;) {
                 sb_rd(e, &n);
                 if (TAG(n) != T_PI || !has_loose_bvar(n.b, 0)) break;
                 S(BINFO(n) == BI_DEFAULT ? " (" : " {");
                 push_name(n.c); out_bound(0); S(" : ");
-                pnn--; pp(n.a, 0, depth + 1); pnn++;
+                pp_ty(n.a, depth + 1);
                 ch(BINFO(n) == BI_DEFAULT ? ')' : '}');
                 e = n.b;
             }
@@ -350,7 +393,7 @@ static void pp(E e, uint16_t prec, uint8_t depth) {
         PAR_OPEN(0);
         sb_rd(n.c, &lb);
         S("let "); push_name(lb.b); out_bound(0); S(" := ");
-        pnn--; pp(n.b, 0, depth + 1); pnn++;
+        pp_ty(n.b, depth + 1);
         S("; "); pp(lb.a, 0, depth + 1);
         pnn = saved;
         PAR_CLOSE();

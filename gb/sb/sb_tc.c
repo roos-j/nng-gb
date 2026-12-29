@@ -741,6 +741,17 @@ uint8_t tc_is_def_eq(E t, E s) BANKED {
 
 /* ---------------------------------------------------------------- exports for the unifier */
 E tc_reduce_nat(E e) BANKED { return reduce_nat(e); }
+/* built of numerals only: it has a value without unfolding anything */
+uint8_t tc_nat_closed(E e) BANKED {
+    SbNode n;
+    for (;;) {
+        sb_rd(e, &n);
+        if (TAG(n) == T_LIT) return 1;
+        if (TAG(n) == T_CONST) return n.a == sb_natzero_name || n.a == sb_natsucc_name || nat_bin_op(n.a);
+        if (TAG(n) != T_APP || !tc_nat_closed(n.b)) return 0;
+        e = n.a;
+    }
+}
 uint8_t tc_nat_succ_eq(E t, E s) BANKED { return nat_succ_eq(t, s); }
 /* height+1 of an unfoldable head (theorems count as height 0 -> 1), 0 if not unfoldable;
    *ofnat set when the head's name ends in .ofNat */

@@ -113,6 +113,10 @@ class TState:
         self.assign(g, self.el.mk_binding([f], ng, 'lam'))
         return f, ng
 
+    def name_goal(self, mv, n):
+        """a premise's name is the name of its goal, for `case`"""
+        if n not in ('a', '_') and '✝' not in n: self.tags[mv.a] = n
+
     def fresh_name(self, g, base):
         used = {self.lname(f) for f in self.ctx(g)}
         if base not in used: return base
@@ -249,6 +253,8 @@ def t_refine(st, tac):
     g = st.main()
     e, new = st.elab_in(g, tac[1][0], st.gtype(g))
     close_with(st, g, e)
+    for mv in new:                                  # ?a is the goal's name
+        if st.m.mdecls[mv.a]['name']: st.tags[mv.a] = st.m.mdecls[mv.a]['name']
     st.replace_main(new)
 
 
@@ -294,7 +300,7 @@ def t_apply(st, tac):
             if t.k != 'pi': t = st.m.whnf(t)
             if t.k != 'pi': ok = False; break
             mv = st.m.new_mvar(t.c, st.ctx(g), 'natural')
-            args.append((mv, t.b, t.c, has_loose_bvar(t.d, 0)))
+            args.append((mv, t.b, t.a, has_loose_bvar(t.d, 0)))
             t = inst1(t.d, mv)
         if ok and st.m.unify(t, target):
             val = apps(e, *[a[0] for a in args])
@@ -304,7 +310,7 @@ def t_apply(st, tac):
             later = []
             for mv, bi, ty, dep in args:
                 if st.m.is_assigned(mv): continue
-                st.m.mdecls[mv.a]['kind'] = 'synthetic'
+                st.m.mdecls[mv.a]['kind'] = 'synthetic'; st.name_goal(mv, ty)
                 (later if dep else newg).append(mv)
             for i in st.m.unassigned_mvars(e):
                 if i not in n0 and mvar(i) not in newg + later:
@@ -459,7 +465,7 @@ def t_apply_expr(st, g, e):
         if t.k != 'pi': t = st.m.whnf(t)
         if t.k != 'pi': raise TacticError('apply failed')
         mv = st.m.new_mvar(t.c, st.ctx(g))
-        args.append((mv, has_loose_bvar(t.d, 0)))
+        args.append((mv, has_loose_bvar(t.d, 0))); st.name_goal(mv, t.a)
         t = inst1(t.d, mv)
 
 
@@ -520,11 +526,17 @@ def t_contradiction(st, tac):
 
 def no_confusion_false(st, args, h):
     """h : c1 xs = c2 ys with different constructors: proof of False via I.noConfusion"""
-    a, b = st.m.whnf(args[1]), st.m.whnf(args[2])
+    from .cases import ctor_nf
+    a, b = ctor_nf(st.m, args[1]), ctor_nf(st.m, args[2])
     fa, fb = get_app_fn(a), get_app_fn(b)
     env = st.el.env
     if a.k == 'lit': fa = const('Nat.zero' if a.a == 0 else 'Nat.succ')
     if b.k == 'lit': fb = const('Nat.zero' if b.a == 0 else 'Nat.succ')
+    if a.k == 'lit' and b.k == 'lit' and a.a and b.a and a.a != b.a and min(a.a, b.a) <= 20:        # 1 = 2: one after the other
+        el = st.el; x, y = lit(a.a - 1), lit(b.a - 1)
+        f = el.tc.mk_local('e', apps(const('Eq', [L.succ(L.ZERO)]), const('Nat'), x, y))
+        q = no_confusion_false(st, [const('Nat'), x, y], f)
+        return q and apps(const('Nat.noConfusion', [L.ZERO]), const('False'), args[1], args[2], h, el.mk_binding([f], q, 'lam'))
     if fa.k != 'const' or fb.k != 'const' or fa.a == fb.a: return None
     da, db = env.find(fa.a), env.find(fb.a)
     if not da or not db or da.kind != 'ctor' or db.kind != 'ctor' or da.induct != db.induct: return None
@@ -678,8 +690,9 @@ def rename_last(st, names):
     g = st.goals[0]
     ctx = list(st.ctx(g))
     # rename the most recent inaccessible hypotheses
-    k = len(names)
-    for f, n in zip(ctx[-k:], names):
+    ctx = [f for f in ctx if '✝' in st.lname(f)]
+    if len(ctx) < len(names): raise TacticError('case: too many names')
+    for f, n in zip(ctx[-len(names):], names):
         nn, t, v, bi = st.el.tc.lctx[f.a]
         st.el.tc.lctx[f.a] = (n, t, v, bi)
 
@@ -734,17 +747,21 @@ def t_injection(st, tac):
     _, stx, names = tac
     if stx[0] != 'ident': raise TacticError('injection: expected a hypothesis')
     h = st.find_hyp(g, stx[1])
-    from .cases import injection
+    from .cases import injection, ctor_nf
     ht = st.m.whnf(st.ltype(h))
     f, args = get_app_fn_args(ht)
     if f.k != 'const' or f.a != 'Eq': raise TacticError('injection: equality expected')
-    a, b = st.m.whnf(args[1]), st.m.whnf(args[2])
+    pf = no_confusion_false(st, args, h)
+    if pf is not None: close_with(st, g, apps(const('False.elim', [sort_level(st, st.gtype(g))]), st.gtype(g), pf)); st.replace_main([]); return
+    a, b = ctor_nf(st.m, args[1]), ctor_nf(st.m, args[2])
     fa, aa = get_app_fn_args(a); fb, ba = get_app_fn_args(b)
     if a.k == 'lit' and a.a > 0: fa, aa = const('Nat.succ'), [lit(a.a - 1)]
     if b.k == 'lit' and b.a > 0: fb, ba = const('Nat.succ'), [lit(b.a - 1)]
     if fa.k != 'const' or fa != fb: raise TacticError('injection: not the same constructor on both sides')
     r = injection(st, g, h, fa, aa, ba, solve=False, names=names)
+    if r is False: raise TacticError('injection: no noConfusion')
     st.replace_main([r] if r is not None else [])
+    if r is not None: t_try(st, ('try', ('assumption',)))
 
 
 def t_unfold(st, tac):

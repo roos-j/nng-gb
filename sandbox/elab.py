@@ -43,6 +43,7 @@ class Session:
             c = o + '.' + n
             if c in self.env: return c
         if n.startswith('_root_.') and n[7:] in self.env: return n[7:]
+        if n in ('true', 'false'): return 'Bool.' + n        # (Lean exports them)
         return None
 
     def msg(self, kind, text): self.messages.append((kind, text))
@@ -50,7 +51,8 @@ class Session:
     # ------------------------------------------------------------ files
     def run(self, src):
         nt_toks = set(_prescan_notation(src)) | self.notations.tokens() | self._import_tokens(src, set())
-        toks = S.lex(src, nt_toks)
+        try: toks = S.lex(src, nt_toks)
+        except S.ParseError as ex: self.msg('error', 'parse error: %s' % ex); return self.messages
         p = S.Parser(toks, self.notations)
         while not p.at_end():
             start = p.i
@@ -635,13 +637,12 @@ class Elab:
     def synthesize(self, allow_synthetic=False):
         # numerals with unknown type default to Nat
         for mv, n, ty in self.pending_nums:
-            if self.m.is_assigned(mv): continue
             r = self.numeral_for(n, ty)
             if r is None:
                 if get_app_fn(self.m.inst(ty)).k == 'mvar':
                     self.m.unify(ty, const('Nat')); r = lit(n)
                 else: self.err('failed to synthesize numeral %d : %s' % (n, self.show(ty)))
-            self.m.unify(mv, r)
+            if not self.m.unify(mv, r): self.err('type mismatch: the numeral %d is not %s' % (n, self.show(mv)))
         self.pending_nums = []
         self.run_pending_tactics()
         self.m.solve_postponed_levels()

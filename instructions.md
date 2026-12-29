@@ -483,3 +483,13 @@ exact wording was not kept; they are summarized.
   - The proof engine on the Game Boy and on this machine did the same in 1.7 million random steps (`fuzz/engine/compare.py`).
   - Random buttons outside the levels and in the sandbox, too (`gb_roam.py`), and two at once.
 - **2026-12-29 02:32-03:55** — The user asked for a final scene with credits, a new pet, music in the last level, and a comparison of the sandbox with Lean; see the next builds.
+- **2026-12-29 03:55** — Build 86: the sandbox compared with the real Lean, command by command (`fuzz/lean`).
+  - 628 unusual files and 1400 that were changed at random. No false statement was ever proved, and what Lean refuses is refused.
+  - One thing had been accepted wrongly: `theorem t : 3 = 4 := Eq.refl 3` was read as `3 = 3`.
+  - Endless loops ended: `unfold` of a definition at a hypothesis, `cases` on some equations.
+  - `rw [f]` with an own definition f did nothing on the Game Boy.
+  - A file that ends with `(h : T)` was "unexpected end of input".
+  - Printed names: `fun (f : Nat → Nat) => f x` showed `_ x`.
+  - As in Lean now: `rw` closes a goal that is the same without unfolding, `rewrite` does not; the order in which `rw` looks for its pattern; `case` with the names of premises and `?a`; too many names,
+    alternatives that appear twice or are never reached, and `a < b < c` are errors; `trivial`, `Iff.rfl`, `>`, `true` and `false` exist.
+- **2026-12-29 04:16** — The user will have pictures of the people made elsewhere and asked for the format: a kit with instructions was sent, nothing in the game changed.

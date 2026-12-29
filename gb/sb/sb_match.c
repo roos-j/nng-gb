@@ -9,6 +9,7 @@
 
 void err_begin(void) BANKED;
 void err_end(void) BANKED;
+#define alts_used (SBS->v.alts_used)         /* rows that some case comes to */
 #define WILD() syn_mk(S_HOLE, 0, 0, 0, 0)
 
 /* fvar substitution olds -> news */
@@ -173,7 +174,7 @@ static void compile_match(uint16_t g, E vars, S rows) {
             syn_get(s_head(p2), &ps);
             binds = row.z;
             if (ps.k == S_IDENT) binds = syn_cons(syn_mk(P_BIND, 0, ps.x, v, 0), binds);
-            nrows = syn_cons(syn_mk(P_ROW, 0, s_tail(row.x), row.y, binds), nrows);
+            nrows = syn_cons(syn_mk(P_ROW, row.a, s_tail(row.x), row.y, binds), nrows);
         }
         /* keep row order */
         { S rev = 0; while (nrows) { rev = syn_cons(s_head(nrows), rev); nrows = s_tail(nrows); } nrows = rev; }
@@ -208,10 +209,10 @@ static void compile_match(uint16_t g, E vars, S rows) {
                     if (ps.x != cname) continue;
                     env_find(cname, &cd);
                     if (ns > cd.nfields) sb_fail("too many arguments in pattern");
-                    nrows = syn_cons(syn_mk(P_ROW, 0, s_append_wilds(cd.nfields - ns, s_concat(ps.y, s_tail(row.x))), row.y, binds), nrows);
+                    nrows = syn_cons(syn_mk(P_ROW, row.a, s_append_wilds(cd.nfields - ns, s_concat(ps.y, s_tail(row.x))), row.y, binds), nrows);
                 } else {
                     if (ps.k == S_IDENT) binds = syn_cons(syn_mk(P_BIND, 0, ps.x, 0, syn_mk(P_CAPP, 0, cname, res[i].fields, 0)), binds);
-                    nrows = syn_cons(syn_mk(P_ROW, 0, s_append_wilds(nfl, s_tail(row.x)), row.y, binds), nrows);
+                    nrows = syn_cons(syn_mk(P_ROW, row.a, s_append_wilds(nfl, s_tail(row.x)), row.y, binds), nrows);
                 }
             }
             { S rev = 0; while (nrows) { rev = syn_cons(s_head(nrows), rev); nrows = s_tail(nrows); } nrows = rev; }
@@ -230,7 +231,9 @@ static void leaf(uint16_t g, S row) {
     Syn rw;
     S b;
     E e;
+    uint32_t used;
     syn_get(row, &rw);
+    alts_used |= 1UL << rw.a;
     for (b = rw.z; b; b = s_tail(b)) {
         Syn bd;
         syn_get(s_head(b), &bd);
@@ -265,7 +268,9 @@ static void leaf(uint16_t g, S row) {
         } else lctx_set_name(bd.y, bd.x);
     }
     st_set_locals(g);
+    used = alts_used;                           /* (a match inside begins anew) */
     e = el_elab_check(rw.y, st_gtype(g));
+    alts_used = used;
     e = meta_inst(e);
     e = mt_replace_rec_calls(g, e);
     st_close_with(g, e);
@@ -273,16 +278,24 @@ static void leaf(uint16_t g, S row) {
 
 static S mk_rows(S alts) {
     S out = 0, last = 0;
+    uint8_t no = 0;
     while (alts) {
         Syn c, a;
         S cell;
         syn_get(alts, &c); syn_get(c.x, &a);
-        cell = syn_cons(syn_mk(P_ROW, 0, a.x, a.y, 0), 0);
+        cell = syn_cons(syn_mk(P_ROW, no < 31 ? no++ : 31, a.x, a.y, 0), 0);
         if (!out) out = cell; else syn_set_y(last, cell);
         last = cell;
         alts = c.y;
     }
     return out;
+}
+static void compile_alts(uint16_t g, E vars, S rows) {
+    uint8_t no = 0;
+    S r;
+    alts_used = 0;
+    compile_match(g, vars, rows);
+    for (r = rows; r; r = s_tail(r), no++) if (no < 32 && !(alts_used >> no & 1)) sb_fail("redundant alternative: one is never reached");
 }
 
 /* generalize local y (with the hypotheses depending on it) for match */
@@ -348,7 +361,7 @@ E mt_elab_match(S stx, E expected) BANKED {
     names = list_rev(names);
     rows = mk_rows(s.y);
     for (r = rows; r; r = s_tail(r)) { Syn rw; syn_get(s_head(r), &rw); if (s_len(rw.x) != nd) sb_fail("match: wrong number of patterns"); }
-    compile_match(g, names, rows);
+    compile_alts(g, names, rows);
     EL.locals = saved;
     return meta_inst(mk_mvar(root));
 }
@@ -360,7 +373,7 @@ static E match_vars(uint8_t n, const E *fvs, S alts, E expected) {
     uint8_t i;
     for (r = rows; r; r = s_tail(r)) { Syn rw; syn_get(s_head(r), &rw); if (s_len(rw.x) != n) sb_fail("wrong number of patterns"); }
     for (i = n; i-- > 0;) vars = list_cons(fvs[i], vars);
-    compile_match(g, vars, rows);
+    compile_alts(g, vars, rows);
     EL.locals = saved;
     return meta_inst(mk_mvar(g));
 }
@@ -529,7 +542,7 @@ static E try_rec_arg(uint16_t full, uint16_t name, uint8_t nx, E *xs, uint8_t i,
             {
                 E vars = NIL;
                 for (k = m; k-- > 0;) vars = list_cons(mv[k], vars);
-                compile_match(g, vars, mk_rows(vs.x));
+                compile_alts(g, vars, mk_rows(vs.x));
             }
         } else {
             E e = el_elab_check(vstx, R2);

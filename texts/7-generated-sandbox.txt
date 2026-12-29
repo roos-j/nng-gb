@@ -1,6 +1,6 @@
 // The Lean sandbox
 // Written by Claude for this game, not part of the original Natural Number Game. The error messages follow the wording of real Lean.
-// Natural Number Game Boy, build 85, 289 texts
+// Natural Number Game Boy, build 86, 302 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -107,6 +107,10 @@
 "bad variable" = "bad variable"
 "no room to save" = "no room to save"
 "_root_." = "_root_."
+"true" = "true"
+"Bool.true" = "Bool.true"
+"false" = "false"
+"Bool.false" = "Bool.false"
 "too many binders" = "too many binders"
 "too many universe parameters" = "too many universe parameters"
 "unknown universe level" = "unknown universe level"
@@ -143,6 +147,7 @@
 "unexpected named argument" = "unexpected named argument"
 "unsupported syntax" = "unsupported syntax"
 "failed to synthesize numeral of type " = "failed to synthesize numeral of type "
+"type mismatch: a numeral is not " = "type mismatch: a numeral is not "
 "don't know how to synthesize placeholder\n" = "don't know how to synthesize placeholder\n"
 "unsolved goals\n" = "unsolved goals\n"
 "intro ⟨...⟩: type must have one constructor" = "intro ⟨...⟩: type must have one constructor"
@@ -168,6 +173,7 @@
 "show: type mismatch" = "show: type mismatch"
 "change: type mismatch" = "change: type mismatch"
 "specialize: expected h args" = "specialize: expected h args"
+"case: too many names" = "case: too many names"
 "case: no goal with tag " = "case: no goal with tag "
 "first: all alternatives failed" = "first: all alternatives failed"
 "too many goals" = "too many goals"
@@ -198,9 +204,14 @@
 "no recursor" = "no recursor"
 "induction on mutual or nested types is not supported" = "induction on mutual or nested types is not supported"
 " can only eliminate into Prop" = " can only eliminate into Prop"
+"too many names at alternative " = "too many names at alternative "
+"induction: an index of the type is not a variable (use cases)" = "induction: an index of the type is not a variable (use cases)"
 "cases: too many indices" = "cases: too many indices"
 "cases: dependent elimination with non-variable indices is not supported" = "cases: dependent elimination with non-variable indices is not supported"
+"_eq" = "_eq"
 "cases: could not solve the index equation\n  " = "cases: could not solve the index equation\n  "
+"the variable itself cannot be generalized" = "the variable itself cannot be generalized"
+"an alternative appears twice" = "an alternative appears twice"
 "invalid alternative name '" = "invalid alternative name '"
 "injection: expected a hypothesis" = "injection: expected a hypothesis"
 "injection: equality expected" = "injection: equality expected"
@@ -223,6 +234,7 @@
 "invalid ⟨...⟩ pattern" = "invalid ⟨...⟩ pattern"
 "missing cases:\n" = "missing cases:\n"
 "too many arguments in pattern" = "too many arguments in pattern"
+"redundant alternative: one is never reached" = "redundant alternative: one is never reached"
 "match: wrong number of patterns" = "match: wrong number of patterns"
 "wrong number of patterns" = "wrong number of patterns"
 "fun | ...: expected type must be known" = "fun | ...: expected type must be known"
@@ -270,6 +282,7 @@
 "constructor has too few parameters" = "constructor has too few parameters"
 "already declared" = "already declared"
 "constructor already declared" = "constructor already declared"
+"two constructors have the same name" = "two constructors have the same name"
 "constructor type has free variables" = "constructor type has free variables"
 "invalid constructor result type" = "invalid constructor result type"
 "too many declarations" = "too many declarations"

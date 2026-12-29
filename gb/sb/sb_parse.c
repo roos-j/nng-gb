@@ -382,7 +382,12 @@ static S term_lead(uint8_t prec) {
             bs = binders(0);
             if (accept(K_COLON)) ty = term(0);
             expect(K_ASSIGN);
-            val = term(0);
+            {
+                int16_t old = stop_col;
+                if ((int16_t)t.col > old) stop_col = t.col;     /* what stands below the word belongs to the body */
+                val = term(0);
+                stop_col = old;
+            }
             accept(K_SEMI);
             body = term(0);
             return syn_mk(t.v == K_LET ? S_LET : S_HAVE, 0, name, syn_mk(S_PAIR, 0, bs, ty, val), body);
@@ -422,9 +427,11 @@ static S term_lead(uint8_t prec) {
         }
         case K_LPAREN: case K_LBRACE:
             if (looks_like_pi_binder()) {
+                uint16_t p0 = pos;
                 S bs = binders(0);
                 if (accept(K_ARROW)) return syn_mk(S_PI, 0, bs, term(ARROW_PREC), 0);
-                fail("expected arrow");
+                if (!at_end()) fail("expected arrow");
+                pos = p0;                       /* the last thing in the file: a term with its type */
             }
             break;
         }
@@ -433,6 +440,7 @@ static S term_lead(uint8_t prec) {
 }
 
 static S term_trail(S left, uint8_t prec) {
+    uint8_t lp = 255;                           /* how tightly bound left is: a < b < c does not parse, as in Lean */
     for (;;) {
         Tk t;
         peek(0, &t);
@@ -447,9 +455,9 @@ static S term_trail(S left, uint8_t prec) {
             uint8_t kind, p = infix_prec((uint8_t)t.v, &kind);
             if (p) {
                 uint8_t rp;
-                if (p < prec) return left;
+                if (p < prec || lp < (kind == NT_INFIXL ? p : p + 1)) return left;
                 pos++;
-                rp = (kind == NT_INFIXR) ? p : p + 1;
+                rp = (kind == NT_INFIXR) ? p : p + 1; lp = p;
                 left = syn_mk(S_BINOP, (uint8_t)t.v, left, term(rp), 0);
                 continue;
             }
@@ -646,7 +654,7 @@ static S tactic_body(uint8_t tok, const Tk *t) {
         rw_rules(&b);
         expect(K_RBRACK);
         loc = location();
-        return syn_mk(T_RW, 0, b.head, loc, n);
+        return syn_mk(T_RW, tok == K_REWRITE, b.head, loc, n);
     }
     case K_RFL: return syn_mk(T_RFL, 0, 0, 0, 0);
     case K_SYMM: return syn_mk(T_SYMM, 0, location(), 0, 0);
@@ -661,6 +669,7 @@ static S tactic_body(uint8_t tok, const Tk *t) {
     case K_INDUCTION: case K_CASES: {
         S target = term(0), gen = 0;
         LB alts;
+        uint8_t acol = 0;
         if (accept(K_GENERALIZING)) gen = name_list();
         lb_init(&alts);
         if (accept(K_WITH)) {
@@ -672,8 +681,9 @@ static S tactic_body(uint8_t tok, const Tk *t) {
             for (;;) {
                 uint16_t c;
                 Tk n;
-                peek(0, &n);                              /* (further left: an alternative of what is around this) */
-                if ((n.k != TK_END && (int16_t)n.col < stop_col) || !accept(K_BAR)) break;
+                peek(0, &n);                              /* (further left than the first one: an alternative of what is around this) */
+                if ((n.k != TK_END && n.col < acol) || !accept(K_BAR)) break;
+                if (!alts.head) acol = n.col;
                 c = ident();
                 S names = name_list();
                 expect(K_DARROW);

@@ -7,7 +7,6 @@ namespace Nat
 theorem succ_eq_add_one (n : Nat) : succ n = n + 1 := rfl
 theorem one_add (n : Nat) : 1 + n = succ n := by
   rw [add_comm]
-  rfl
 
 theorem add_left_comm (a b c : Nat) : a + (b + c) = b + (a + c) := by
   rw [← add_assoc, add_comm a b, add_assoc]
@@ -18,7 +17,7 @@ theorem add_right_comm (a b c : Nat) : a + b + c = a + c + b := by
 theorem zero_mul (n : Nat) : 0 * n = 0 := by
   induction n with
   | zero => rfl
-  | succ k ih => rw [mul_succ, ih]; rfl
+  | succ k ih => rw [mul_succ, ih]
 
 theorem succ_mul (a b : Nat) : succ a * b = a * b + b := by
   induction b with
@@ -32,7 +31,7 @@ theorem mul_one (n : Nat) : n * 1 = n := by
 theorem one_mul (n : Nat) : 1 * n = n := by
   induction n with
   | zero => rfl
-  | succ k ih => rw [mul_succ, ih]; rfl
+  | succ k ih => rw [mul_succ, ih]
 
 theorem mul_comm (a b : Nat) : a * b = b * a := by
   induction b with
@@ -277,7 +276,6 @@ theorem choose_lt (n k : Nat) : choose n (succ (n + k)) = 0 := by
   | succ m ih =>
     intro k
     rw [choose_succ_succ, succ_add, ih k, ← add_succ, ih (succ k)]
-    rfl
 
 theorem choose_succ_self (n : Nat) : choose n (succ n) = 0 := choose_lt n 0
 
@@ -287,7 +285,6 @@ theorem choose_self (n : Nat) : choose n n = 1 := by
   | succ m ih =>
     show choose m m + choose m (succ m) = 1
     rw [ih, choose_succ_self]
-    rfl
 
 -- (k + 1) * C(n + 1, k + 1) = (n + 1) * C(n, k)
 theorem succ_mul_choose_zero (k : Nat) : succ k * choose 1 (succ k) = 1 * choose 0 k := by

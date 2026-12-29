@@ -1,0 +1,2263 @@
+theorem a : 2 + 2 = 4 := rfl
+%%
+theorem a : Nat := 3
+%%
+theorem a (n : Nat) : Nat → Nat := fun x => x
+%%
+example : Nat := 5
+%%
+def a := 5
+#eval a + 1
+%%
+def a : Nat := sorry
+%%
+theorem a : 1 = 1 := rfl
+theorem a : 2 = 2 := rfl
+%%
+theorem foo (n : Nat) : n = n := rfl
+theorem bar (foo : Nat) : foo = foo := foo.rfl
+%%
+theorem bar (Nat : Nat) : Nat = Nat := rfl
+%%
+theorem bar (n : Nat) (n : Nat) : n = n := rfl
+%%
+theorem bar (n m : Nat) (h : n = m) (h : m = n) : n = m := h
+%%
+theorem bar (n m : Nat) (h : n = m) (h : m = n) : m = n := h
+%%
+theorem t (p q : Prop) (hp : p) (hq : q) : p ∧ q := ⟨hp, hq⟩
+%%
+theorem t (p q : Prop) (hp : p) (hq : q) : p ∧ q := ⟨hq, hp⟩
+%%
+theorem t (p q r : Prop) (hp : p) (hq : q) (hr : r) : p ∧ q ∧ r := ⟨hp, hq, hr⟩
+%%
+theorem t (p q r : Prop) (hp : p) (hq : q) (hr : r) : (p ∧ q) ∧ r := ⟨hp, hq, hr⟩
+%%
+theorem t (p q : Prop) (hp : p) : p ∨ q := ⟨hp⟩
+%%
+theorem t (p : Prop) : p ∨ ¬p := by
+  apply Classical.em
+#print axioms t
+%%
+theorem t (p : Prop) : ¬¬p → p := fun h => h
+%%
+theorem t : ¬(1 = 2) := by
+  intro h
+  cases h
+%%
+theorem t : 1 ≠ 2 := by
+  intro h
+  contradiction
+%%
+theorem t : ¬(0 = 1) := by
+  intro
+  contradiction
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  rw [h]
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  rw [h]
+  rfl
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  rewrite [h]
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  rewrite [h]
+  rfl
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  rw [h] at h
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) (h2 : a = 3) : b = 3 := by
+  rw [h] at h2
+  exact h2
+%%
+theorem t (a b : Nat) (h : a = b) (h2 : a = 3) : b = 3 := by
+  rw [← h]
+  exact h2
+%%
+theorem t (a b : Nat) (h : a = b) : (fun x : Nat => x + a) = (fun x : Nat => x + b) := by
+  rw [h]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f x = x) : (fun x => f x) = (fun x => x) := by
+  rw [h]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f x = x) : f (f 3) = 3 := by
+  rw [h]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f x = x) : f (f 3) = 3 := by
+  rw [h, h]
+%%
+theorem t (a : Nat) : a = a + 0 := by
+  rw [Nat.add_zero]
+%%
+theorem t (a : Nat) : a + 0 = a := by
+  rfl
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  rfl
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | zero => rfl
+  | succ n ih => rw [Nat.add_succ, ih]
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | succ n ih => rw [Nat.add_succ, ih]
+  | zero => rfl
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | zero => rfl
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | zero => rfl
+  | zero => rfl
+  | succ n ih => rw [Nat.add_succ, ih]
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | zero => rfl
+  | suc n ih => rw [Nat.add_succ, ih]
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | zero x => rfl
+  | succ n ih => rw [Nat.add_succ, ih]
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | zero => rfl
+  | succ n ih foo => rw [Nat.add_succ, ih]
+%%
+theorem t (a : Nat) : 0 + a = a := by
+  induction a with
+  | zero => rfl
+  | succ => rw [Nat.add_succ]; assumption
+%%
+theorem t (a : Nat) (h : a = 5) : a + 0 = 5 := by
+  induction a with
+  | zero => exact h
+  | succ n ih => exact h
+%%
+theorem t (a b : Nat) (h : a + 1 = b + 1) : a = b := by
+  cases h
+  rfl
+%%
+theorem t (a b : Nat) (h : a + 1 = b + 1) : a = b := by
+  injection h
+%%
+theorem t (a b : Nat) (h : a = b + 1) : a ≠ 0 := by
+  intro h2
+  rw [h] at h2
+  injection h2
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  injection h
+%%
+theorem t (p q : Prop) (h : p ∧ q) : q ∧ p := by
+  cases h with
+  | intro a b => exact ⟨b, a⟩
+%%
+theorem t (p q : Prop) (h : p ∧ q) : q ∧ p := by
+  constructor
+  · exact h.2
+  · exact h.1
+%%
+theorem t (p q : Prop) (h : p ∧ q) : q ∧ p := by
+  constructor
+  exact h.2
+%%
+theorem t (p q : Prop) (h : p ∧ q) : q ∧ p := by
+  constructor
+  · exact h.2
+    exact h.1
+%%
+theorem t (p q : Prop) (h : p ∧ q) : q ∧ p := by
+  constructor
+  · constructor
+  · exact h.1
+%%
+theorem t (p q : Prop) (h : p ∨ q) : q ∨ p := by
+  cases h with
+  | inl hp => exact Or.inr hp
+  | inr hq => exact Or.inl hq
+%%
+theorem t (p q : Prop) (h : p ∨ q) : q ∨ p := by
+  cases h
+  · right
+    assumption
+  · left
+    assumption
+%%
+theorem t (p q : Prop) (h : p ∨ q) : q ∨ p := by
+  cases h
+  right
+  assumption
+  left
+  assumption
+%%
+theorem t (p q : Prop) (h : p) : p ∧ q := by
+  exact ⟨h, _⟩
+%%
+theorem t (p q : Prop) (h : p) (h2 : q) : p ∧ q := by
+  refine ⟨h, ?_⟩
+  exact h2
+%%
+theorem t (p q : Prop) (h : p) (h2 : q) : p ∧ q := by
+  exact ⟨h, ?_⟩
+%%
+theorem t (p q : Prop) (h : p) (h2 : q) : p ∧ q := by
+  refine ⟨?a, ?b⟩
+  case b => exact h2
+  case a => exact h
+%%
+theorem t (p q : Prop) (h : p) (h2 : q) : p ∧ q := by
+  refine ⟨?a, ?b⟩
+  case c => exact h2
+  case a => exact h
+%%
+theorem t : ∃ n : Nat, n = 3 := ⟨3, rfl⟩
+%%
+theorem t : ∃ n : Nat, n = 3 := by
+  exists 3
+%%
+theorem t : ∃ n : Nat, n = 3 := by
+  exists 4
+%%
+theorem t : ∃ n : Nat, n + 1 = 3 := ⟨_, rfl⟩
+%%
+theorem t : ∃ n m : Nat, n = m := ⟨1, 1, rfl⟩
+%%
+theorem t : ∃ n m : Nat, n = m := by
+  exists 1, 1
+%%
+theorem t (P : Nat → Prop) (h : ∃ x, P x) : ∃ y, P y := by
+  cases h with
+  | intro w hw => exact ⟨w, hw⟩
+%%
+def t (P : Nat → Prop) (h : ∃ x, P x) : Nat := by
+  cases h with
+  | intro w hw => exact w
+%%
+def t (P : Nat → Prop) (h : ∃ x, P x) : Nat := h.1
+%%
+def t (p q : Prop) (h : p ∨ q) : Nat := match h with
+  | Or.inl _ => 0
+  | Or.inr _ => 1
+%%
+def t (p q : Prop) (h : p ∧ q) : Nat := match h with
+  | And.intro _ _ => 0
+%%
+theorem t (a b : Nat) : a = b → b = a := by
+  intro h
+  exact h.symm
+%%
+theorem t (a b : Nat) : a = b → b = a := by
+  intro h h2
+  exact h.symm
+%%
+theorem t (a b : Nat) : a = b → b = a := fun h => by rw [h]
+%%
+theorem t (a b : Nat) : a = b → b = a := by
+  intros
+  assumption
+%%
+theorem t (a b : Nat) : a = b → b = a := by
+  intros h
+  symm
+  exact h
+%%
+theorem t : ∀ a b : Nat, a = b → b = a := by
+  intros a b h
+  rw [h]
+%%
+theorem t : ∀ a b : Nat, a = b → b = a := by
+  intros a
+  intro b
+  exact Eq.symm
+%%
+theorem t (a : Nat) : a = a := by
+  intros
+  rfl
+%%
+theorem t (a : Nat) : a = a := by
+  intro
+  rfl
+%%
+theorem t (p : Prop) (h : False) : p := by
+  cases h
+%%
+theorem t (p : Prop) (h : False) : p := h.elim
+%%
+theorem t (p : Prop) (h : False) : p := by
+  contradiction
+%%
+theorem t (p : Prop) (h : p) (h2 : ¬p) : 1 = 2 := by
+  contradiction
+%%
+theorem t (p : Prop) (h : p) (h2 : ¬p) : 1 = 2 := absurd h h2
+%%
+theorem t (h : 1 = 2) : 5 = 6 := by
+  contradiction
+%%
+theorem t (a : Nat) (h : a ≠ a) : 5 = 6 := by
+  contradiction
+%%
+theorem t (a : Nat) (h : a + 1 = 0) : 5 = 6 := by
+  contradiction
+%%
+theorem t (a b : Nat) (h : a ≠ b) (h2 : a = b) : 5 = 6 := by
+  contradiction
+%%
+theorem t (a b : Nat) (h : a ≠ b) (h2 : b = a) : 5 = 6 := by
+  contradiction
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  exact h
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  exact h
+  rfl
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  try rfl
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  first
+  | rfl
+  | exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  first | rfl | rfl
+%%
+theorem t (p q : Prop) (hp : p) (hq : q) : p ∧ q ∧ p := by
+  repeat constructor
+  assumption
+%%
+theorem t (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
+  constructor <;> assumption
+%%
+theorem t (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
+  constructor <;> exact hp
+%%
+theorem t (p : Prop) (hp : p) : p := by
+  repeat exact hp
+%%
+theorem t (a : Nat) : a = a := by
+  repeat rfl
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  have h2 : b = a := by
+    rw [h]
+  rw [h2]
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  have h2 : b = a := h.symm
+  exact h2.symm
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  have : b = a := h.symm
+  exact this.symm
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  have h2 : b = a
+  · exact h.symm
+  exact h2.symm
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  have h := h.symm
+  exact h.symm
+%%
+theorem t (a b : Nat) (h : a = b) : a = b :=
+  have h2 : b = a := h.symm
+  h2.symm
+%%
+theorem t (a b : Nat) (h : a = b) : a = b :=
+  let x := a
+  show x = b from h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  show b = a
+  exact h.symm
+%%
+theorem t (a b : Nat) (h : a = b) : a + 0 = b := by
+  show a = b
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a + 0 = b := by
+  change a = b
+  exact h
+%%
+theorem t (a b : Nat) (h : a + 0 = b) : a = b := by
+  change a = b at h
+  exact h
+%%
+theorem t (a b : Nat) (h : a + 0 = b) : a = b := by
+  change a = 5 at h
+  exact h
+%%
+theorem t (P : Nat → Prop) (h : ∀ n, P n) : P 5 := by
+  specialize h 5
+  exact h
+%%
+theorem t (P : Nat → Prop) (h : ∀ n, P n) : P 5 := by
+  specialize h 4
+  exact h
+%%
+theorem t (P : Nat → Prop) (h : P 5) : P 5 := by
+  specialize h 5
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  revert h
+  intro h
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  revert a
+  intro a h
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  clear h
+  rfl
+%%
+theorem t (a b : Nat) (h : a = b) : 1 = 1 := by
+  clear a
+  rfl
+%%
+theorem t (a b : Nat) (h : a = b) : 1 = 1 := by
+  clear h a b
+  rfl
+%%
+theorem t (a b : Nat) (h : a = b) : b = b := by
+  clear b
+  rfl
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  assumption
+%%
+theorem t (a b : Nat) (h : a + 0 = b) : a = b := by
+  assumption
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  apply Eq.symm
+  exact h
+%%
+theorem t (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := by
+  apply Eq.trans
+  exact h
+  exact h2
+%%
+theorem t (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := by
+  apply Eq.trans h
+  exact h2
+%%
+theorem t (p q r : Prop) (h : p → q → r) (hp : p) (hq : q) : r := by
+  apply h
+  · exact hp
+  · exact hq
+%%
+theorem t (p q r : Prop) (h : p → q → r) (hp : p) (hq : q) : r := by
+  apply h hq
+  exact hp
+%%
+theorem t (p q : Prop) (h : p ↔ q) (hp : p) : q := h.mp hp
+%%
+theorem t (p q : Prop) (h : p ↔ q) (hp : p) : q := by
+  rw [← h]
+  exact hp
+%%
+theorem t (p q : Prop) (h : p ↔ q) : q ↔ p := by
+  constructor
+  · exact h.2
+  · exact h.1
+%%
+theorem t (p q : Prop) (h : p ↔ q) : p = q := by
+  rw [h]
+%%
+theorem t (p q : Prop) (h : p ↔ q) : p = q := propext h
+#print axioms t
+%%
+theorem t (p : Prop) (a b : p) : a = b := rfl
+%%
+theorem t (a b : Nat) : a = b := rfl
+%%
+structure P where
+  x : Nat
+  y : Nat
+theorem t (p : P) : P.mk p.x p.y = p := rfl
+%%
+structure P where
+  x : Nat
+  y : Nat
+theorem t (p q : P) (h : p.x = q.x) (h2 : p.y = q.y) : p = q := by
+  cases p with
+  | mk a b =>
+    cases q with
+    | mk c d =>
+      cases h
+      cases h2
+      rfl
+%%
+structure P where
+  x : Nat
+  h : x = 3
+theorem t (p q : P) : p = q := by
+  cases p with
+  | mk a b =>
+    cases q with
+    | mk c d =>
+      cases b
+      cases d
+      rfl
+%%
+inductive T where
+  | mk : (T → T) → T
+%%
+inductive T where
+  | mk : ((T → Nat) → Nat) → T
+%%
+inductive T where
+  | a : T
+  | a : T
+%%
+inductive T : Prop where
+  | a : T
+  | b : T
+theorem t : T.a = T.b := rfl
+%%
+inductive T : Prop where
+  | a : T
+  | b : T
+def f : T → Nat
+  | T.a => 0
+  | T.b => 1
+%%
+inductive T where
+  | a : T
+  | b : T
+def f : T → Nat
+  | T.a => 0
+  | T.b => 1
+theorem t : T.a ≠ T.b := by
+  intro h
+  cases h
+#eval f T.b
+%%
+inductive T where
+  | a : T
+  | b : T
+def f : T → Nat
+  | T.a => 0
+%%
+inductive T where
+  | a : T
+  | b : T
+def f : T → Nat
+  | T.a => 0
+  | T.b => 1
+  | T.a => 2
+%%
+inductive T where
+  | a : T
+  | b : T
+def f : T → Nat
+  | T.a => 0
+  | _ => 1
+#eval f T.b
+%%
+inductive T where
+theorem t (x : T) : 1 = 2 := by
+  cases x
+%%
+inductive T
+theorem t (x : T) : 1 = 2 := by
+  cases x
+%%
+inductive T : Type where
+  | mk : Type → T
+%%
+inductive T : Type 1 where
+  | mk : Type → T
+%%
+inductive T : Prop where
+  | mk : Type → T
+%%
+inductive T : Prop where
+  | mk : Nat → T
+def f (t : T) : Nat := T.rec (fun n => n) t
+%%
+inductive V : Nat → Type where
+  | nil : V 0
+  | cons : ∀ n, Nat → V n → V (n + 1)
+theorem t (v : V 0) : v = V.nil := by
+  cases v
+  rfl
+%%
+inductive V : Nat → Type where
+  | nil : V 0
+  | cons : ∀ n, Nat → V n → V (n + 1)
+def hd : (n : Nat) → V (n + 1) → Nat
+  | _, V.cons _ x _ => x
+#eval hd 0 (V.cons 0 7 V.nil)
+%%
+inductive E : Nat → Prop where
+  | z : E 0
+  | s : ∀ n, E n → E (n + 2)
+theorem t : ¬ E 1 := by
+  intro h
+  cases h
+%%
+inductive E : Nat → Prop where
+  | z : E 0
+  | s : ∀ n, E n → E (n + 2)
+theorem t : E 4 := E.s _ (E.s _ E.z)
+%%
+inductive E : Nat → Prop where
+  | z : E 0
+  | s : ∀ n, E n → E (n + 2)
+theorem t (n : Nat) (h : E (n + 2)) : E n := by
+  cases h with
+  | s _ h => exact h
+%%
+inductive E : Nat → Prop where
+  | z : E 0
+  | s : ∀ n, E n → E (n + 2)
+theorem t (n : Nat) (h : E (n + 2)) : E n := by
+  induction h with
+  | z => exact E.z
+  | s _ h ih => exact h
+%%
+def f : Nat → Nat
+  | 0 => 0
+  | n + 1 => f n + 1
+theorem t (n : Nat) : f n = n := by
+  induction n with
+  | zero => rfl
+  | succ k ih => rw [f, ih]
+%%
+def f : Nat → Nat
+  | 0 => 0
+  | n + 1 => f (n + 1)
+%%
+def f (n : Nat) : Nat := f n
+%%
+def f : Nat → Nat
+  | n => f (n - 1)
+%%
+def f : Nat → Nat
+  | 0 => 0
+  | 1 => 0
+  | n + 2 => f n + 1
+#eval f 9
+%%
+def f : Nat → Nat → Nat
+  | 0, m => m + 1
+  | n + 1, 0 => f n 1
+  | n + 1, m + 1 => f n (f (n + 1) m)
+%%
+def f : Nat → Nat → Nat
+  | 0, 0 => 0
+  | n, 0 => n
+  | 0, m => m
+%%
+def f : Nat → Nat → Nat
+  | 0, 0 => 0
+  | n + 1, 0 => n
+  | n, m + 1 => f n m
+#eval f 7 3
+%%
+theorem f : (n : Nat) → n = n
+  | 0 => rfl
+  | n + 1 => rfl
+%%
+theorem f (n : Nat) : n = n + 1 := f n
+%%
+theorem f : ∀ n : Nat, n = n + 1
+  | n => f n
+%%
+theorem f : ∀ n : Nat, False
+  | n => f (n + 1)
+%%
+def f (a : Nat) (b : Nat := 3) : Nat := a + b
+%%
+def id2 {α : Type} (x : α) : α := x
+#eval id2 5
+#check id2
+%%
+def id2 (α : Type) (x : α) : α := x
+#eval id2 Nat 5
+#eval id2 _ 5
+%%
+def id2 {α : Type} (x : α) : α := x
+#eval @id2 Nat 5
+#eval id2 (α := Nat) 5
+%%
+def id2 {α : Type} (x : α) : α := x
+#eval id2 (β := Nat) 5
+%%
+universe u
+def id2 {α : Type u} (x : α) : α := x
+#check id2 Nat
+#check id2 id2
+%%
+def id2 {α : Type} (x : α) : α := x
+#check id2 Nat
+%%
+def f (x : Nat) := fun y => x + y
+#eval f 2 3
+%%
+def f := fun x => x
+%%
+def f := fun x => x + 1
+#eval f 2
+%%
+#eval 7 - 9
+%%
+#eval 7 / 0
+%%
+#eval 7 % 0
+%%
+#eval 0 ^ 0
+%%
+#eval 2 ^ 100
+%%
+#eval 10 - 3 - 2
+%%
+#eval 2 ^ 3 ^ 2
+%%
+#eval 1 + 2 * 3 % 4
+%%
+#eval 100 / 7 * 7 + 100 % 7
+%%
+#reduce fun x : Nat => x + 2
+%%
+#check fun x : Nat => x + 2
+%%
+#check Nat.rec
+%%
+#check (2 : Nat) = 3
+%%
+#check 2 = 3 → False
+%%
+#check ∀ x : Nat, x = x
+%%
+#check foo
+%%
+#eval foo
+%%
+#print axioms Nat.add_comm
+%%
+axiom bad : False
+theorem t : 1 = 2 := bad.elim
+#print axioms t
+%%
+theorem t : 1 = 2 := sorry
+#print axioms t
+%%
+theorem t : 1 = 2 := by
+  sorry
+theorem u : 2 = 1 := t.symm
+#print axioms u
+%%
+variable (n : Nat)
+theorem t : n = n := rfl
+#check t
+%%
+variable (n : Nat) (h : n = 3)
+theorem t : n = 3 := h
+%%
+variable (n : Nat) (h : n = 3)
+theorem t : n = 3 := by
+  exact h
+%%
+variable (n : Nat) (h : n = 3)
+def t : Nat := n
+#check t
+%%
+section
+variable (n : Nat)
+theorem t : n = n := rfl
+end
+theorem u : n = n := rfl
+%%
+section A
+end B
+%%
+section A
+end
+%%
+section
+end A
+%%
+namespace A
+def x := 1
+end A
+#eval A.x
+#eval x
+%%
+namespace A
+def x := 1
+end A
+open A
+#eval x
+%%
+namespace A
+def x := 1
+def y := x + 1
+end A
+#eval A.y
+%%
+namespace A
+namespace B
+def x := 1
+end B
+#eval B.x
+end A
+#eval A.B.x
+%%
+namespace A.B
+def x := 1
+end A.B
+#eval A.B.x
+%%
+def x := 1
+namespace A
+def x := 2
+#eval x
+end A
+#eval x
+%%
+end
+%%
+open Foo
+%%
+infixl:65 " ⊕ " => Nat.add
+#eval 2 ⊕ 3
+%%
+infixl:65 " ⊕ " => Nat.sub
+#eval 10 ⊕ 3 ⊕ 2
+%%
+infixr:65 " ⊕ " => Nat.sub
+#eval 10 ⊕ 3 ⊕ 2
+%%
+infix:65 " ⊕ " => Nat.sub
+#eval 10 ⊕ 3 ⊕ 2
+%%
+infixl:75 " ⊕ " => Nat.add
+#eval 2 * 3 ⊕ 4
+%%
+infixl:65 " ⊕ " => foo
+%%
+theorem t (a b : Nat) (h : a ≤ b) (h2 : b ≤ a) : a = b := Nat.le_antisymm h h2
+%%
+theorem t : 2 ≤ 5 := by
+  repeat constructor
+%%
+theorem t : ¬ (5 ≤ 2) := by
+  intro h
+  cases h with
+  | step h => cases h with
+    | step h => cases h
+%%
+theorem t : 5 < 5 → False := by
+  intro h
+  exact Nat.lt_irrefl 5 h
+%%
+theorem t : True := trivial
+%%
+theorem t : True := by
+  trivial
+%%
+theorem t : 1 = 1 := by
+  trivial
+%%
+theorem t : True ∧ True := by
+  trivial
+%%
+theorem t (a : Nat) : a ≤ a := by
+  trivial
+%%
+theorem t (p : Prop) : p → p := by
+  exact fun h => h
+%%
+theorem t (p : Prop) : p → p := id
+%%
+theorem t (p : Prop) : p → p := by
+  exact fun h => k
+%%
+theorem t (p : Prop) : p → p := by
+%%
+theorem t (p : Prop) : p → p := by
+  intro h
+%%
+theorem t (p : Prop) : p → p := by
+  foo
+%%
+theorem t : 1 = 1 := by rfl; rfl
+%%
+theorem t : 1 = 1 := (by rfl)
+%%
+theorem t : (1, 2).1 = 1 := rfl
+%%
+theorem t : (1, 2).3 = 1 := rfl
+%%
+theorem t (a : Nat × Nat) : (a.1, a.2) = a := rfl
+%%
+theorem t (f : Nat → Nat) : (fun x => f x) = f := rfl
+%%
+theorem t (f g : Nat → Nat) (h : ∀ x, f x = g x) : f = g := funext h
+#print axioms t
+%%
+theorem t (f g : Nat → Nat) (h : f = g) (x : Nat) : f x = g x := by
+  rw [h]
+%%
+theorem t (a b : Nat) (h : a = b) (P : Nat → Prop) (hp : P a) : P b := h ▸ hp
+%%
+theorem t (a b c d : Nat) (h : a + b = c) : a + b + d = c + d := by
+  rw [h]
+%%
+theorem t (a b c d : Nat) (h : a + b = c) : d + a + b = d + c := by
+  rw [h]
+%%
+theorem t (a b : Nat) : a + b = b + a := by
+  rw [Nat.add_comm]
+%%
+theorem t (a b c : Nat) : a + b + c = c + (a + b) := by
+  rw [Nat.add_comm]
+%%
+theorem t (a b c : Nat) : a + b + c = a + c + b := by
+  rw [Nat.add_comm]
+%%
+theorem t (a b c : Nat) : a + b + c = a + c + b := by
+  rw [Nat.add_assoc, Nat.add_comm b, Nat.add_assoc]
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  rw [h h]
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  rw [k]
+%%
+theorem t (a b : Nat) (h : a ≤ b) : a = b := by
+  rw [h]
+%%
+theorem t (a b : Nat) (h : a = b) : 1 = 1 := by
+  rw [h]
+%%
+theorem t (a b : Nat) (h : a = b) : a = a := by
+  rw [h]
+%%
+theorem t (a b : Nat) (h : a = b) (h2 : a = a) : 1 = 1 := by
+  rw [h] at h2
+%%
+theorem t (a b : Nat) (h : a = b) (h2 : a = 1) (h3 : a = 2) : b = 1 := by
+  rw [h] at h2 h3
+  exact h2
+%%
+theorem t (a b : Nat) (h : a = b) (h2 : a = 1) : a = 1 := by
+  rw [h] at h2 ⊢
+  exact h2
+%%
+theorem t (a b : Nat) (h : a = b) (h2 : a = 1) : a = 1 := by
+  rw [h] at h4
+  exact h2
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  symm at h
+  symm
+  exact h
+%%
+theorem t (a b : Nat) (h : a ≤ b) : a ≤ b := by
+  symm
+  exact h
+%%
+theorem t (p q : Prop) (h : p ↔ q) : q ↔ p := by
+  symm
+  exact h
+%%
+theorem t (a b : Nat) (h : a ≠ b) : b ≠ a := by
+  symm
+  exact h
+%%
+theorem t (p q : Prop) (h : p) : p ∧ q := by
+  left
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  left
+%%
+theorem t : ∃ n : Nat, n = 2 := by
+  constructor
+  rfl
+%%
+theorem t (n : Nat) : n = n := by
+  constructor
+%%
+theorem t (n : Nat) : n = 0 := by
+  constructor
+%%
+theorem t (n : Nat) (h : n = n → 1 = 2) : 1 = 2 := by
+  exact h rfl
+%%
+theorem t (p : Prop) (h : ¬p) : p → 1 = 2 := by
+  intro hp
+  exfalso
+  exact h hp
+%%
+theorem t (n : Nat) : Nat := by
+  exfalso
+  exact n
+%%
+def two := 2
+theorem t : two = 2 := rfl
+%%
+def two := 2
+theorem t : two + 1 = 3 := by
+  unfold two
+  rfl
+%%
+def two := 2
+theorem t : two + 1 = 3 := by
+  rw [two]
+%%
+def two := 2
+theorem t : 2 + 1 = 3 := by
+  unfold two
+  rfl
+%%
+def dbl (n : Nat) := n + n
+theorem t (n : Nat) : dbl n = n + n := by
+  unfold dbl
+  rfl
+%%
+def dbl (n : Nat) := n + n
+theorem t (n : Nat) (h : dbl n = 4) : n + n = 4 := by
+  unfold dbl at h
+  exact h
+%%
+theorem t : (57 : Nat) * 3 = 171 := rfl
+%%
+theorem t : (12345678901234567890 : Nat) * 98765432109876543210 = 1219326311370217952237463801111263526900 := rfl
+%%
+theorem t : 100000 + 1 = 100001 := rfl
+%%
+theorem t : Nat.succ 99999 = 100000 := rfl
+%%
+theorem t : 2 ^ 64 = 18446744073709551616 := rfl
+%%
+theorem t : ∀ x, x = x := fun x => rfl
+%%
+theorem t : ∀ x y, x + y = y + x := fun x y => Nat.add_comm x y
+%%
+theorem t (α : Type) (x : α) : x = x := rfl
+%%
+theorem t (α : Sort 5) (x : α) : x = x := rfl
+%%
+theorem t (α : Type) : α = α := rfl
+%%
+theorem t : Type = Type := rfl
+%%
+theorem t : Type 1 = Type := rfl
+%%
+theorem t : Prop = Prop := rfl
+%%
+def t : Type := Type
+%%
+def t : Type 1 := Type
+%%
+theorem t : Nat = Nat → 1 = 1 := fun _ => rfl
+%%
+theorem t : (∀ p : Prop, p) → False := fun h => h False
+%%
+theorem t (h : ∀ p : Prop, p ∨ ¬p) (q : Prop) (hq : ¬¬q) : q := by
+  cases h q with
+  | inl h => exact h
+  | inr h => exact (hq h).elim
+%%
+theorem t (a b : Nat) : a = b ∨ a ≠ b := Classical.em _
+%%
+theorem t (a b : Nat) : a = b ∨ a ≠ b := Classical.em (a = a)
+%%
+theorem t (a b : Nat) (h : (a, b) = (b, a)) : a = b := by
+  injection h
+%%
+theorem t (a b c d : Nat) (h : (a, b) = (c, d)) : a = c := by
+  cases h
+  rfl
+%%
+theorem t (a : Nat) (h : a = a + 1) : False := by
+  cases h
+%%
+theorem t (a : Nat) (h : a = a + 0) : 1 = 1 := by
+  cases h
+  rfl
+%%
+theorem t (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := by
+  cases h
+  cases h2
+  rfl
+%%
+theorem t (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := by
+  subst h
+  exact h2
+%%
+theorem t (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := h.trans h2
+%%
+theorem t (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := Eq.trans h2 h
+%%
+theorem t (x : Nat) : ((fun y => y + 1) x) = x + 1 := rfl
+%%
+theorem t (x : Nat) (h : (fun y => y + 1) x = 5) : x + 1 = 5 := h
+%%
+theorem t : let x := 3; x = 3 := rfl
+%%
+def f : Nat := let x := 3; x + x
+#eval f
+%%
+def f (n : Nat) : Nat := match n with
+  | 0 => 1
+  | k + 1 => k
+#eval f 5
+%%
+def f (n : Nat) : Nat := match n, n with
+  | 0, _ => 1
+  | _, k + 1 => k
+#eval f 5
+%%
+def f (n : Nat) : Nat := match n with
+  | 0 => 1
+%%
+def f (n : Nat) : Nat := match n with
+  | k => k
+  | 0 => 1
+%%
+def f (n : Nat) : Nat := match n with
+  | 5 => 1
+  | _ => 0
+#eval f 5
+#eval f 6
+%%
+theorem t (n : Nat) : (match n with | 0 => 0 | k + 1 => k + 1) = n := by
+  cases n with
+  | zero => rfl
+  | succ k => rfl
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by {
+  rw [h] }
+%%
+theorem  t   (a b : Nat)
+    (h : a = b) :
+    b = a :=
+  h.symm
+%%
+theorem t (a b : Nat) (h : a = b) : b = a :=
+by
+  exact h.symm
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  exact h.symm
+ exact h
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+   exact
+ h.symm
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  exact (h.symm
+    )
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by exact h.symm
+theorem u : 1 = 1 := rfl
+%%
+theorem t (h : ∃ x : Nat, x = 1 ∧ x = 2) : False := by
+  cases h with
+  | intro x h =>
+    cases h with
+    | intro h1 h2 =>
+      rw [h1] at h2
+      cases h2
+%%
+theorem t (P Q : Nat → Prop) (h : ∀ x, P x → Q x) (h2 : ∃ x, P x) : ∃ x, Q x := by
+  cases h2 with
+  | intro x hx =>
+    exists x
+    exact h x hx
+%%
+theorem t (P Q : Nat → Prop) (h : ∀ x, P x → Q x) (h2 : ∃ x, P x) : ∃ x, Q x := by
+  apply h
+%%
+theorem t (P : Nat → Nat → Prop) (h : ∃ x, ∀ y, P x y) : ∀ y, ∃ x, P x y := by
+  intro y
+  cases h with
+  | intro x hx => exact ⟨x, hx y⟩
+%%
+theorem t (P : Nat → Nat → Prop) (h : ∀ y, ∃ x, P x y) : ∃ x, ∀ y, P x y := by
+  exact ⟨0, fun y => h y⟩
+%%
+theorem t (P : Nat → Nat → Prop) (h : ∀ y, ∃ x, P x y) : ∃ x, ∀ y, P x y := by
+  refine ⟨?_, ?_⟩
+  intro y
+  cases h y with
+  | intro x hx => exact hx
+%%
+theorem t : ∃ x : Nat, ∀ y : Nat, x = y := by
+  refine ⟨?_, ?_⟩
+  intro y
+  rfl
+%%
+theorem t : ∃ x : Nat, ∀ y : Nat, x = y := by
+  constructor
+  intro y
+  rfl
+%%
+theorem t : ∃ f : Nat → Nat, ∀ y : Nat, f y = y := ⟨fun x => x, fun _ => rfl⟩
+%%
+theorem t : ∃ f : Nat → Nat, ∀ y : Nat, f y = y := ⟨_, fun _ => rfl⟩
+%%
+theorem Nat.foo (n : Nat) : n = n := rfl
+theorem t (n : Nat) : n = n := n.foo
+%%
+theorem Nat.foo (n : Nat) (m : Nat) : n + m = m + n := Nat.add_comm n m
+theorem t : 3 + 4 = 4 + 3 := Nat.foo 3 4
+%%
+def f (n : Nat) (h : n = 3) : Nat := n
+theorem t (n : Nat) (h h2 : n = 3) : f n h = f n h2 := rfl
+%%
+theorem t (n m : Nat) (h : n = m) (f : (k : Nat) → k = n → Nat) : f n rfl = f m h.symm := by
+  rw [h]
+%%
+theorem t (n m : Nat) (h : n = m) (f : (k : Nat) → k = n → Nat) : f n rfl = f m h.symm := by
+  cases h
+  rfl
+%%
+theorem t (a b : Nat) : (a = b) = (b = a) := by
+  rw [Eq.comm]
+%%
+theorem t (a b : Nat) : (a = b) = (b = a) := propext ⟨Eq.symm, Eq.symm⟩
+%%
+theorem t (a : Nat) : ¬ a < a := Nat.lt_irrefl a
+%%
+theorem t (a : Nat) : ¬ (a > a) := Nat.lt_irrefl a
+%%
+theorem t (a b : Nat) (h : a ≥ b) : b ≤ a := h
+%%
+theorem t (a b : Nat) (h : a < b) : a + 1 ≤ b := h
+%%
+theorem t (a b : Nat) (h : a < b) : b > a := by
+  exact h
+%%
+theorem t (p q r : Prop) : p ∧ q ∨ r → p := by
+  intro h
+  exact h.1
+%%
+theorem t (p q r : Prop) (h : p ∧ q → r) : p → q → r := fun a b => h ⟨a, b⟩
+%%
+theorem t (p q : Prop) : p → q → p := fun a _ => a
+%%
+theorem t (p q : Prop) : (p → q) → p := fun a => a
+%%
+theorem t (p q : Prop) : ¬p ∧ q → ¬p := fun h => h.1
+%%
+theorem t (a : Nat) : a = a ∧ True := ⟨rfl, ⟨⟩⟩
+%%
+theorem t : ¬ False := fun h => h
+%%
+theorem t : ¬ True → False := fun h => h trivial
+%%
+theorem t : 1 = 1 ↔ 2 = 2 := ⟨fun _ => rfl, fun _ => rfl⟩
+%%
+theorem t : (1 = 1) = (2 = 2) := rfl
+%%
+theorem t : (1 = 1) ↔ (1 + 0 = 1) := Iff.rfl
+%%
+theorem t : 3 = 3 := @rfl Nat 3
+%%
+theorem t : 3 = 3 := @rfl _ _
+%%
+theorem t : 3 = 3 := @rfl
+%%
+theorem t : 3 = 3 := rfl 3
+%%
+theorem t : 3 = 3 := Eq.refl 4
+%%
+theorem t : 3 = 3 := Eq.refl _
+%%
+theorem t (x : Nat) : x = x := by
+  induction x <;> rfl
+%%
+theorem t (x : Nat) : 0 + x = x := by
+  induction x
+  · rfl
+  · rfl
+%%
+theorem t (x y : Nat) (h : x = y) : y = x := by
+  induction h
+  rfl
+%%
+theorem t (x y : Nat) (h : x ≤ y) : 0 ≤ y := by
+  induction h
+  · exact Nat.zero_le x
+  · exact Nat.zero_le _
+%%
+theorem t (x y : Nat) : x + y = y + x := by
+  induction x + y with
+  | zero => rfl
+  | succ n ih => exact ih
+%%
+theorem t (x : Nat) : x + 0 = x := by
+  cases x with
+  | zero => rfl
+  | succ n => rfl
+%%
+theorem t (x : Nat) : x + 0 = x := by
+  cases x
+  rfl
+%%
+theorem t (x : Nat) : x + 0 = x := by
+  cases x
+  case succ n => rfl
+  case zero => rfl
+%%
+theorem t (x : Nat) (h : x = 0) : x + 0 = 0 := by
+  cases x
+  case zero => rfl
+  case succ n => cases h
+%%
+theorem t (x : Nat) (h : x = 0) : x + 0 = 0 := by
+  cases x + 1
+  · exact h
+  · exact h
+%%
+theorem t (x y : Nat) : x = y → y = x := by
+  cases x with
+  | zero => intro h; exact h.symm
+  | succ n => intro h; exact h.symm
+
+%%
+theorem t : 3 = 4 := Eq.refl 3
+%%
+example : 5 = 7 := Eq.refl 5
+%%
+theorem t : 1 = 1 := by
+  have h : 3 = 4 := Eq.refl 3
+  rfl
+%%
+theorem t : 1 = 1 :=
+  have h : 3 = 4 := Eq.refl 3
+  rfl
+%%
+theorem t : 1 = 1 :=
+  let h : 3 = 4 := Eq.refl 3
+  rfl
+%%
+theorem t : 1 = 1 := by
+  exact (Eq.refl 2 : 1 = 1)
+%%
+theorem t : 1 = 1 := (Eq.refl 2 : 1 = 1)
+%%
+theorem t : 1 = 2 → False := fun h => by
+  cases h
+%%
+def f : 3 = 4 := Eq.refl 3
+%%
+axiom q : ∀ n : Nat, n = 3
+theorem t : 5 = 3 := q 4
+%%
+theorem t : ∃ x : Nat, x = 3 ∧ x = 4 := ⟨3, rfl, rfl⟩
+%%
+theorem t : 2 + 3 = 6 := Eq.refl 5
+%%
+theorem t : 2 + 3 = 5 := Eq.refl 5
+%%
+theorem t (h : 3 = 4) : 1 = 2 := by
+  injection h
+%%
+theorem t (h : 3 = 4) : 1 = 2 := by
+  cases h
+%%
+theorem t (a : Nat) (h : a + 3 = 5) : a = 2 := by
+  injection h with h
+  injection h with h
+  injection h with h
+%%
+theorem t (a : Nat) (h : a + 3 = 5) : a = 2 := by
+  cases h
+  rfl
+%%
+theorem t (a b : Nat) (h : a + 2 = b + 3) : a = b + 1 := by
+  cases h
+  rfl
+%%
+theorem t (a b : Nat) (h : a + 2 = b + 3) : a = b + 1 := by
+  injection h with h
+  injection h
+%%
+theorem t (a b : Nat) (h : a + b = b + a) : a = b := by
+  cases h
+%%
+theorem t (a b : Nat) (h : a + b = 0) : a = 0 := by
+  cases h
+%%
+theorem t (a b : Nat) (h : a * 2 = b * 2) : a = b := by
+  cases h
+%%
+theorem t (a : Nat) (h : a + 1 = 0) : a = 7 := by
+  cases h
+%%
+theorem t (a : Nat) (h : 0 = a + 1) : a = 7 := by
+  injection h
+%%
+theorem t (a b : Nat) (h : a.succ = b + 1) : a = b := by
+  cases h
+  rfl
+%%
+theorem t (h : [1, 2] = [1, 3]) : False := by
+  cases h
+%%
+theorem t (a b : Nat) (h : List.cons a List.nil = List.cons b List.nil) : a = b := by
+  cases h
+  rfl
+%%
+theorem t (a b : Nat) (h : some a = some b) : a = b := by
+  injection h
+%%
+theorem t (p q : Prop) (h : Or p q) : Or q p := by
+  cases h with
+  | inl a b => exact Or.inr a
+  | inr a => exact Or.inl a
+%%
+theorem t (p q : Prop) (h : p ∧ q) : p := by
+  cases h with
+  | intro a => exact a
+%%
+theorem t (p q : Prop) (h : p ∧ q) : p := by
+  cases h with
+  | intro _ _ => assumption
+%%
+theorem t (n : Nat) : n = n := by
+  cases n with
+  | zero => rfl
+  | succ n ih => rfl
+%%
+theorem t (n : Nat) : n = n := by
+  cases n with
+  | zero => rfl
+  | succ _ => rfl
+%%
+theorem t (n : Nat) : n = n := by
+  cases n with
+  | _ => rfl
+%%
+theorem t (n : Nat) : n = n := by
+  cases h : n with
+  | zero => rfl
+  | succ k => rfl
+%%
+theorem t (x : Nat) (h : x = 0) : x + 0 = 0 := by
+  cases x
+  case zero => rfl
+  case succ a b c => cases h
+%%
+theorem t (x : Nat) (h : x = 0) : x + 0 = 0 := by
+  cases x
+  case succ a => cases h
+  rfl
+%%
+theorem t (a b c : Nat) : a + b + c = c + (b + a) := by
+  rw [Nat.add_comm, Nat.add_comm a]
+%%
+theorem t (a b c : Nat) : a + b + c = c + (b + a) := by
+  rw [Nat.add_comm a, Nat.add_comm]
+%%
+theorem t (a b c : Nat) (h : a * b + c = 1) : c + a * b = 1 := by
+  rw [Nat.add_comm] at h
+  exact h
+%%
+theorem t (a b : Nat) : a + b + 0 = b + a := by
+  rw [Nat.add_zero, Nat.add_comm]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f x = 0) : f (f 1) + f 2 = 0 := by
+  rw [h]
+  rw [h]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f (f x) = x) : f (f (f 1)) = f 1 := by
+  rw [h]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f (f x) = x) : f (f (f 1)) = f 1 := by
+  rw [h 1]
+%%
+theorem t : 2 * 3 + 1 = 7 := by
+  rewrite [Nat.mul_comm]
+%%
+theorem t : 2 * 3 + 1 = 7 := by
+  rw [Nat.mul_comm]
+%%
+theorem t : 3 + 0 = 3 := by
+  rw [Nat.add_zero]
+%%
+theorem t (a b c : Nat) (h : a < b < c) : a < c := h
+%%
+theorem t (a b c : Nat) (h : a = b = c) : a = c := h
+%%
+theorem t (p q r : Prop) (h : p ↔ q ↔ r) : p := h
+%%
+theorem t (p q r : Prop) (h : p ∧ q ∧ r) : p ∧ (q ∧ r) := h
+%%
+theorem t (p q r : Prop) (h : (p ∧ q) ∧ r) : p ∧ q ∧ r := h
+%%
+theorem t (p q r : Prop) (h : p → q → r) : p → (q → r) := h
+%%
+theorem t (p q r : Prop) (h : (p → q) → r) : p → q → r := h
+%%
+theorem t (p q : Prop) (h : ¬ p ∧ q) : (¬ p) ∧ q := h
+%%
+theorem t (a b : Nat) (h : ¬ a = b) : a ≠ b := h
+%%
+theorem t (a b c : Nat) (h : a - b - c = 1) : (a - b) - c = 1 := h
+%%
+theorem t (a b c : Nat) (h : a ^ b ^ c = 1) : (a ^ b) ^ c = 1 := h
+%%
+theorem t (a b c : Nat) (h : a ^ b ^ c = 1) : a ^ (b ^ c) = 1 := h
+%%
+theorem t (a b c : Nat) (h : a * b ^ c + 1 = 1) : (a * (b ^ c)) + 1 = 1 := h
+%%
+theorem t (p q : Prop) (h : p ∨ q ∧ p) : p ∨ (q ∧ p) := h
+%%
+theorem t (p q : Prop) (h : p ∧ q → p) : (p ∧ q) → p := h
+%%
+theorem t (p q : Prop) : p ∧ q ↔ q ∧ p := ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
+%%
+theorem t (P : Nat → Prop) : (∀ x, P x) → ∃ x, P x := fun h => ⟨0, h 0⟩
+%%
+theorem t (P : Nat → Prop) : ∀ x, P x → ∃ y, P y := fun x h => ⟨x, h⟩
+%%
+theorem t (P : Nat → Prop) : (∀ x, P x) ∧ P 0 → P 1 := fun h => h.1 1
+%%
+theorem t (P : Nat → Prop) : ∀ x, P x ∧ P 0 → P 0 := fun x h => h.2
+%%
+theorem t (a b : Nat) (h : a = b) : a = b :=
+  have k : b = a := by
+    exact h.symm
+  k.symm
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  have k := h
+  have k := k.symm
+  exact k.symm
+%%
+theorem t (n : Nat) (h : n = n + 0) : n = n := by
+  rw [← h]
+%%
+theorem t (n : Nat) (h : 0 = n) : n + n = 0 := by
+  rw [← h]
+%%
+theorem t (a b : Nat) (h : a = b) (k : a = 5) : b = 5 := by
+  rw [h] at k
+  assumption
+%%
+theorem t (a b : Nat) (h : a = b) : a + a = b + b := by
+  rw [h, h]
+%%
+theorem t (a b : Nat) (h : ∀ x : Nat, x = a) : b = a := by
+  rw [h b]
+%%
+theorem t (a b : Nat) (h : ∀ x : Nat, x = a) : b = a := by
+  rw [h]
+%%
+theorem t (a : Nat) : ∃ b, b = a := by
+  refine ⟨?_, ?_⟩
+  exact a
+  rfl
+%%
+theorem t (a : Nat) : ∃ b, b = a := by
+  refine ⟨?w, ?h⟩
+  case w => exact a
+  rfl
+%%
+theorem t (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
+  constructor
+  case right => exact hq
+  case left => exact hp
+%%
+theorem t (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
+  apply And.intro
+  case right => exact hq
+  exact hp
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  apply Eq.symm h
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  exact Eq.symm
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  apply h
+%%
+theorem t (p : Prop) (h : ¬ p) (hp : p) : False := by
+  apply h
+  exact hp
+%%
+theorem t (p : Prop) (h : ¬ p) (hp : p) : 1 = 2 := by
+  apply h
+%%
+theorem t (p : Prop) (h : ¬ ¬ p) (k : ¬ p) : False := by
+  exact h k
+%%
+theorem t (f : Nat → Nat) (h : ∀ a b, f a = f b → a = b) : f 1 = f 1 → 1 = 1 := by
+  apply h
+%%
+theorem t (f : Nat → Nat) (h : ∀ a b, f a = f b → a = b) (x y : Nat) (k : f x = f y) : x = y := by
+  apply h
+  exact k
+%%
+theorem t (f : Nat → Nat) (h : ∀ a b, f a = f b → a = b) (x y : Nat) (k : f x = f y) : x = y := by
+  exact h _ _ k
+%%
+theorem t (f : Nat → Nat) (h : ∀ a b, f a = f b → a = b) (x y : Nat) (k : f x = f y) : x = y := by
+  apply h x
+  assumption
+%%
+theorem t (a b : Nat) (h : a = b ∨ b = a) : a = b := by
+  cases h
+  · assumption
+  · symm
+    assumption
+%%
+theorem t (a b : Nat) (h : a = b ∨ b = a) : a = b := by
+  cases h with
+  | inl h => exact h
+  | inr h =>
+    rw [h]
+%%
+theorem t : ∀ n : Nat, n = 0 ∨ ∃ m, n = m + 1 := by
+  intro n
+  cases n with
+  | zero => left; rfl
+  | succ k =>
+    right
+    exists k
+%%
+theorem t : ∀ n : Nat, n = 0 ∨ ∃ m, n = m + 1
+  | 0 => Or.inl rfl
+  | n + 1 => Or.inr ⟨n, rfl⟩
+%%
+theorem t : ∀ n m : Nat, n + m = m + n := by
+  intro n m
+  induction m generalizing n with
+  | zero => rw [Nat.add_zero, Nat.zero_add]
+  | succ k ih => rw [Nat.add_succ, Nat.succ_add, ih]
+%%
+theorem t : ∀ n m : Nat, n + m = m + n := by
+  intro n m
+  induction m generalizing m with
+  | zero => rw [Nat.add_zero, Nat.zero_add]
+  | succ k ih => rw [Nat.add_succ, Nat.succ_add, ih]
+%%
+theorem t (n m : Nat) (h : n = m) : m = n := by
+  induction n generalizing foo with
+  | zero => exact h.symm
+  | succ k ih => exact h.symm
+%%
+theorem t (n m : Nat) (h : n = m) : m = n := by
+  induction h with
+  | refl => rfl
+%%
+theorem t (n m : Nat) (h : n ≤ m) : n ≤ m + 1 := by
+  induction h with
+  | refl => exact Nat.le.step Nat.le.refl
+  | step _ ih => exact Nat.le.step ih
+%%
+def f (n : Nat) : Nat := by
+  exact n + 1
+#eval f 3
+%%
+def f (n : Nat) : Nat := by
+  cases n with
+  | zero => exact 7
+  | succ k => exact k
+#eval f 0
+#eval f 5
+%%
+def f (n : Nat) : Nat := by
+  induction n with
+  | zero => exact 1
+  | succ k ih => exact ih + ih
+#reduce f 5
+%%
+def f : Nat → Nat → Nat
+  | a, 0 => a
+  | a, b + 1 => f a b + 1
+theorem t (a b : Nat) : f a b = a + b := by
+  induction b with
+  | zero => rfl
+  | succ k ih => rw [f, ih]; rfl
+%%
+def f : Nat → Nat
+  | 0 => 1
+  | n + 1 => 2 * f n
+theorem t : f 3 = 8 := rfl
+theorem u (n : Nat) : f (n + 1) = 2 * f n := rfl
+theorem v (n : Nat) : f (n + 1) = 2 * f n := by
+  rw [f]
+theorem w (n : Nat) : f (n + 1) = f n + f n := by
+  unfold f
+  rfl
+%%
+def f : Nat → Nat
+  | 0 => 1
+  | n + 1 => 2 * f n
+theorem v (n : Nat) (h : f (n + 1) = 6) : 2 * f n = 6 := by
+  rw [f] at h
+  exact h
+%%
+def f : Nat → Nat
+  | 0 => 1
+  | 1 => 1
+  | n + 2 => f n + f (n + 1)
+theorem v (n : Nat) : f (n + 2) = f n + f (n + 1) := by
+  rw [f]
+%%
+def f : Nat → Nat
+  | 0 => 1
+  | n + 1 => 2 * f n
+theorem v (n : Nat) : f n = f n := by
+  rw [f]
+%%
+def ev : Nat → Prop
+  | 0 => True
+  | 1 => False
+  | n + 2 => ev n
+theorem t : ev 4 := True.intro
+theorem u : ¬ ev 3 := fun h => h
+%%
+def g (a b : Nat) := a + b
+theorem t (a b : Nat) : g a b = b + a := by
+  rw [g, Nat.add_comm]
+%%
+def g (a b : Nat) := a + b
+theorem t (a b : Nat) : g a b = a + b := by
+  rw [g]
+%%
+def g := fun a b : Nat => a + b
+theorem t (a b : Nat) : g a b = a + b := by
+  unfold g
+  rfl
+%%
+theorem t : (fun x : Nat => x) 3 = 3 := by
+  rfl
+%%
+theorem t (x : Nat) (h : (fun y : Nat => y + 1) x = 3) : x + 1 = 3 := by
+  exact h
+%%
+theorem t (p : Prop) [q : p] : p := q
+%%
+theorem t.{u} (α : Sort u) (a : α) : a = a := rfl
+%%
+theorem t : True := by
+  constructor
+%%
+theorem t : False := by
+  constructor
+%%
+theorem t (h : True) : 1 = 1 := by
+  cases h
+  rfl
+%%
+theorem t : ¬ False := by
+  intro h
+  exact h
+%%
+theorem t (a b : Nat) : a ≤ a + b := by
+  induction b with
+  | zero => exact Nat.le.refl
+  | succ k ih => exact Nat.le.step ih
+%%
+theorem t : ∀ x : Nat, ∀ y : Nat, ∃ z : Nat, z = x + y := by
+  intro x y
+  exists x + y
+%%
+theorem t (P : Nat → Prop) (h0 : P 0) (h1 : ∀ n, P n → P (n + 1)) : ∀ n, P n := by
+  intro n
+  induction n with
+  | zero => exact h0
+  | succ k ih => exact h1 k ih
+%%
+theorem t (P : Nat → Prop) (h0 : P 0) (h1 : ∀ n, P n → P (n + 1)) : ∀ n, P n := fun n => Nat.rec h0 h1 n
+%%
+theorem t (P : Nat → Prop) (h0 : P 0) (h1 : ∀ n, P n → P (n + 1)) : P 3 := h1 _ (h1 _ (h1 _ h0))
+%%
+theorem t (P : Nat → Prop) (h0 : P 0) (h1 : ∀ n, P n → P (n + 1)) : P 3 := by
+  repeat apply h1
+  exact h0
+%%
+theorem t (P : Nat → Prop) (h0 : P 0) (h1 : ∀ n, P n → P (n + 1)) : P 3 := by
+  apply h1
+  apply h1
+  apply h1
+  apply h0
+
+%%
+#check fun (f : Nat → Nat) (x : Nat) => f (f x)
+%%
+#check fun (g : (Nat → Nat) → Nat → Prop) (h : Nat → Nat) => g h 3
+%%
+theorem t (f g : Nat → Nat) (h : ∀ n, f n = g n) : f 3 = g 3 := h 3
+#check t
+%%
+theorem t {p q : Prop} (h : p → q) (k : (p → q) → p) : q := h (k h)
+#check @t
+%%
+#check Prop → Prop
+%%
+#check Nat → Type
+%%
+#check Prop
+%%
+#check Type
+%%
+#check Type 2
+%%
+#check ∀ p : Prop, p ∨ ¬p
+%%
+#check ∃ n : Nat, n = 3
+%%
+#check And
+%%
+#check @Eq.refl
+%%
+def sq (n : Nat) : Nat := n * n
+theorem t : sq 3 = 9 := by
+  unfold sq
+  rfl
+%%
+def sq (n : Nat) : Nat := n * n
+theorem t (n : Nat) : sq n + 0 = n * n := by
+  rw [sq, Nat.add_zero]
+%%
+def sq (n : Nat) : Nat := n * n
+theorem t (n : Nat) (h : sq n = 4) : n * n = 4 := by
+  rw [sq] at h
+  exact h
+%%
+def sq (n : Nat) : Nat := n * n
+theorem t (n : Nat) : sq n = sq n := by
+  unfold sq
+  rfl
+%%
+def sq (n : Nat) : Nat := n * n
+theorem t (n : Nat) : n = n := by
+  unfold sq
+  rfl
+%%
+def sq (n : Nat) : Nat := n * n
+theorem t (n : Nat) : n * n = sq n := by
+  rw [← sq]
+%%
+def sq (n : Nat) : Nat := n * n
+theorem t (n : Nat) (h : sq n = 1) : sq n = 1 := by
+  simp [sq]
+  exact h
+%%
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+theorem t (n : Nat) : fact (n + 1) = (n + 1) * fact n := by
+  rw [fact]
+%%
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+theorem t : fact 0 = 1 := by
+  unfold fact
+  rfl
+%%
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+theorem t : fact 5 = 120 := rfl
+#eval fact 6
+%%
+def isz : Nat → Bool
+  | 0 => true
+  | _ + 1 => false
+#eval isz 0
+#eval isz 7
+%%
+theorem t (p q : Prop) (h : p ∧ q) : q ∧ p := by
+  constructor
+  case right => exact h.left
+  case left => exact h.right
+%%
+theorem t (p q : Prop) (h : p ∧ q) : q ∧ p := by
+  constructor
+  case left => exact h.left
+  case right => exact h.right
+%%
+theorem t (n : Nat) : 0 + n = n := by
+  induction n
+  case succ k ih => exact congrArg Nat.succ ih
+  case zero => rfl
+%%
+theorem t (n : Nat) : 0 + n = n := by
+  induction n
+  case succ => rfl
+  case zero => rfl
+%%
+theorem t (a b c : Nat) (h : a = b) (h2 : b = c) : a = c := by
+  apply Eq.trans
+  case h₁ => exact h
+  case h₂ => exact h2
+%%
+theorem t : ∃ x : Nat, x + x = 4 := by
+  refine ⟨?w, ?h⟩
+  case h => rfl
+%%
+theorem t : ∃ x : Nat, x + x = 4 := by
+  constructor
+  case h => exact (rfl : 2 + 2 = 4)
+%%
+theorem t : ∃ x : Nat, x + x = 4 := by
+  apply Exists.intro
+  case w => exact 2
+  rfl
+%%
+theorem t (p q r : Prop) : p ∨ q → (p → r) → (q → r) → r := by
+  intro h f g
+  cases h
+  case inr hq => exact g hq
+  case inl hp => exact f hp
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  first
+  | exact h
+  | exact h.symm
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  first
+  | exact h
+  | rfl
+%%
+theorem t (a b : Nat) (h : a = b) : b = a := by
+  try rfl
+  try exact h
+  exact h.symm
+%%
+theorem t : ¬ (0 = 1) := by
+  intro h
+  cases h
+%%
+theorem t : ¬ (3 = 1) := by
+  intro h
+  injection h with h
+  injection h
+%%
+theorem t (h : 3 = 1) : False := by
+  contradiction
+%%
+theorem t (a b : Nat) (h : a + 1 = b + 1) : a = b := by
+  injection h with h
+%%
+theorem t (a b : Nat) (h : a + 2 = b + 2) : a = b := by
+  injection h with h
+  injection h with h
+%%
+theorem t (a b : Nat) (h : a + 1 = b + 1) : a = b := by
+  cases h
+  rfl
+%%
+theorem t (a : Nat) (h : a + 1 = 0) : 5 = 6 := by
+  cases h
+%%
+theorem t (a : Nat) (h : 0 = a + 3) : 5 = 6 := by
+  contradiction
+%%
+theorem t (a b : Nat) (h : a ≤ b) : a ≤ b + 1 := by
+  constructor
+  exact h
+%%
+theorem t : 2 ≤ 4 := by
+  constructor
+  constructor
+  constructor
+%%
+theorem t (a : Nat) (h : a ≤ 0) : a = 0 := by
+  cases h with
+  | refl => rfl
+%%
+theorem t (a : Nat) (h : a ≤ 0) : a = 0 := by
+  cases h
+  rfl
+%%
+theorem t (p : Nat → Prop) (h : ∀ n, p n → p (n + 1)) (h0 : p 0) : p 3 := by
+  apply h
+  apply h
+  apply h
+  exact h0
+%%
+theorem t (p : Nat → Prop) (h : ∀ n, p n → p (n + 1)) (h0 : p 0) : p 3 := by
+  repeat apply h
+  exact h0
+%%
+theorem t (p : Nat → Prop) (h0 : p 0) : p 1 := by
+  exact h0
+%%
+theorem t (a b : Nat) : a + b = b + a := by
+  rw [Nat.add_comm b a]
+%%
+theorem t (a b c : Nat) : a + b + c = a + (b + c) := by
+  rw [Nat.add_comm]
+  exact Nat.add_comm _ _
+%%
+theorem t (a b c : Nat) (h : a = b) : a + c = b + c := by
+  rw [h, h]
+%%
+theorem t (a b c : Nat) (h : a = b) : a + c = b + c := by
+  rw [← h]
+%%
+theorem t (a b c : Nat) (h : ∀ x, x + a = b) : c + a = b := by
+  rw [h]
+%%
+theorem t (a b c : Nat) (h : ∀ x, x = b) : c + a = b := by
+  rw [h]
+%%
+theorem t (a b c : Nat) (h : ∀ x, x = b) : c + a = b := by
+  exact h _
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f x = x) : (fun y => f y) 2 = 2 := by
+  rw [h]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f x = x) : ∀ y, f y = y := by
+  rw [h]
+%%
+theorem t (f : Nat → Nat) (h : ∀ x, f x = x) : ∀ y, f y = y := by
+  intro y
+  rw [h y]
+%%
+theorem t (p q : Prop) (h : p ↔ q) (hp : p) : q := by
+  rw [h] at hp
+  exact hp
+%%
+theorem t (p q : Prop) (h : p ↔ q) (hp : p) : q := by
+  rw [← h]
+  exact hp
+%%
+theorem t (p q : Prop) (h : p ↔ q) : q ↔ p := by
+  rw [h]
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  rw [h] at h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  revert h
+  intro h
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  revert a
+  intro a h
+  exact h
+%%
+theorem t (a b : Nat) (h : a = b) : a = b := by
+  clear a
+  exact h
+%%
+theorem t (n : Nat) : n = n := by
+  change n + 0 = n
+  rfl
+%%
+theorem t (n : Nat) : n = n := by
+  change n = n + 1
+  rfl
+%%
+theorem t (n : Nat) : n = n := by
+  show n = 0 + n
+  rfl
+%%
+theorem t (p q : Prop) (h : p → q) (hp : p) : q := by
+  specialize h hp
+  exact h
+%%
+theorem t (h : ∀ n : Nat, n = 0) : 5 = 0 := by
+  specialize h 5
+  exact h
+%%
+theorem t (h : ∀ n : Nat, n = 0) : 5 = 0 := by
+  specialize h 6
+  exact h
+%%
+theorem t (p q : Prop) (hq : q) : p ∨ q := by
+  constructor
+  exact hq
+%%
+theorem t (p q : Prop) (hq : q) : p ∨ q := by
+  right
+  exact hq
+%%
+theorem t (p q : Prop) (hq : q) : p ∧ q := by
+  left
+  exact hq
+%%
+theorem t : ∃ n : Nat, n + 1 = 3 := by
+  exists 2
+%%
+theorem t : ∃ n : Nat, n + 1 = 3 := by
+  exists 1
+%%
+theorem t : ∃ n : Nat, n + 1 = 3 := ⟨_, rfl⟩
+%%
+theorem t : True ∧ True := by
+  constructor <;> trivial
+%%
+theorem t : True ∧ 1 = 2 := by
+  constructor <;> trivial
+%%
+theorem t (a b c d : Nat) : a + b + (c + d) = d + c + (b + a) := by
+  simp [Nat.add_comm]
+%%
+theorem t (h : False) : 1 = 2 := by
+  exfalso
+  exact h
+%%
+theorem t (h : 1 = 1) : 1 = 2 := by
+  exfalso
+  exact h
+%%
+inductive Tree where
+  | leaf : Tree
+  | node : Tree → Nat → Tree → Tree
+def Tree.size : Tree → Nat
+  | .leaf => 0
+  | .node l _ r => l.size + 1 + r.size
+#eval Tree.size (.node .leaf 3 (.node .leaf 4 .leaf))
+%%
+inductive Color where
+  | red | green | blue
+def Color.next : Color → Color
+  | .red => .green
+  | .green => .blue
+  | .blue => .red
+theorem t (c : Color) : c.next.next.next = c := by
+  cases c <;> rfl
+%%
+inductive Bad where
+  | mk : (Bad → Nat) → Bad
+%%
+inductive Even : Nat → Prop where
+  | zero : Even 0
+  | add : ∀ n, Even n → Even (n + 2)
+theorem t : Even 4 := .add _ (.add _ .zero)
+%%
+inductive Even : Nat → Prop where
+  | zero : Even 0
+  | add : ∀ n, Even n → Even (n + 2)
+theorem t : ¬ Even 1 := by
+  intro h
+  cases h
+%%
+structure Pt where
+  x : Nat
+  y : Nat
+theorem t (p : Pt) : p = ⟨p.x, p.y⟩ := rfl
+#eval (Pt.mk 3 4).y
+%%
+structure Pt where
+  x : Nat
+  y : Nat
+theorem t (a b c d : Nat) (h : Pt.mk a b = Pt.mk c d) : a = c ∧ b = d := by
+  cases h
+  exact ⟨rfl, rfl⟩
+%%
+structure Pt where
+  x : Nat
+  y : Nat
+theorem t (a b c d : Nat) (h : Pt.mk a b = Pt.mk c d) : b = d := by
+  injection h
+%%
+def f (x : Nat) : Nat := g x
+def g (x : Nat) : Nat := x
+%%
+def f (x : Nat) : Nat := f x
+%%
+theorem t : 1 = 2 := t
+%%
+theorem t (n : Nat) : n = n + 1 := by
+  exact t n
+%%
+theorem t : ∀ n : Nat, 0 + n = n
+  | 0 => rfl
+  | n + 1 => congrArg Nat.succ (t n)
+%%
+theorem t : ∀ n : Nat, n = n + 1
+  | 0 => rfl
+  | n + 1 => congrArg Nat.succ (t n)
+%%
+def f (n : Nat) : Nat := match n with
+  | 0 => 5
+  | k + 1 => k
+theorem t (n : Nat) : f (n + 1) = n := rfl
+#eval f 0
+%%
+def f (n : Nat) : Nat := let m := n + 1; m * m
+#eval f 3
+theorem t : f 1 = 4 := rfl
+%%
+namespace A
+def c := 3
+end A
+#eval c
+%%
+namespace A
+def c := 3
+end A
+open A
+#eval c
+#eval A.c + 1
+%%
+section
+variable (p q : Prop)
+theorem t (h : p ∧ q) : q := h.2
+end
+#check t
+%%
+#eval 2 ^ 10 - 3 * 7 / 2 % 5
+%%
+#eval 3 - 5
+%%
+#eval 7 / 0
+%%
+#eval 7 % 0
+%%
+example : 10 / 3 = 3 := rfl
+example : 10 % 3 = 1 := by decide
+%%
+example : 10 / 3 = 4 := by decide
+%%
+example : 5 < 3 := by decide
+%%
+example (a : Nat) : a < 3 := by decide
+%%
+example (p q : Prop) : p ∧ q → q := fun ⟨_, h⟩ => h
+%%
+example (p q : Prop) (h : p ∧ q) : q := by
+  have ⟨_, h⟩ := h
+  exact h
+%%
+example (p q : Prop) : (p → q) → (¬q → ¬p) := fun f n h => n (f h)
+%%
+example (p : Prop) : p ∨ ¬p := Classical.em p
+%%
+example (p : Prop) (h : ¬¬p) : p := Classical.byContradiction h
+%%
+example (p : Prop) (h : ¬¬p) : p := by
+  by_cases hp : p
+  · exact hp
+  · exact absurd hp h

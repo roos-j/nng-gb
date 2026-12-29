@@ -42,7 +42,7 @@ class GB:
             old = t; self.tick(5)
     def text(self):
         rows = []
-        if self.p.memory[RES_ON] == 1 or self.p.memory[VW['split_on']] == 2:            # the results are drawn pixel by pixel: their text is in the screen buffer
+        if not getattr(self, 'sandbox', 0) and self.p.memory[RES_ON] == 1 or self.p.memory[VW['split_on']] == 2:            # (in the sandbox its stack lies there) the results are drawn pixel by pixel: their text is in the screen buffer
             return [''.join(GLY.get(c & 127, chr(c & 127) if 32 <= c & 127 < 127 else '?') for c in self.p.memory[SCR + y * 20:SCR + y * 20 + 20]) for y in range(18)]
         for y in range(18):
             r = ''

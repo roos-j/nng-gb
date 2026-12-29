@@ -83,7 +83,7 @@ def elim(st, g, x, use_ih, alt_names, generalizing=()):
         while t.k == 'pi':          # binders of the minor premise are syntactic (fields, then ihs)
             is_field = k < c.nfields
             # names given in `| ctor names =>` go to the explicit fields, then to the hypotheses
-            take = given and not (is_field and t.b != BI_DEFAULT)
+            take = given and (t.b == BI_DEFAULT if is_field else use_ih)
             gn = given.pop(0) if take else None
             if is_field:
                 n = gn if gn not in (None, '_') else st.fresh_name(g, (t.a if t.a not in ('a',) else 'a') + ('' if take else '✝'))
@@ -94,6 +94,7 @@ def elim(st, g, x, use_ih, alt_names, generalizing=()):
             bs.append(f)
             t = inst1(t.d, f)
             k += 1
+        if given and not isinstance(alt_names, _Flat): raise TacticError('too many names at alternative %s' % short)
         # t = motive applied: beta reduce to goal_t[x := c ...]
         concl = head_beta(m.inst(t))
         # reintroduce reverted hypotheses with their names
@@ -124,6 +125,7 @@ def elim_general(st, g, x, use_ih, alt_names, generalizing):
     """indices that are not distinct variables: generalize them with equations, eliminate,
     then solve the equations (substitution, constructor clash, injection)."""
     m, el = st.m, st.el
+    if use_ih: raise TacticError('induction: an index of the type is not a variable (use cases)')
     xt = m.whnf(st.ltype(x))
     I, iargs = get_app_fn_args(xt)
     ind = el.env.get(I.a)
@@ -160,7 +162,7 @@ def elim_general(st, g, x, use_ih, alt_names, generalizing):
         cur = gg
         dead = False
         for _ in eqs:
-            h, cur = st.intro1(cur, 'h')
+            h, cur = st.intro1(cur, '_eq')
             r = solve_eq(st, cur, h)
             if r is None: dead = True; break
             cur = r
@@ -168,13 +170,39 @@ def elim_general(st, g, x, use_ih, alt_names, generalizing):
     return out
 
 
+def ctor_nf(m, e):
+    """e with a constructor (or a numeral) in front, if there is one: a + 2 is succ (a + 1). Anything else stays as it is written"""
+    e = m.inst(e)
+    f, args = get_app_fn_args(e)
+    if f.k == 'const' and f.a in ('Nat.add', 'MyNat.add') and len(args) == 2:
+        S = f.a[:-3]
+        n = m.tc.reduce_nat(e)
+        if n is not None: return n
+        b = ctor_nf(m, args[1])
+        if b.k == 'lit': return ctor_nf(m, args[0]) if b.a == 0 else app(const(S + 'succ'), app(app(f, args[0]), lit(b.a - 1)) if b.a > 1 else args[0])
+        bf, ba = get_app_fn_args(b)
+        if bf == const(S + 'zero'): return ctor_nf(m, args[0])
+        if bf == const(S + 'succ'): return app(const(S + 'succ'), args[0] if ba[0] == const(S + 'zero') else app(app(f, args[0]), ba[0]))
+        return e
+    if f.k == 'const' and f.a == 'Nat.succ':
+        n = m.tc.reduce_nat(e)
+        return n if n is not None else e
+    if f.k == 'const' and m.env.find(f.a) and m.env.get(f.a).kind == 'ctor': return e
+    w = m.whnf(e)
+    wf = get_app_fn(w)
+    return w if w.k in ('lit', 'fvar', 'mvar', 'lam', 'sort', 'pi') or wf.k == 'const' and m.env.find(wf.a) and m.env.get(wf.a).kind in ('ctor', 'induct') else e
+
+
 def solve_eq(st, g, h):
     """h : a = b. Returns the new goal, or None if the goal was closed (constructor clash)."""
     m = st.m
     ht = m.inst(st.ltype(h))
     f, args = get_app_fn_args(ht)
-    a, b = m.whnf(args[1]), m.whnf(args[2])
+    a, b = ctor_nf(m, args[1]), ctor_nf(m, args[2])
     el = st.el
+    if a != args[1] or b != args[2]:                # the equation with its sides as they are now (or substituting would begin again, over and over)
+        g = replace_hyp(st, g, h, apps(f, args[0], a, b), h)
+        h = st.find_hyp(g, st.lname(h)); args = [args[0], a, b]; ht = apps(f, *args)
     if b.k == 'fvar' and not find(a, lambda y: y.k == 'fvar' and y.a == b.a):
         return subst(st, g, h, b)
     if a.k == 'fvar' and not find(b, lambda y: y.k == 'fvar' and y.a == a.a):
@@ -195,7 +223,7 @@ def solve_eq(st, g, h):
     if b.k == 'lit' and b.a > 0: fb, ba = const('Nat.succ'), [lit(b.a - 1)]
     if fa.k == 'const' and fa == fb and el.env.find(fa.a) and el.env.get(fa.a).kind == 'ctor':
         inj = injection(st, g, h, fa, aa, ba)
-        if inj is not None: return inj
+        if inj is not False: return inj             # (None: that closed the goal)
     raise TacticError('cases: could not solve the index equation\n  %s' % el.show(ht))
 
 
@@ -210,7 +238,7 @@ def injection(st, g, h, c, aa, ba, solve=True, names=()):
     m, el = st.m, st.el
     cd = el.env.get(c.a)
     nc = cd.induct + '.noConfusion'
-    if nc not in el.env: return None
+    if nc not in el.env: return False
     nf = cd.nfields
     xs, ys = aa[len(aa) - nf:], ba[len(ba) - nf:]
     cur = g
@@ -223,14 +251,15 @@ def injection(st, g, h, c, aa, ba, solve=True, names=()):
     # noConfusion h : (xs = ys → P) → P  with P := goal
     ng = st.new_goal(st.ctx(g), el.mk_binding([], _arrows(eqts, goal), 'pi'), st.tags.get(g.a))
     ht = m.whnf(st.ltype(h))
-    I, iargs = get_app_fn_args(m.whnf(ht.b if False else get_app_args(ht)[0]))
+    I, iargs = get_app_fn_args(m.whnf(get_app_args(ht)[0]))
+    if I.k != 'const': return False                       # (constructors still missing an argument)
     s = m.whnf(m.infer(goal))
     pf = apps(const(nc, [s.a] + list(I.b)), *iargs, goal, get_app_args(ht)[1], get_app_args(ht)[2], h, ng)
     close_with(st, g, pf)
     cur = ng
     names = list(names)
     for _ in eqts:
-        hh, cur = st.intro1(cur, names.pop(0) if names else ('h' if solve else 'a_eq✝'))
+        hh, cur = st.intro1(cur, names.pop(0) if names else ('_eq' if solve else 'a_eq✝'))
         if not solve: continue
         r = solve_eq(st, cur, hh)
         if r is None: return None
@@ -267,6 +296,8 @@ def _run(st, tstx, gen, alts, use_ih, flat=None):
     if not alts and st.m.inst(st.ltype(x)) == const('MyNat') and 'MyNat.induction_on' in st.el.env:
         from .auto import eliminate
         st.replace_main(eliminate(st, g, x, 'MyNat.induction_on' if use_ih else 'MyNat.cases_on', flat or [], gen)); return
+    if any(st.find_hyp(g, n) == x for n in gen): raise TacticError('%s: the variable itself cannot be generalized' % st.lname(x))
+    if len(alt_names) < len(alts): raise TacticError('an alternative appears twice')
     if flat: alt_names = _Flat(flat)
     res = elim(st, g, x, use_ih, alt_names, gen)
     if alts:

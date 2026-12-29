@@ -4,6 +4,7 @@ universe u v w
 
 inductive True : Prop where
   | intro : True
+theorem trivial : True := True.intro
 
 inductive False : Prop
 
@@ -61,6 +62,7 @@ structure Iff (a b : Prop) : Prop where
 infix:20 " ↔ " => Iff
 
 theorem Iff.refl (a : Prop) : a ↔ a := ⟨fun h => h, fun h => h⟩
+theorem Iff.rfl {a : Prop} : a ↔ a := Iff.refl a
 theorem Iff.symm {a b : Prop} (h : a ↔ b) : b ↔ a := ⟨h.mpr, h.mp⟩
 
 inductive Exists {α : Sort u} (p : α → Prop) : Prop where
@@ -155,6 +157,8 @@ infix:50 " ≤ " => Nat.le
 infix:50 " < " => Nat.lt
 def GE.ge (a b : Nat) : Prop := b ≤ a
 infix:50 " ≥ " => GE.ge
+def GT.gt (a b : Nat) : Prop := b < a
+infix:50 " > " => GT.gt
 
 inductive List (α : Type u) where
   | nil : List α

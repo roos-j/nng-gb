@@ -24,8 +24,21 @@ def kabstract(st, e, pat, occ=None):
         return get_app_num_args(x) == pn
 
     def go(x, depth):
-        # children first? Lean's kabstract visits children before testing the node (post-order)
+        # as Lean's kabstract: the node itself first, then what is in it, from left to right
         k = x.k
+        if candidate(x):
+            if occ is None:
+                if m.unify(x, pat):
+                    found[0] = True
+                    return bvar(depth)
+            else:
+                s0 = m.save()
+                if m.unify(x, pat):
+                    count[0] += 1
+                    if count[0] == occ:
+                        found[0] = True
+                        return bvar(depth)
+                m.restore(s0)
         if k == 'app':
             nf, na = go(x.a, depth), go(x.b, depth)
             y = app(nf, na) if (nf is not x.a or na is not x.b) else x
@@ -40,19 +53,6 @@ def kabstract(st, e, pat, occ=None):
             y = proj(x.a, x.b, nc) if nc is not x.c else x
         else:
             y = x
-        if y is x and candidate(x):
-            if occ is None:
-                if m.unify(x, pat):
-                    found[0] = True
-                    return bvar(depth)
-            else:
-                s0 = m.save()
-                if m.unify(x, pat):
-                    count[0] += 1
-                    if count[0] == occ:
-                        found[0] = True
-                        return bvar(depth)
-                m.restore(s0)
         return y
 
     m.reducible_only += 1
@@ -150,8 +150,15 @@ def rewrite_once(st, g, rev, rstx, loc, occ):
     return g2, newgoals
 
 
+def _same(st, a, b):
+    if st.m.has_mvar(a) or st.m.has_mvar(b): return False
+    st.m.reducible_only += 1
+    try: return st.m.unify(a, b)
+    finally: st.m.reducible_only -= 1
+
+
 def rw_tac(st, tac):
-    _, rules, loc, nth = tac
+    _, rules, loc, nth, plain = tac
     g = st.main()
     side = []
     for rev, rstx in rules:
@@ -164,11 +171,11 @@ def rw_tac(st, tac):
             g, new = rewrite_once(st, g, rev, rstx, None, nth)
             side += new
     st.replace_main([g] + side)
-    if 'Game' in st.el.s.imported: return
+    if plain or 'Game' in st.el.s.imported: return
     # rw tries rfl (with reducible transparency: syntactic up to instances)
     t = st.m.inst(st.gtype(g))
     f, args = get_app_fn_args(t)
-    if f.k == 'const' and f.a in ('Eq', 'Iff') and len(args) >= 2 and st.m.inst(args[-2]) == st.m.inst(args[-1]):
+    if f.k == 'const' and f.a in ('Eq', 'Iff') and len(args) >= 2 and (st.m.inst(args[-2]) == st.m.inst(args[-1]) or _same(st, *args[-2:])):
         pf = apps(const('Eq.refl', f.b), args[0], args[1]) if f.a == 'Eq' else app(const('Iff.refl'), args[0])
         close_with(st, g, pf)
         st.goals = [x for x in st.goals if x is not g]

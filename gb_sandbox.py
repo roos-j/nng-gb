@@ -7,7 +7,7 @@ def messages(gb):
     """the log in cartridge RAM (sb_out.c): kind, text"""
     m = gb.p.memory; a = 0xB714; out = []
     while a < 0xBEF0 and m[15, a] <= 4:                      # (0xFF: nothing has been written there)
-        n = m[15, a + 3] | m[15, a + 4] << 8; out.append((['ok', 'info', 'warning', 'error', 'goal'][m[15, a]], bytes(m[15, a + 5:a + 5 + n]).decode('utf8', 'replace'))); a += 5 + n + 1
+        n = m[15, a + 3] | m[15, a + 4] << 8; out.append((['ok', 'info', 'warning', 'error', 'goal'][m[15, a]], bytes(m[15, a + 5:a + 5 + n] if n else []).decode('utf8', 'replace'))); a += 5 + n + 1
     return out
 def check_file(gb, name, wait=2000000):
     F.pick(gb, '* ' + name); gb.tick(200)

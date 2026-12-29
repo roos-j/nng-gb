@@ -68,6 +68,8 @@ uint16_t sess_resolve(uint16_t n) BANKED {
         if (env_has(c)) return c;
     }
     if (!strncmp(s, "_root_.", 7)) { c = name_find_w(s + 7); if (env_has(c)) return c; }
+    if (n == name_find("true")) return name_find("Bool.true");              /* (Lean exports them) */
+    if (n == name_find("false")) return name_find("Bool.false");
     return 0xFFFF;
 }
 
@@ -759,7 +761,7 @@ E el_elab(S stx, E expected) BANKED {
     case S_HOLE: return el_new_mvar(expected != NONE ? expected : el_new_type_mvar(), MK_NATURAL);
     case S_SYNTH: {
         E m = el_new_mvar(expected != NONE ? expected : el_new_type_mvar(), MK_SYNTH);
-        (void)m;
+        if (s.x) meta_set_name(mv_id(m), s.x);
         return m;
     }
     case S_NUM: return e_num(s.a ? s.x : mk_lit_small(s.x), expected);
@@ -806,7 +808,6 @@ void el_synthesize(void) BANKED {
     uint8_t i;
     for (i = 0; i < EL.npn; i++) {
         E r;
-        if (meta_assigned(EL.pn_mv[i])) continue;
         r = el_numeral(EL.pn_n[i], EL.pn_ty[i]);
         if (r == NONE) {
             if (sb_tag(app_fn(meta_inst(EL.pn_ty[i]))) == T_MVAR) {
@@ -814,7 +815,7 @@ void el_synthesize(void) BANKED {
                 r = EL.pn_n[i];
             } else el_err_e("failed to synthesize numeral of type ", EL.pn_ty[i]);
         }
-        meta_unify(mk_mvar(EL.pn_mv[i]), r);
+        if (!meta_unify(mk_mvar(EL.pn_mv[i]), r)) el_err_e("type mismatch: a numeral is not ", mk_mvar(EL.pn_mv[i]));      /* (nothing else may take its place) */
     }
     EL.npn = 0;
     while (EL.npt) {

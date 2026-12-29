@@ -42,7 +42,7 @@ def sandbox(files=(), magic='F'):
         gb.press('start', 40)
     gb.tick(60); gb.press('a', 300)
     for b in ('right', 'up', 'right'): gb.press(b, 200)
-    gb.press('a', 200); return gb
+    gb.press('a', 200); gb.sandbox = 1; return gb
 rows = lambda gb: [r.strip() for r in gb.text()[2:16] if r.strip()]
 def go(gb, s):
     """the cursor to the row that says s"""

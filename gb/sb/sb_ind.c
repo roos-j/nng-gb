@@ -183,7 +183,10 @@ void sb_add_inductive(uint16_t name, E lparams, uint8_t nparams, E type,
     sb_dbg = 2;
     tc_lparams = lps;
     if (env_find(name, &d)) sb_fail("already declared");
-    for (i = 0; i < nc; i++) if (env_find(cnames[i], &d)) sb_fail("constructor already declared");
+    for (i = 0; i < nc; i++) {
+        if (env_find(cnames[i], &d)) sb_fail("constructor already declared");
+        for (j = 0; j < i; j++) if (cnames[i] == cnames[j]) sb_fail("two constructors have the same name");
+    }
     sb_dbg = 3;
     check_type();
     /* recursive? (an occurrence in some field) */

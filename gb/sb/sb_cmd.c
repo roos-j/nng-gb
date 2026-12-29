@@ -256,10 +256,10 @@ static void cmd_def(Syn *c) {
         full = sess_full(name);
         if (env_kind(full) != 0xFF) { err_begin(); out_name(full); out_str(" has already been declared"); err_end(); sb_fail("\x01"); }
     }
-    binders = binders_with_vars(c->y, tstx, vstx, 0);
+    binders = binders_with_vars(c->y, tstx, c->a == DK_THEOREM ? 0 : vstx, 0);      /* (as in Lean: a proof does not bring in variables) */
     el_begin();
     nf = el_binders(binders, fvs, 12);
-    if (tstx) ty = el_elab_type(tstx);
+    if (tstx) { ty = el_elab_type(tstx); el_synthesize(); ty = meta_inst(ty); }     /* the statement is settled before the proof */
     if (SS.only != 0xFFFF && SS.cmd_pos < SS.only && c->a != DK_DEF && ty != NONE) {      /* believed */
         if (c->a == DK_EXAMPLE) return;
         el_synthesize();

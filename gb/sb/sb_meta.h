@@ -17,6 +17,7 @@ E meta_mtype_raw(uint16_t id) BANKED;
 E meta_mctx(uint16_t id) BANKED;
 uint8_t meta_kind(uint16_t id) BANKED;
 uint16_t meta_name(uint16_t id) BANKED;
+void meta_set_name(uint16_t id, uint16_t name) BANKED;
 void meta_set_kind(uint16_t id, uint8_t k) BANKED;
 void meta_set_type(uint16_t id, E t) BANKED;        /* (trailed) used by change/show */
 uint8_t meta_assigned(uint16_t id) BANKED;

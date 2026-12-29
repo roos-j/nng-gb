@@ -122,6 +122,8 @@ typedef struct { uint16_t ctor_short; uint16_t goal; E fields; E remap_from, rem
 uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S generalizing) BANKED;
 void tac_cases(S tac, uint8_t use_ih) BANKED;
 void tac_injection(S tac) BANKED;
+E cs_ctor_nf(E e) BANKED;                   /* with a constructor or a numeral in front, if there is one */
+uint8_t cs_same(E a, E b) BANKED;           /* equal without unfolding anything (rw's rfl) */
 
 /* rewriting (sb_rw.c) */
 E rw_kabstract(E e, E pat, uint16_t occ, uint8_t *found) BANKED;

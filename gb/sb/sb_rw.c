@@ -10,78 +10,6 @@
 void err_begin(void) BANKED;
 void err_end(void) BANKED;
 
-/* ---------------------------------------------------------------- kabstract */
-#define ka_pat (SBS->v.ka_pat)
-#define ka_pf (SBS->v.ka_pf)
-#define ka_ptag (SBS->v.ka_ptag)
-#define ka_pn (SBS->v.ka_pn)
-#define ka_found (SBS->v.ka_found)
-#define ka_phead (SBS->v.ka_phead)
-#define ka_occ (SBS->v.ka_occ)
-#define ka_count (SBS->v.ka_count)
-static uint8_t nargs(E e) { SbNode n; uint8_t k = 0; for (;;) { sb_rd(e, &n); if (TAG(n) != T_APP) return k; k++; e = n.a; } }
-static uint8_t candidate(E x) {
-    SbNode n, f;
-    sb_rd(x, &n);
-    if (LBR(n)) return 0;
-    if (ka_ptag == T_MVAR) return 0;
-    sb_rd(app_fn(x), &f);
-    if (TAG(f) != ka_ptag) return 0;
-    if ((ka_ptag == T_CONST || ka_ptag == T_FVAR) && f.a != ka_phead) return 0;
-    return nargs(x) == ka_pn;
-}
-static E ka_go(E x, uint8_t depth) {
-    SbNode n;
-    E y = x;
-    sb_rd(x, &n);
-    switch (TAG(n)) {
-    case T_APP: { E a = ka_go(n.a, depth), b = ka_go(n.b, depth); if (a != n.a || b != n.b) y = mk_app(a, b); break; }
-    case T_LAM: case T_PI: { E a = ka_go(n.a, depth), b = ka_go(n.b, depth + 1); if (a != n.a || b != n.b) y = mk_bind(TAG(n), BINFO(n), n.c, a, b); break; }
-    case T_LET: {
-        SbNode lb; E a, b, c;
-        sb_rd(n.c, &lb);
-        a = ka_go(n.a, depth); b = ka_go(n.b, depth); c = ka_go(lb.a, depth + 1);
-        if (a != n.a || b != n.b || c != lb.a) y = mk_let(lb.b, a, b, c);
-        break;
-    }
-    case T_PROJ: { E c = ka_go(n.c, depth); if (c != n.c) y = mk_proj(n.a, n.b, c); break; }
-    }
-    if (y == x && candidate(x)) {
-        if (!ka_occ) {
-            if (meta_unify(x, ka_pat)) { ka_found = 1; return mk_bvar(depth); }
-        } else {
-            uint16_t s0 = meta_save();
-            if (meta_unify(x, ka_pat)) {
-                ka_count++;
-                if (ka_count == ka_occ) { ka_found = 1; return mk_bvar(depth); }
-            }
-            meta_restore(s0);
-        }
-    }
-    return y;
-}
-E rw_kabstract(E e, E pat, uint16_t occ, uint8_t *found) BANKED {
-    SbNode f;
-    E r;
-    volatile uint8_t ok = 0;
-    pat = meta_inst(pat);
-    ka_pat = pat; ka_pf = app_fn(pat);
-    sb_rd(ka_pf, &f);
-    ka_ptag = TAG(f); ka_phead = f.a; ka_pn = nargs(pat);
-    ka_occ = occ; ka_count = 0; ka_found = 0;
-    meta_reducible_only++;
-    SB_CATCH_BEGIN
-        r = ka_go(meta_inst(e), 0);
-        ok = 1;
-    SB_CATCH_ELSE
-        ok = 0;
-    SB_CATCH_END
-    meta_reducible_only--;
-    if (!ok) sb_fail(sb_errmsg);
-    *found = ka_found;
-    return r;
-}
-
 /* ---------------------------------------------------------------- equation lemmas */
 uint8_t eq_lemmas(uint16_t c, uint16_t *out, uint8_t max) BANKED {
     uint8_t k = 0;
@@ -114,8 +42,7 @@ static E gen_eq1(uint16_t c) {
     }
     lhs = apps(mk_const(c, lv), n, xs);
     stmt = el_mk_eq(t, lhs, v);
-    pf = el_mk_refl(t, lhs);
-    (void)stmt;
+    pf = mk_app(mk_bind(T_LAM, BI_DEFAULT, name_intern("h"), stmt, mk_bvar(0)), el_mk_refl(t, lhs));      /* (fun h : f xs = body => h) rfl: rfl alone would only say f xs = f xs */
     return mk_lam_fv(n, xs, pf);
 }
 
@@ -297,8 +224,8 @@ void tac_rw(S tac) BANKED {
     memmove(side + 1, side, nside * 2);
     side[0] = g;
     st_replace_main(nside + 1, side);
-    if (GAME_MODE) return;
-    /* rw tries rfl (syntactically, up to instantiation) */
+    if (GAME_MODE || t.a) return;               /* (t.a: rewrite) */
+    /* rw tries rfl (nothing is unfolded) */
     {
         E ty = meta_inst(st_gtype(g)), args[4];
         SbNode f;
@@ -306,7 +233,7 @@ void tac_rw(S tac) BANKED {
         sb_rd(app_fn(ty), &f);
         na = app_args(ty, args, 4);
         if (TAG(f) == T_CONST && (f.a == N_Eq || f.a == N_Iff) && na >= 2 &&
-            expr_eq(meta_inst(args[na - 2]), meta_inst(args[na - 1]))) {
+            cs_same(args[na - 2], args[na - 1])) {
             E pf = f.a == N_Eq ? mk_app(mk_app(mk_const(N_Eq_refl, f.b), args[0]), args[1]) : mk_app(mk_const(N_Iff_refl, NIL), args[0]);
             uint8_t j, k = 0;
             st_close_with(g, pf);

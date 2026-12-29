@@ -61,6 +61,8 @@ def simp(l):
         if a == ZERO: return b
         if b == ZERO: return a
         if a == b: return a
+        (ba, na), (bb, nb) = to_offset(a), to_offset(b)
+        if ba == bb: return a if na >= nb else b
     if k == 'imax' and a == ZERO: return b
     return (k, a, b)
 

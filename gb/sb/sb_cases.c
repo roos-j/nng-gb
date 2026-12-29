@@ -108,6 +108,14 @@ uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S gen) BANKED {
             keep = mk_lcons(c.a, keep);
         }
     }
+    {
+        S gl;
+        for (gl = gen; gl;) {
+            Syn gc, gi;
+            syn_get(gl, &gc); syn_get(gc.x, &gi); gl = gc.y;
+            st_find_hyp(g, gi.x);               /* (there must be one) */
+        }
+    }
     goal_t = el_mk_binding(nd, deps, st_gtype(g), T_PI);
     motive = el_mk_binding(nt, targets, goal_t, T_LAM);
     lvl = el_sort_level(st_gtype(g));
@@ -141,7 +149,7 @@ uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S gen) BANKED {
             sb_rd(t, &q);
             if (TAG(q) != T_PI) break;
             is_field = k < cd.nfields;
-            take = given && !(is_field && BINFO(q) != BI_DEFAULT);
+            take = given && (is_field ? BINFO(q) == BI_DEFAULT : use_ih);
             if (take) { Syn gc, gi; syn_get(given, &gc); syn_get(gc.x, &gi); gn = gi.x; given = gc.y; }
             if (gn == name_find("_")) gn = 0xFFFF;
             if (is_field) {
@@ -157,6 +165,7 @@ uint8_t cs_elim(uint16_t g, E x, uint8_t use_ih, S alts, S gen) BANKED {
             k++;
         }
         if (flat) cs_flat = given;
+        else if (given) { err_begin(); out_str("too many names at alternative "); out_name(shortn); err_end(); sb_fail("\x01"); }
         concl = head_beta(meta_inst(t));
         ng = st_new_goal(vis, concl, shortn);
         cur = ng;
@@ -194,6 +203,7 @@ static uint8_t elim_general(uint16_t g, E x, uint8_t use_ih, S alts, S gen) {
     CaseRes res[MAXCASES];
     uint8_t na, ni, i, nr, nout = 0;
     uint16_t ng0;
+    if (use_ih) sb_fail("induction: an index of the type is not a variable (use cases)");
     sb_rd(I, &h);
     env_find(h.a, &ind);
     na = app_args(xt, iargs, 10);
@@ -232,7 +242,7 @@ static uint8_t elim_general(uint16_t g, E x, uint8_t use_ih, S alts, S gen) {
         uint8_t k, dead = 0;
         for (k = 0; k < ni; k++) {
             uint16_t r;
-            E hh = st_intro1(cur, name_intern("h"), &cur);
+            E hh = st_intro1(cur, name_intern("_eq"), &cur);
             r = solve_eq(cur, hh);
             if (r == CLOSED) { dead = 1; break; }
             cur = r;
@@ -282,7 +292,7 @@ static uint16_t injection(uint16_t g, E h, uint16_t c, uint8_t na, const E *aa, 
         uint16_t nm;
         E hh;
         if (names) { Syn nc2, ni2; syn_get(names, &nc2); syn_get(nc2.x, &ni2); nm = ni2.x; names = nc2.y; }
-        else nm = name_intern(solve ? "h" : "a_eq\xe2\x9c\x9d");
+        else nm = name_intern(solve ? "_eq" : "a_eq\xe2\x9c\x9d");
         hh = st_intro1(cur, nm, &cur);
         if (!solve) continue;
         cur = solve_eq(cur, hh);
@@ -305,13 +315,70 @@ static uint16_t ctor_of(E e, uint8_t *na, E *args) {
     return h.a;
 }
 
+/* e with a constructor (or a numeral) in front, if there is one: a + 2 is succ (a + 1). Anything else stays as it is written */
+E cs_ctor_nf(E e) BANKED {
+    E args[4], b, w;
+    SbNode h, n;
+    uint8_t my, t;
+    e = meta_inst(e);
+    sb_rd(app_fn(e), &h);
+    if (TAG(h) == T_CONST) {
+        my = h.a == N_MyNat_add;
+        if ((my || h.a == N_Nat_add) && app_args(e, args, 4) == 2) {
+            uint16_t su = my ? N_MyNat_succ : N_Nat_succ, ze = my ? N_MyNat_zero : N_Nat_zero;
+            w = tc_reduce_nat(e);
+            if (w != NONE) return w;
+            b = cs_ctor_nf(args[1]);
+            sb_rd(b, &n);
+            if (TAG(n) == T_LIT) {
+                if (!SMALL(n)) return e;
+                if (!n.a) return cs_ctor_nf(args[0]);
+                b = n.a == 1 ? NONE : mk_lit_small(n.a - 1);
+            } else {
+                sb_rd(app_fn(b), &n);
+                if (TAG(n) != T_CONST) return e;
+                if (n.a == ze) return cs_ctor_nf(args[0]);
+                if (n.a != su) return e;
+                sb_rd(b, &n); b = n.b;
+                sb_rd(b, &n);
+                if (TAG(n) == T_CONST && n.a == ze) b = NONE;
+            }
+            return mk_app(mk_const(su, NIL), b == NONE ? args[0] : mk_app(mk_app(app_fn(e), args[0]), b));
+        }
+        if (h.a == N_Nat_succ) { w = tc_reduce_nat(e); return w != NONE ? w : e; }
+        if (env_kind(h.a) == K_CTOR) return e;
+    }
+    w = meta_whnf(e);
+    t = sb_tag(w);
+    if (t == T_LIT || t == T_FVAR || t == T_MVAR || t == T_LAM || t == T_SORT || t == T_PI) return w;
+    sb_rd(app_fn(w), &h);
+    if (TAG(h) == T_CONST && (env_kind(h.a) == K_CTOR || env_kind(h.a) == K_INDUCT)) return w;
+    return e;
+}
+uint8_t cs_same(E a, E b) BANKED {
+    uint8_t r;
+    a = meta_inst(a); b = meta_inst(b);
+    if (expr_eq(a, b)) return 1;
+    if (sb_hasmv(a) || sb_hasmv(b)) return 0;
+    meta_reducible_only++;
+    r = meta_unify(a, b);
+    meta_reducible_only--;
+    return r;
+}
+
 /* h : a = b; returns the new goal, or CLOSED */
 static uint16_t solve_eq(uint16_t g, E h) {
     E ht = meta_inst(lctx_type(h)), args[4], a, b, pf;
     SbNode f;
     sb_rd(app_fn(ht), &f);
     app_args(ht, args, 4);
-    a = meta_whnf(args[1]); b = meta_whnf(args[2]);
+    a = cs_ctor_nf(args[1]); b = cs_ctor_nf(args[2]);
+    if (!expr_eq(a, meta_inst(args[1])) || !expr_eq(b, meta_inst(args[2]))) {   /* the equation with its sides as they are now (or substituting would begin again, over and over) */
+        args[1] = a; args[2] = b;
+        ht = mk_app(mk_app(mk_app(mk_const(N_Eq, f.b), args[0]), a), b);
+        g = st_replace_hyp(g, h, ht, h);
+        h = st_find_hyp(g, lctx_name(h));
+    }
     if (is_fvar(b) && !st_mentions(a, b)) return subst(g, h);
     if (is_fvar(a) && !st_mentions(b, a)) {
         E hs = mk_app(mk_app(mk_app(mk_app(mk_const(N_Eq_symm, f.b), args[0]), args[1]), args[2]), h);
@@ -380,6 +447,21 @@ void tac_cases(S tac, uint8_t use_ih) BANKED {
             return;
         }
     }
+    {
+        S a, c;
+        for (a = t.y; a;) {
+            Syn ac, ai;
+            syn_get(a, &ac); syn_get(ac.x, &ai);
+            if (ai.x == lctx_name(x)) sb_fail("the variable itself cannot be generalized");
+            a = ac.y;
+        }
+        if (!t.a) for (a = t.z; a;) {
+            Syn ac, al, cc, cl;
+            syn_get(a, &ac); syn_get(ac.x, &al);
+            for (c = ac.y; c; c = cc.y) { syn_get(c, &cc); syn_get(cc.x, &cl); if (cl.x == al.x) sb_fail("an alternative appears twice"); }
+            a = ac.y;
+        }
+    }
     if (t.a) { cs_flat = t.z; cs_isflat = 1; t.z = 0; }
     nr = cs_elim(g, x, use_ih, t.z, t.y);
     cs_isflat = 0;
@@ -434,11 +516,95 @@ void tac_injection(S tac) BANKED {
     sb_rd(app_fn(ht), &f);
     if (TAG(f) != T_CONST || f.a != N_Eq) sb_fail("injection: equality expected");
     app_args(ht, args, 4);
-    a = meta_whnf(args[1]); b = meta_whnf(args[2]);
+    {
+        E pf;
+        if (st_no_confusion_false(args[0], args[1], args[2], h, &pf)) {
+            E goal = st_gtype(g);
+            st_close_with(g, mk_app(mk_app(mk_const(N_False_elim, mk_lcons(el_sort_level(goal), NIL)), goal), pf));
+            st_replace_main(0, 0);
+            return;
+        }
+    }
+    a = cs_ctor_nf(args[1]); b = cs_ctor_nf(args[2]);
     fa = ctor_of(a, &na, aa); fb = ctor_of(b, &nb, ba);
     if (fa == 0xFFFF || fa != fb) sb_fail("injection: not the same constructor on both sides");
     r = injection(g, h, fa, na, aa, nb, ba, 0, t.y);
     if (r == NOTAPP) sb_fail("injection: no noConfusion");
     if (r == CLOSED) st_replace_main(0, 0);
-    else st_replace_main(1, &r);
+    else {
+        st_replace_main(1, &r);
+        tac_run(syn_mk(T_TRY, 0, syn_mk(T_ASSUMPTION, 0, 0, 0, 0), 0, 0));       /* as Lean's */
+    }
+}
+
+/* ---------------------------------------------------------------- kabstract */
+#define ka_pat (SBS->v.ka_pat)
+#define ka_pf (SBS->v.ka_pf)
+#define ka_ptag (SBS->v.ka_ptag)
+#define ka_pn (SBS->v.ka_pn)
+#define ka_found (SBS->v.ka_found)
+#define ka_phead (SBS->v.ka_phead)
+#define ka_occ (SBS->v.ka_occ)
+#define ka_count (SBS->v.ka_count)
+static uint8_t nargs(E e) { SbNode n; uint8_t k = 0; for (;;) { sb_rd(e, &n); if (TAG(n) != T_APP) return k; k++; e = n.a; } }
+static uint8_t candidate(E x) {
+    SbNode n, f;
+    sb_rd(x, &n);
+    if (LBR(n)) return 0;
+    if (ka_ptag == T_MVAR) return 0;
+    sb_rd(app_fn(x), &f);
+    if (TAG(f) != ka_ptag) return 0;
+    if ((ka_ptag == T_CONST || ka_ptag == T_FVAR) && f.a != ka_phead) return 0;
+    return nargs(x) == ka_pn;
+}
+static E ka_go(E x, uint8_t depth) {
+    SbNode n;
+    E y = x;
+    if (candidate(x)) {                         /* as Lean's: the node itself first, then what is in it */
+        if (!ka_occ) {
+            if (meta_unify(x, ka_pat)) { ka_found = 1; return mk_bvar(depth); }
+        } else {
+            uint16_t s0 = meta_save();
+            if (meta_unify(x, ka_pat)) {
+                ka_count++;
+                if (ka_count == ka_occ) { ka_found = 1; return mk_bvar(depth); }
+            }
+            meta_restore(s0);
+        }
+    }
+    sb_rd(x, &n);
+    switch (TAG(n)) {
+    case T_APP: { E a = ka_go(n.a, depth), b = ka_go(n.b, depth); if (a != n.a || b != n.b) y = mk_app(a, b); break; }
+    case T_LAM: case T_PI: { E a = ka_go(n.a, depth), b = ka_go(n.b, depth + 1); if (a != n.a || b != n.b) y = mk_bind(TAG(n), BINFO(n), n.c, a, b); break; }
+    case T_LET: {
+        SbNode lb; E a, b, c;
+        sb_rd(n.c, &lb);
+        a = ka_go(n.a, depth); b = ka_go(n.b, depth); c = ka_go(lb.a, depth + 1);
+        if (a != n.a || b != n.b || c != lb.a) y = mk_let(lb.b, a, b, c);
+        break;
+    }
+    case T_PROJ: { E c = ka_go(n.c, depth); if (c != n.c) y = mk_proj(n.a, n.b, c); break; }
+    }
+    return y;
+}
+E rw_kabstract(E e, E pat, uint16_t occ, uint8_t *found) BANKED {
+    SbNode f;
+    E r;
+    volatile uint8_t ok = 0;
+    pat = meta_inst(pat);
+    ka_pat = pat; ka_pf = app_fn(pat);
+    sb_rd(ka_pf, &f);
+    ka_ptag = TAG(f); ka_phead = f.a; ka_pn = nargs(pat);
+    ka_occ = occ; ka_count = 0; ka_found = 0;
+    meta_reducible_only++;
+    SB_CATCH_BEGIN
+        r = ka_go(meta_inst(e), 0);
+        ok = 1;
+    SB_CATCH_ELSE
+        ok = 0;
+    SB_CATCH_END
+    meta_reducible_only--;
+    if (!ok) sb_fail(sb_errmsg);
+    *found = ka_found;
+    return r;
 }

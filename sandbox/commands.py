@@ -111,10 +111,11 @@ def cmd_def(s, cmd):
     kind, name, binders, tstx, vstx = cmd
     full = s.full(name) if name else '_example'
     if name and full in s.env: raise ElabError('%s has already been declared' % full)
-    binders = binders_with_vars(s, binders, [tstx, vstx])
+    binders = binders_with_vars(s, binders, [tstx] if kind == 'theorem' else [tstx, vstx])        # (as in Lean: a proof does not bring in variables)
     el = Elab(s)
     fvs = el.elab_binders(binders)
     ty = el.elab_type(tstx) if tstx is not None else None
+    if ty is not None: el.synthesize(); ty = el.m.inst(ty)         # the statement is settled before the proof: no numeral waits for it
     recursive = name is not None and _mentions(vstx, name, full)
     if recursive:
         if ty is None: raise ElabError('recursive definitions need a type')

@@ -340,6 +340,7 @@ class Parser:
         return self.i > 0 and t.line > self.toks[self.i - 1].line and t.col <= self.stop_col
 
     def term_trail(self, left, prec):
+        lp = MAX_PREC                           # how tightly bound left is: a < b < c does not parse, as in Lean
         while True:
             t = self.peek()
             if t is None:
@@ -355,11 +356,11 @@ class Parser:
                 alts = self.nt.infix[t.v]
                 assoc, p, _ = alts[0]
                 if p < prec or (p == prec and assoc != 'infixr' and prec > 0 and False): return left
-                if p < prec: return left
+                if p < prec or lp < (p if assoc == 'infixl' else p + 1): return left
                 self.i += 1
                 rp = p + 1 if assoc in ('infixl', 'infix') else p
                 right = self.term(rp)
-                left = ('binop', t.v, left, right)
+                left = ('binop', t.v, left, right); lp = p
                 continue
             if t.k == 'sym' and t.v == '×' and prec <= 35:
                 self.i += 1
@@ -420,7 +421,9 @@ class Parser:
                 ty = None
                 if self.accept(':'): ty = self.term()
                 self.expect(':=')
+                old = self.stop_col; self.stop_col = max(old, t.col)     # what stands below the word belongs to the body
                 val = self.term()
+                self.stop_col = old
                 self.accept(';')
                 body = self.term()
                 return (v, name, bs, ty, val, body)
@@ -454,10 +457,11 @@ class Parser:
             self.expect(',')
             return ('exists', bs, self.term())
         if t.k == 'sym' and (v == '(' or v == '{') and self.looks_like_pi_binder():
-            bs = self.binders(allow_bare=False)
+            i0 = self.i; bs = self.binders(allow_bare=False)
             if self.accept('→') or self.accept('->'):
                 return ('pi', bs, self.term(ARROW_PREC))
-            self.fail('expected →')
+            if not self.at_end(): self.fail('expected →')
+            self.i = i0                                   # (the last thing in the file: a term with its type)
         a = self.term_arg()
         return a
 
@@ -664,7 +668,7 @@ class Parser:
             while self.accept(','): rules.append(self.rw_rule())
             self.expect(']')
             loc = self.location()
-            return ('rw', rules, loc, n)
+            return ('rw', rules, loc, n, v == 'rewrite')
         if v == 'injection':
             e = self.term()
             names = []
@@ -689,7 +693,9 @@ class Parser:
                         flat.append(None if self.accept('_') else self.ident())
                     if self.accept('generalizing'):
                         while self.is_ident(): gen.append(self.ident())
-                while flat is None and self.is_('|') and self.peek().col >= self.stop_col:       # (further left: an alternative of what is around this)
+                acol = None
+                while flat is None and self.is_('|') and (acol is None or self.peek().col >= acol):       # (further left than the first one: an alternative of what is around this)
+                    if acol is None: acol = self.peek().col
                     self.i += 1
                     cname = self.ident('constructor')
                     names = []
@@ -707,6 +713,10 @@ class Parser:
                 while self.accept(','): rules.append(self.rw_rule())
                 self.expect(']')
             return ('simp', rules, self.location())
+        if v == 'clear':
+            names = [self.ident()]
+            while self.is_ident(): names.append(self.ident())
+            return ('clear', names)
         if v == 'contrapose': return (v, self.ident())
         if v == 'by_cases':
             name = self.ident(); self.expect(':'); return (v, name, self.term())

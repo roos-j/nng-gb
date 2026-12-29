@@ -15,8 +15,7 @@ theorem le_test (n : Nat) (h : n ≤ 0) : n = 0 := by
   cases h
   rfl
 theorem inj_test (a b : Nat) (h : Nat.succ a = Nat.succ b) : a = b := by
-  injection h with h2
-  exact h2
+  injection h
 theorem le_trans' {a b c : Nat} (h1 : a ≤ b) (h2 : b ≤ c) : a ≤ c := by
   induction h2 with
   | refl => exact h1

@@ -56,8 +56,8 @@ def ctor_name(el, n, ty):
 
 # ------------------------------------------------------------ compilation
 class Row:
-    def __init__(self, pats, rhs, binds):
-        self.pats, self.rhs, self.binds = pats, rhs, binds
+    def __init__(self, pats, rhs, binds, no=0):
+        self.pats, self.rhs, self.binds, self.no = pats, rhs, binds, no
 
 
 def compile_match(el, st, g, vars_, rows):
@@ -66,6 +66,7 @@ def compile_match(el, st, g, vars_, rows):
     if not rows:
         raise ElabError('missing cases:\n' + st.show_goal(g))
     if not vars_:
+        st.alts_used.add(rows[0].no)
         leaf(el, st, g, rows[0])
         return
     v = vars_[0]
@@ -77,7 +78,7 @@ def compile_match(el, st, g, vars_, rows):
         if p[0] == 'anon': p = anon_pat(el, p[1], vty)
         pats.append(p)
     if all(p[0] in ('var', 'wild') for p in pats):
-        nrows = [Row(r.pats[1:], r.rhs, r.binds + ([(p[1], v)] if p[0] == 'var' else []))
+        nrows = [Row(r.pats[1:], r.rhs, r.binds + ([(p[1], v)] if p[0] == 'var' else []), r.no)
                  for r, p in zip(rows, pats)]
         compile_match(el, st, g, vars_[1:], nrows)
         return
@@ -97,11 +98,20 @@ def compile_match(el, st, g, vars_, rows):
                 cd = el.env.get(cname)
                 if len(sub) > cd.nfields: raise ElabError('too many arguments in pattern for %s' % cname)
                 sub = [('wild',)] * (cd.nfields - len(sub)) + sub   # leading implicit fields
-                nrows.append(Row(sub + r.pats[1:], r.rhs, binds))
+                nrows.append(Row(sub + r.pats[1:], r.rhs, binds, r.no))
             else:
                 b = binds + ([(p[1], ('ctor_app', cname, list(fields)))] if p[0] == 'var' else [])
-                nrows.append(Row([('wild',)] * len(fields) + r.pats[1:], r.rhs, b))
+                nrows.append(Row([('wild',)] * len(fields) + r.pats[1:], r.rhs, b, r.no))
         compile_match(el, st, gc, list(fields) + rest, nrows)
+
+
+def compile_alts(el, st, g, vars_, alts, what):
+    rows = [Row([('stx', p) for p in pats], rhs, [], i) for i, (pats, rhs) in enumerate(alts)]
+    if any(len(r.pats) != len(vars_) for r in rows): raise ElabError(what + 'wrong number of patterns')
+    st.alts_used = set()
+    compile_match(el, st, g, vars_, rows)
+    for i in range(len(rows)):
+        if i not in st.alts_used: raise ElabError('redundant alternative: number %d is never reached' % (i + 1))
 
 
 def _match_ctor(ind, short):
@@ -181,11 +191,8 @@ def elab_match(el, stx, expected):
         close_with(st, g, app(el.mk_binding([f], ng, 'lam'), e))
         g = ng
         names.append(f)
-    rows = [Row([('stx', p) for p in pats], rhs, []) for pats, rhs in alts]
-    for r in rows:
-        if len(r.pats) != len(names): raise ElabError('match: wrong number of patterns')
     try:
-        compile_match(el, st, g, names, rows)
+        compile_alts(el, st, g, names, alts, 'match: ')
     finally:
         el.locals = saved
     return m.inst(root)
@@ -226,11 +233,8 @@ def elab_match_vars(el, fvs, alts, expected):
     g = el.new_mvar(expected, 'synthetic')
     st = TState(el, [g])
     saved = list(el.locals)
-    rows = [Row([('stx', p) for p in pats], rhs, []) for pats, rhs in alts]
-    for r in rows:
-        if len(r.pats) != len(fvs): raise ElabError('wrong number of patterns')
     try:
-        compile_match(el, st, g, list(fvs), rows)
+        compile_alts(el, st, g, list(fvs), alts, '')
     finally:
         el.locals = saved
     return el.m.inst(g)
@@ -387,8 +391,7 @@ def try_rec_arg(el, full, name, xs, i, I, params, R, vstx, nbind):
         if vstx[0] == 'match_fun':
             alts = vstx[1]
             mvars = [sub.get(y.a, y) for y in xs[nbind:]]
-            rows = [Row([('stx', p) for p in pats], rhs, []) for pats, rhs in alts]
-            compile_match(el, st, g, mvars, rows)
+            compile_alts(el, st, g, mvars, alts, '')
         else:
             e = el.elab_check(vstx, R2)
             el.synthesize()

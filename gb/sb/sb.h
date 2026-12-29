@@ -165,6 +165,7 @@ extern E tc_lparams;          /* declared universe parameters of the current dec
 void tc_clear_caches(void) BANKED;
 extern uint8_t tc_meta;
 E tc_reduce_nat(E e) BANKED;
+uint8_t tc_nat_closed(E e) BANKED;
 uint8_t tc_nat_succ_eq(E t, E s) BANKED;      /* 0 no, 1 yes, 2 not applicable */
 uint16_t tc_delta_height(E e, uint8_t *ofnat) BANKED;
 E tc_unfold(E e) BANKED;

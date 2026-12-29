@@ -5,6 +5,7 @@
 #include "sb.h"
 #include "sb_meta.h"
 #include "sbstatic.h"
+#include "sbenv.h"
 
 #define META_BANK 10
 #define MAXMV 384
@@ -63,6 +64,7 @@ E meta_mtype(uint16_t id) BANKED { return meta_inst(mvp(id)->type); }
 E meta_mctx(uint16_t id) BANKED { return mvp(id)->ctx; }
 uint8_t meta_kind(uint16_t id) BANKED { return mvp(id)->kind; }
 uint16_t meta_name(uint16_t id) BANKED { return mvp(id)->name; }
+void meta_set_name(uint16_t id, uint16_t name) BANKED { mvp(id)->name = name; }
 void meta_set_kind(uint16_t id, uint8_t k) BANKED { mvp(id)->kind = k; }
 void meta_set_type(uint16_t id, E t) BANKED { MV *m = mvp(id); E o = m->type; trail(TR_TYPE | id, o); mvp(id)->type = t; }
 uint8_t meta_assigned(uint16_t id) BANKED { return mvp(id)->assign != NONE; }
@@ -568,6 +570,21 @@ static uint8_t final_cases(E t, E s) {
     }
 }
 
+/* n for succ n, n + 1 and a numeral n + 1 (only these, as in Lean: a + succ b is no offset) */
+static E nat_pred(E x) {
+    SbNode a, h, l;
+    sb_rd(x, &a);
+    if (TAG(a) == T_LIT) return SMALL(a) && a.a ? mk_lit_small(a.a - 1) : NONE;
+    if (TAG(a) != T_APP) return NONE;
+    sb_rd(a.a, &h);
+    if (TAG(h) == T_CONST) return h.a == N_Nat_succ ? a.b : NONE;
+    if (TAG(h) != T_APP) return NONE;
+    sb_rd(h.a, &l);
+    if (TAG(l) != T_CONST || l.a != N_Nat_add) return NONE;
+    sb_rd(meta_inst(a.b), &l);
+    if (TAG(l) != T_LIT || !SMALL(l) || !l.a) return NONE;
+    return l.a == 1 ? h.b : mk_app(a.a, mk_lit_small(l.a - 1));
+}
 static uint8_t U_step(E t, E s) {
     uint16_t id;
     uint8_t tm, sm, r, tt, sty;
@@ -592,11 +609,16 @@ static uint8_t U_step(E t, E s) {
         if (t1 != t || s1 != s) { ut = meta_inst(t1); us = meta_inst(s1); return 2; }
     }
     {
-        E n1 = tc_reduce_nat(t), n2 = tc_reduce_nat(s);
+        E n1 = !meta_reducible_only || tc_nat_closed(t) ? tc_reduce_nat(t) : NONE;
+        E n2 = !meta_reducible_only || tc_nat_closed(s) ? tc_reduce_nat(s) : NONE;
         if (n1 != NONE || n2 != NONE) { ut = n1 != NONE ? n1 : t; us = n2 != NONE ? n2 : s; return 2; }
     }
     r = tc_nat_succ_eq(t, s);
     if (r != 2) return r;
+    {
+        E pt = nat_pred(t), ps = pt != NONE ? nat_pred(s) : NONE;
+        if (ps != NONE) { ut = pt; us = ps; return 2; }
+    }
     r = delta_step(t, s);
     if (r != 4) return r;
     return final_cases(t, s);

@@ -132,6 +132,15 @@ static void ta_refine(Syn *t) {
     st_replace_main(nn, newg);
 }
 
+static uint8_t inaccessible(uint16_t n) {        /* a name with a dagger */
+    char b[48]; uint8_t i;
+    name_str(n, b, 48);
+    for (i = 0; b[i]; i++) if ((uint8_t)b[i] == 0xE2 && (uint8_t)b[i + 1] == 0x9C) return 1;
+    return 0;
+}
+/* a premise's name is the name of its goal, for `case` */
+static uint16_t goal_name(uint16_t n) { return n == name_find("a") || n == name_find("_") || inaccessible(n) ? 0xFFFF : n; }
+
 static uint8_t count_pis(E t, uint8_t lim) {
     uint8_t k = 0;
     SbNode p;
@@ -155,7 +164,7 @@ static uint8_t apply_n(uint16_t g, E e, E et, E target, uint8_t n, uint16_t n0) 
         sb_rd(t, &p);
         if (TAG(p) != T_PI) { t = meta_whnf(t); sb_rd(t, &p); }
         if (TAG(p) != T_PI) return 0;
-        args[i] = meta_new(p.a, meta_mctx(g), MK_NATURAL, 0xFFFF);
+        args[i] = meta_new(p.a, meta_mctx(g), MK_NATURAL, goal_name(p.c));
         mvs[i] = mv_id(args[i]);
         dep[i] = has_loose_bvar(p.b, 0);
         t = inst1(p.b, args[i]);
@@ -226,7 +235,7 @@ void st_apply_expr(uint16_t g, E e) BANKED {
         sb_rd(t, &p);
         if (TAG(p) != T_PI) { t = meta_whnf(t); sb_rd(t, &p); }
         if (TAG(p) != T_PI || n >= 16) sb_fail("apply failed");
-        args[n] = meta_new(p.a, meta_mctx(g), MK_NATURAL, 0xFFFF);
+        args[n] = meta_new(p.a, meta_mctx(g), MK_NATURAL, goal_name(p.c));
         mvs[n] = mv_id(args[n]);
         dep[n] = has_loose_bvar(p.b, 0);
         t = inst1(p.b, args[n]);
@@ -382,7 +391,7 @@ static void ta_assumption(void) {
 
 /* h : c1 xs = c2 ys with different constructors: proof of False via I.noConfusion */
 uint8_t st_no_confusion_false(E ty, E a0, E b0, E h, E *pf) BANKED {
-    E a = meta_whnf(a0), b = meta_whnf(b0), ty2;
+    E a = cs_ctor_nf(a0), b = cs_ctor_nf(b0), ty2;
     SbNode fa, fb;
     uint16_t na, nb, nc;
     Decl da, db;
@@ -392,6 +401,17 @@ uint8_t st_no_confusion_false(E ty, E a0, E b0, E h, E *pf) BANKED {
     nb = TAG(fb) == T_CONST ? fb.a : 0xFFFF;
     if (sb_tag(a) == T_LIT) { SbNode l; sb_rd(a, &l); na = l.a == 0 ? N_Nat_zero : N_Nat_succ; }
     if (sb_tag(b) == T_LIT) { SbNode l; sb_rd(b, &l); nb = l.a == 0 ? N_Nat_zero : N_Nat_succ; }
+    if (sb_tag(a) == T_LIT && sb_tag(b) == T_LIT && na == nb && na == N_Nat_succ) {        /* 1 = 2: one after the other */
+        SbNode l, m;
+        E x, y, e, q;
+        sb_rd(a, &l); sb_rd(b, &m);
+        if (!SMALL(l) || !SMALL(m) || l.a == m.a || (l.a > 20 && m.a > 20)) return 0;
+        x = mk_lit_small(l.a - 1); y = mk_lit_small(m.a - 1);
+        e = lctx_add(name_intern("e"), el_mk_eq(ty, x, y), NONE, BI_DEFAULT);
+        if (!st_no_confusion_false(ty, x, y, e, &q)) return 0;
+        *pf = app2(mk_app(app2(mk_const(nm_join_s(N_Nat, "noConfusion", 0), mk_lcons(lv_zero(), NIL)), mk_const(N_False, NIL), a0), b0), h, el_mk_binding(1, &e, q, T_LAM));
+        return 1;
+    }
     if (na == 0xFFFF || nb == 0xFFFF || na == nb) return 0;
     if (!env_find(na, &da) || !env_find(nb, &db) || da.kind != K_CTOR || db.kind != K_CTOR || da.induct != db.induct) return 0;
     nc = nm_join_s(da.induct, "noConfusion", 0);
@@ -675,15 +695,13 @@ static void ta_case(Syn *t) {
                 E ctx = meta_mctx(g);
                 SbNode cc;
                 while (c) { Syn cs; syn_get(c, &cs); k++; c = cs.y; }
-                /* ctx is newest first: skip so that the last k get the k names in order */
-                for (j = 0; j < k; j++) {
-                    E l = ctx; uint8_t s;
+                for (; k; ctx = cc.b) {                                     /* the last k that have no name of their own */
                     Syn cs, ci;
                     S nl = t->y;
-                    for (s = 0; s < k - 1 - j && l != NIL; s++) { sb_rd(l, &cc); l = cc.b; }
-                    if (l == NIL) break;
-                    sb_rd(l, &cc);
-                    for (s = 0; s < j; s++) { syn_get(nl, &cs); nl = cs.y; }
+                    if (ctx == NIL) sb_fail("case: too many names");
+                    sb_rd(ctx, &cc);
+                    if (!inaccessible(lctx_name(cc.a))) continue;
+                    for (k--, j = 0; j < k; j++) { syn_get(nl, &cs); nl = cs.y; }
                     syn_get(nl, &cs); syn_get(cs.x, &ci);
                     lctx_set_name(cc.a, ci.x);
                 }

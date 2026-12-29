@@ -212,3 +212,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num and
   ring (compiled from gb/shop.c for the host) against brute-force evaluation: they must never prove a false goal.
 - `python3 sandbox/tests/run_tests.py`: sandbox reference tests.
+- The sandbox against Lean: `fuzz/lean/cases.txt` holds unusual commands. `fuzz/lean/compare.py CASES` runs the reference and the real Lean (LEAN=the program) and prints where they differ;
+  `gb_corpus.py [FROM TO] [-v]` runs the Game Boy against the reference (CASES=another file); `fuzz/lean/mutate.py SEED N` makes new cases by changing these at random. A change of the
+  sandbox goes into the reference first, then into C. Nothing that Lean refuses may be accepted. What stays different: no `▸`, `subst`, `.ctor`, `| _ =>`, `[1, 2]`, `{ }` blocks,
+  patterns in `fun` and `have`, default arguments, autobound names, `cases h : n`; termination only by structure on one argument; `cases` only with indices that are variables or
+  constructors; `simp [f]` does not unfold f; `have h : T` without `:=` is accepted (as in the original game), and `∀ x y, x + y = y + x` takes Nat.
