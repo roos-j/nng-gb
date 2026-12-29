@@ -204,6 +204,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   emulator; run any test with `PYTHONPATH=DIR` and then `fuzz/strict/report.py`.
 - `getkey` gives one button at a time, the arrows first. The rest comes with the next call.
 - `gb_draft.py`: drafts; with numbers: these levels, each left before its last step and entered again (all of them take 20 minutes).
+- The last scene (`gb/finale.c`, pictures and tables from `gen_finale.py`): once Fermat's Last Theorem is proved and the hero is back on the island at Power World's door, Claude speaks (`visitor` in
+  `gb/world.c`), leaves, and `credits()` rolls the text of "About". It sets `MET_FINALE` first and ends with a restart into the title. From then on Claude lives in the house (`gb/rooms.c`).
+  `gb_finale.py`; `gb_finale.py film DIR` saves the pictures. A test save with that level done and Power World as the last one needs `MET_FINALE` (0x8000 of `met`), or the scene begins.
 - `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
 - `gb_monkey.py SEED SECONDS`: random buttons in random levels, with checks of the state, the screen and the stack; for a hunt, not in the suite.

@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 86, 316 texts
+// Natural Number Game Boy, build 87, 333 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -311,6 +311,22 @@
 "Arf!" = "Arf!"
 "Little Fermat brings" = "Little Fermat brings"
 "you 20 coins. Woof!" = "you 20 coins. Woof!"
+"You are absolutely" = "You are absolutely"
+"right to pet me." = "right to pet me."
+"I let the dog win at" = "I let the dog win at"
+"fetch. He is prime." = "fetch. He is prime."
+"This basket has a" = "This basket has a"
+"very wide margin." = "very wide margin."
+"I checked: 2 + 2 is" = "I checked: 2 + 2 is"
+"still 4." = "still 4."
+"The dog and I agree" = "The dog and I agree"
+"on a^p = a (mod p)." = "on a^p = a (mod p)."
+"I proved a theorem." = "I proved a theorem."
+"Then I had a nap." = "Then I had a nap."
+"Is this a proof by" = "Is this a proof by"
+"cuteness?" = "cuteness?"
+"If I am not mistaken" = "If I am not mistaken"
+"this is home." = "this is home."
 "Your house" = "Your house"
 "The library" = "The library"
 "The trophy room" = "The trophy room"
@@ -318,6 +334,7 @@
 "⇥B:outside" = "⇥B:outside"
 "Little Fermat" = "Little Fermat"
 "⇥A:pet B:outside" = "⇥A:pet B:outside"
+"Claude" = "Claude"
 "⇥A:open B:hall" = "⇥A:open B:hall"
 "⇥A:levels B:hall" = "⇥A:levels B:hall"
 "Not yet⇥A:levels B:hall" = "Not yet⇥A:levels B:hall"

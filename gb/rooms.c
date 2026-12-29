@@ -10,6 +10,7 @@
 #include "mapgfx.h"
 #include "modemem.h"
 #include "menu.h"
+#include "npc.h"
 
 extern const uint8_t *const room_px[4], room_nt[4], *const room_cells[4];       /* roomdata.c */
 extern const char *const room_code[4];
@@ -137,7 +138,11 @@ void medal_award(uint8_t w) BANKED {
 static uint8_t room, rx, ry, dir, step, flipx;        /* rx, ry: top left of the hero; dir as on the maps: 0 down 1 up 2 side */
 static uint8_t dog_in;        /* he moves in, basket and all, once Addition World is complete */
 #define PIC (room || dog_in ? room : 3)
-static uint8_t at(uint8_t x, uint8_t y) { return room_code[PIC][(uint16_t)(y >> 3) * 20 + (x >> 3)]; }
+static uint8_t claude_in;     /* and Claude, once Fermat's Last Theorem is proved and the credits have rolled: his basket is on the other side */
+static uint8_t at(uint8_t x, uint8_t y) {
+    if (!room && claude_in && y >= 56 && y < 80 && x >= 8 && x < 48) return '#';
+    return room_code[PIC][(uint16_t)(y >> 3) * 20 + (x >> 3)];
+}
 static uint8_t blocked(uint8_t x, uint8_t y) {        /* the hero's feet: 10 x 6 pixels */
     return at(x + 3, y + 10) == '#' || at(x + 12, y + 10) == '#' || at(x + 3, y + 15) == '#' || at(x + 12, y + 15) == '#' ||
            at(x + 3, y + 10) >= 'a' || at(x + 12, y + 10) >= 'a' || at(x + 3, y + 15) >= 'a' || at(x + 12, y + 15) >= 'a';
@@ -167,6 +172,16 @@ static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, msg, pets;  
 static void dog_home(void) { gx = 96; gy = 60; gdir = 3; gflip = 0; gleft = 90; gfollow = 0; gheart = 0; }
 static uint8_t far(uint8_t a, uint8_t b) { return a > b ? a - b : b - a; }
 static uint8_t on_dog(uint8_t x, uint8_t y) { return !room && dog_in && far(x, gx) < 12 && far(y, gy) < 9; }
+/* ---- Claude: hovers beside his basket, strolls down the room and back */
+extern const uint8_t claude_px[], claude_cells[15], claude_n;
+#define C_SLOT 190            /* gen_rooms.py */
+#define C_FIG 205
+#define C_X 48
+#define C_TOP 60
+#define C_LOW 86
+static uint8_t cy, cclock, cwait, cdown, cheart;
+static uint8_t on_claude(uint8_t x, uint8_t y) { return !room && claude_in && far(x, C_X) < 13 && far(y, cy) < 9; }
+static uint8_t claude_near(void) { return far(rx, C_X) < 22 && far(ry, cy) < 18; }
 static uint8_t dog_near(void) { return far(rx, gx) < 22 && far(ry, gy) < 18; }
 static void dog_show(void) {
     uint8_t k, t = DOG_SLOT + gdir * 8 + ((gclock >> (gdir == 3 && !gheart ? 4 : 3)) & 1) * 4;
@@ -176,6 +191,23 @@ static void dog_show(void) {
     }
     set_sprite_tile(8, DOG_SLOT + 32);
     if (gheart) move_sprite(8, gx + 12 + ((gheart >> 3) & 1), gy + gheart / 3); else move_sprite(8, 0, 0);
+}
+static void claude_step(void) {
+    uint8_t k, t;
+    cclock++;
+    if (cheart) cheart--;
+    if (cwait) cwait--;
+    else if (!(cclock & 1)) {                      /* where somebody stands he waits */
+        uint8_t y = cdown ? cy + 1 : cy - 1;
+        if (!(far(C_X, rx) < 14 && far(y, ry) < 12) && !(far(C_X, gx) < 15 && far(y, gy) < 16)) {
+            cy = y;
+            if (y == C_LOW || y == C_TOP) { cdown = y == C_TOP; cwait = 120 + (DIV_REG >> 1); }
+        }
+    }
+    t = C_FIG + ((cclock >> 4) & 1) * 4;
+    for (k = 0; k < 4; k++) { set_sprite_tile(9 + k, t + k); set_sprite_prop(9 + k, 0); move_sprite(9 + k, C_X + 8 + (k & 1) * 8, cy + 16 + (k >> 1) * 8); }
+    set_sprite_tile(13, DOG_SLOT + 32);
+    if (cheart) move_sprite(13, C_X + 12 + ((cheart >> 3) & 1), cy + cheart / 3); else move_sprite(13, 0, 0);
 }
 static void dog_step(void) {
     gclock++;
@@ -194,7 +226,7 @@ static void dog_step(void) {
     } else if (gclock & 1) {
         uint8_t x = gx, y = gy;
         if (gdir == 2) { if (gflip) x--; else x++; } else if (gdir) y--; else y++;
-        if (!gleft || x < 24 || x > 100 || y < 52 || y > 80 || blocked(x, y) || (far(x, rx) < 14 && far(y, ry) < 12)) {
+        if (!gleft || x < 24 || x > 100 || y < 52 || y > 80 || blocked(x, y) || (far(x, rx) < 14 && far(y, ry) < 12) || (claude_in && far(x, C_X) < 15 && far(y, cy) < 16)) {
             gdir = 3; gflip = 0; gleft = gfollow ? 10 : 80;       /* (he keeps clear of the doors) */
         } else { gx = x; gy = y; gleft--; }
     }
@@ -228,6 +260,24 @@ static void dog_pet(void) {
     hud(says[n][0], says[n][1]);
     if (++n == sizeof(says) / sizeof(says[0])) n = 0;
 }
+static void claude_pet(void) {
+    static const char *const says[][2] = {
+        {"You are absolutely", "right to pet me."},
+        {"I let the dog win at", "fetch. He is prime."},
+        {"This basket has a", "very wide margin."},
+        {"I checked: 2 + 2 is", "still 4."},
+        {"The dog and I agree", "on a^p = a (mod p)."},
+        {"I proved a theorem.", "Then I had a nap."},
+        {"Is this a proof by", "cuteness?"},
+        {"If I am not mistaken", "this is home."}};
+    static uint8_t n;
+    if (msg > 130) return;
+    cwait = 150; cheart = 45;
+    sfx(SFX_BLING);
+    msg = 180;
+    hud(says[n][0], says[n][1]);
+    if (++n == sizeof(says) / sizeof(says[0])) n = 0;
+}
 static uint8_t shown;
 static void room_hud(uint8_t c) {
     static const char *const names[] = {"Your house", "The library", "The trophy room"};
@@ -235,6 +285,7 @@ static void room_hud(uint8_t c) {
     shown = c;
     strcpy(a, names[room]); strcpy(b, room ? "\tB:hall" : "\tB:outside");
     if (c == DOG) { strcpy(a, "Little Fermat"); strcpy(b, "\tA:pet B:outside"); }
+    if (c == NPC_CLAUDE) { strcpy(a, "Claude"); strcpy(b, "\tA:pet B:outside"); }
     if (room == 1 && c) { strcpy(a, c == 'a' ? "Tactics" : c == 'b' ? "Theorems" : "Definitions"); strcpy(b, "\tA:open B:hall"); }
     if (room == 2) {
         if (c) {
@@ -271,9 +322,15 @@ static void enter(void) {
             s += 9;
         }
     }
+    if (!room && claude_in) {
+        set_sprite_data(C_SLOT, claude_n, claude_px);
+        for (i = 0; i < 15; i++) p[(uint16_t)(7 + i / 5) * 20 + 1 + i % 5] = claude_cells[i];
+        far_copy(TMP, npc_fig[NPC_CLAUDE], 128, NPC_BANK); set_sprite_data(C_FIG, 8, TMP);
+    }
     set_bkg_tiles(0, 0, 20, 15, p);
     for (i = 4; i < 28; i++) { move_sprite(i, 0, 0); set_sprite_prop(i, 0); }      /* (the maps use so many) */
     if (!room && dog_in) { set_sprite_data(DOG_SLOT, 33, dog_tiles); dog_show(); }
+    if (!room && claude_in) claude_step();
     msg = 0;
     move_win(7, 120);
     room_hud(0);
@@ -289,7 +346,8 @@ static void go(uint8_t r, uint8_t x, uint8_t y, uint8_t d) { pets = 0; room = r;
 
 void house_rooms(void) BANKED {
     uint8_t k, d, c, i, alt = 0, was = 0, way = 0;
-    dog_in = has_medal(1);
+    dog_in = has_medal(1); claude_in = dog_in && (sv.met & MET_FINALE);
+    cy = C_TOP; cdown = 1; cwait = 200; cheart = 0;
     dog_home();
     go(0, 72, 92, 1);
     while (1) {
@@ -304,7 +362,7 @@ void house_rooms(void) BANKED {
             for (i = 0; i <= alt; i++) {
                 uint8_t x = rx, y = ry;
                 if (d & J_LEFT) x--; else if (d & J_RIGHT) x++; else if (d & J_UP) y--; else y++;
-                if (!blocked(x, y) && !(on_dog(x, y) && !on_dog(rx, ry))) { rx = x; ry = y; }
+                if (!blocked(x, y) && !(on_dog(x, y) && !on_dog(rx, ry)) && !(on_claude(x, y) && !on_claude(rx, ry))) { rx = x; ry = y; }
             }
             if (d & (J_LEFT | J_RIGHT)) { dir = 2; flipx = (d & J_LEFT) != 0; }
             if (d & (J_UP | J_DOWN)) { dir = d & J_UP ? 1 : 0; flipx = 0; }
@@ -318,14 +376,16 @@ void house_rooms(void) BANKED {
         } else if (step) { step = 0; show(); }
         c = facing();
         if (!room && dog_in) { dog_step(); if (dog_near()) c = DOG; }
-        if (msg) { if (!--msg || (c != DOG && msg < 100)) { msg = 0; room_hud(c); } }
+        if (!room && claude_in) { claude_step(); if (c != DOG && claude_near()) c = NPC_CLAUDE; }
+        if (msg) { if (!--msg || (c != DOG && c != NPC_CLAUDE && msg < 100)) { msg = 0; room_hud(c); } }
         else if (c != shown) room_hud(c);
         if (k & J_B) {
-            if (!room) { sfx(SFX_OPEN); wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; split_set(0); for (i = 4; i < 9; i++) move_sprite(i, 0, 0); return; }
+            if (!room) { sfx(SFX_OPEN); wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; split_set(0); for (i = 4; i < 14; i++) move_sprite(i, 0, 0); return; }
             sfx(SFX_OPEN); go(0, room == 1 ? 32 : 112, 26, 0); continue;
         }
         if (k & J_START) { if (map_menu(M_HOUSE)) { enter(); wait_release(); } way = was = 0; }
         if ((k & J_A) && c == DOG) dog_pet();
+        else if ((k & J_A) && c == NPC_CLAUDE) claude_pet();
         else if ((k & J_A) && c) {
             sfx(SFX_OK);
             if (room == 1) { text_mode_b(); house_list(c - 'a'); } else world_stats(c - 'a');

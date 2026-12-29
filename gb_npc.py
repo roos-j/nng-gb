@@ -10,7 +10,7 @@ def check(name, c, info=''):
 FLT = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
 def start(ws, last=255, met=0, flt=None):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
-    data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'NPC'] + [0] * 6 + [int(l['world'] in ws if flt is None or i != FLT else flt) for i, l in enumerate(RP.LEVELS)] + [5] * N + [0xFF, 0x0F, last, 0, met & 255, met >> 8, 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'NPC'] + [0] * 6 + [int(l['world'] in ws if flt is None or i != FLT else flt) for i, l in enumerate(RP.LEVELS)] + [5] * N + [0xFF, 0x0F, last, 0, met & 255, met >> 8 | 0x80, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): gb.p.memory[0, 0xA010 + i] = b
     gb.tick(90)
     for _ in range(10):

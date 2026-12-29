@@ -493,3 +493,9 @@ exact wording was not kept; they are summarized.
   - As in Lean now: `rw` closes a goal that is the same without unfolding, `rewrite` does not; the order in which `rw` looks for its pattern; `case` with the names of premises and `?a`; too many names,
     alternatives that appear twice or are never reached, and `a < b < c` are errors; `trivial`, `Iff.rfl`, `>`, `true` and `false` exist.
 - **2026-12-29 04:16** — The user will have pictures of the people made elsewhere and asked for the format: a kit with instructions was sent, nothing in the game changed.
+- **2026-12-29 02:32** — Build 87: the last scene.
+  - Back on the island after Fermat's Last Theorem, Claude is there with his music, thanks the hero and leaves; then the credits.
+  - The credits are the text of "About", rolling up a night sky; the hero, the dog and Claude walk past everybody they have met. "Proved by" and the player's name, then the title of the game with fireworks.
+    A: faster, START: on to the title. Afterwards the title screen. Music: Dvorak, the Largo from the New World.
+  - From the next time on Claude is a pet in the house, with a basket on the other side of the hall from the dog's.
+  - His music plays in the level of Fermat's Last Theorem, too; the way in has a run up the scale of its own that leads into it.

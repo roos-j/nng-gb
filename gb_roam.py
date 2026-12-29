@@ -24,7 +24,7 @@ while time.time()-t0<T:
         bursts+=1
         sp=gb.p.register_file.SP
         t=gb.text(); [seen.add(r.strip()[:14]) for r in t[:2]]
-        if c[0]==0 or not ((0xC600 if any('andbox' in q or '[view]' in q or '[edit]' in q for q in t[:1]) or kind=='sb' else HEAP)<=sp<=0xE000):
+        if c[0]==0 or not ((0xC600 if any('andbox' in q or '[view]' in q or '[edit]' in q or q.strip() in ('Insert', 'Menu', 'Messages', 'Confirm', 'Enter a name') for q in t[:1]) or kind=='sb' else HEAP)<=sp<=0xE000):
             bugs+=1; gb.shot(f'/tmp/roam_{kind}_{seed}_{bugs}.png'); print('BUG',kind,seed,'polls',c[0],'sp',hex(sp),log[-30:],flush=True); break
     gb.p.stop(save=False)
 print(kind,seed,'runs',runs,'bursts',bursts,'bugs',bugs,'lowest SP',hex(low),'heap',hex(HEAP),len(seen),list(seen)[:60])

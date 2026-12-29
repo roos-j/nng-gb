@@ -419,12 +419,12 @@ void lm_hud_b(uint8_t w, uint8_t k) BANKED;     /* shop.c (bank 3 is full) */
 
 /* entering a level: the hero throws up both arms, and the screen goes black in a circle while the music climbs up to that of the level */
 void sweep(uint8_t boss) BANKED;         /* sweep.c */
-static void lets_go(uint8_t boss) {
-    jingle(boss ? JG_ENTER_BOSS : JG_ENTER);
+static void lets_go(uint8_t boss) {            /* 2: Fermat's Last Theorem, which is Claude's: his music, and one hand of the clock */
+    jingle(boss == 2 ? JG_ENTER_CLAUDE : boss ? JG_ENTER_BOSS : JG_ENTER);
     if (SKIP) { fade_out(); return; }
     hero_pose(1); hdir = 0; hanim = 0; hflip = 0; hero_show();
     pause_for(16);
-    sweep(boss);
+    sweep(boss == 1);
 }
 /* the second file is for trying things out: A B A B wins the level (see cheat() in screens.c). Here, on its circle: 0 only A, 1 all four, 2 less */
 static uint8_t abab(void) {
@@ -497,7 +497,7 @@ static void level_map(uint8_t w) {
             if (cur_slot == CHEAT_SLOT) { quick = abab(); if (quick == 2) continue; }
             if (quick) { cheat_win(li); sv.last_world = w; sv.last_level = cur - 1; ok = 1; }
             else {
-                lets_go(boss_level(li));
+                lets_go(li == FLT_LEVEL ? 2 : boss_level(li));
                 hero_pose(0);
                 if (!warn_missing(li)) {
                     map_enter(hx, hy); lm_hud(cur); fade_in(); wait_release();
@@ -505,7 +505,7 @@ static void level_map(uint8_t w) {
                 }
                 sv.last_world = w; sv.last_level = cur - 1; slot_write();
                 text_mode();
-                music(boss_level(li) ? M_BOSS : M_BATTLE);
+                music(li == FLT_LEVEL ? M_CLAUDE : boss_level(li) ? M_BOSS : M_BATTLE);
                 done_flags = sv.done;
                 ok = play_level(li);
                 if (!ok) music(M_LVL + w);        /* else after the results */
@@ -809,6 +809,9 @@ static void tight_talk(uint8_t who, uint8_t kind) {
     win_slide(0);
 }
 static void gregor(void) { tight_talk(NPC_GREGOR, (sv.revealed >> 7) & 1 ? TALK_HINT : world_done(2) ? TALK_STARS : TALK_MILL); }
+/* the last scene: Fermat's Last Theorem is proved, and the hero comes back to the island (finale.c: the credits; it does not return) */
+void credits(void) BANKED;
+#define FINALE (sv.done[FLT_LEVEL] && !(sv.met & MET_FINALE))
 /* Somebody is standing on the road beside the hero when he comes back from a world that is complete now, says something and goes off along the road:
    the dog, who runs down to the hero's house, and Claude */
 void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
@@ -820,10 +823,10 @@ static void visitor_here(uint8_t who, uint8_t n) {
     if (who == NPC_DOG) guard_y += 17; else guard_x += 18;
     npc_frame(who, 0);
 }
-static void visitor(uint8_t who) {
+static void visitor(uint8_t who, uint8_t kind) {
     uint8_t dog = who == NPC_DOG, n, f = 9;
     pause_for(30);
-    tight_talk(who, 0);
+    tight_talk(who, kind);
     for (n = 0; dog ? guard_y <= camy + 104 : guard_x < cam + 160; n++) {
         if (dog) guard_y++; else guard_x++;
         if (!(n & 15)) sfx(SFX_STEP);
@@ -854,12 +857,14 @@ static void world_map(void) {
         if (BGP_REG) blank();               /* back from the house or the shop: it fades in */
         {
         uint16_t now = retire();
-        uint8_t who = now == 1U << 1 && !(sv.met & MET_DOG) ? NPC_DOG : now == 1U << 10 ? NPC_CLAUDE : 0;
+        uint8_t who = now == 1U << 1 && !(sv.met & MET_DOG) ? NPC_DOG : now == 1U << 10 ? NPC_CLAUDE : 0, last = FINALE && cur == wnode[W_POWER];
+        if (last) who = NPC_CLAUDE;
         map_enter(hx, hy); if (who) { visitor_here(who, cur); hero_show(); }
         wm_hud(cur);
         fade_in();
         if (out) { sfx(SFX_CLOSE); stroll(J_DOWN, DOORSTEP); stand(); out = 0; }
-        if (who) visitor(who);
+        if (who) visitor(who, last);
+        if (last) { fade_out(); credits(); }
         }
         wm_reveal_new(cur);
         wait_release();

@@ -117,6 +117,7 @@ extern uint16_t talk_pitch;
 #define JG_UNLOCK 4
 #define JG_ENTER_BOSS 5
 #define JG_MEDAL 6
+#define JG_ENTER_CLAUDE 7   /* into Fermat's Last Theorem */
 /* the songs, in the order of gen_music.py */
 #define M_MAP 0
 #define M_TITLE 1
@@ -129,6 +130,7 @@ extern uint16_t talk_pitch;
 #define M_BATTLE 18    /* a level; the bosses have their own */
 #define M_VICTORY 19   /* the results */
 #define M_CLAUDE 20
+#define M_CREDITS 21
 #define M_NONE 255
 #define MUSIC_BANK 12
 typedef struct { const uint8_t *const *v[4]; uint8_t unit, env, henv, duty, hduty; } Song;   /* music.c; melody, harmony, bass, drums */

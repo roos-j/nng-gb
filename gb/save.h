@@ -41,6 +41,7 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 #define PERFECT 100              /* the score of a proof within par and with full style. It earns 10 coins per star of the level, any other its share */
 #define BONUS 5                  /* coins for every step under par, with full style only */
 #define NITEMS (NSHOP + 2)       /* what the shop sells: the tactics, then the two simp packs */
+#define MET_FINALE 0x8000       /* Claude has thanked the hero for Fermat's Last Theorem, the credits have rolled, and he lives in the house now */
 #define MET_ALFONS 0x4000       /* the shopkeeper has introduced himself */
 /* the first talk with a world's person, who explains the world: bits 1-10, and bit 11 for the Tutorial */
 #define MET_WORLD(w) (1U << ((w) ? (w) : 11))

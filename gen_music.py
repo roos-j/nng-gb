@@ -208,6 +208,10 @@ SONGS[-1]['d'] *= 4
 song('claude', 8, 8, 'G5:.5 E5:.5 G5 F#5 D#5 E5 D5:.5 D5:.5 D5 C#5:.5 C#5:.5 | C#5 C5:.5 C5:.5 C5 B4:.5 E5:.5 C5:.5 E5:.5 B4 r:2 | E5:.5 C5:.5 E5 D#5 B4 C5 B4:.5 B4:.5 B4 Bb4:.5 Bb4:.5 |'
      'A4 F#4:.5 A4:.5 D#5 E5:.5 B4:.5 G4:.5 B4:.5 E4 r:2 | E5:.5 G5:.5 B5 r:2 D#5:.5 F#5:.5 A5 r:2 | D5:.5 F5:.5 Ab5 r:2 C5:.5 E5:.5 G5 r:2 | C5:.5 E5:.5 A5 r:2 B4:.5 D#5:.5 F#5 r:2 | E5 B4 G4 B4 E4:2 r:2',
      'Em Em Am B7,Em Em,B Do,C Am,B Em', 'off', b='E3 r E3 r D3 r C#3 r | r C3 r:2 E3 r B2 r | A2 r A2 r G2 r G2 r | F#2 r B2 r E3 r E2 r | E3 r:3 D#3 r:3 | D3 r:3 C3 r:3 | A2 r:3 B2 r:3 | E3 r:3 E2 r:3', env=0x82, henv=0x31, duty=0x40)
+# ---- the credits: Dvorak, the Largo from the New World
+_l = 'E5:3 G5 G5:4 | E5:3 D5 C5:4 |'; _n = _l + 'D5:3 E5 G5:3 E5 | D5:8 |' + _l + 'D5:2 E5:2 D5:3 C5 | C5:8 |'; _m = 'A5:2 C6:6 | B5:2 G5:2 A5:4 | A5:2 C6:2 B5:2 G5:2 | A5:8 |'
+song('credits', 13, 8, _n + _m + _m + _l + 'D5:3 E5 G5:3 E5 | D5:8 | E5:3 G5 G5:4 | C6:3 D6 E6:4 | D6:2 C6:2 D6:3 A5 | C6:8',
+     'C Am,F G7 G C Am,F G7 C ' + 'F Em,Am F,Em Am ' * 2 + 'C Am,F G7 G C Am F,G7 C', 'roll', 'two', env=0x96, henv=0x32, lo='G3')
 
 # ---- jingles: (note, frames) for melody, harmony and bass; most from the motif of counting, four steps up the scale (1 2 3 5). JG_* in common.h
 def j(text, low=3): return [(note(t.split(':')[0], low), int(t.split(':')[1])) for t in text.split()]
@@ -216,6 +220,10 @@ def enter():
     m = 'G4:7 A4:7 Bb4:7 A4:6 Bb4:6 C5:6 Bb4:5 C5:5 D5:5 C5:4 D5:4 Eb5:4 D5:3 Eb5:3 F#5:3 G5:3 A5:3 Bb5:3 C6:3 D6:12 Eb5:14 D5:14'
     h = 'D4:21 Eb4:18 F#4:15 A4:12 C5:9 Eb5:12 F#5:12 r:28'; b = ' '.join(['D3:7'] * 3 + ['D3:6'] * 3 + ['D3:5'] * 3 + ['D3:4'] * 3 + ['D3:3'] * 7 + ['D3:12', 'r:28'])
     return m, h, b, [(3, 21), (3, 18), (3, 15), (3, 12)] + [(2, 3)] * 7 + [(1, 40)]
+def enter_claude():
+    m = 'E4:7 G4:7 B4:7 G4:6 B4:6 E5:6 B4:5 E5:5 G5:5 E5:4 G5:4 B5:4 G5:3 B5:3 D#6:3 E6:3 F#6:3 G6:3 A6:3 B6:12 F#6:14 D#6:14'
+    h = 'B3:21 E4:18 G4:15 B4:12 D#5:9 F#5:12 A5:12 r:28'; b = ' '.join(['E3:7'] * 3 + ['E3:6'] * 3 + ['E3:5'] * 3 + ['E3:4'] * 3 + ['B2:3'] * 7 + ['B2:12', 'r:28'])
+    return m, h, b
 def enter_boss():
     g = [('G4', 'C5', 6, 14), ('Ab4', 'D5', 5, 12), ('B4', 'F5', 5, 10), ('D5', 'Ab5', 4, 8), ('F5', 'B5', 3, 6), ('G5', 'C6', 3, 18)]
     m = ' '.join(f'{a}:{n} {a}:{n} {a}:{n} {z}:{l}' for a, z, n, l in g); h = ' '.join(f'{x}:{3 * n} {y}:{l}' for (x, y), (_, _, n, l) in zip((('Eb4', 'Eb4'), ('F4', 'F4'), ('F4', 'Ab4'), ('Ab4', 'B4'), ('B4', 'D5'), ('Eb5', 'Eb5')), g))
@@ -228,7 +236,8 @@ JINGLES = [
  ('perfect', 'G5:5 A5:5 B5:5 D6:26', 'r:15 B5:26', 'G3:15 G3:26'),
  ('unlock', 'r:6 G4:5 A4:5 B4:5 D5:5 G5:28', 'r:26 B4:28', 'r:6 G3:20 G3:28'),
  ('enter_boss', *enter_boss()),
- ('medal', 'C5:8 C5:4 D5:4 E5:12 G5:12 F5:8 E5:8 F5:8 A5:12 G5:8 C6:50', 'E4:16 C4:12 E4:12 A4:24 C5:12 B4:8 E5:50', 'C3:16 C3:12 C3:12 F3:24 F3:12 G3:8 C3:50')]
+ ('medal', 'C5:8 C5:4 D5:4 E5:12 G5:12 F5:8 E5:8 F5:8 A5:12 G5:8 C6:50', 'E4:16 C4:12 E4:12 A4:24 C5:12 B4:8 E5:50', 'C3:16 C3:12 C3:12 F3:24 F3:12 G3:8 C3:50'),
+ ('enter_claude', *enter_claude())]
 SFX = {'coin': 'B5:4 E6:12', 'bling': 'E6:2 B6:4', 'reveal': 'C6:3 E6:3 G6:3', 'magic': 'C6:3 G5:3 E6:3 C6:3 G6:3 E6:3 G6:12', 'goal': 'G5:4 C6:8',
        'fair': 'G5:12', 'good': 'G5:5 C6:14', 'great': 'G5:4 C6:4 E6:16', 'new': 'F5:5 A5:5 C6:5 A5:5 F6:22'}
 # noises: envelope, polynomial counter, and what a sequence of them (noise, frames) sounds like

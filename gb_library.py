@@ -119,10 +119,10 @@ if __name__ == '__main__':
                 if abs(d) < 2: break
                 k = ('right' if d > 0 else 'left') if ax == 'x' else 'down' if d > 0 else 'up'; gb.p.button_press(k); gb.tick(1); gb.p.button_release(k); gb.tick(1)
     def face(k): gb.p.button_press(k); gb.tick(10); gb.p.button_release(k); gb.tick(10)
-    for k in range(12):                                            # (the dog may lie in the way: back and round it)
+    for k in range(12):                                            # (the dog and Claude may be in the way, and his basket is: back and round it)
         if 'library' in gb.hud()[0]: break
         if k: to(60 + 8 * (k % 3), 50 + 8 * (k % 5))
-        to(32, 60); to(32, 30); face('up'); gb.tick(20)
+        to(66, 44); to(32, 40); to(32, 30); face('up'); gb.tick(20)
     gb.tick(60)
     for x, y, k, o in ((112, 60, 'down', 'yx'), (74, 78, 'right', 'xy'), (118, 96, 'up', 'yx')):
         to(x, y, o); face(k); check(f'the book, {k}', gb.hud() == ['Definitions', '\tA:open B:hall'], gb); gb.shot('/tmp/book.png')
