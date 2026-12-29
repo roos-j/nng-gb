@@ -147,7 +147,11 @@ if __name__ == '__main__':
         F.pick(gb, '> Levels/'); F.pick(gb, '* Prime'); gb.tick(200)
         while not any('not_prime_mul' in r for r in gb.text()): gb.press('down', 8)
         for a in range(0xB714, 0xBF00): gb.p.memory[15, a] = 0xFF
-        gb.press('start', 60); F.pick(gb, 'Check theorem'); n = 0
+        gb.press('start', 60)
+        for _ in range(60):                              # (the last DOWN may still be drawn)
+            if gb.has('Check theorem'): break
+            gb.tick(10)
+        F.pick(gb, 'Check theorem'); n = 0
         while not (gb.has('All good') or gb.has('rrors')) and n < 90000: gb.tick(60); n += 60
         ms = SB.messages(gb); check('one theorem of Prime alone, %d s' % (n // 60), gb.has('All good') and len(ms) == 1 and ms[0][0] == 'ok' and n < 60 * 60, (gb.text(), ms))
         gb.press('start', 60); F.pick(gb, 'Save as...'); F.name(gb, 'x'); gb.tick(60); check('a level file saved as one\'s own', 'x' in F.files(gb), F.files(gb).keys())

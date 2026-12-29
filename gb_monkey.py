@@ -52,7 +52,10 @@ while time.time()-t0<T:
         gb.press('b',30)
     for rnd in range(12):
         for _ in range(R.randrange(4,40)):
-            k=R.choice(K); w=R.choice([4,6,10,20,40]); log.append((k,w)); gb.press(k,w)
+            k=R.choice(K); w=R.choice([4,6,10,20,40]); two=R.random()<.1 and R.choice(K); two=two!=k and two; log.append((k,w,two))
+            if two: gb.p.button_press(two)          # both in the same frame
+            gb.press(k,w)
+            if two: gb.p.button_release(two); gb.tick(3)
         gb.tick(240)
         # back to the proof view (small font cannot be read: by the look of the menu instead)
         ok=False

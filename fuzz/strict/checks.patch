@@ -1,0 +1,22 @@
+--- a/pyboy/core/mb.py
++++ b/pyboy/core/mb.py
+@@ -304,7 +304,7 @@
+         if opcode is not None:
+             # Breakpoint hit
+             addr = pc
+-            logger.debug("Breakpoint reached: %02x:%04x %02x", bank, addr, opcode)
++            pass
+             self.breakpoint_waiting = (bank & 0xFF) << 24 | (addr & 0xFFFF) << 8 | (opcode & 0xFF)
+             logger.debug("Breakpoint waiting: %08x", self.breakpoint_waiting)
+             return (bank, addr, opcode)
+--- a/pyboy/core/cpu.py
++++ b/pyboy/core/cpu.py
+@@ -98,7 +98,7 @@
+             self.speed_switch_halt = f.read_64bit()
+         else:
+             self.speed_switch_halt = 0
+-        logger.debug("State loaded: %s", self.dump_state([""]))
++        pass
+ 
+     def dump_state(self, sym_labels):
+         opcode_data = [

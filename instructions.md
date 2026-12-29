@@ -476,3 +476,10 @@ exact wording was not kept; they are summarized.
   - The screen that asks which statement to copy from says "Copy from statement" instead of "From where?"; the next screen stays as it is.
   - "Products" in the Temple of Primes has 3 stars instead of 4.
   - The list of steps said "apply?" instead of what was found: the compiler lost an address there.
+- **2026-12-29 02:26** — Build 85: a hunt for bugs and glitches.
+  - Two buttons in the same frame count one after the other, everywhere (`getkey`). LEFT and A at once in the library opened a page that does not exist.
+  - An emulator that reports what a real Game Boy would do wrong without a word (`fuzz/strict`): cartridge RAM while it is off, writes to ROM, video memory at the wrong moment, unwritten stack.
+    Nothing was found but harmless reads of the stack.
+  - The proof engine on the Game Boy and on this machine did the same in 1.7 million random steps (`fuzz/engine/compare.py`).
+  - Random buttons outside the levels and in the sandbox, too (`gb_roam.py`), and two at once.
+- **2026-12-29 02:32-03:55** — The user asked for a final scene with credits, a new pet, music in the last level, and a comparison of the sandbox with Lean; see the next builds.

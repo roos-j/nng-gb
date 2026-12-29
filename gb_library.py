@@ -156,4 +156,10 @@ if __name__ == '__main__':
     want = K(); check('the black disc', [r[1:11] for r in want[1:11]] == DISC, gb); print('\n'.join(want))
     rims = lambda: sum(0 < gb.p.memory[0xFE00 + 4 * k] < 160 for k in range(16, 28))
     gb.press('select', 100); check('  not over a text', not gb.p.memory[0xFF40] & 2 or not rims(), gb); gb.press('b', 300); check('  back again', K() == want, gb)
+    # ---- two buttons in the same frame count one after the other (LEFT and A opened the old list's line in the new list)
+    gb = gb_with_progress(30); goto_level(gb, 30); P = Player(gb); P.level_start(); [gb.press('b', 40) for _ in range(4) if not gb.has('A:tactic')]; into(gb); gb.press('right', 60); check('theorems', gb.has('Theorems'), gb)
+    for both, want in ((('left', 'a'), 'tactic'), (('right', 'select'), 'Definitions')):
+        [gb.p.button_press(k) for k in both]; gb.tick(4); [gb.p.button_release(k) for k in both]; gb.tick(300); t = gb.text()
+        check(f'  {both[0]} and {both[1]} at once', 'rfl' in t[0] or 'rfl' in t[2] if want == 'tactic' else want in t[0], gb); gb.press('b', 100) if want == 'tactic' and 'Tactics' not in t[0] else None
+        if want == 'tactic': gb.press('right', 60)
     print('ALL OK' if ok else 'SOME FAILED')

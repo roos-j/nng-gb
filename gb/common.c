@@ -50,12 +50,14 @@ void header(const char *a) {
 static volatile uint8_t joy_now, joy_new;
 static uint8_t rep;
 uint8_t lastkey_raw;
+/* One button at a time, the arrows first; what was pressed together with it comes with the next call. (LEFT and A at once in the library opened
+   the old list's line in the new list.) */
 uint8_t getkey(void) {
     uint8_t k, p, dirs;
     wait_vbl_done();
-    CRITICAL { k = joy_now; p = joy_new; joy_new = 0; }
+    CRITICAL { k = joy_now; p = joy_new; p &= -p; joy_new ^= p; }
     dirs = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT);
-    if (dirs) { if (p & dirs) rep = 18; else if (--rep == 0) { rep = 5; p |= dirs; } }
+    if (dirs) { if (p & dirs) rep = 18; else if (--rep == 0) { rep = 5; if (!p) p = dirs & -dirs; } }
     lastkey_raw = k;
     return p;
 }

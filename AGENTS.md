@@ -200,6 +200,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_glitch.py`: no flashes when the screen changes. `gb_flicker.py`: every scan line of every frame inside a level. `gb_features.py`: what the
   Tutorial unlocks of `rw`, the buttons of the builders, `rwa`, the two windows of the proof view, running. `gb_basic.py`: assumption, contradiction, obtain.
 - `gb_help.py [LEVEL ...]`: the help of every level, told completely by the right person, and buying a hint.
+- `gb_roam.py`: random buttons outside the levels and in the sandbox. `fuzz/engine/compare.py SEED N`: the engine in the ROM against the same code here. `fuzz/strict/make.py DIR` builds a strict
+  emulator; run any test with `PYTHONPATH=DIR` and then `fuzz/strict/report.py`.
+- `getkey` gives one button at a time, the arrows first. The rest comes with the next call.
 - `gb_draft.py`: drafts; with numbers: these levels, each left before its last step and entered again (all of them take 20 minutes).
 - `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
