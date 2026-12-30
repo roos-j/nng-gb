@@ -7,6 +7,7 @@
 #include "data.h"
 #include "mapgfx.h"
 
+static const uint16_t stage_mask9[NSTAGE] = STAGE_MASKS;
 static Move mv;          /* the current one: the table is in this bank, out of world.c's sight */
 /* look up the step from a stage to the one with these places open: its first row on screen, or 255 */
 uint8_t find_move(uint8_t from, uint16_t mask) BANKED {
@@ -23,11 +24,11 @@ static uint8_t rd(void) {
 #define STEP_FRAMES 12
 /* A step: 1 at the end of a picture, the tiles to load (slot, number in its pool, with the pool in the upper half), and
    the cells to change (x, y, length, slots) */
-void clouds_part(void) BANKED {
-    uint8_t s, n, k, slot, lo, hi, end, tile[16], run[32];
+static uint8_t left;                      /* steps still to go */
+static void part(uint8_t pics) {         /* so many pictures */
+    uint8_t n, k, slot, lo, hi, end, tile[16], run[32];
     uint8_t t0 = (uint8_t)sys_time;
-    rd_p = mv.code; rd_bank = mv.bank; rd_i = 32;
-    for (s = mv.steps; s; s--) {
+    for (; left && pics; left--) {
         end = rd();
         for (n = rd(); n; n--) {
             slot = rd(); lo = rd(); hi = rd();
@@ -44,8 +45,26 @@ void clouds_part(void) BANKED {
             if (!SKIP) sfx(SFX_WIND);
             while (!SKIP && (uint8_t)((uint8_t)sys_time - t0) < STEP_FRAMES) wait_vbl_done();
             t0 = (uint8_t)sys_time;
+            pics--;
         }
     }
+}
+static void begin(void) { left = mv.steps; rd_p = mv.code; rd_bank = mv.bank; rd_i = 32; }
+void clouds_part(void) BANKED { begin(); part(255); }
+/* a new game: clouds as far as one can see (from white, before the map fades in), and then they draw back from the hero's house. The move for it is the last one */
+void all_clouds(void) BANKED {
+    uint8_t i;
+    for (i = 0; i < 40; i++) move_sprite(i, 0, 0);
+    mv = moves[NMOVE - 1]; begin(); part(1);
+}
+void clouds_leave(void) BANKED { pause_for(50); part(255); }
+/* what a world needs that is still closed */
+void locked_reason(uint8_t t) BANKED {
+    char a[48], b[40];
+    if (t == 255) return;
+    strcpy(a, "Needs "); strcat(a, tactic_names[t]);
+    strcpy(b, "from "); strcat(b, worlds[levels[tactic_intro_level(t)].world].mname);
+    hud(a, b); sfx(SFX_ERR);
 }
 
 /* ------------------------------------------------------------ the panel */

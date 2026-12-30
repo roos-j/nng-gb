@@ -15,7 +15,7 @@ extern const uint8_t tl_move[];
 #define TL_BLANK 0
 #define TL_FIRST 114
 #define TL_NSYM 89
-#define TL_CODE 7318
+#define TL_CODE 7265
 #define TL_CODE_BANK 36
 #define TL_DEEP 83
 #define TL_EDGE 11

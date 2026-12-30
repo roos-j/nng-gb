@@ -34,7 +34,7 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 #define SAVE_EXT (NLEVELS + 14)
 #define EXT_STRIDE 116          /* as up to NGB7, so that writing one file does not touch another that is not converted yet */
 #define SAVE_MAIN (sizeof(Save) - SAVE_EXT)
-#define HINT_PRICE 5
+#define HINT_PRICE 5            /* the first one bought in a level; the second costs twice as much, the third three times... (hints.c) */
 #define MET_DOG 0x1000          /* the dog has given his coins */
 #define DOG_COINS 20
 #define MET_SB 0x2000           /* the way to the sandbox is paid for */
@@ -47,9 +47,10 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 /* the first talk with a world's person, who explains the world: bits 1-10, and bit 11 for the Tutorial */
 #define MET_WORLD(w) (1U << ((w) ? (w) : 11))
 #define DRAFT_BANK 1            /* of the cartridge RAM (draft.c) */
-#define CHEAT_SLOT 1            /* the second file: A B A B wins a level (world.c, main.c) */
+#define CHEAT_SLOT 1            /* the second file: A B A B wins a level (world.c, main.c), as do UP and DOWN on its circle */
 uint8_t cheat(uint8_t lvl) BANKED;
 void cheat_win(uint8_t lvl) BANKED;
+void cheat_world(uint8_t w) BANKED;        /* all of it but Fermat's Last Theorem: DOWN on its circle on the island */
 #define START_COINS 0           /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */

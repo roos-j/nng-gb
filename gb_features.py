@@ -63,7 +63,7 @@ check('  a proof: hypotheses, theorems, _', gb.has('a theorem...') and gb.has('�
 gb.press('b', 40); check('  B: back in the builder', gb.has('START:input') and gb.has('⊢ x=3'), gb)
 # ---- the two windows
 i = 30; drive2.CUR_WORLD[0] = 3; gb = gb_with_progress(i); goto_level(gb, i); P = Player(gb); P.level_start()
-for x in RP.run_level(i)[0].actions[:11]: P.do(x[:-1], gb_avail(i), x[-1], None); gb.tick(40)
+for x in RP.run_given(i)[0].actions[:11]: P.do(x[:-1], gb_avail(i), x[-1], None); gb.tick(40)
 t = gb.text(); check('the newest steps are in view, the context stays', '─' in ''.join(t[2:8]) and any('⊢' in r for r in t[1:5]), gb); shot(gb)
 gb.press('up', 30); u = gb.text(); check('  the pad moves the steps when only they move', any('⊢' in r for r in u[1:5]) and u[12] != t[12], gb)
 i = 58; drive2.CUR_WORLD[0] = 6; gb = gb_with_progress(i); goto_level(gb, i)

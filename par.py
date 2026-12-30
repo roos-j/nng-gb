@@ -1,5 +1,5 @@
-"""Par: the steps of the reference proof (replay.py), after what is easy to save. The same step several times in one branch becomes `repeat` once, if the proof still works,
-and a step that is not needed is left out. gen.py uses par()."""
+"""The reference proofs with what `repeat` saves: the same step several times in one branch becomes `repeat` once, if the proof still works. Nothing is left out that is not needed: hints may ask for it.
+How long that proof is is par (replay.run_level, gen.py)."""
 import re, replay as RP
 def atoms(lines):
     """one rewriting rule each"""
@@ -32,7 +32,7 @@ def shorter(idx, seq, n):
     while True:
         best = None
         for i in range(len(seq)):
-            tries = [seq[:i] + seq[i + 1:]]
+            tries = []
             one = seq[i].removeprefix('repeat '); again = 'repeat ' + one
             for j in range(i + 1, len(seq)):                  # in the place of the first or of the last one
                 if seq[j].removeprefix('repeat ') == one: tries += [seq[:i] + [again] + seq[i + 1:j] + seq[j + 1:], seq[:i] + seq[i + 1:j] + [again] + seq[j + 1:]]
@@ -41,7 +41,24 @@ def shorter(idx, seq, n):
                 if k is not None and k < n and (best is None or k < best[0]): best = (k, t)
         if not best: return n, seq
         n, seq = best
-def par(idx, R):
-    n = len(R.actions); seq = atoms(R.log); k = steps(idx, seq)
-    if k is None: return n, None
-    return min((n, None), shorter(idx, seq, k), key=lambda x: x[0])
+def together(seq):
+    """rewriting steps in a row on one line again"""
+    out = []; one = re.compile(r'rw \[(.*)\]( at .*)?$')
+    for l in seq:
+        m = one.match(l); p = one.match(out[-1]) if out else None
+        if m and p and m[2] == p[2]: out[-1] = f'rw [{p[1]}, {m[1]}]{m[2] or ""}'
+        else: out.append(l)
+    return out
+PLAYED = {}
+def best(idx, R):
+    """the proof that par counts, played (a Replay): the official one if there is nothing to save"""
+    if idx not in PLAYED:
+        n = len(R.actions); seq = atoms(R.log); k = steps(idx, seq); PLAYED[idx] = None
+        if k is not None:
+            m, seq = shorter(idx, seq, k)
+            if m < n: PLAYED[idx] = (m, seq)
+    if not PLAYED[idx]: return R
+    m, seq = PLAYED[idx]; N = RP.Replay(idx); N.whole = True
+    for l in together(seq): N.step(l); N.log.append(l)
+    assert not N.goals and len(N.actions) == m, (idx, seq, len(N.actions))
+    return N

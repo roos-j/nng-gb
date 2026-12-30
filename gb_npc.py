@@ -50,7 +50,7 @@ def by_chance(gb, who, extra=()):
 closed = lambda gb: gb.p.memory[0xFF4A] == 120
 for w, (nm, _, chat, greet, _) in enumerate(T.NPC[:11]):
     gb = start(needed({w}), w); gb.press('a', 100)
-    talk(gb, w, T.talk(w, 7), 'a greeting', True); gb.tick(300); title = gb.text()[0]; check('  then the explanation, unasked', gb.has('A:back') or gb.has('A:more'), title); gb.press('b', 200)
+    gb.tick(500); title = gb.text()[0]; check(f'{w} {nm}: the first time the explanation comes unasked, without a talk', gb.has('A:back') or gb.has('A:more'), title); gb.press('b', 200)
     gb.tick(60); check('  the hero waits before him or her', closed(gb) and 'A:talk' in gb.hud()[1] and at(gb, 0)[0] == at(gb, 4)[0] and at(gb, 0)[1] - at(gb, 4)[1] in (16, 17), (gb.hud(), at(gb, 0), at(gb, 4)))
     gb.press('select', 60); check('  the same as with SELECT', gb.text()[0] == title and (gb.has('A:back') or gb.has('A:more')), gb.text()[0]); gb.press('b', 120)
     for k in range(3): gb.press('a', 20); talk(gb, w, T.talk(w, k), f'hint {k + 1}')
@@ -71,7 +71,7 @@ for w, (nm, _, chat, greet, _) in enumerate(T.NPC[:11]):
         gb.press('left', 160)
     for k in range(2): gb.press('a', 4); talk(gb, w, T.talk(w, 4), 'an anecdote once the world is complete'); gb.tick(30)
 # ---- the road block
-gb = start(()); gb.press('right', 200); check('the crossing: a stop without a name', gb.hud()[0] == '', gb.hud())
+gb = start(()); gb.tick(500); gb.press('right', 200); check('the crossing: a stop without a name', gb.hud()[0] == '', gb.hud())
 gb.press('up', 60); gb.tick(200); check('  one walks up to the guard, who waits to be spoken to', closed(gb) and gb.hud() == ['Sir Bors', '\tA:talk'], gb.hud()); gb.shot('/tmp/sb0.png')
 for _ in range(2): gb.press('a', 20); talk(gb, 11, T.talk(11, 0), 'the road is closed'); check('  still before him', gb.hud()[0] == 'Sir Bors', gb.hud())
 gb.press('down', 60); check('  back on the crossing', gb.hud()[0] == '', gb.hud())

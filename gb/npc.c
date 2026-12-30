@@ -54,6 +54,15 @@ void win_slide(uint8_t up) BANKED {
     if (!up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > 180) shadow_OAM[i].y -= 100;
 }
 
+void help_rises(void) BANKED {
+    uint8_t y, i, b[20];
+    if (SKIP) return;
+    memset(b, MT_BORDER, 20);
+    fill_win_rect(0, 1, 20, 17, ' '); set_win_tiles(0, 0, 20, 1, b);
+    sfx(SFX_PAGE);
+    for (y = 116; y > 2; y -= 6) { for (i = 0; i < 40; i++) if (shadow_OAM[i].y > y + 8) shadow_OAM[i].y = 0; win_y(y); }
+}
+
 static void bob(uint8_t f) { for (uint8_t k = 0; k < 4; k++) set_sprite_tile(4 + k, !f ? NPC_SLOT + k : talk_tight ? talk_slot[16 + k] : NPC_SLOT + 4 + k); }
 static uint8_t chatn;
 static uint8_t held;
@@ -65,8 +74,7 @@ static uint8_t pressed(void) {      /* newly pressed buttons */
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     uint8_t buf[PANEL_ROWS * 20], x, y, i, t = 0, skip = 0, ask = w == NPC_SB && kind == TALK_OFFER, line[SAY_MAX];
     const uint8_t *p;
-    if (kind == TALK_HELLO) { saying(line, w + 2); p = line; }
-    else if (w == NPC_SB ? kind != TALK_THANKS : w == NPC_GREGOR && kind != TALK_ROAD) {        /* a saying, then what matters now */
+    if (w == NPC_SB ? kind != TALK_THANKS : w == NPC_GREGOR && kind != TALK_ROAD) {        /* a saying, then what matters now */
         i = saying(line, w == NPC_GREGOR);
         if (kind && kind != TALK_HINT) { line[i] = 255; strcpy((char *)line + i + 1, (const char *)npcs[w].say[kind]); }
         p = line;

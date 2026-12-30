@@ -141,6 +141,19 @@ def opening(a, b):
             if r > 3: q[k] = r
         out.append(q)
     return out
+def beginning():
+    """the frames of a new game: clouds everywhere, then they draw back from the hero's house"""
+    Z = cover(STAGES[0]); A = {(i, j): math.hypot(PUFF(i, j)[0] - NODES['home'][0] * 8 - 4, PUFF(i, j)[1] - NODES['home'][1] * 8 + 12) for j in range(-1, H + 2) for i in range(-1, 18)}
+    gone = {k: d for k, d in A.items() if k not in Z and k[1] > H - 20}; hi = max(gone.values()); w = .3; n = 12; out = [{k: R for k in A}]
+    for f in range(1, n):
+        t = f / n * (1 + w); q = {}
+        for k, d in A.items():
+            if k not in gone: q[k] = R; continue
+            r = R * (1 - min(max((t - d / hi) / w, 0), 1) ** 1.3)
+            if r > 3: q[k] = r
+        out.append(q)
+    return out
 # the first of the 15 rows on screen while a place is uncovered
 VIEW = {k: min(max(NODES[k][1] - 7, 0), H - 16) for k in NODES if k not in ('home', 'shop')}
+VIEW['home'] = H - 16                                           # a new game: the screen shows the 15 rows from the second one on
 VIEW[1] = 48                                                     # Addition World and the shop

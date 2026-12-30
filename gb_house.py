@@ -26,6 +26,10 @@ while not gb.has('A:tactic'): gb.press('b', 40)
 gb.press('select', 40); gb.press('select', 40); gb.settle()
 check('the hint stays bought', gb.has('First execute') and spent(gb) == 5, gb)
 
+gb.press('b', 60); P = Player(gb); P.level_start(); P.do(RP.run_level(1)[0].actions[0][:-1], None, RP.run_level(1)[0].actions[0][-1], None); gb.tick(100)
+gb.press('select', 60); gb.press('select', 300); [gb.press('a', 260) for _ in range(3) if gb.has('A:next')]; gb.tick(200)
+check('the second hint in a level is 10 coins', gb.has('10 coins') or gb.has('10'), gb); gb.press('a', 60); gb.settle(); check('  and 10 are paid', spent(gb) == 15 and bits(gb) == 2, gb)
+
 def boot(done, coins=5, magic='NGBF'):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)

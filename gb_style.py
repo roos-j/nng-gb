@@ -16,8 +16,7 @@ def idx(t): return next(i for i, l in enumerate(RP.LEVELS) if l['title'] == t)
 S = lambda gb: next((r.split('Style')[1].split()[0].strip('│|') for r in gb.text() if 'Style' in r), '')
 for t in ('rewriting backwards', 'Precision rewriting', 'succ_add', 'add_assoc (associativity of addition)', 'add_mul', 'Arguing backwards', 'add_left_cancel',
           'mul_left_ne_zero', 'add_left_comm', 'decide again', 'dvd_fact'):
-    gb = play(idx(t)); gb.tick(1200); n, par = map(int, re.search(r'Steps +(\d+) \(par (\d+)\)', '\n'.join(gb.text())).groups())
-    check(f'{t}: the usual proof has all of the style, and is perfect when nothing in it is easy to save', S(gb).split('/')[0] == S(gb).split('/')[-1] and gb.has('PERFECT') == (n <= par), gb)
+    gb = play(idx(t)); gb.tick(1200); check(f'{t}: the usual proof is perfect', gb.has('PERFECT'), gb)
 MM = int(re.search(r'([0-9A-F]{8})\s+_MM\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF
 def tip(gb, what):
     """the lines at the bottom, as they are kept in memory (LINE in results.c): the screen's copy has only twenty columns"""

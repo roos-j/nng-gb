@@ -30,29 +30,33 @@ theorem pow_add (a m n : MyNat) : a ^ (m + n) = a ^ m * a ^ n := by
   induction n with t ht
   · rw [add_zero, pow_zero, mul_one]
     rfl
-  rw [add_succ, pow_succ, pow_succ, ht, mul_assoc]
+  rw [add_succ]
+  repeat rw [pow_succ]
+  rw [ht, mul_assoc]
   rfl
 theorem mul_pow (a b n : MyNat) : (a * b) ^ n = a ^ n * b ^ n := by
   induction n with t Ht
-  · rw [pow_zero, pow_zero, pow_zero, mul_one]
+  · repeat rw [pow_zero]
+    rw [mul_one]
     rfl
-  rw [pow_succ, pow_succ, pow_succ, Ht]
+  repeat rw [pow_succ]
+  rw [Ht]
   repeat rw [mul_assoc]
   rw [mul_comm a (_ * b), mul_assoc, mul_comm b a]
   rfl
 theorem pow_pow (a m n : MyNat) : (a ^ m) ^ n = a ^ (m * n) := by
   induction n with t Ht
-  · rw [mul_zero, pow_zero, pow_zero]
+  · rw [mul_zero]
+    repeat rw [pow_zero]
     rfl
   rw [pow_succ, Ht, mul_succ, pow_add]
   rfl
 theorem add_sq (a b : MyNat) : (a + b) ^ 2 = a ^ 2 + b ^ 2 + 2 * a * b := by
-  rw [pow_two, pow_two, pow_two]
-  rw [add_right_comm]
-  rw [mul_add, add_mul, add_mul]
-  rw [two_mul, add_mul]
+  repeat rw [pow_two]
+  rw [add_right_comm, mul_add, two_mul]
+  repeat rw [add_mul]
   rw [mul_comm b a]
-  rw [← add_assoc, ← add_assoc]
+  repeat rw [← add_assoc]
   rfl
 theorem power_10 (a b c n : MyNat) : (a + 1) ^ (n + 3) + (b + 1) ^ (n + 3) ≠ (c + 1) ^ (n + 3) := by
   sorry

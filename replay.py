@@ -230,8 +230,8 @@ class Replay:
             self.actions[before:] = [('repeat', new[0][:-1], new[0][-1])]; self.post[before] = last
             return
         if m:
-            n = 0
-            while n < 30:
+            n = 0; others = len(self.goals) - 1                    # (not on with the next goal: as the game does it, again() in main.c)
+            while n < 30 and len(self.goals) > others:
                 saved = (self.snapshot(), list(self.actions), dict(self.names))
                 try:
                     self.step(m.group(1)); n += 1
@@ -477,7 +477,13 @@ def parse_items(items):
     return items
 
 def run_level(idx, verbose=False):
-    """the official proof and the hints. If the texts give another one away, that is it (proofs.py); the hints still follow the one in the source"""
+    """the reference proof and the hints: what the original (or proofs.py) gives, without what is easy to save (par.py)"""
+    R, hints = run_given(idx, verbose)
+    import par
+    return par.best(idx, R), hints
+
+def run_given(idx, verbose=False):
+    """the official proof. If the texts give another one away, that is it (proofs.py); the hints still follow the one in the source"""
     from proofs import PROOFS, SHOWN_LOOSELY
     R, hints = run_source(idx, verbose); l = LEVELS[idx]; p = PROOFS.get((l['wkey'], l['num']))
     if p is None: return R, hints

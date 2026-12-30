@@ -72,13 +72,13 @@ def assign(lines, W, SLOTS=SLOTS, people_from=None):
             if n < 20: raise SystemExit('too few')
     return spans, len(set(where.values()))
 nums = lambda v: ','.join(map(str, v))
-BANKS = [17, 18, 20, 21, 22, 40, 50, 53, 57, 58, 59, 60, 61, 62, 63, 48, 49, 13, 25, 33, 55]
-room = {b: 10500 if b in (48, 49, 13, 25, 33, 55) else 16300 for b in BANKS}; src = {b: [] for b in BANKS}
+BANKS = [17, 18, 20, 21, 22, 40, 50, 53, 57, 58, 59, 60, 61, 62, 63, 48, 49, 13, 25, 33, 55, 31, 24, 42]
+room = {b: {49: 7400, 33: 12400, 31: 4500, 24: 3800, 42: 4500, 13: 7700, 25: 9500, 48: 11900, 55: 9800}.get(b, 10500 if b in (49, 33) else 16300) for b in BANKS}; src = {b: [] for b in BANKS}
 def place(size, text):
     """put C source of that many bytes into the first bank with room"""
     for b in BANKS:
         if room[b] >= size: room[b] -= size; src[b].append(text); return b
-    raise SystemExit('no bank has room')
+    raise SystemExit(f'no bank has room for {size} bytes: {room}')
 maps = []
 def add_map(cv, W, vert, people_from=None):
     t = tiles_of(cv); lines = t if vert else [list(c) for c in zip(*t)]
@@ -119,9 +119,11 @@ print('island tiles', len(u), 'slots', [m['used'] for m in maps[NW:]])
 def script(ia, ib, place_):
     """steps [(loads [(slot, tile)], cells {(x, y): slot})] that turn 16 rows of map ia into map ib"""
     A, Z = maps[NW + ia], maps[NW + ib]
-    slots = [k for k in SLOTS if place_ != 7 or not 232 <= k <= 235]          # (Gregor is standing there)
+    new = place_ == 'home'                                         # a new game: from stage 0 to clouds at once, and back
     lo = I.VIEW[place_]; hi = lo + 15
-    keep = {I.NODES[k] for k in I.STAGES[ia]}                     # their state tiles stay
+    folk = {k for m, n, a, b in people(I.STAGES[ia]) if lo <= b and hi >= a for k in range(m, n + 1 if new else min(n, m + 7) + 1)}          # who is standing there stays in sight
+    slots = [k for k in SLOTS if k not in folk]
+    keep = set() if new else {I.NODES[k] for k in I.STAGES[ia]}                     # their state tiles stay
     pos = [(x, y) for y in range(lo, hi + 1) for x in range(32) if (x, y) not in keep]
     have = {k: t for a, b, t, k in A['spans'] if a <= hi and b >= lo}          # what every slot holds
     pin = {k: t for a, b, t, k in Z['spans'] if a <= hi and b >= lo}           # what it must hold in the end
@@ -143,11 +145,11 @@ def script(ia, ib, place_):
             assert loads or ch or not todo
             cur.update(ch); out.append([loads, ch, 0])
             if len(loads) == len(todo): out[-1][2] = 1; return
-    c0 = min(max(I.NODES[place_][0] * 8 + 4 - 80, 0), 96) // 8
+    c0 = 3 if new else min(max(I.NODES[place_][0] * 8 + 4 - 80, 0), 96) // 8
     # what is off screen gives its slots away until the last frame: it shows the commonest tile
     seen = [A['t'][y][x] for x, y in pos if c0 <= x <= c0 + 20 and y < hi]; dull = max(set(seen), key=lambda t: (seen.count(t), t))
-    for q in I.opening(I.STAGES[ia], I.STAGES[ib]):
-        t = tiles_of(canvas(I.clouds(base, q)[lo * 8:hi * 8 + 8])); frame({(x, y): t[y - lo][x] if c0 <= x <= c0 + 20 and y < hi else dull for x, y in pos})
+    for q in I.beginning() if new else I.opening(I.STAGES[ia], I.STAGES[ib]):
+        t = tiles_of(canvas(I.clouds(base, q)[lo * 8:hi * 8 + 8])); frame({(x, y): t[y - lo][x] if c0 <= x <= c0 + 20 and (new or y < hi) else dull for x, y in pos})
     frame({(x, y): Z['t'][y][x] for x, y in pos})
     for _ in range(60):                                           # now every tile goes to the slot where the map expects it
         used = set(cur.values())
@@ -162,14 +164,14 @@ def script(ia, ib, place_):
         cur.update(ch); out.append([loads, ch, 0])
     assert all(have.get(k) == t for k, t in pin.items()) and all(cur[x, y] == Z['cells'][y][x] for x, y in pos)
     return out
-sts = [(ia, ib, pl, script(ia, ib, pl)) for ia, ib, pl in I.steps()]
+sts = [(ia, ib, pl, script(ia, ib, pl)) for ia, ib, pl in [*I.steps(), (0, 0, 'home')]]           # (the last one: a new game)
 # all of the steps' tiles in pools of POOL; the island's own come first, in the pool written above
 POOL = 1000
 extra = sorted({t for *_, st in sts for l, _, _ in st for _, t in l} - set(u)); no = {t: k for k, t in enumerate(u)}
 no.update({t: POOL + k for k, t in enumerate(extra)})
 pools = [('island_tiles', tb)] + [(f'move_tiles{k}', pool(f'move_tiles{k}', extra[k:k + POOL])) for k in range(0, len(extra), POOL)]
 print(len(extra), 'more tiles for the steps')
-moves = []
+moves, codes = [], []
 for ia, ib, pl, st in sts:
     code = []
     for l, ch, end in st:
@@ -179,9 +181,10 @@ for ia, ib, pl, st in sts:
             else: runs.append([x, y, [k]])
         assert len(l) < 256 and len(runs) < 256
         code += [end, len(l)] + [v for k, t in l for v in (k, no[t] % POOL & 255, no[t] % POOL >> 8 | no[t] // POOL << 4)] + [len(runs)] + [v for x, y, r in runs for v in (x, y, len(r), *r)]
-    j = len(moves)
-    moves.append((ia, ib, pl, place(len(code), f'const uint8_t move{j}[] = {{{nums(code)}}};\n'), len(st)))
-    print(f'step {ia:2} -> {ib:2} ({pl}): {len(st)} steps, {sum(len(l) for l, _, _ in st)} tiles, largest {max(len(l) for l, _, _ in st)}, {len(code)} bytes')
+    codes.append(code)
+    print(f'step {ia:2} -> {ib:2} ({pl}): {len(st)} steps, ends {[e for *_, e in st]}, {sum(len(l) for l, _, _ in st)} tiles, largest {max(len(l) for l, _, _ in st)}, {len(code)} bytes')
+at = {j: place(len(codes[j]), f'const uint8_t move{j}[] = {{{nums(codes[j])}}};\n') for j in sorted(range(len(codes)), key=lambda j: -len(codes[j]))}          # the longest first: so they all fit
+moves = [(ia, ib, pl, at[j], len(st)) for j, (ia, ib, pl, st) in enumerate(sts)]
 for f in glob.glob(OUT + 'maps_*.c') + glob.glob(OUT + 'map_cells.c'): os.remove(f)
 for b in BANKS:
     if src[b]: open(f'{OUT}maps_{b}.c', 'w').write(f'#pragma bank {b}\n/* generated by gfx_maps.py */\n#include <stdint.h>\n' + ''.join(src[b]))
@@ -195,8 +198,8 @@ with open(OUT + 'mapgfx.h', 'w') as f:
     f.write('/* a map picture: tiles, and per line the tile stretches that begin (a) or end (e) there, as (slot, the stretch\'s other end,\n'
             '   tile number low, high); ao/eo: where each line\'s entries start; cells: worlds 96 x 15, the island 32 x ISLAND_H */\n')
     f.write('typedef struct { uint8_t bank, tbank, cbank; const uint8_t *tiles; const uint16_t *ao; const uint8_t *a; const uint16_t *eo; const uint8_t *e; const uint8_t *cells; } MapGfx;\n')
-    f.write(f'extern const MapGfx mapgfx[{NM}];       /* worlds 0-10, then the stages of the island */\n#define ISLAND {NW}\n#define ISLAND_H {I.H}\n#define NSTAGE {len(I.STAGES)}\n')
-    f.write('extern const uint16_t stage_mask[NSTAGE], stage_mask9[NSTAGE];      /* the places open in each stage: bit w world w, bit 11 the sandbox */\n')
+    f.write(f'extern const MapGfx mapgfx[{NM}];       /* worlds 0-10, then the stages of the island */\n#define MAPTAB_BANK 9\n#define ISLAND {NW}\n#define ISLAND_H {I.H}\n#define NSTAGE {len(I.STAGES)}\n')
+    f.write('#define STAGE_MASKS {' + ', '.join(hex(mask(s)) for s in I.STAGES) + '}      /* the places open in each stage: bit w world w, bit 11 the sandbox */\n')
     f.write('/* the clouds\' retreat from one stage to the next: tiles and steps (reveal.c);\n   row: the first row on screen */\n')
     f.write(f'typedef struct {{ uint8_t from, to, bank, steps, row; const uint8_t *code; }} Move;\n#define NMOVE {len(moves)}\nextern const Move moves[NMOVE];\n')
     f.write('/* the tiles of the steps, in pools of 1000 */\ntypedef struct { uint8_t bank; const uint8_t *tiles; } Pool;\nextern const Pool pools[];\n')
@@ -204,16 +207,14 @@ with open(OUT + 'mapgfx.h', 'w') as f:
     for k, nm in enumerate(names): f.write(f'#define MT_{nm} {128 + k}\n')
     f.write('#define N_STATE %d\nextern const uint8_t state_tiles[];\nextern const uint8_t hero_tiles[];\n#endif\n' % len(names))
 with open(OUT + 'maptab.c', 'w') as f:
-    f.write('/* generated by gfx_maps.py; bank 3, with world.c */\n#pragma bank 3\n#include "mapgfx.h"\n')
+    f.write('/* generated by gfx_maps.py; bank 9: world.c copies the entry it needs */\n#pragma bank 9\n#include "mapgfx.h"\n')
     for t in sorted({m['tname'] for m in maps}): f.write(f'extern const uint8_t {t}[];\n')
     for i in range(NM): f.write(f'extern const uint8_t map{i}_A[], map{i}_E[], map{i}_cells[]; extern const uint16_t map{i}_Ao[], map{i}_Eo[];\n')
     f.write(f'const MapGfx mapgfx[{NM}] = {{\n' + ''.join(f'    {{{m["bank"]}, {m["tbank"]}, {m["cbank"]}, {m["tname"]}, map{i}_Ao, map{i}_A, map{i}_Eo, map{i}_E, map{i}_cells}},\n' for i, m in enumerate(maps)) + '};\n')
-    f.write(f'const uint16_t stage_mask[NSTAGE] = {{{", ".join(hex(mask(s)) for s in I.STAGES)}}};\n')
 with open(OUT + 'movetab.c', 'w') as f:
     f.write('/* generated by gfx_maps.py; bank 9, with reveal.c */\n#pragma bank 9\n#include "mapgfx.h"\n')
     for j in range(len(moves)): f.write(f'extern const uint8_t move{j}[];\n')
     f.write('const Move moves[NMOVE] = {\n' + ''.join(f'    {{{a}, {b}, {bk}, {n}, {I.VIEW[pl]}, move{j}}},\n' for j, (a, b, pl, bk, n) in enumerate(moves)) + '};\n')
-    f.write(f'const uint16_t stage_mask9[NSTAGE] = {{{", ".join(hex(mask(s)) for s in I.STAGES)}}};      /* a copy for this bank */\n')
     for nm, bk in pools: f.write(f'extern const uint8_t {nm}[];\n')
     f.write('const Pool pools[] = {' + ', '.join(f'{{{bk}, {nm}}}' for nm, bk in pools) + '};\n')
 one = lambda rows: tiles_of(rows)[0][0]

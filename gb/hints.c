@@ -1,5 +1,5 @@
 #pragma bank 55
-/* Hints: which ones fit the position, buying them (HINT_PRICE coins each, kept for good) and showing them. */
+/* Hints: which ones fit the position, buying them (5 coins, 10 for the second one in the same level and so on; kept for good) and showing them. */
 #include <gb/gb.h>
 #include <string.h>
 #include "common.h"
@@ -54,12 +54,14 @@ static void hint_title(char *b, uint8_t k, uint8_t hidden) {
 /* the person of the world offers the hint; 1 once it is paid */
 static uint8_t buy(uint8_t i, const char *title) {
     char b[120];
-    uint8_t w = levels[cur_level].world;
+    const Level *lv = &levels[cur_level];
+    uint8_t w = lv->world, n, price = HINT_PRICE;
+    for (n = 0; n < lv->nhint; n++) if (OWNED(lv->hint0 + n)) price += HINT_PRICE;      /* every further one in a level costs 5 more */
     cls(); header(title);
     putc_at(15, 0, C_COIN | INV); put_num(16, 0, wallet_of(&sv), INV);
-    npc_offer(b, w);
-    if (!person_say(w, 2, b, HINT_PRICE)) return 0;
-    sv.spent += HINT_PRICE;
+    npc_offer(b, w, price);
+    if (!person_say(w, 2, b, price)) return 0;
+    sv.spent += price;
     sv.hints[i >> 3] |= 1 << (i & 7);
     slot_write();
     sfx(SFX_COIN);

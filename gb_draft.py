@@ -4,7 +4,6 @@ import os, sys, re; sys.path.insert(0, '/home/claude/nng2')
 from debug_at import *
 import drive2, struct
 from eng import tlen
-A = open('/home/claude/nng2/gb/data.c').read(); PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A[A.index('const Level levels'):].split('\n')[1:102]]
 src = open('/home/claude/nng2/gb/engine.h').read(); C = lambda n: int(re.search(r'#define ' + n + r' (\w+)', src)[1], 0)
 ML, MAXH, MAXG, MAXV, WG = map(C, ('ML', 'MAXH', 'MAXG', 'MAXV', 'WG_ADDR')); SIZE = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
 MAP = open('/home/claude/nng2/gb/nng4.map').read(); sym = lambda n: int(re.search(r'([0-9A-F]{8})\s+_' + n + r'\b', MAP)[1], 16) & 0xFFFF
@@ -63,7 +62,7 @@ if __name__ == '__main__':
             P = Player(gb); P.level_start()
             for a in acts[:-1]: P.do(a[:-1], None, a[-1], None); gb.tick(60)
             leave(gb); enter(gb); P = Player(gb); P.level_start(); a = acts[-1]; P.do(a[:-1], None, a[-1], None); gb.tick(500)
-            check('  finished: perfect, and the draft is gone', gb.has('PERFECT' if len(acts) <= PAR[i] else 'LEVEL CLEAR') and not drafts(gb), (gb.text(), drafts(gb)))
+            check('  finished: perfect, and the draft is gone', gb.has('PERFECT') and not drafts(gb), (gb.text(), drafts(gb)))
             gb.p.stop(save=False)
         print('ALL OK' if ok else 'FAILED'); sys.exit()
     os.environ['SHOP'] = '0xFFFF'; idx = lambda t: next(i for i, l in enumerate(RP.LEVELS) if t in l['title'])

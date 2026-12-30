@@ -540,3 +540,18 @@ exact wording was not kept; they are summarized.
   - The first time in any world its person greets the hero, then the world's explanation follows by itself. Talking later: hints only.
   - SELECT on a level's circle: about the world, then with A about the level.
   - The dog's basket has a bone instead of his name. When he first appears he says three things, the last one is his theorem.
+- **2026-12-30 12:52** — Build 95: `repeat rw` is for sale from the start (before: after Implication World) and is the first in the shop's list.
+- **2026-12-30 12:53** — Build 95, too: the reference proofs meet par.
+  - `replay.run_level` gives the proof that par counts: in the tests, in the sandbox's folder Levels and in the three texts after a victory that show a longer one (Tutorial 8, Multiplication 7, Implication 11).
+  - Par comes from `repeat` alone. Implication 4, 5 and 9 have par 4 again: 3 would leave out a step that the level's own hints ask for.
+- **2026-12-30 12:55-13:04** — Build 95, too: the beginning of a new game.
+  - Clouds everywhere; they draw back from the hero's house, then he comes out of its door. Only in a file in which nobody has been met yet.
+  - The sayings of Herr K. and Gregor are one screen each (`gen_npcs.py` refuses longer ones). What matters then (the price, what is missing) stays a screen of its own.
+- **2026-12-30 13:08-13:20** — Build 95, too: cheats, prices, the first visit.
+  - The cheat file: DOWN on a world's circle on the island wins all of that world with its coins (not Fermat's Last Theorem, which would start the credits; at Addition World, where DOWN is a road, only as long as it is not
+    complete). Inside a world UP or DOWN on a level's circle wins that level.
+  - The first time in a world: no greeting any more. The hero walks up to the person, and the explanation slides up from below.
+  - Doubled prices: exfalso, repeat rw, contradiction, rwa 40, assumption, clear, intros 20, obtain 80. Not doubled: automation (norm_num, ring, simp_all, claude), the searches exact? and apply? (the shop would cost more
+    than there is to earn without steps under par) and the simp packs.
+  - Hints: the first one bought in a level is 5 coins, the second 10, the third 15 and so on.
+  - The people on the map stay in sight while a place is uncovered: the clouds' steps leave their tiles alone.

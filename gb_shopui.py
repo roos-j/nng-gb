@@ -58,7 +58,7 @@ def to(k):
         gb.press('down', 20)
 names = ['exfalso', 'norm_num', 'repeat rw', 'ring', 'exact?', 'apply?', 'claude', 'assumption', 'contradiction', 'obtain', 'rwa', 'simp_all', 'clear', 'intros', 'Simp pack 1', 'Simp pack 2']
 for k in range(NT):
-    if k in (1, 3, 4, 5, 9, 11, 14, 15): continue            # for sale: Implication World is all that is missing, and nothing else asks for it
+    if k in (1, 2, 3, 4, 5, 9, 11, 14, 15): continue            # for sale: Implication World is all that is missing, and nothing else asks for it
     if k == 6: check(f'{names[k]}: not known yet', not gb.has(names[k])); continue
     to(k)
     t = ' '.join(gb.text()[11:18]); check(f'{names[k]}: locked, only the name', t.split() == ['?', 'A:ask', 'B:out'])
@@ -69,6 +69,7 @@ for _ in range(NT):
     gb.press('down', 20)
 check('what comes later is ?????', any('►' in r and '?????' in r for r in gb.text()[2:10]) and gb.text()[17].split() == ['A:ask', 'B:out'])
 gb.press('a', 20); says('  he keeps quiet about it', SECRET)
+to(2); check('repeat rw for sale from the start', gb.has('A:buy') and gb.has('repeat rw'))
 to(11); check('simp_all for sale', gb.has('A:buy') and gb.has('Simplifies'))
 gb.press('a', 200); check('he names the price', panel() == 'Alfons: simp_all? That is 150 coins. Do you want it?'.split() and gb.has('B:no')); gb.shot('/tmp/alask.png')
 gb.press('b', 40); check('B: nothing bought', gb.has('A:buy SEL'))

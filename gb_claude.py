@@ -32,7 +32,7 @@ drive2.CUR_WORLD[0] = RP.LEVELS[30]['world']
 gb = gb_with_progress(30); goto_level(gb, 30)
 avail = gb_avail(30) + ['exfalso', 'norm_num', 'repeat_rw', 'ring', 'exact?', 'apply?']
 P = Player(gb); P.level_start()
-Rf, _ = RP.run_level(30)
+Rf, _ = RP.run_given(30)           # (rewriting one by one)
 for a in Rf.actions[:3]: P.do(a[:-1], avail, a[-1], None); gb.tick(40)
 check('step list shows the rewrites, without numbers', sum(r.startswith('rw [pow_two]') for r in gb.text()) == 3, gb)
 gb.shot('/home/claude/nng2/shots/steps_list.png')

@@ -41,6 +41,14 @@ void cheat_win(uint8_t lvl) BANKED {
     last_feat = ls.rule == R_FIRST ? ~F_SHOP : ~(F_SHOP | F_RULE);
     last_blame = 0;
 }
+void cheat_world(uint8_t w) BANKED {
+    uint8_t i;
+    for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) {
+        if (i == FLT_LEVEL || sv.done[i] == PERFECT) continue;
+        cheat_win(i); level_result(i, proof_steps, sv.done[i], 1);
+    }
+    sfx(SFX_COIN);
+}
 /* in a level: the tactic menu has just been opened with A and left with B. The second time within two seconds: won */
 uint8_t cheat(uint8_t lvl) BANKED {
     static uint16_t last;

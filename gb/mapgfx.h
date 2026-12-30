@@ -6,14 +6,15 @@
    tile number low, high); ao/eo: where each line's entries start; cells: worlds 96 x 15, the island 32 x ISLAND_H */
 typedef struct { uint8_t bank, tbank, cbank; const uint8_t *tiles; const uint16_t *ao; const uint8_t *a; const uint16_t *eo; const uint8_t *e; const uint8_t *cells; } MapGfx;
 extern const MapGfx mapgfx[26];       /* worlds 0-10, then the stages of the island */
+#define MAPTAB_BANK 9
 #define ISLAND 11
 #define ISLAND_H 77
 #define NSTAGE 15
-extern const uint16_t stage_mask[NSTAGE], stage_mask9[NSTAGE];      /* the places open in each stage: bit w world w, bit 11 the sandbox */
+#define STAGE_MASKS {0x1, 0x3, 0x7, 0x17, 0x117, 0x137, 0x177, 0x1f, 0x11f, 0x13f, 0x17f, 0x1ff, 0x3ff, 0x7ff, 0xfff}      /* the places open in each stage: bit w world w, bit 11 the sandbox */
 /* the clouds' retreat from one stage to the next: tiles and steps (reveal.c);
    row: the first row on screen */
 typedef struct { uint8_t from, to, bank, steps, row; const uint8_t *code; } Move;
-#define NMOVE 17
+#define NMOVE 18
 extern const Move moves[NMOVE];
 /* the tiles of the steps, in pools of 1000 */
 typedef struct { uint8_t bank; const uint8_t *tiles; } Pool;

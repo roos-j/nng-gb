@@ -1,6 +1,6 @@
 // The levels of the original game: titles, introductions, hints, conclusions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 94, 371 texts
+// Natural Number Game Boy, build 95, 371 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -253,7 +253,7 @@ Now you can rw [add_succ]
 ### tutorial-8.conclusion
 Here is an example proof of 2+2=4 showing off various techniques.
 
-§nth_rewrite 2 [two_eq_succ_one] -- only change the second `2` to `S 1`.§rw [add_succ]§rw [one_eq_succ_zero]§rw [add_succ]§rw [add_zero]§rw [← three_eq_succ_two] -- change `S 2` to `3`§rw [← four_eq_succ_three]§rfl
+§nth_rewrite 2 [two_eq_succ_one] -- only change the second `2` to `S 1`.§rw [one_eq_succ_zero]§repeat rw [add_succ] -- as often as it works§rw [add_zero]§rw [← three_eq_succ_two] -- change `S 2` to `3`§rw [← four_eq_succ_three]§rfl
 
 You have finished tutorial world! Go back to the world map and select Addition World, where you will learn about the induction tactic.
 
@@ -490,17 +490,15 @@ mul_add
 Our next goal is "left and right distributivity", meaning a(b+c)=ab+ac and (b+c)a=ba+ca. Rather than these slightly pompous names, the name of the proofs in Lean are descriptive. Let's start with mul_add a b c, the proof of a * (b + c) = a * b + a * c. Note that the left hand side contains a multiplication and then an addition.
 
 ### multiplication-7.conclusion
-Here's my solution:
+Here's a solution:
 
 induction c
-rw [add_zero]
 rw [mul_zero]
-rw [add_zero]
+repeat rw [add_zero]
 rfl
 rw [add_succ]
-rw [mul_succ]
+repeat rw [mul_succ]
 rw [hd]
-rw [mul_succ]
 rw [add_assoc]
 rfl
 
@@ -908,11 +906,10 @@ exact doesn't just take hypotheses, it will eat any proof which exists in the sy
 2 + 2 ≠ 5 is boring to prove in full, given only the tools we have currently. To make it a bit less painful, I have unfolded all of the numerals for you. See if you can use zero_ne_succ and succ_inj to prove this.
 
 ### implication-11.conclusion
-Here's my proof:
+Here's a proof:
 
 intro h
-rw [add_succ] at h
-rw [add_succ] at h
+repeat rw [add_succ] at h
 rw [add_zero] at h
 repeat apply succ_inj at h
 apply zero_ne_succ at h

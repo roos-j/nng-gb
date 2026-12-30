@@ -4,10 +4,12 @@ intended, and the numbers say how many."""
 import re
 sv = open('gb/save.h').read(); d = lambda n: int(re.search(rf'#define {n} (\d+)', sv)[1])
 s = open('gb/data.c').read(); s = s[s.index('const Level levels'):]
+nhint = [int(x) for x in re.findall(r'^\s*\{\d+, \d+, .*?, (\d+), \d+, \d+\},', s, re.M)]
+hints = sum(d('HINT_PRICE') * n * (n + 1) // 2 for n in nhint)          # 5, 10, 15... in a level
 diff = [int(x) for x in re.findall(r'^\s*\{\d+, \d+, .*?, \d+, (\d+)\},', s, re.M)]
 dh = open('gb/data.h').read(); flt = int(re.search(r'FLT_LEVEL (\d+)', dh)[1]); nh = int(re.search(r'NHINTS (\d+)', dh)[1])
 shop = [int(x) for x in re.search(r'shop_price\[NITEMS\] = \{(.*?)\}', open('gb/prices.h').read())[1].split(',')]
 earn = d('START_COINS') + sum(10 * x for i, x in enumerate(diff) if i != flt)
-cost = sum(shop) + d('SB_PRICE') + nh * d('HINT_PRICE')
-if __name__ == '__main__': print(f'perfect proofs earn {earn}, everything costs {cost} (shop {sum(shop)}, sandbox {d("SB_PRICE")}, hints {nh * d("HINT_PRICE")}): {max(0, cost - earn)} bonus coins needed for all of it')
-assert len(diff) == 101 and sum(shop) + d('SB_PRICE') <= earn
+cost = sum(shop) + d('SB_PRICE') + hints
+if __name__ == '__main__': print(f'perfect proofs earn {earn}, everything costs {cost} (shop {sum(shop)}, sandbox {d("SB_PRICE")}, hints {hints}): {max(0, cost - earn)} bonus coins needed for all of it')
+assert len(diff) == len(nhint) == 101 and sum(nhint) == nh and sum(shop) + d('SB_PRICE') <= earn

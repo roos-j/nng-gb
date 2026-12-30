@@ -20,7 +20,7 @@ def read(gb):
 def shot(gb): gb.shot('/tmp/x.png'); ims.append(Image.open('/tmp/x.png').convert('RGB'))
 wallet = lambda gb: int(''.join(c for c in gb.text()[0][16:] if c.isdigit()))
 for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
-    w = RP.LEVELS[i]['world']; drive2.CUR_WORLD[0] = w; nm, offer = npcs.NPC[w][0].replace('ü', '@'), npcs.OFFER[w]; col = nm + ':' * (len(nm) < 15)
+    w = RP.LEVELS[i]['world']; drive2.CUR_WORLD[0] = w; nm, offer = npcs.NPC[w][0].replace('ü', '@'), npcs.OFFER[w].replace('##', '5'); col = nm + ':' * (len(nm) < 15)
     gb = gb_with_progress(i); goto_level(gb, i); gb.tick(30)
     while not gb.has('A:tactic'): gb.press('b', 40)
     before = gb.text(); gb.press('select', 60)

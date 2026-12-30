@@ -18,29 +18,30 @@ extern const uint8_t move13[];
 extern const uint8_t move14[];
 extern const uint8_t move15[];
 extern const uint8_t move16[];
+extern const uint8_t move17[];
 const Move moves[NMOVE] = {
-    {0, 1, 63, 16, 48, move0},
-    {1, 2, 63, 18, 39, move1},
-    {2, 3, 63, 15, 26, move2},
-    {3, 4, 48, 23, 26, move3},
-    {3, 7, 59, 29, 39, move4},
-    {4, 5, 48, 13, 13, move5},
-    {4, 8, 48, 19, 39, move6},
-    {5, 6, 49, 12, 13, move7},
-    {5, 9, 49, 19, 39, move8},
-    {6, 10, 13, 19, 39, move9},
+    {0, 1, 63, 19, 48, move0},
+    {1, 2, 48, 18, 39, move1},
+    {2, 3, 49, 15, 26, move2},
+    {3, 4, 55, 23, 26, move3},
+    {3, 7, 24, 24, 39, move4},
+    {4, 5, 13, 13, 13, move5},
+    {4, 8, 59, 19, 39, move6},
+    {5, 6, 33, 12, 13, move7},
+    {5, 9, 42, 19, 39, move8},
+    {6, 10, 31, 19, 39, move9},
     {7, 8, 13, 25, 26, move10},
-    {8, 9, 25, 13, 13, move11},
+    {8, 9, 55, 13, 13, move11},
     {9, 10, 25, 12, 13, move12},
     {10, 11, 33, 20, 13, move13},
-    {11, 12, 33, 20, 0, move14},
-    {12, 13, 55, 16, 0, move15},
-    {13, 14, 55, 17, 55, move16},
+    {11, 12, 48, 22, 0, move14},
+    {12, 13, 25, 16, 0, move15},
+    {13, 14, 33, 17, 55, move16},
+    {0, 0, 63, 24, 61, move17},
 };
-const uint16_t stage_mask9[NSTAGE] = {0x1, 0x3, 0x7, 0x17, 0x117, 0x137, 0x177, 0x1f, 0x11f, 0x13f, 0x17f, 0x1ff, 0x3ff, 0x7ff, 0xfff};      /* a copy for this bank */
 extern const uint8_t island_tiles[];
 extern const uint8_t move_tiles0[];
 extern const uint8_t move_tiles1000[];
 extern const uint8_t move_tiles2000[];
 extern const uint8_t move_tiles3000[];
-const Pool pools[] = {{22, island_tiles}, {60, move_tiles0}, {61, move_tiles1000}, {62, move_tiles2000}, {17, move_tiles3000}};
+const Pool pools[] = {{22, island_tiles}, {60, move_tiles0}, {61, move_tiles1000}, {62, move_tiles2000}, {63, move_tiles3000}};

@@ -3,17 +3,17 @@
 #include <string.h>
 #include "npc.h"
 static const char *const offers[11] = {
-    "I would gladly give you a hint.|It is 5 coins, if you wish.",
-    "You have been at this for a while.|Shall I help, for 5 coins?",
-    "Jammed, is it? Happens to every mill.|5 coins and I have a look.",
-    "A question! Excellent. That will be 5 coins.",
-    "A count never sells anything.|But if 5 coins were to lie on this table, then so might a hint.",
-    "No one here has to fight alone. My counsel costs 5 coins.",
-    "You are much nearer than you think.|For 5 coins I show you how near.",
-    "I have a recipe for this somewhere. 5 coins, and I will find it.",
-    "I know the answer. 5 coins, and so do you.",
-    "You look hungry for a hint. 5 coins, fresh from the oven?",
-    "You are looking for something. For 5 coins, I will point to it.",
+    "I would gladly give you a hint.|It is ## coins, if you wish.",
+    "You have been at this for a while.|Shall I help, for ## coins?",
+    "Jammed, is it? Happens to every mill.|## coins and I have a look.",
+    "A question! Excellent. That will be ## coins.",
+    "A count never sells anything.|But if ## coins were to lie on this table, then so might a hint.",
+    "No one here has to fight alone. My counsel costs ## coins.",
+    "You are much nearer than you think.|For ## coins I show you how near.",
+    "I have a recipe for this somewhere. ## coins, and I will find it.",
+    "I know the answer. ## coins, and so do you.",
+    "You look hungry for a hint. ## coins, fresh from the oven?",
+    "You are looking for something.|For ## coins, I will point to it.",
 };
 const uint8_t npc_fig[18][128] = {
 {7,7,8,15,16,31,19,28,23,24,31,16,31,20,31,16,
@@ -435,4 +435,14 @@ const uint8_t npc_face[17][256] = {
 15,12,119,124,135,252,251,254,3,255,3,255,255,255,255,255,
 255,1,255,1,255,1,255,1,255,193,255,225,255,225,254,254},
 };
-void npc_offer(char *dst, uint8_t who) BANKED { strcpy(dst, offers[who]); }
+/* the price goes where the text has ## */
+void npc_offer(char *dst, uint8_t who, uint8_t price) BANKED {
+    const char *s = offers[who];
+    for (; *s; s++) {
+        if (*s != '#') { *dst++ = *s; continue; }
+        if (price > 99) *dst++ = '0' + price / 100;
+        if (price > 9) *dst++ = '0' + price / 10 % 10;
+        *dst++ = '0' + price % 10; s++;
+    }
+    *dst = 0;
+}

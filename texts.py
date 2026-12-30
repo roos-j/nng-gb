@@ -121,12 +121,11 @@ def people():
     for i, p in enumerate(tree['NPC'].elts):
         nm, _, chat, greet, done = p.elts; w = WHO[i]; rows = [('name', nm)] + [(f'talk{k + 1}', c) for k, c in enumerate(chat.elts)] + [('greeting', greet), ('complete', done)]
         if i < 11: rows.append(('offers-a-hint', tree['OFFER'].elts[i]))
-        if i < 11: rows.append(('hello', tree['HELLO'].elts[i]))
         if w in ('herr-k', 'gregor'): rows.append(('sayings', tree['SAYINGS_K' if w == 'herr-k' else 'SAYINGS_G']))
         if w == 'gregor': rows.append(('on-the-way-up', tree['GREGOR_ROAD']))
         for k, n in rows:
             if isinstance(n, ast.Constant) and n.value is None: continue
-            a, note = SPECIAL.get(w, {}).get(k, (k, {'greeting': 'the first time one meets this person' if w != 'sensei' else "about Fermat's Last Theorem", 'complete': 'once the world is complete', 'hello': 'the first time in this world; then follows its introduction'}.get(k, '')))
+            a, note = SPECIAL.get(w, {}).get(k, (k, {'greeting': 'the first time one meets this person' if w != 'sensei' else "about Fermat's Last Theorem", 'complete': 'once the world is complete'}.get(k, '')))
             out.append((f'{w}.{a}', node_text(n), note, n))
     return out
 

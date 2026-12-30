@@ -87,12 +87,10 @@ theorem le_two (x : MyNat) (hx : x ≤ 2) : x = 0 ∨ x = 1 ∨ x = 2 := by
     rw [one_eq_succ_zero]
     rfl
   rw [two_eq_succ_one, one_eq_succ_zero] at hx ⊢
-  apply le_of_succ_le_succ at hx
-  apply le_of_succ_le_succ at hx
+  repeat apply le_of_succ_le_succ at hx
   apply le_zero at hx
   rw [hx]
-  right
-  right
+  repeat right
   rfl
 theorem lt_succ_self (a : MyNat) : a < succ a := by
   exact le_refl (succ a)

@@ -130,7 +130,7 @@ def main():
         gb.press('b', 40)
     m = gb.p.memory
     walk_to(gb, 11)
-    gb.press('a', 60); play(gb, i); gb.tick(240); check('the results are there at once', gb.has('LEVEL CLEAR') and gb.has('A:map'), gb); shot(gb)
+    gb.press('a', 60); play(gb, i); gb.tick(240); check('the results are there at once', gb.has('PERFECT') and gb.has('A:map'), gb); shot(gb)
     seen = ''; n = 0
     for _ in range(40):
         gb.press('a', 25)

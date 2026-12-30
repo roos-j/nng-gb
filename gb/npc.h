@@ -48,10 +48,10 @@ uint16_t npc_pitch(uint8_t w) BANKED;
 /* Gregor: TALK_HINT when the road is open; why it is not */
 #define TALK_STARS 3
 #define TALK_MILL 4
-#define TALK_HELLO 7        /* the first time in a world */
 #define TALK_ROAD 6         /* once, on the way up to Divisibility World */
 extern const uint8_t gregor_road[];
-uint8_t saying(uint8_t *to, uint8_t who) BANKED;       /* sayings.c: 0 Herr K., 1 Gregor, 2-12 a greeting */
+uint8_t saying(uint8_t *to, uint8_t who) BANKED;       /* sayings.c: 0 Herr K., 1 Gregor */
+void help_rises(void) BANKED;    /* npc.c: a white page comes up from below, over the map */
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED;
 /* a portrait made of sprites beside the text from this row on, on a text screen that is already there (the proportional text
    is drawn anew afterwards) */
@@ -64,7 +64,7 @@ uint8_t type_page(uint8_t who, uint8_t first) BANKED;
    end (0: a plain talk); returns 1 for A, which only answers with a sound while there are not enough coins. The text is in RAM (or in bank 8) */
 uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) BANKED;
 /* how the person of a world offers a hint (npclines.c) */
-void npc_offer(char *dst, uint8_t who) BANKED;
+void npc_offer(char *dst, uint8_t who, uint8_t price) BANKED;
 /* Alfons at the bottom of the shop's screen: line KS_*, or the text ram. price as in person_say */
 enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_OWNED, KS_SOLD };       /* KS_SOLD, KS_TEASE + tactic */
 #define KS_TEASE (KS_SOLD + NSHOP + 2)     /* (with the two simp packs) */

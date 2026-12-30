@@ -39,7 +39,8 @@ theorem one_ne_zero : (1 : MyNat) ≠ 0 := by
   exact zero_ne_one
 theorem implication_11 : succ (succ 0) + succ (succ 0) ≠ succ (succ (succ (succ (succ 0)))) := by
   intro h
-  rw [add_succ, add_succ, add_zero] at h
+  repeat rw [add_succ] at h
+  rw [add_zero] at h
   repeat apply succ_inj at h
   apply zero_ne_succ at h
   exact h

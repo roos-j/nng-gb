@@ -282,10 +282,10 @@ MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. 
 SHORT = ['Tut', 'Add', 'Mul', 'Pow', 'Imp', 'AdvAdd', '≤', 'AdvMul', 'Alg', 'Div', 'Prime']
 level_rows, hint_rows, anchors = [], [], {}
 HIDDEN = {}
-SOLUTIONS = {}; REPLAYS = {}
+SOLUTIONS, GIVEN = {}, {}          # the reference proofs; the official ones, without `repeat` for what is there several times: what a level needs and its style go by these
 for i, l in enumerate(LEVELS):
     R, hints = RP.run_level(i)
-    SOLUTIONS[i] = R.actions; REPLAYS[i] = R
+    SOLUTIONS[i] = R.actions; GIVEN[i] = RP.run_given(i)[0].actions
     intro_t = T(f'L{i}I', l['src']['introduction'])
     concl_t = T(f'L{i}C', l['src']['conclusion'])
     h0 = len(hint_rows)
@@ -315,12 +315,11 @@ DEF_LABEL = {'MyNat': 'ℕ', 'Add': 'a+b', 'Mul': 'a*b', 'Pow': 'a^b',
              'Dvd': 'a∣b', 'factorial': 'n!', 'prime': 'prime p'}
 
 # ---------------------------------------------------------------- par & difficulty (stars)
-import par                          # (what is easy to save in the reference proof, repeat above all, is part of par)
 from bosses import BOSS, SUBBOSS
 from stars import STARS
 PAR, DIFF = {}, {}
 for i, l in enumerate(LEVELS):
-    PAR[i] = par.par(i, REPLAYS[i])[0]; DIFF[i] = int(STARS[l['wkey']][l['num'] - 1])
+    PAR[i] = len(SOLUTIONS[i]); DIFF[i] = int(STARS[l['wkey']][l['num'] - 1])
 
 # ---------------------------------------------------------------- style: did the player use what the level teaches?
 # A level asks for a feature when its official solution uses it AND the level's introduction (not a hint) talks about it: the tactic, rewriting backwards (←), working at a hypothesis, generalizing, or a
@@ -350,7 +349,7 @@ for i, l in enumerate(LEVELS):
     code = ' '.join(re.findall(r'`([^`]*)`', txt))          # only what the text shows as Lean
     words = set(re.findall(r'[A-Za-z_][A-Za-z_0-9]*', code))
     feat, used_lem = 0, set()
-    for a in flat_acts(SOLUTIONS[i]):
+    for a in flat_acts(GIVEN[i]):
         k = a[0]
         t = {'have_prop': 'have', 'have_lemma': 'have'}.get(k, k)
         if t in GB_TACTICS and t != 'rfl': feat |= 1 << TBIT(t)
@@ -374,7 +373,7 @@ for i, l in enumerate(LEVELS):
     if l['title'] in MUST:
         t_ = GB_TACTICS.index(MUST[l['title']]); assert feat >> t_ & 1; req |= 1 << t_
     if l['title'] in RULES:
-        rw_ = [a for a in flat_acts(SOLUTIONS[i]) if a[0] == 'rw']; tacs_ = [a[0] for a in flat_acts(SOLUTIONS[i])]
+        rw_ = [a for a in flat_acts(GIVEN[i]) if a[0] == 'rw']; tacs_ = [a[0] for a in flat_acts(GIVEN[i])]
         assert {R_NOIND: 'induction' not in tacs_, R_ALLREV: all(a[2] for a in rw_), R_GOAL: not feat & F_AT, R_BYHAND: 'simp' not in tacs_, R_FIRST: True}[RULES[l['title']]]
         req |= F_RULE
     if l['title'] in FREE: req = 0; keys = []
@@ -535,7 +534,7 @@ for i, l in enumerate(LEVELS):
 C.append(f'static const uint8_t disabled[][2] = {{' + ','.join(f'{{{a},{b}}}' for a, b in dis) + '};')
 def _used_in(i):
     out = set()
-    for a in flat_acts(SOLUTIONS[i]):
+    for a in flat_acts(GIVEN[i]):
         if a[0] in ('rw', 'nth_rewrite', 'exact', 'apply', 'have_lemma'): _lemmas_in(a[2] if a[0] == 'nth_rewrite' else a[1], a[-2]['names'], out)
     return sorted(n for n in out if n in RP.LEMMAS)
 _lv_need, _lv_ix, _tacs = [], [], []
@@ -545,9 +544,8 @@ for i in range(len(LEVELS)):
     for n in _used_in(i):
         L_ = RP.LEMMAS.get(n)
         if L_ is not None and L_.intro != int(L_.intro) and n in LEM_INDEX: _lv_need.append(LEM_INDEX[n])
-    R_, _ = RP.run_level(i)
     m = 0
-    for a in flat_acts(R_.actions):
+    for a in flat_acts(GIVEN[i]):
         t = _kind2tac.get(a[0], a[0])
         if t in GB_TACTICS: m |= 1 << GB_TACTICS.index(t)
     _tacs.append(m)
@@ -692,7 +690,7 @@ for i, l in enumerate(LEVELS):
     used |= {n for n, L in RP.LEMMAS.items() if int(L.intro) == i}
     txt = src['introduction'] + ' ' + src['conclusion'] + ' ' + ' '.join(it[2] for it in src['items'] if it[0] == 'hint')
     used |= set(re.findall(r'[A-Za-z_][A-Za-z_0-9]*', ' '.join(re.findall(r'`([^`]*)`', txt)))) & set(NEED)
-    for a in SOLUTIONS[i]:
+    for a in GIVEN[i]:
         for nm in [d['names'] for d in a if isinstance(d, dict) and 'names' in d]:
             for x in a:
                 if isinstance(x, (list, tuple)) and len(x) == 2 and isinstance(x[0], int) and isinstance(x[1], (list, tuple)): _lemmas_in(x, nm, used)

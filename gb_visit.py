@@ -93,4 +93,21 @@ if __name__ == '__main__':
         gb.press('right', 400); check('  back without him', 'Advanced Mult' in gb.hud()[0] and not up(gb), gb.hud()); gb.shot(f'/tmp/v_back{skip}.png')
         gb.press('right', 400); check('  and only once', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud())
         gb.press('right', 400); gb.press('left', 300); check('  he is at his place', gb.hud()[0] == 'Gregor', gb.hud())
+    # when a place is uncovered nobody disappears: Gregor, while Divisibility World appears in the north
+    gb = win(7, [0, 1, 2, 3, 4, 5, 6]); m = gb.p.memory; lost = near = 0
+    for _ in range(1500):
+        gb.tick(1); cy = m[0xFF42]; y = 137 - cy                                # (the island is taller than 256 lines: up there SCY is where the camera is)
+        if m[0xFF40] & 2 and m[0xFF47] == 0xE4 and m[0xFF4A] == 120 and cy < 130 and 0 <= y < 100: near += 1; lost += not (0 < m[0xFE10] < 160)
+    check('nobody disappears while a place is uncovered', near > 30 and lost < 8, (near, lost))
+    # a new game: clouds everywhere, they draw back from the house, and he comes out
+    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); gb.tick(90); m = gb.p.memory
+    for _ in range(10):
+        if gb.has('PICK A FILE'): break
+        gb.press('start', 40)
+    gb.tick(60); gb.press('a', 200); gb.press('a', 60); gb.press('start', 70); shade = lambda x0, x1: (gb.p.screen.ndarray[:112, x0:x1, 0] < 200).mean(); hidden = lambda: not any(0 < m[0xFE00 + 4 * i] < 160 for i in range(40))
+    check('a new game: nothing but clouds', shade(0, 160) < .35 and hidden(), (shade(0, 160), hidden())); seen = []
+    for _ in range(300): gb.tick(1); seen.append((shade(0, 60) > .45, shade(110, 160) > .45, not hidden()))
+    first = [next((i for i, s in enumerate(seen) if s[k]), 999) for k in range(3)]
+    check('  they draw back from the house, and then he comes out', first[0] < first[1] < first[2] < 300, first); gb.tick(200)
+    check('  and the game begins', gb.hud()[0] == 'Home of A', gb.hud()); a = picture(gb); gb.press('right', 200); gb.press('left', 300); b = picture(gb); check('  every tile is where it belongs', (a != b).mean() < .012, (a != b).mean())
     print('ALL OK' if ok and __import__('gb_retire').ok else 'FAILED')

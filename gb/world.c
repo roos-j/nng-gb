@@ -128,7 +128,7 @@ static uint8_t node_tile(uint8_t i) {
 }
 /* the map buffer: the finished picture from ROM, and the state of every node */
 static void compute_map(void) {
-    mg = mapgfx[map_theme];
+    far_copy(&mg, &mapgfx[map_theme], sizeof(mg), MAPTAB_BANK);
     far_copy(MM.raw, mg.cells, (uint16_t)mh * mstride, mg.cbank);
     rim_n = 0;
     for (uint8_t i = 0; i < nn; i++) {
@@ -328,6 +328,8 @@ static uint8_t try_move(uint8_t cur, uint8_t d) {
     }
     return cur;
 }
+#define NORTH (camy < 240 && ((sv.revealed >> 6) & 1))          /* where he is in sight: he and the man in the south take turns with the tiles */
+static void set_guard(void);
 /* glide the camera so that it centres (tx, ty) */
 static void pan_to(uint16_t tx, uint16_t ty) {
     uint16_t cx = cam + 80, cy = camy + 60;
@@ -336,7 +338,8 @@ static void pan_to(uint16_t tx, uint16_t ty) {
     while (cx != tx || cy != ty) {
         if (cx < tx) cx += (tx - cx > 4) ? 4 : tx - cx; else if (cx > tx) cx -= (cx - tx > 4) ? 4 : cx - tx;
         if (cy < ty) cy += (ty - cy > 4) ? 4 : ty - cy; else if (cy > ty) cy -= (cy - ty > 4) ? 4 : cy - ty;
-        cam_to(cx, cy); if (SKIP) continue;
+        cam_to(cx, cy); if (vmode && (guard == NPC_GREGOR) != NORTH) set_guard();       /* the one who is in sight has the tiles */
+        if (SKIP) continue;
         hero_show(); wait_vbl_done();
     }
     hero_show();
@@ -356,7 +359,6 @@ static void num_str(char *b, uint16_t v) {
 
 static uint8_t can_open(uint8_t o);
 static uint8_t gnode;          /* the stop beside Gregor */
-#define NORTH (hy < 300 && ((sv.revealed >> 6) & 1))          /* where he is in sight: he and the man in the south take turns with the tiles */
 static void set_guard(void) {
     npc_left = 0;
     guard = NORTH ? NPC_GREGOR : !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.met & MET_SB ? 0 : NPC_SB;
@@ -440,7 +442,7 @@ static uint8_t abab(void) {
 void world_help(uint8_t w, uint8_t k) BANKED;      /* npc.c: about the world, then about its k-th level (0: none) */
 #define DOOR_WAY 36          /* from the door to the first stop, in pixels */
 static void level_map(uint8_t w) {
-    uint8_t cur, f = worlds[w].first, n = worlds[w].count;
+    uint8_t cur, f = worlds[w].first, n = worlds[w].count, win = 0;       /* win: the cheat file, UP or DOWN on a level's circle */
     lm_build(w);
     cur = 0;                 /* one always comes in by the door */
     hero_at(0);
@@ -449,11 +451,10 @@ static void level_map(uint8_t w) {
     music(M_LVL + w); sfx(SFX_CLOSE);
     fade_in();
     stroll(J_UP, DOOR_WAY);
-    if (!(sv.met & MET_WORLD(w)) && !world_done(w)) {        /* the first time: a greeting, then what this world is about */
+    if (!(sv.met & MET_WORLD(w)) && !world_done(w)) {        /* the first time: what this world is about */
         hdir = 1; hero_show();
-        npc_talk(w, TALK_HELLO);
         sv.met |= MET_WORLD(w); slot_write();
-        sfx(SFX_MOVE); text_mode(); world_help(w, 0);
+        help_rises(); text_mode(); world_help(w, 0);
         map_enter(hx, hy); hdir = 1; hero_show(); lm_hud(0);
     }
     else hero_show();
@@ -462,6 +463,7 @@ static void level_map(uint8_t w) {
         uint8_t k = getkey();
         if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
             uint8_t d = (k & (J_RIGHT | J_DOWN)) ? J_RIGHT : J_LEFT, n2;
+            if (cur && (k & (J_UP | J_DOWN)) && cur_slot == CHEAT_SLOT) { win = 1; k = J_A; goto level; }
             if (!cur) {
                 if (k & J_DOWN) { stroll(J_DOWN, DOOR_WAY); sfx(SFX_OPEN); fade_out(); return; }     /* out of the door */
                 if (k & J_UP) { hdir = 1; hero_show(); wait_release(); continue; }
@@ -493,10 +495,11 @@ static void level_map(uint8_t w) {
             lm_hud(0);
         }
         if (!cur || cam < 60) npc_show();
+        level:
         if ((k & J_A) && cur > 0) {
             uint8_t li = f + cur - 1;
             uint8_t was_done = sv.done[li], wdone_before = world_done(w), ok, quick = 0;
-            if (cur_slot == CHEAT_SLOT) { quick = abab(); if (quick == 2) continue; }
+            if (cur_slot == CHEAT_SLOT) { quick = win ? 1 : abab(); win = 0; if (quick == 2) continue; }
             if (quick) { cheat_win(li); sv.last_world = w; sv.last_level = cur - 1; ok = 1; }
             else {
                 lets_go(li == FLT_LEVEL ? 2 : boss_level(li));
@@ -577,6 +580,7 @@ static uint8_t can_open(uint8_t o) {
     return !(worlds[o].prereq & ~wdone);
 }
 /* the stage for sv.revealed; files of earlier builds may have more or other places open than this one allows */
+static const uint16_t stage_mask[NSTAGE] = STAGE_MASKS;
 static void find_stage(void) {
     uint16_t m = 1;
     uint8_t o;
@@ -656,7 +660,7 @@ static void wm_build(void) {
 }
 /* uncover everything that has become open since the last visit, one place after the other: the camera goes there, the
    clouds draw back along the road, and a panel presents the place (reveal.c) */
-void clouds_part(void) BANKED;
+void clouds_part(void) BANKED; void all_clouds(void) BANKED; void clouds_leave(void) BANKED;
 void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED;
 uint8_t find_move(uint8_t from, uint16_t mask) BANKED;
 static void show_place(uint8_t n, uint8_t o, uint8_t kind) {
@@ -692,7 +696,6 @@ static void wm_reveal_new(uint8_t cur) {
         fade_out(); wm_build(); map_enter(hx, hy); fade_in();
         place_panel(12, 0, 0);
     } else {
-        if (guard != NPC_GREGOR || ((sv.revealed >> 7) & 1) || !can_open(7)) { guard = 0; for (i = 4; i < 8; i++) move_sprite(i, 0, 0); }
         hud("", "");
         pause_for(30);
         for (i = 0; i < sizeof(order); i++) {
@@ -754,15 +757,7 @@ static uint8_t missing_tactic(uint8_t w) {
     return 255;
 }
 /* a world whose tactics are not all known yet */
-static void locked_reason(uint8_t w) {
-    char a[48], b[40];
-    uint8_t t = missing_tactic(w);
-    if (t == 255) return;
-    strcpy(a, "Needs "); strcat(a, tactic_names[t]);
-    strcpy(b, "from "); strcat(b, worlds[levels[tactic_intro_level(t)].world].mname);
-    hud(a, b); sfx(SFX_ERR);
-}
-
+void locked_reason(uint8_t t) BANKED;              /* reveal.c */
 /* keep a message on screen until a button is pressed */
 static void hud_wait(uint8_t cur) {
     wait_release();
@@ -875,14 +870,16 @@ static void look_left(uint8_t on) { if (npc_left != on) { npc_left = on; guard_i
 /* into a building; coming out again is in world_map */
 static void go_in(void) { stroll(J_UP, DOORSTEP); hero_in = 1; hero_show(); sfx(SFX_OPEN); music_stop(); fade_out(); }
 static void world_map(void) {
-    uint8_t cur, out = 0, near;             /* near: standing before the guard; the way back */
+    uint8_t cur, out = 0, near, first;             /* first: a new game. near: standing before the guard; the way back */
     wm_build();
     shop_known = shop_open();
     cur = (sv.last_world < NWORLDS && ((sv.revealed >> sv.last_world) & 1)) ? wnode[sv.last_world] : 0;
     if (start_sandbox && ((sv.revealed >> OWN_SB) & 1)) { cur = sbnode; start_sandbox = 0; }
+    first = !(cur | sv.met | sv.done[0]);
     while (1) {
         hero_at(cur); hero_in = 0; near = 0;
         if (out) music_stop();
+        if (first) out = 1;                 /* he will come out of his house */
         if (out) hy -= DOORSTEP;
         if (BGP_REG) blank();               /* back from the house or the shop: it fades in */
         {
@@ -890,8 +887,9 @@ static void world_map(void) {
         uint8_t who = now == 1U << 1 && !(sv.met & MET_DOG) ? NPC_DOG : now == 1U << 10 ? NPC_CLAUDE : 0, last = FINALE && cur == wnode[W_POWER];
         if (last) who = NPC_CLAUDE;
         map_enter(hx, hy); if (who) { visitor_here(who, cur); hero_show(); }
-        wm_hud(cur);
+        if (first) { hero_in = 1; all_clouds(); hud("", ""); } else wm_hud(cur);
         fade_in();
+        if (first) { clouds_leave(); set_cell(nx[0], ny[0], node_tile(0)); set_cell(nx[wnode[0]], ny[wnode[0]], node_tile(wnode[0])); hero_in = 0; first = 0; wm_hud(cur); }
         if (out) { sfx(SFX_CLOSE); stroll(J_DOWN, DOORSTEP); stand(); out = 0; }
         if (who) visitor(who, last);
         if (last) { fade_out(); credits(); }
@@ -915,6 +913,7 @@ static void world_map(void) {
             }
             if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
             if ((k & J_UP) && cur == gnode) { hdir = 1; hero_show(); k = 0; }       /* only A talks */
+            if ((k & J_DOWN) && cur_slot == CHEAT_SLOT && node_world(cur) != 255 && world_unlocked(node_world(cur)) && !world_done(node_world(cur))) { cheat_world(node_world(cur)); wait_release(); break; }
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;
@@ -964,7 +963,7 @@ static void world_map(void) {
                 else if (cur == gnode) { hdir = 1; hero_show(); gregor(); wm_hud(cur); wait_release(); }
                 else if (w == 255) sfx(SFX_ERR);
                 else if (!world_unlocked(w)) {
-                    locked_reason(w);
+                    locked_reason(missing_tactic(w));
                     hud_wait(cur);
                 }
                 else { go_in(); hero_in = 0; level_map(w); out = 1; leave = 1; }
