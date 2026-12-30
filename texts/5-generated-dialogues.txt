@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 91, 123 texts
+// Natural Number Game Boy, build 92, 124 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -337,6 +337,12 @@ Learn what is less and what is more first.
 ### gregor.blocked-by-multiplication
 // he blocks the road: Multiplication World is not complete
 Not before you have been to the mill.
+
+### gregor.on-the-way-up
+// once: he runs after the hero on the first way up to Divisibility World
+Wait. What lies ahead is harder.
+
+Nobody remembers writing it. I asked my model. It said nothing.
 
 //////// Claude (comes once the Temple is complete) ////////
 

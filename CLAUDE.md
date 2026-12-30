@@ -145,7 +145,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   road; the hero always stops there, and only A makes him talk). He takes the step aside when the clouds part (`gregor_aside`; his four tiles are kept out of that
   step's script in `gfx_maps.py`). He and Herr K. turn to the left while they talk to the hero beside them (`LEFT` in `art/people.py`). The dog after Addition World and Claude after the Temple stand on the road when the hero
   comes out, speak once and go off along the road (`visitor_here`, `visitor`, on what `retire()` says has just been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
-  makes sure of 20). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
+  makes sure of 20). On the first way up to Divisibility World Gregor runs after the hero (`gregor_runs`; `FRESH_GREGOR` in `sv.fresh`: a test that walks there meets him). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
 - The sandbox's stack lies over the data of everything linked between `main.c` and `sb_mem.c` (`gb/build.sh`). What the sandbox itself uses of the game (`rows.c`, `view.c`) must be linked
   after that. `gb_sandbox.py` checks all its examples and compares the messages with the Python reference; `gb_folders.py`: the user's folders and files (bank 15).
 - The sandbox has the tactics that the reference proofs use (`sandbox/auto.py`, twin `gb/sb/sb_auto*.c`, `sb_simp.c`): tauto, decide, simp, simp_add, by_cases, contrapose, strong_induction,

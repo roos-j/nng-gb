@@ -66,7 +66,7 @@ def assign(lines, W, SLOTS=SLOTS, people_from=None):
     for i, s in enumerate(spans):
         if not put(i, 2, frozenset()): raise SystemExit(f'too many tiles near line {s[0]} {people_from}')
     for i, s in enumerate(spans): s.append(where[i])
-    for a in (0, 13):
+    for a in (0, 5, 13):
         if people_from and people_from[-1][1] == 235 and a >= people_from[-1][2]:
             n = len(set(range(136, 256)) - set(range(232, 236)) - {where[i] for i, s in enumerate(spans) if s[1] >= a and s[0] <= a + 10}); print('  free above the panel', a, n)
             if n < 20: raise SystemExit('too few')

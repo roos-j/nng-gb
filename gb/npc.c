@@ -66,8 +66,8 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     uint8_t buf[PANEL_ROWS * 20], x, y, i, t = 0, skip = 0, ask = w == NPC_SB && kind == TALK_OFFER, one = w == NPC_SB && kind < 2;
     const uint8_t *p;
     if (kind == TALK_HINT) { if (chatn > 2) chatn = 0; kind = chatn++; }
-    if (!npcs[w].say[kind]) kind = 0;
-    p = npcs[w].say[kind];
+    if (kind != TALK_ROAD && !npcs[w].say[kind]) kind = 0;
+    p = kind == TALK_ROAD ? gregor_road : npcs[w].say[kind];
     if (one) {                                             /* one of his lines, but not the same twice in a row */
         static uint8_t last;
         const uint8_t *q;

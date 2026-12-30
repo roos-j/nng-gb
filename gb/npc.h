@@ -47,6 +47,8 @@ uint16_t npc_pitch(uint8_t w) BANKED;
 /* Gregor: 0-2 in turn when the road is open; why it is not */
 #define TALK_STARS 3
 #define TALK_MILL 4
+#define TALK_ROAD 6         /* once, on the way up to Divisibility World */
+extern const uint8_t gregor_road[];
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED;
 /* a portrait made of sprites beside the text from this row on, on a text screen that is already there (the proportional text
    is drawn anew afterwards) */

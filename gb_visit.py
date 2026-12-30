@@ -74,4 +74,13 @@ if __name__ == '__main__':
     for b in ('left', 'left', 'right', 'right', 'down', 'down', 'down'): gb.press(b, 260); print(gb.hud()[0], end=' > ')
     gb.tick(100); m = gb.p.memory; got = [list(m[0x8000 + 16 * c:0x8010 + 16 * c]) for c in range(232, 236)]; want = [list(t) for t in G.fig_tiles(G.P.fig(G.P.FIG[12]))]
     check('in the south it is Herr K.', got == want, gb.hud())
+    # he runs after the hero, once, on the first way up to Divisibility World
+    m = None
+    for skip in (4, 0):
+        gb = boot(upto(range(8)), 7, 0, 0); m = gb.p.memory; m[sym('opts')] = skip; gb.tick(200); check('at the laboratory', 'Advanced Mult' in gb.hud()[0], gb.hud())
+        gb.press('right', 6); hear(gb, 13, 6, 'Gregor runs after the hero', f'/tmp/v_runs{skip}.png'); gb.tick(500)
+        check('  then on to Divisibility World', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud()); check('  it is saved', m[0, 0xA110 + 13 + 2 * N + 10 + 23 + 5] & 0x80, '')
+        gb.press('right', 400); check('  back without him', 'Advanced Mult' in gb.hud()[0] and not up(gb), gb.hud()); gb.shot(f'/tmp/v_back{skip}.png')
+        gb.press('right', 400); check('  and only once', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud())
+        gb.press('right', 400); gb.press('left', 300); check('  he is at his place', gb.hud()[0] == 'Gregor', gb.hud())
     print('ALL OK' if ok and __import__('gb_retire').ok else 'FAILED')

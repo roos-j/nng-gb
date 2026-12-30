@@ -516,3 +516,5 @@ exact wording was not kept; they are summarized.
   - A part "GB edition": programming, visuals, sound, the composers, who directed, what made it feasible, the licence.
   - The original's licence, Apache 2.0, is ours, too: `LICENSE`, and the usual notice in the credits.
   - The hero, the dog and Claude cover the people they walk past.
+- **2026-12-30 03:25** — Build 92: Gregor on the way up.
+  - On the first way from Advanced Multiplication World to Divisibility World he runs after the hero, catches up halfway, hints that what lies ahead is harder and that nobody remembers writing it, and goes back to his place. Once; not when Divisibility World is complete already.

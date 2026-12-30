@@ -233,6 +233,7 @@ static void rims_show(void) {
     static uint8_t used;             /* sprites in use */
     uint8_t s = RIMS, i, k, x, y, cx = cam >> 3, cy = camy >> 3, fx = 12 - ((uint8_t)cam & 7), fy = 4 - ((uint8_t)camy & 7);
     uint8_t gx = (uint8_t)(hx - cam) + 8 - 13, gy = (uint8_t)(hy - camy) - 16;      /* the hero, and how far he reaches */
+    uint8_t gx2 = guard_x - (uint8_t)cam + 3, gy2 = (uint8_t)(guard_y - camy) - 4;
     OAM_item_t *o = &shadow_OAM[RIMS];
     for (k = 0; k < rim_n && s < RIMS + 16; k++) {
         i = rim_i[k];
@@ -241,6 +242,7 @@ static void rims_show(void) {
         x = (uint8_t)(x << 3) - 8 + fx;                        /* its middle, 8 more */
         y = (uint8_t)(y << 3) - 8 + fy; if (y > 113) continue;
         if (!hero_in && (uint8_t)(x - gx) < 27 && (uint8_t)(y - gy) < 24) continue;
+        if (guard && (uint8_t)(x - gx2) < 27 && (uint8_t)(y - gy2) < 24) continue;     /* (nor somebody who walks past) */
         o->x = x - 8; o->y = y + 8; o->tile = MT_RIM; o->prop = 0; o++;
         o->x = x; o->y = y + 8; o->tile = MT_RIM; o->prop = S_FLIPX; o++;
         o->x = x - 8; o->y = y + 16; o->tile = MT_RIM; o->prop = S_FLIPY; o++;
@@ -839,6 +841,34 @@ static void visitor(uint8_t who, uint8_t kind) {
     npc_show();
     set_guard();
 }
+/* The first way up to Divisibility World: Gregor runs after the hero, says something, and goes back to his place. p: so many pixels from there he is */
+#define GR_WAY 142
+static void gregor_at(uint8_t p) {
+    guard_x = p < 15 ? GR_X2 : p < 95 ? GR_X2 - 15 + p : GR_X2 + 80;
+    guard_y = p < 15 ? GR_Y2 + p : p < 95 ? GR_Y2 + 15 : GR_Y2 + 110 - p;
+    if (!(p & 7)) npc_frame(NPC_GREGOR, p & 8);
+}
+static uint8_t gregor_runs(void) {
+    uint8_t n, p = 0;
+    sv.fresh |= FRESH_GREGOR; sv.last_world = 9; slot_write();
+    hud("", "");
+    for (n = 0; n < 96; n++) {                  /* the hero: along the road and halfway up */
+        if (n < 32) { hx++; hdir = 2; hflip = 0; } else { hy--; hdir = 1; }
+        if (n >= 96 - GR_WAY / 2) { p += 2; gregor_at(p); }
+        if (SKIP) { if (!(n & 7)) cam_to(hx, hy); continue; }
+        if (!(n & 7)) hanim ^= 1;
+        if (!(n & 15)) sfx(SFX_STEP);
+        cam_to(hx, hy); hero_show(); wait_vbl_done();
+    }
+    cam_to(hx, hy); npc_frame(NPC_GREGOR, 0); stand();
+    pause_for(16);
+    tight_talk(NPC_GREGOR, TALK_ROAD);
+    while (p) { p -= 2; gregor_at(p); if (SKIP) continue; npc_show(); if (!(p & 15)) sfx(SFX_STEP); wait_vbl_done(); }
+    npc_frame(NPC_GREGOR, 0); npc_show();
+    pause_for(16);
+    stroll(J_UP, 40); stroll(J_LEFT, 64); stand();
+    return wnode[9];
+}
 static uint8_t start_sandbox;
 /* who blocks a road looks along it, and at the hero while they talk */
 static void look_left(uint8_t on) { if (npc_left != on) { npc_left = on; guard_in = 0; npc_show(); } }
@@ -888,7 +918,7 @@ static void world_map(void) {
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;
-                n2 = try_move(cur, d);
+                n2 = d == J_RIGHT && cur == wnode[7] && ((sv.revealed >> 9) & 1) && !world_done(9) && !(sv.fresh & FRESH_GREGOR) ? gregor_runs() : try_move(cur, d);
                 fast = 0;
                 if (n2 != cur) {
                     cur = n2;

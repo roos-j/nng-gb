@@ -27,6 +27,7 @@ typedef struct {
 void flip_away(uint8_t k) BANKED;
 uint16_t retire(void) BANKED;                  /* on the world map: what no later world needs is put away, once. Which worlds have just been completed */
 #define ALL_FRESH 0x7FF
+#define FRESH_GREGOR 0x8000                    /* a bit that fresh has left: Gregor has run after the hero (gregor_runs in world.c) */
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */
 uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in its own world. 255: anything at all */
 #define BEST_SHOP 0x80

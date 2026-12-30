@@ -102,6 +102,8 @@ NPC = [
  # the shopkeeper; his lines are in gb/npc.c
  ('Alfons', 1080, [], None, None),
 ]
+# Gregor once more, when he runs after the hero on the first way up to Divisibility World
+GREGOR_ROAD = ["Wait. What lies ahead is harder.", "Nobody remembers writing it. I asked my model. It said nothing."]
 # the first eleven offer a hint inside a level
 OFFER = [
     f"I would gladly give you a hint. It is {HINT} coins, if you wish.",
