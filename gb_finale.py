@@ -79,13 +79,13 @@ elif __name__ == '__main__':
     bad = []; n = 0; first = gb.p.frame_count
     for fast in (1, 0):
         for i in range(*((0, 40) if fast else (40, len(F.TEXT)))):
-            if fast: gb.p.button_press('a')
+            if fast: gb.p.button_press('down')
             for _ in range(900):
-                if m[SCY] == (112 + 16 * i & 255): break                  # line i is the first on the screen
+                if (m[SCY] - 112 - 16 * i & 255) < (4 if fast else 1): break       # line i is the first on the screen (with DOWN it goes on by three)
                 gb.tick(1)
             if not (shown(m[SCY] >> 3) == wanted(F.TEXT[i])).all(): bad.append(F.TEXT[i])
             n += 1; gb.tick(1); in_front()
-        gb.p.button_release('a')
+        gb.p.button_release('down')
     check(f'the {n} lines of the text, and who has played', not bad and n == len(F.TEXT), bad)
     check('hero, dog and Claude walk in front of the others', len(met_) > 3 and not holes, (met_, holes))
     a = m[SCY]; gb.tick(160); check('  a line of the sky in five pictures', m[SCY] - a & 255 == 32, m[SCY] - a)
@@ -120,6 +120,18 @@ elif __name__ == '__main__':
         if credits(gb): break
         gb.press('a', 40)
     gb.tick(60); gb.press('start', 3000); check('START leaves the text out', gb.p.memory[OVER] == 1, gb.p.memory[STAGE])
+    gb = begin(); gb.press('a', 200)
+    for _ in range(60):
+        if credits(gb): break
+        gb.press('a', 40)
+    m = gb.p.memory; gb.tick(100); far = []
+    for b in (None, 'a', 'down'):
+        if b: gb.p.button_press(b)
+        c = m[SCY]; d = 0
+        for _ in range(600): gb.tick(1); d += m[SCY] - c & 255; c = m[SCY]
+        if b: gb.p.button_release(b)
+        far.append(d)
+    check('A held: faster; DOWN: much faster', far[1] > 1.4 * far[0] and far[2] > 3.7 * far[0], far)
     # the music of the level itself
     gb = boot(set(range(N)) - {FLT}, 3, FLT - W.index(3), 0, 0xFFFF); gb.press('a', 500)
     for _ in range(FLT - W.index(3) + 3):

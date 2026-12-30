@@ -555,3 +555,6 @@ exact wording was not kept; they are summarized.
     than there is to earn without steps under par) and the simp packs.
   - Hints: the first one bought in a level is 5 coins, the second 10, the third 15 and so on.
   - The people on the map stay in sight while a place is uncovered: the clouds' steps leave their tiles alone.
+- **2026-12-30 16:22** — Build 96: credits and Claude's words.
+  - DOWN held: the credits run about four times as fast, all of it together (letters are drawn by an assembly loop now). A stays the little faster one.
+  - Claude says one screen each time he comes out, and no longer where he can be found afterwards.

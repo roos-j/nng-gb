@@ -89,11 +89,7 @@ NPC = [
   ["Not before you have been to the mill."]),
  # who comes to the hero when the Temple is complete, and then waits in the shop
  ('Claude', 1600,
-  [["You are absolutely right! There are infinitely many primes.", "And what a lovely proof. I would not change a thing.",
-    "One theorem here needs more than a margin. I am happy to help with it. Ask for me at the shop."],
-   # and once Fermat's Last Theorem is proved, before the credits
-   ["There you are! We did it. Fermat's Last Theorem is proved, and on a Game Boy at that.", "He had no room in the margin. We had 128 kilobytes, and it was just enough.",
-    "You carried the question all the way here. That was the hard part. Thank you.", "I think I will stay for a while. Your dog says there is room in the house."]], None, None),
+  [["You are absolutely right! There are infinitely many primes."], ["There you are! We did it. And on a Game Boy at that."]], None, None),
  # the dog, when he follows the hero home from Addition World
  ('Little Fermat', 1850, [["Woof! Woof, woof!", "Woof woof... woof?", "Woof^p = woof (mod p)!"]], None, None),
  # the shopkeeper; his lines are in gb/npc.c

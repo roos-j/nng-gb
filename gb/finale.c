@@ -1,7 +1,7 @@
 #pragma bank 30
 /* The credits, after Fermat's Last Theorem: the credits roll, in Computer Modern, up a night sky while the hero, Little Fermat and Claude walk home past everybody they have met; then the title
    of the game comes up, with fireworks. Two strips that scroll on their own (title_tab, common.c): the sky from the second tile map, the land from the first.
-   gen_finale.py makes the pictures. A held down: faster. START: on to the title. It ends with the title screen. */
+   gen_finale.py makes the pictures. A held down: faster; DOWN: much faster. START: on to the title. It ends with the title screen. */
 #include <gb/gb.h>
 #include <gb/hardware.h>
 #include <rand.h>
@@ -33,6 +33,7 @@ void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
 #define GUEST_Y 137                /* their feet are on the ground, a little behind the three (140); it begins at line 134 */
 #define BEAT 5                     /* everything moves together, in every fifth picture: the way by two pixels, the text by one. step is 2, and 0 while a line of the text is not ready yet */
 #define QUICK 3                    /* with A held */
+#define FAST 3                     /* with DOWN held, and after START: beats as with A, and so many lines of the sky in each */
 static uint8_t step;
 
 uint8_t fin_scy, fin_stage, fin_over;                       /* (not static: the tests read them) */
@@ -246,7 +247,7 @@ typedef struct {
     uint8_t name, bold, x;
     uint8_t cell, stop;            /* the tiles from the first to the last column that has something */
     uint8_t slot, row;             /* the next free tile; the row in the map */
-    uint8_t done;                  /* columns of the letter that are drawn: at most five in one picture */
+    uint8_t done;                  /* columns of the letter that are drawn: at most nine at a time */
     uint8_t busy;                  /* 1 letters, 2 tiles, 0 it is there */
     uint8_t cells[40];
 } Maker;
@@ -282,6 +283,60 @@ static uint8_t line_begin(uint8_t row) {
     MK.busy = 1; MK.done = 0;
     return 1;
 }
+/* one column of a letter: the light one's lines 0-7, 8-15, the dark one's; b: which pixel of the eight */
+static void plot(uint8_t *p, const uint8_t *k, uint8_t b) __naked {
+    p; k; b;                                            /* de, bc, the stack */
+    __asm
+    ldhl sp, #2
+    ld a, (hl)
+    ld h, d
+    ld l, e
+    ld e, a
+    call 5$
+    ld a, l
+    add a, #0x40
+    ld l, a
+    ld a, h
+    adc a, #0x01
+    ld h, a
+    call 5$
+    ld a, l
+    add a, #0xC1
+    ld l, a
+    ld a, h
+    adc a, #0xFE
+    ld h, a
+    call 5$
+    ld a, l
+    add a, #0x40
+    ld l, a
+    ld a, h
+    adc a, #0x01
+    ld h, a
+    call 5$
+    pop hl
+    inc sp
+    jp (hl)
+5$: ld a, (bc)
+    inc bc
+    or a, a
+    ret Z
+    ld d, a
+    push hl
+6$: srl d
+    jr NC, 7$
+    ld a, (hl)
+    or a, e
+    ld (hl), a
+7$: inc hl
+    inc hl
+    ld a, d
+    or a, a
+    jr NZ, 6$
+    pop hl
+    ret
+    __endasm;
+}
 static void line_more(void) {
     static const uint8_t bit[8] = {0x80, 0x40, 0x20, 0x10, 8, 4, 2, 1};
     uint8_t c, i, x, b, col[64], *p, *k;
@@ -291,14 +346,10 @@ static void line_more(void) {
         letter(c);
         if (g_n) far_copy(col, fin_gdat + g_at, g_n << 2, FIN_FONT_BANK);
         for (i = MK.done; i < g_n; i++) {
-            if (i == MK.done + 5) { MK.done = i; return; }
+            if (i == MK.done + 9) { MK.done = i; return; }
             x = MK.x + g_x + i; b = bit[x & 7]; k = col + (i << 2);
             p = LINE + ((uint16_t)(x >> 3) << 4);
-            for (c = 0; c < 4; c++) {                     /* the light one's lines 0-7, 8-15, the dark one's */
-                uint8_t *r = p, m = *k++;
-                for (; m; m >>= 1, r += 2) if (m & 1) *r |= b;
-                if (c & 1) p -= 319; else p += 320;
-            }
+            plot(p, k, b);
         }
         MK.at++; MK.done = 0;
         MK.x += g_adv;
@@ -328,7 +379,7 @@ static void next_line(uint8_t row) {
     memset(c, NOTHING, 20); for (; i < 16; i++) sky_row(row + i, c);        /* (the map goes round: the last lines of the text) */
 }
 void credits(void) BANKED {
-    uint8_t i, k, cells[32], left = 0, half = 0, beat = 0, len = BEAT, due = 0, quick = 0;
+    uint8_t i, k, cells[32], left = 0, half = 0, beat = 0, len = BEAT, due = 0, quick = 0, fast = 0;
     sv.met |= MET_FINALE; slot_write();
     split_set(0);
     lcd_off();
@@ -364,7 +415,7 @@ void credits(void) BANKED {
         k = getkey();                                     /* (waits for the next picture) */
         if (!beat) show_guests();
         t++;
-        if (++beat == len) { beat = 0; len = quick || (key_down() & J_A && t > 60) ? QUICK : BEAT; }                     /* the people and the way in the first picture of a beat, the letters in the others */
+        if (++beat == len) { beat = 0; k = t > 60 ? key_down() : 0; fast = quick || (k & J_DOWN); len = fast || (k & J_A) ? QUICK : BEAT; }                     /* the people and the way in the first picture of a beat, the letters in the others */
         if (t == 8) { BGP_REG = 0x6F; OBP0_REG = 0xF9; OBP1_REG = 0xF9; } else if (t == 16) { BGP_REG = 0x1B; OBP0_REG = 0xE0; OBP1_REG = 0xE0; }
         if (!over) {
             k = key_down();
@@ -373,14 +424,18 @@ void credits(void) BANKED {
                 stage = ST_LOGO; MK.busy = 0; quick = 1;
             }
             if (MK.busy && beat) line_more();
-            if (beat == 2) step = MK.busy && (scy & 15) == 15 ? 0 : 2;
+            if (beat == 2) {
+                step = fast ? FAST : 1; i = 15 - (scy & 15);
+                if (MK.busy && step > i) step = i;                 /* not beyond a line that is not ready */
+                step <<= 1;
+            }
             if (!beat) { walk += step; half += step; }
-            if (half > 1) {
+            while (half > 1) {
                 half -= 2; scy++;
                 if (stage == ST_END && !--left) {
                     over = 1; step = 0; for (i = O_STAR; i < 40; i++) shadow_OAM[i].y = 0;
                     dog_frame(T_DOG, 6); dog_frame(T_DOG + 4, 7); hero_pose(1); shapes(0); sfx(SFX_REVEAL); wait_release();
-                    OBP1_REG = 0x90;
+                    OBP1_REG = 0x90; half = 0;
                 } else if (!(scy & 15) && stage < ST_END) {
                     due = (scy >> 3) + (SKY >> 3) + 2;     /* two rows ahead */
                 }
@@ -396,7 +451,7 @@ void credits(void) BANKED {
         }
         moon(); if (!beat) { party(); guests(); } else if (beat == 2) next_guests();
         strips();
-        if (MK.busy && (LY_REG > 143 || LY_REG < 60)) line_more();        /* (time is left) */
+        while (MK.busy && (LY_REG > 143 || LY_REG < 95)) line_more();        /* (time is left) */
     }
     sfx(SFX_OK);
     BGP_REG = 0x6F; pause_for(6); BGP_REG = 0xFF; OBP0_REG = 0xFF; OBP1_REG = 0xFF; pause_for(20);
