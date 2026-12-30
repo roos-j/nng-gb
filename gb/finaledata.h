@@ -12,6 +12,6 @@ extern const int8_t fin_circle[24];
 #define FIN_NT 255
 #define FIN_LAND0 65
 #define FIN_LAND 42
-#define FIN_GAP 143
-#define FIN_PEOPLE 42
+#define FIN_GAP 134
+#define FIN_PEOPLE 28
 #define FIN_SPR 9
