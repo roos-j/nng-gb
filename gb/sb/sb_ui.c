@@ -145,11 +145,15 @@ static void ed_draw_text(void) {
     ui_clear_rows(ED_TOP, ED_TOP + ED_ROWS - 1);
     ED.crow = 0xFFFF;
     prev.k = TK_END;
-    for (i = 0; i < ntoks; i++) {
+    i = 0;
+    if (ED.ck_tok && ED.cur > ED.ck_tok && ED.ck_row <= ED.scroll) { i = ED.ck_tok; row = ED.ck_row; }      /* nothing before it has changed: that happens at the cursor */
+    else ED.ck_tok = 0;
+    for (; i < ntoks; i++) {
         uint8_t w, sp;
         tk_get(i, &t);
         if (t.line != line) {
-            if (line == 0xFFFF) {
+            if (line == 0xFFFF && i) ;
+            else if (line == 0xFFFF) {
                 if (ED.cur == 0 && ED.cline < t.line) caret(ED.cline, ED.pend_indent);
                 row = t.line;
             } else {
@@ -160,6 +164,8 @@ static void ed_draw_text(void) {
                 row += t.line > line ? t.line - line : 1;
             }
             line = t.line;
+            if (row > ED.scroll + ED_ROWS && ED.crow != 0xFFFF) return;            /* below the picture */
+            if (row + 8 <= ED.scroll && i < ED.cur) { ED.ck_tok = i; ED.ck_row = row; }
             indent = t.col > 16 ? 16 : t.col;
             col = indent; first = 1;
         }
@@ -182,7 +188,6 @@ static void ed_draw_text(void) {
         else if (ED.cline == line) caret(row, col);
         else caret(row + (ED.cline - line), ED.pend_indent);
     }
-    ED.nrows = row + 1;
 }
 void ed_draw(void) BANKED {
     uint8_t k;
@@ -366,5 +371,12 @@ void sb_main(void) BANKED {
     ui_glyphs();
     sb_init();
     fs_init();
-    while (ui_files()) {}
+    for (;;) {
+        volatile uint8_t more = 1;                  /* whatever fails outside of a check (no room for a name or a token) ends here, and not with a jump to nowhere */
+        SB_CATCH_BEGIN
+            more = ui_files();
+        SB_CATCH_ELSE
+        SB_CATCH_END
+        if (!more) break;
+    }
 }

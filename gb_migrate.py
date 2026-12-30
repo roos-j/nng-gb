@@ -65,7 +65,7 @@ for ver, sh, sp in ((4, shop & 255, 0), (5, shop & 255, 1099), (7, shop, 1139)):
     want = [worth(i, dd[i], cc[i], bb[i]) for i in range(N)]
     check('  coins', x['coins'] == want, [(i, a, b) for i, (a, b) in enumerate(zip(x['coins'], want)) if a != b])
     check('  constructor is gone from the shop, the others stay', x['shop'] == NS(sh >> 1), x)
-    check('  spent: the new prices, but nobody is in debt', x['spent'] == min(sum(want) + 10, spent_of(x['shop'], x['hints'], 0)), (x['spent'], sum(want)))
+    check('  spent: the new prices, but nobody is in debt', x['spent'] == min(sum(want), spent_of(x['shop'], x['hints'], 0)), (x['spent'], sum(want)))
     check('  he stands at his level', (x['world'], x['level']) == (9, LV[FIRST[9] + 8] - 82), x)
     if ver > 5: check('  hints and best steps', x['hints'] == sorted(HT[h] for h in range(0, NH, 2) if HT[h] != 255) and all(x['best'][LV[i]] == i + 1 for i in range(97) if LV[i] != 255 and i != FLT), x)
 # NGB8: the same places, only the values are new

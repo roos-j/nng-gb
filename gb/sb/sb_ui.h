@@ -6,7 +6,7 @@
 
 typedef struct {
     char name[13];
-    uint16_t cur, cline, scroll, crow, nrows, err_tok;
+    uint16_t cur, cline, scroll, crow, err_tok, ck_tok, ck_row;   /* ck: a token that begins a line above the picture, and its row: drawing starts there */
     uint8_t pend_indent, dirty, readonly, fsel;
     uint8_t last_err, last_ok, last_run; uint16_t first_err;
     char status[21];

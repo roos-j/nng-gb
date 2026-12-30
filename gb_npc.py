@@ -39,25 +39,31 @@ def talk(gb, w, codes, what, more=False):
         if not good: gb.shot('/tmp/bad_talk.png')
         gb.press('a', 4)
     gb.tick(60); check(f'{w} {T.NPC[w][0]}: {what}', good and (more or gb.p.memory[0xFF4A] == 120), gb.hud())
-def one_line(gb, codes, what):
-    """Herr K. says any one line of a set; which one"""
-    gb.tick(420); got = lines_on_screen(gb)
-    k = [k for k, p in enumerate(pages(codes)) if all(g == drawn(q) for g, q in zip(got, p))]
-    check(f'Herr K.: {what}', len(k) == 1, got); return k and k[0]
+def by_chance(gb, who, extra=()):
+    """one of the sayings of Herr K. (0) or Gregor (1), then what comes after it: which one, and the last page is still there. None: something else is on the screen"""
+    want = [[[drawn(q) for q in p] for p in pages(s) + (pages(extra) if extra else [])] for s in T.SAY[who]]; seen = []
+    while True:
+        gb.tick(500); seen.append(lines_on_screen(gb)); k = [i for i, w in enumerate(want) if w[:len(seen)] == seen]
+        if not k: gb.shot('/tmp/bad_talk.png'); return None
+        if len(k) == 1 and len(want[k[0]]) == len(seen): return k[0]
+        gb.press('a', 4)
 closed = lambda gb: gb.p.memory[0xFF4A] == 120
 for w, (nm, _, chat, greet, _) in enumerate(T.NPC[:11]):
     gb = start(needed({w}), w); gb.press('a', 100)
-    if greet and w == 0: talk(gb, w, T.talk(w, 3), 'introduction')
+    talk(gb, w, T.talk(w, 7), 'a greeting', True); gb.tick(300); title = gb.text()[0]; check('  then the explanation, unasked', gb.has('A:back') or gb.has('A:more'), title); gb.press('b', 200)
     gb.tick(60); check('  the hero waits before him or her', closed(gb) and 'A:talk' in gb.hud()[1] and at(gb, 0)[0] == at(gb, 4)[0] and at(gb, 0)[1] - at(gb, 4)[1] in (16, 17), (gb.hud(), at(gb, 0), at(gb, 4)))
-    gb.press('a', 90); title = gb.text()[0]; check('  the first talk is the whole explanation of the world', gb.has('A:back') or gb.has('A:more'), title)
-    gb.press('b', 120); check('  and back beside him or her', closed(gb) and 'A:talk' in gb.hud()[1] and at(gb, 0)[0] == at(gb, 4)[0], gb.hud())
     gb.press('select', 60); check('  the same as with SELECT', gb.text()[0] == title and (gb.has('A:back') or gb.has('A:more')), gb.text()[0]); gb.press('b', 120)
     for k in range(3): gb.press('a', 20); talk(gb, w, T.talk(w, k), f'hint {k + 1}')
     gb.press('a', 20); gb.press('b', 80); check('  B leaves the talk', closed(gb), gb.hud())
     gb.press('right', 160); check('  the first level', gb.hud()[0].startswith('1 '), gb.hud())
+    gb.press('select', 60); seen = [gb.text()[0]]
+    for _ in range(12):
+        if gb.text()[0] != title: break
+        gb.press('a', 60); gb.press('a', 60); seen.append(gb.text()[0])
+    check('  SELECT on a level: the world, then the level', seen[0] == title and gb.text()[0] != title and (gb.has('A:more') or gb.has('back')), seen); gb.press('b', 160); check('  and back', gb.hud()[0].startswith('1 ') and closed(gb), gb.hud())
     gb.press('right', 160); check('  the second is not open: a few steps and back', gb.hud()[0].startswith('1 '), gb.hud())
     gb.press('left', 160); gb.press('down', 200); check('  out of the door to the map', '\t0/' in gb.hud()[1], gb.hud())
-    gb.press('up', 200); check('  and in again, walking', closed(gb) and 'A:talk' in gb.hud()[1], gb.hud())
+    gb.press('up', 200); check('  and in again, walking, without another word', closed(gb) and 'A:talk' in gb.hud()[1], gb.hud())
     gb.press('b', 160); check('  B leaves the world', '\t0/' in gb.hud()[1], gb.hud())
     gb = start(set(range(11)), w, 1, flt=1); gb.press('a', 400)
     for _ in range(12):
@@ -88,19 +94,19 @@ check('after the Tutorial: at the upper crossing', gb.hud()[0] == '', gb.hud());
 hx, gx = at(gb, 1)[0] + 8, at(gb, 4)[0]; check('  a man stands on the road stub, clear of the hero', gx and gx >= hx and at(gb, 4)[1] == at(gb, 0)[1], (hx, gx))
 gb.press('right', 60); gb.tick(60); check('  he waits to be spoken to', closed(gb) and gb.hud() == ['Herr K.', '\tA:talk'], gb.hud()); gb.shot('/tmp/sb2.png'); 
 ks = []
-for _ in range(14): gb.press('a', 20); ks.append(one_line(gb, T.talk(12, 0), 'not yet')); gb.press('a', 60); gb.tick(random.Random(len(ks)).randrange(1, 40))
-check('  never the same twice in a row, and all sorts of them', all(a != b for a, b in zip(ks, ks[1:])) and len(set(ks)) >= 4, ks)
+for _ in range(14): gb.press('a', 20); ks.append(by_chance(gb, 0)); gb.press('a', 60); gb.tick(random.Random(len(ks)).randrange(1, 40))
+check('  never the same twice in a row, and all sorts of them', None not in ks and all(a != b for a, b in zip(ks, ks[1:])) and len(set(ks)) >= 8 and len(T.SAY[0]) >= 30, ks)
 gb.press('left', 60); check('  the hero is back on the crossing', at(gb, 1)[0] + 8 == hx, at(gb, 1))
 gb.press('up', 300); check('  the road north is free', 'Addition' in gb.hud()[0], gb.hud()); gb.press('down', 300); check('  he is still there', at(gb, 4)[0] == gx)
 gb = at_crossing(set(range(11)), coins=1); w0 = wallet(gb); assert w0 < PRICE
-gb.press('right', 60); gb.press('a', 20); one_line(gb, T.talk(12, 1), 'the offer')
+gb.press('right', 60); gb.press('a', 20); check('Herr K.: the offer', by_chance(gb, 0, T.talk(12, 1)) is not None)
 gb.shot('/tmp/sb8.png'); gb.press('a', 60); check('  not enough coins: A does nothing', not closed(gb), gb.hud()); gb.press('b', 100); check('  nothing is paid', closed(gb) and spent(gb) == 0 and at(gb, 4)[0], gb.hud())
 for k in (13, 20):
     gb = at_crossing(set(range(11)), coins=k); w0 = wallet(gb)
     gb.press('right', 60); gb.press('a', 20)
-    gb.tick(420); gb.shot('/tmp/sb3.png'); gb.press('b', 100); check('  B: no', spent(gb) == 0 and closed(gb) and at(gb, 4)[0], gb.hud())
+    by_chance(gb, 0, T.talk(12, 1)); gb.shot('/tmp/sb3.png'); gb.press('b', 100); check('  B: no', spent(gb) == 0 and closed(gb) and at(gb, 4)[0], gb.hud())
     gb.press('a', 20)
-    gb.tick(420); gb.press('a', 4)
+    by_chance(gb, 0, T.talk(12, 1)); gb.press('a', 4)
     gb.tick(100); check('  paid', wallet(gb) == w0 - PRICE, gb.hud())
     talk(gb, 12, T.talk(12, 3), 'his thanks', True); gb.shot('/tmp/sb4.png'); xs = []
     diag = 0; q = at(gb, 4); h = at(gb, 0)
@@ -113,7 +119,7 @@ for k in (13, 20):
     gb.tick(700); gb.shot('/tmp/sb6.png'); gb.press('a', 300); gb.shot('/tmp/sb7.png'); m = gb.p.memory
     check('  the sandbox is uncovered and saved', m[0, 0xA010 + 13 + 2 * N + 1] & 8 and m[0, 0xA010 + 13 + 2 * N + 5] & 0x20, gb.hud())
     gb.press('right', 200); check('  and the way is free', gb.hud()[0] == 'Sandbox', gb.hud())
-gb = at_crossing(set(range(11)), revealed=0xFFF); gb.press('right', 200); check('open in an earlier build: it stays open, free of charge', gb.hud()[0] == 'Sandbox' and wallet(gb) == 5 * N + 10, gb.hud())
+gb = at_crossing(set(range(11)), revealed=0xFFF); gb.press('right', 200); check('open in an earlier build: it stays open, free of charge', gb.hud()[0] == 'Sandbox' and wallet(gb) == 5 * N, gb.hud())
 # ---- Power World: a hint once only Fermat's Last Theorem is left, and only when asked
 gb = start(set(range(4)), 3, 0xFFF, flt=0); gb.press('a', 300); check('Fermat is left: nobody speaks unasked', closed(gb), gb.hud())
 for _ in range(12):
@@ -167,5 +173,5 @@ said = pet(4); gb.press('b', 200); gb.press('a', 200); said += pet(4)
 check('4 + 4 times in two visits: no coins', not any('20 coins' in s for s in said) and not gb.p.memory[0, MET + 1] & 16, said)
 r = pet(1); check('the fifth time: 20 coins, saved', '20 coins' in r[0] and gb.p.memory[0, MET + 1] & 16, r)
 said += pet(8); check('only once; 12 different barks', not any('20 coins' in s for s in said) and len(set(said)) == 12, said)
-gb.press('b', 200); check('in the wallet', chr(27) + ' %d' % (10 + 5 * N + 20) in gb.hud()[1], gb.hud())
+gb.press('b', 200); check('in the wallet', chr(27) + ' %d' % (5 * N + 20) in gb.hud()[1], gb.hud())
 print('\n'.join(sorted(set(said)))); print('ALL OK' if ok else 'SOME FAILED')

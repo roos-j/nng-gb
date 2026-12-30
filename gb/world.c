@@ -437,7 +437,7 @@ static uint8_t abab(void) {
     return 1;
 }
 /* the full explanation of a world, told by its person */
-static void world_intro(uint8_t w) { narrate(w); show_text_id(worlds[w].intro, worlds[w].name, "A:back"); }
+void world_help(uint8_t w, uint8_t k) BANKED;      /* npc.c: about the world, then about its k-th level (0: none) */
 #define DOOR_WAY 36          /* from the door to the first stop, in pixels */
 static void level_map(uint8_t w) {
     uint8_t cur, f = worlds[w].first, n = worlds[w].count;
@@ -449,7 +449,13 @@ static void level_map(uint8_t w) {
     music(M_LVL + w); sfx(SFX_CLOSE);
     fade_in();
     stroll(J_UP, DOOR_WAY);
-    if (!w && !(sv.met & 1)) { npc_talk(0, TALK_GREET); sv.met |= 1; slot_write(); lm_hud(0); }
+    if (!(sv.met & MET_WORLD(w)) && !world_done(w)) {        /* the first time: a greeting, then what this world is about */
+        hdir = 1; hero_show();
+        npc_talk(w, TALK_HELLO);
+        sv.met |= MET_WORLD(w); slot_write();
+        sfx(SFX_MOVE); text_mode(); world_help(w, 0);
+        map_enter(hx, hy); hdir = 1; hero_show(); lm_hud(0);
+    }
     else hero_show();
     wait_release();
     while (1) {
@@ -473,7 +479,7 @@ static void level_map(uint8_t w) {
         }
         if (k & J_B) { sfx(SFX_OPEN); fade_out(); return; }
         if (k & J_SELECT) {
-            sfx(SFX_MOVE); text_mode(); world_intro(w);
+            sfx(SFX_MOVE); text_mode(); world_help(w, cur);
             map_enter(hx, hy); lm_hud(cur); wait_release();
         }
         if (k & J_START) {
@@ -481,15 +487,9 @@ static void level_map(uint8_t w) {
         }
         if ((k & J_A) && cur == 0) {
             hdir = 1; hero_show();
-            if (!(sv.met & MET_WORLD(w)) && !world_done(w)) {      /* the first talk: all about the world */
-                sv.met |= MET_WORLD(w); slot_write();
-                sfx(SFX_MOVE); text_mode(); world_intro(w);
-                map_enter(hx, hy); hdir = 1; hero_show(); wait_release();
-            } else {   /* only Fermat's Last Theorem is left: another hint */
-                uint8_t j = f;
-                while (j < FLT_LEVEL && sv.done[j]) j++;
-                npc_talk(w, world_done(w) ? TALK_DONE : w == W_POWER && j == FLT_LEVEL ? TALK_GREET : TALK_HINT);
-            }
+            uint8_t j = f;
+            while (j < FLT_LEVEL && sv.done[j]) j++;
+            npc_talk(w, world_done(w) ? TALK_DONE : w == W_POWER && j == FLT_LEVEL ? TALK_GREET : TALK_HINT);         /* only Fermat's Last Theorem is left: another hint */
             lm_hud(0);
         }
         if (!cur || cam < 60) npc_show();
@@ -970,7 +970,7 @@ static void world_map(void) {
                 else { go_in(); hero_in = 0; level_map(w); out = 1; leave = 1; }
             }
             if ((k & J_SELECT) && node_world(cur) != 255) {
-                sfx(SFX_MOVE); text_mode(); world_intro(node_world(cur));
+                sfx(SFX_MOVE); text_mode(); world_help(node_world(cur), 0);
                 leave = 1;
             }
             if ((k & J_START) && map_menu(M_MAP)) leave = 1;

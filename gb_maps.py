@@ -6,7 +6,7 @@ from debug_at import *
 import numpy as np
 import art.scenes as S, art.island as I, random
 N = len(RP.LEVELS); ok = True
-def boot(done, last_world=255, revealed=0xFFF, wait=300, met=7):
+def boot(done, last_world=255, revealed=0xFFF, wait=300, met=15):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory

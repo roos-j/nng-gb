@@ -330,6 +330,7 @@ static void rows(uint8_t r, uint8_t n, uint8_t from) {
         if (c && (*p & 0x80)) { x += (*p & 7) * IND_W; p++; c--; }
         if (c > 1 && p[0] == ' ' && p[1] == ' ') { x += X1 - X0; p += 2; c -= 2; }
         else for (; k < c && p[k] != (stmt ? ':' : ' '); k++) ;               /* the names, or the tactic */
+        if (k == 6 && !stmt && !memcmp(p, "repeat", 6)) while (++k < c && p[k] != ' ') ;             /* repeat and what it repeats belong together */
         if (stmt && from >= goal_row) k = c;
         piece(&x, p, k, 0);
         for (p += k, c -= k; c; p += k, c -= k) {

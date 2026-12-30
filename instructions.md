@@ -522,3 +522,21 @@ exact wording was not kept; they are summarized.
   - Hero, dog and Claude take a step every four pixels of the way, tied to the ground under them.
   - Text, way and people move together, in every fourth picture: the way by one pixel, the text by half of one. A line of text is about 15 seconds in sight. A held: all of it twice as fast. If a line is not ready, all of it waits.
 - **2026-12-30 11:08** — Build 93, too: the people in the credits stand on the ground, a little behind the three. Three speeds to choose from (`BEAT` in `gb/finale.c`: 6, 4 or 3 pictures); 4 until that is decided.
+- **2026-12-30 11:12-11:40** — Build 94: the sandbox, Claude at home, more sayings.
+  - Sandbox: left and right in its lists go to the first or last line in sight, then to the end, as in the game's lists. Lists are drawn only when something changes, so a held button
+    repeats in time; the editor draws from near the picture on, not from the file's beginning (up to four times as fast).
+  - Sandbox crash with a slow map afterwards: could not be reproduced. One way to crash was found and closed: a failure outside of a check (no room for a name or a token) jumped nowhere;
+    now it ends in the file list.
+  - Claude's basket is a little data centre without a caption. One talks to him instead of petting him, and he says what he is doing: one word by chance.
+  - Credits: 5 pictures for each line of the sky (a little faster than the fast one of the three); less space in the GB edition.
+  - Everyone begins with 0 coins.
+  - The first time in the Tutorial: a short greeting, then the world's explanation by itself (later that day: in every world).
+  - Herr K. and Gregor have 35 sayings each, adapted from literature in our own words. Every talk begins with one by chance, then comes what matters (the price, what is missing).
+  - repeat inside repeat: "it repeats already". Highlighting: repeat and what it repeats are both black.
+  - Par of Tutorial level 8: 7.
+- **2026-12-30 11:52-12:01** — Build 94, too: par, greetings, info.
+  - Par counts what is easy to save in the reference proof: the same step several times becomes one `repeat`, and what is not needed is left out (`par.py`). 18 levels are lower, among
+    them Tutorial 8 (7), Addition 2 and 4 (6 each). Costs in the shop stay as they are.
+  - The first time in any world its person greets the hero, then the world's explanation follows by itself. Talking later: hints only.
+  - SELECT on a level's circle: about the world, then with A about the level.
+  - The dog's basket has a bone instead of his name. When he first appears he says three things, the last one is his theorem.

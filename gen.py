@@ -282,10 +282,10 @@ MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. 
 SHORT = ['Tut', 'Add', 'Mul', 'Pow', 'Imp', 'AdvAdd', '≤', 'AdvMul', 'Alg', 'Div', 'Prime']
 level_rows, hint_rows, anchors = [], [], {}
 HIDDEN = {}
-SOLUTIONS = {}
+SOLUTIONS = {}; REPLAYS = {}
 for i, l in enumerate(LEVELS):
     R, hints = RP.run_level(i)
-    SOLUTIONS[i] = R.actions
+    SOLUTIONS[i] = R.actions; REPLAYS[i] = R
     intro_t = T(f'L{i}I', l['src']['introduction'])
     concl_t = T(f'L{i}C', l['src']['conclusion'])
     h0 = len(hint_rows)
@@ -315,11 +315,12 @@ DEF_LABEL = {'MyNat': 'ℕ', 'Add': 'a+b', 'Mul': 'a*b', 'Pow': 'a^b',
              'Dvd': 'a∣b', 'factorial': 'n!', 'prime': 'prime p'}
 
 # ---------------------------------------------------------------- par & difficulty (stars)
+import par                          # (what is easy to save in the reference proof, repeat above all, is part of par)
 from bosses import BOSS, SUBBOSS
 from stars import STARS
 PAR, DIFF = {}, {}
 for i, l in enumerate(LEVELS):
-    PAR[i] = len(SOLUTIONS[i]); DIFF[i] = int(STARS[l['wkey']][l['num'] - 1])
+    PAR[i] = par.par(i, REPLAYS[i])[0]; DIFF[i] = int(STARS[l['wkey']][l['num'] - 1])
 
 # ---------------------------------------------------------------- style: did the player use what the level teaches?
 # A level asks for a feature when its official solution uses it AND the level's introduction (not a hint) talks about it: the tactic, rewriting backwards (←), working at a hypothesis, generalizing, or a

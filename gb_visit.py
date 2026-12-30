@@ -34,6 +34,14 @@ def hear(gb, who, kind, name, shot=None):
         gb.press('a', 6)
     want = [t for r in __import__('art.px', fromlist=['x']).tiles_of(G.P.FACES[who]()) for t in r]
     check(f'{name}: the words', ok_, seen); check(f'  and the portrait', [list(f) for f in face] == [list(t) for t in want])
+def by_chance(gb, who, extra=()):
+    """one of the sayings of Herr K. (0) or Gregor (1), then what comes after it: which one, and the last page is still there. None: something else is on the screen"""
+    want = [[[drawn(q) for q in p] for p in pages(s) + (pages(extra) if extra else [])] for s in T.SAY[who]]; seen = []
+    while True:
+        gb.tick(500); seen.append(lines_on_screen(gb)); k = [i for i, w in enumerate(want) if w[:len(seen)] == seen]
+        if not k: gb.shot('/tmp/bad_talk.png'); return None
+        if len(k) == 1 and len(want[k[0]]) == len(seen): return k[0]
+        gb.press('a', 4)
 def picture(gb): m = gb.p.memory; return [bytes(m[0x8000 + 16 * c:0x8010 + 16 * c]) for y in range(0, 32) for c in [m[0x9800 + 32 * y + x] for x in range(32)]] if 0 else gb.p.screen.ndarray[:118, :, 0].copy()
 def win(w, ws, met=0x6F):
     """the last level of world w by A B A B, then the medal"""
@@ -58,13 +66,15 @@ if __name__ == '__main__':
     # Gregor in the way
     for ws, kind, why in (([0, 1, 4, 5], 4, 'neither stars nor mill'), ([0, 1, 4, 5, 6], 4, 'the mill'), ([0, 1, 2, 4, 5], 3, 'the stars')):
         gb = boot(upto(ws), 6, 0, 0); gb.tick(200); a = picture(gb); check('at the observatory', 'Inequality' in gb.hud()[0], gb.hud())
-        gb.press('right', 60); check('  Gregor is in the way', gb.hud() == ['Gregor', '\tA:talk'], gb.hud()); gb.press('a', 6); hear(gb, 13, kind, why, f'/tmp/v_gregor{kind}.png')
+        gb.press('right', 60); check('  Gregor is in the way', gb.hud() == ['Gregor', '\tA:talk'], gb.hud()); gb.press('a', 6); check(f'Gregor: {why}', by_chance(gb, 1, G.talk(13, kind)) is not None); gb.shot(f'/tmp/v_gregor{kind}.png'); gb.press('a', 6)
         gb.tick(120); check('  still there', gb.hud() == ['Gregor', '\tA:talk'], gb.hud()); gb.press('left', 60)
         b = picture(gb); check("  the map's tiles are back", 'Inequality' in gb.hud()[0] and (a != b).mean() < .012, (a != b).mean())
     # beside the open road
     gb = boot(upto([0, 1, 2, 3, 4, 5, 6]), 6, 0, 0); gb.p.memory[MET + 1] &= 0xDF; gb.tick(200)
     gb.press('right', 90); check('the road is open: he stands beside it', gb.hud() == ['Gregor', '\tA:talk'], gb.hud()); gb.shot('/tmp/v_open.png'); a = picture(gb)
-    for k in range(3): gb.tick(150); gb.press('a', 6); hear(gb, 13, k, f'talk {k + 1}')
+    ks = []
+    for k in range(12): gb.tick(150 + 7 * k); gb.press('a', 6); ks.append(by_chance(gb, 1)); gb.press('a', 6)
+    check('a line by chance, never the same twice in a row', None not in ks and all(a != b for a, b in zip(ks, ks[1:])) and len(set(ks)) >= 7 and len(G.SAY[1]) >= 30, ks)
     gb.tick(100); b = picture(gb); check("  the map's tiles are back", (a != b).mean() < .012, (a != b).mean())
     gb.press('right', 90); check('  on to the laboratory', 'Advanced Mult' in gb.hud()[0], gb.hud())
     gb.p.memory[sym('opts')] = 0; gb.p.button_press('left'); gb.tick(150); gb.p.button_release('left'); gb.tick(60); check('  with the button down he stops in front of him, too', gb.hud()[0] == 'Gregor', gb.hud())

@@ -1,7 +1,7 @@
 #pragma bank 30
 /* The credits, after Fermat's Last Theorem: the credits roll, in Computer Modern, up a night sky while the hero, Little Fermat and Claude walk home past everybody they have met; then the title
    of the game comes up, with fireworks. Two strips that scroll on their own (title_tab, common.c): the sky from the second tile map, the land from the first.
-   gen_finale.py makes the pictures. A held down: twice as fast. START: on to the title. It ends with the title screen. */
+   gen_finale.py makes the pictures. A held down: faster. START: on to the title. It ends with the title screen. */
 #include <gb/gb.h>
 #include <gb/hardware.h>
 #include <rand.h>
@@ -31,8 +31,8 @@ void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
 #define GAP FIN_GAP                /* pixels between two people beside the way */
 #define LOGO_Y 20
 #define GUEST_Y 137                /* their feet are on the ground, a little behind the three (140); it begins at line 134 */
-#define BEAT 4                     /* everything moves together, in every BEATth picture: the way by step pixels, the text by half as much. step is 1, with A held 2, and 0 while a line of
-                                      the text is not ready yet */
+#define BEAT 5                     /* everything moves together, in every fifth picture: the way by two pixels, the text by one. step is 2, and 0 while a line of the text is not ready yet */
+#define QUICK 3                    /* with A held */
 static uint8_t step;
 
 uint8_t fin_scy, fin_stage, fin_over;                       /* (not static: the tests read them) */
@@ -328,7 +328,7 @@ static void next_line(uint8_t row) {
     memset(c, NOTHING, 20); for (; i < 16; i++) sky_row(row + i, c);        /* (the map goes round: the last lines of the text) */
 }
 void credits(void) BANKED {
-    uint8_t i, k, cells[32], left = 0, half = 0, beat = 0, due = 0, quick = 0;
+    uint8_t i, k, cells[32], left = 0, half = 0, beat = 0, len = BEAT, due = 0, quick = 0;
     sv.met |= MET_FINALE; slot_write();
     split_set(0);
     lcd_off();
@@ -350,7 +350,7 @@ void credits(void) BANKED {
         set_tiles(0, 14 + i, 32, 1, (uint8_t *)0x9800, cells);
     }
     BGP_REG = 0xFF; OBP0_REG = 0xFF; OBP1_REG = 0xFF;
-    MK.end = 0; MK.slot = MK.busy = 0; step = 1;
+    MK.end = 0; MK.slot = MK.busy = 0; step = 2;
     t = walk = 0; scy = stage = over = 0; fage = 255;
     next_line(SKY >> 3); while (MK.busy) line_more();
     next_line((SKY >> 3) + 2);
@@ -364,7 +364,7 @@ void credits(void) BANKED {
         k = getkey();                                     /* (waits for the next picture) */
         if (!beat) show_guests();
         t++;
-        if (++beat == BEAT) beat = 0;                     /* the people and the way in the first picture of each beat, the letters in the others */
+        if (++beat == len) { beat = 0; len = quick || (key_down() & J_A && t > 60) ? QUICK : BEAT; }                     /* the people and the way in the first picture of a beat, the letters in the others */
         if (t == 8) { BGP_REG = 0x6F; OBP0_REG = 0xF9; OBP1_REG = 0xF9; } else if (t == 16) { BGP_REG = 0x1B; OBP0_REG = 0xE0; OBP1_REG = 0xE0; }
         if (!over) {
             k = key_down();
@@ -373,7 +373,7 @@ void credits(void) BANKED {
                 stage = ST_LOGO; MK.busy = 0; quick = 1;
             }
             if (MK.busy && beat) line_more();
-            if (beat == 2) step = MK.busy && (scy & 15) == 15 ? 0 : quick || (k & J_A && t > 60) ? 2 : 1;
+            if (beat == 2) step = MK.busy && (scy & 15) == 15 ? 0 : 2;
             if (!beat) { walk += step; half += step; }
             if (half > 1) {
                 half -= 2; scy++;
@@ -385,7 +385,7 @@ void credits(void) BANKED {
                     due = (scy >> 3) + (SKY >> 3) + 2;     /* two rows ahead */
                 }
             }
-            if (due && beat == BEAT - 1) {     /* (it takes long: when there is nothing else to do) */
+            if (due && beat == len - 1) {     /* (it takes long: when there is nothing else to do) */
                 next_line(due); due = 0;
                 if (stage == ST_END) left = SKY + 16 - LOGO_Y - (scy & 15);       /* so many lines until the title is in its place */
             }
@@ -396,6 +396,7 @@ void credits(void) BANKED {
         }
         moon(); if (!beat) { party(); guests(); } else if (beat == 2) next_guests();
         strips();
+        if (MK.busy && (LY_REG > 143 || LY_REG < 60)) line_more();        /* (time is left) */
     }
     sfx(SFX_OK);
     BGP_REG = 0x6F; pause_for(6); BGP_REG = 0xFF; OBP0_REG = 0xFF; OBP1_REG = 0xFF; pause_for(20);

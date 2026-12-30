@@ -138,7 +138,7 @@ void medal_award(uint8_t w) BANKED {
 static uint8_t room, rx, ry, dir, step, flipx;        /* rx, ry: top left of the hero; dir as on the maps: 0 down 1 up 2 side */
 static uint8_t dog_in;        /* he moves in, basket and all, once Addition World is complete */
 #define PIC (room || dog_in ? room : 3)
-static uint8_t claude_in;     /* and Claude, once Fermat's Last Theorem is proved and the credits have rolled: his basket is on the other side */
+static uint8_t claude_in;     /* and Claude, once Fermat's Last Theorem is proved and the credits have rolled: his data centre is on the other side */
 static uint8_t at(uint8_t x, uint8_t y) {
     if (!room && claude_in && y >= 56 && y < 80 && x >= 8 && x < 48) return '#';
     return room_code[PIC][(uint16_t)(y >> 3) * 20 + (x >> 3)];
@@ -172,14 +172,14 @@ static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, msg, pets;  
 static void dog_home(void) { gx = 96; gy = 60; gdir = 3; gflip = 0; gleft = 90; gfollow = 0; gheart = 0; }
 static uint8_t far(uint8_t a, uint8_t b) { return a > b ? a - b : b - a; }
 static uint8_t on_dog(uint8_t x, uint8_t y) { return !room && dog_in && far(x, gx) < 12 && far(y, gy) < 9; }
-/* ---- Claude: hovers beside his basket, strolls down the room and back */
+/* ---- Claude: hovers beside his little data centre, strolls down the room and back */
 extern const uint8_t claude_px[], claude_cells[15], claude_n;
 #define C_SLOT 190            /* gen_rooms.py */
 #define C_FIG 205
 #define C_X 48
 #define C_TOP 60
 #define C_LOW 86
-static uint8_t cy, cclock, cwait, cdown, cheart;
+static uint8_t cy, cclock, cwait, cdown;
 static uint8_t on_claude(uint8_t x, uint8_t y) { return !room && claude_in && far(x, C_X) < 13 && far(y, cy) < 9; }
 static uint8_t claude_near(void) { return far(rx, C_X) < 22 && far(ry, cy) < 18; }
 static uint8_t dog_near(void) { return far(rx, gx) < 22 && far(ry, gy) < 18; }
@@ -195,7 +195,6 @@ static void dog_show(void) {
 static void claude_step(void) {
     uint8_t k, t;
     cclock++;
-    if (cheart) cheart--;
     if (cwait) cwait--;
     else if (!(cclock & 1)) {                      /* where somebody stands he waits */
         uint8_t y = cdown ? cy + 1 : cy - 1;
@@ -206,8 +205,6 @@ static void claude_step(void) {
     }
     t = C_FIG + ((cclock >> 4) & 1) * 4;
     for (k = 0; k < 4; k++) { set_sprite_tile(9 + k, t + k); set_sprite_prop(9 + k, 0); move_sprite(9 + k, C_X + 8 + (k & 1) * 8, cy + 16 + (k >> 1) * 8); }
-    set_sprite_tile(13, DOG_SLOT + 32);
-    if (cheart) move_sprite(13, C_X + 12 + ((cheart >> 3) & 1), cy + cheart / 3); else move_sprite(13, 0, 0);
 }
 static void dog_step(void) {
     gclock++;
@@ -260,23 +257,20 @@ static void dog_pet(void) {
     hud(says[n][0], says[n][1]);
     if (++n == sizeof(says) / sizeof(says[0])) n = 0;
 }
-static void claude_pet(void) {
-    static const char *const says[][2] = {
-        {"You are absolutely", "right to pet me."},
-        {"I let the dog win at", "fetch. He is prime."},
-        {"This basket has a", "very wide margin."},
-        {"I checked: 2 + 2 is", "still 4."},
-        {"The dog and I agree", "on a^p = a (mod p)."},
-        {"I proved a theorem.", "Then I had a nap."},
-        {"Is this a proof by", "cuteness?"},
-        {"If I am not mistaken", "this is home."}};
-    static uint8_t n;
+/* what he is doing: one word, by chance, but not the same twice in a row */
+static void claude_talk(void) {
+    static const char *const doing[] = {"Clauding", "Combobulating", "Discombobulating", "Recombobulating", "Pondering", "Cogitating", "Percolating", "Noodling", "Ruminating", "Schlepping", "Moseying", "Vibing", "Marinating", "Simmering", "Spelunking", "Finagling", "Reticulating", "Puttering", "Musing", "Mulling", "Conjuring", "Herding", "Honking", "Hustling", "Incubating", "Manifesting", "Shimmying", "Smooshing", "Transmuting", "Unfurling", "Wibbling", "Whirring", "Wizarding", "Booping", "Brewing", "Churning", "Tinkering", "Galloping", "Forging", "Deciphering"};
+    static uint8_t last;
+    char b[21]; uint8_t n;
     if (msg > 130) return;
-    cwait = 150; cheart = 45;
+    cwait = 150;
     sfx(SFX_BLING);
     msg = 180;
-    hud(says[n][0], says[n][1]);
-    if (++n == sizeof(says) / sizeof(says[0])) n = 0;
+    n = (uint8_t)(DIV_REG + cclock) % (sizeof(doing) / sizeof(doing[0]) - 1);
+    if (n >= last) n++;                               /* (last: 0 at first, so Clauding comes later) */
+    last = n;
+    strcpy(b, doing[n]); strcat(b, "...");
+    hud(b, "");
 }
 static uint8_t shown;
 static void room_hud(uint8_t c) {
@@ -285,7 +279,7 @@ static void room_hud(uint8_t c) {
     shown = c;
     strcpy(a, names[room]); strcpy(b, room ? "\tB:hall" : "\tB:outside");
     if (c == DOG) { strcpy(a, "Little Fermat"); strcpy(b, "\tA:pet B:outside"); }
-    if (c == NPC_CLAUDE) { strcpy(a, "Claude"); strcpy(b, "\tA:pet B:outside"); }
+    if (c == NPC_CLAUDE) { strcpy(a, "Claude"); strcpy(b, "\tA:talk B:outside"); }
     if (room == 1 && c) { strcpy(a, c == 'a' ? "Tactics" : c == 'b' ? "Theorems" : "Definitions"); strcpy(b, "\tA:open B:hall"); }
     if (room == 2) {
         if (c) {
@@ -347,7 +341,7 @@ static void go(uint8_t r, uint8_t x, uint8_t y, uint8_t d) { pets = 0; room = r;
 void house_rooms(void) BANKED {
     uint8_t k, d, c, i, alt = 0, was = 0, way = 0;
     dog_in = has_medal(1); claude_in = dog_in && (sv.met & MET_FINALE);
-    cy = C_TOP; cdown = 1; cwait = 200; cheart = 0;
+    cy = C_TOP; cdown = 1; cwait = 200;
     dog_home();
     go(0, 72, 92, 1);
     while (1) {
@@ -385,7 +379,7 @@ void house_rooms(void) BANKED {
         }
         if (k & J_START) { if (map_menu(M_HOUSE)) { enter(); wait_release(); } way = was = 0; }
         if ((k & J_A) && c == DOG) dog_pet();
-        else if ((k & J_A) && c == NPC_CLAUDE) claude_pet();
+        else if ((k & J_A) && c == NPC_CLAUDE) claude_talk();
         else if ((k & J_A) && c) {
             sfx(SFX_OK);
             if (room == 1) { text_mode_b(); house_list(c - 'a'); } else world_stats(c - 'a');

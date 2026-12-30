@@ -23,7 +23,7 @@ def abab(gb, n=10):
 gb = boot(1); check('a file for trying things out', gb.has('Cheat') and gb.has('0/101'), gb)
 gb.press('a', 500); check('it starts at the beginning', 'Home of Cheat' in gb.hud()[0] and '0/101' in gb.hud()[1], gb)
 gb.press('right', 200); gb.press('right', 200); gb.press('a', 300)
-while gb.p.memory[0xFF4A] != 120: gb.press('b', 60)      # the greeting
+gb.tick(300); gb.press('b', 400); gb.press('b', 300)      # the greeting, and what the world is about
 gb.press('right', 200); check('the first level', gb.hud()[0].startswith('1 '), gb)
 abab(gb); gb.tick(260); check('on the circle: won at once, on to the second', done(gb, 1, 0) == 100 and gb.hud()[0].startswith('2 '), gb)
 check('  with its coins', gb.p.memory[0, 0xA010 + 256 + 13 + N] >= 10, gb)

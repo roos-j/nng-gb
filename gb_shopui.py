@@ -9,7 +9,7 @@ gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False
 m = gb.p.memory
 N = len(RP.LEVELS)
 done = [0 if l['world'] in (4, 10) else 1 for l in RP.LEVELS]          # Implication not finished, nor the Temple
-data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x07, 0, 0, 0] + [0] * 24
+data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'SHOP'] + [0] * 5 + done + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x0F, 0, 0, 0] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):
@@ -73,9 +73,9 @@ to(11); check('simp_all for sale', gb.has('A:buy') and gb.has('Simplifies'))
 gb.press('a', 200); check('he names the price', panel() == 'Alfons: simp_all? That is 150 coins. Do you want it?'.split() and gb.has('B:no')); gb.shot('/tmp/alask.png')
 gb.press('b', 40); check('B: nothing bought', gb.has('A:buy SEL'))
 gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 11)
-check('paid', gb.has(str(10 + 5 * N - PRICE[11])) and not gb.has('A:buy') and not gb.has('Yours'))
-gb.press('a', 20); says('asked about what is his', OWNED); check('  and nothing happens', gb.has(str(10 + 5 * N - PRICE[11])))
-to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(10 + 5 * N - PRICE[11] - PRICE[9])))
+check('paid', gb.has(str(5 * N - PRICE[11])) and not gb.has('A:buy') and not gb.has('Yours'))
+gb.press('a', 20); says('asked about what is his', OWNED); check('  and nothing happens', gb.has(str(5 * N - PRICE[11])))
+to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(5 * N - PRICE[11] - PRICE[9])))
 SV = int(re.search(r'([0-9A-F]{8})\s+_sv\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF; SP = SV + 13 + 2 * N + 6; m[SP], m[SP + 1] = 164, 1
 to(3); gb.press('a', 200); gb.press('a', 100); check('ring (150) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL')); m[SP], m[SP + 1] = PRICE[11] + PRICE[9], 0
 off = 0xA000 + 16 + 13 + 2 * N + 8
@@ -89,7 +89,7 @@ bonus = [0] * N; need = cost - earn          # so many coins from steps under pa
 for i in range(N):
     if i != flt and need > 0: bonus[i] = min(need, 5 * 4); need -= bonus[i]
 earn = max(earn, cost); spent = cost - PRICE[6]
-data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 100 for i in range(N)] + [0 if i == flt else 10 * x + bonus[i] for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x67, spent & 255, spent >> 8, 0xBF, 0xFF] + [0] * 24
+data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'SHOP'] + [0] * 5 + [0 if i == flt else 100 for i in range(N)] + [0 if i == flt else 10 * x + bonus[i] for i, x in enumerate(diff)] + [0xFF, 0x0F, 255, 0, 0xFF, 0x6F, spent & 255, spent >> 8, 0xBF, 0xFF] + [0] * 24
 for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
 gb.tick(90)
 for _ in range(10):

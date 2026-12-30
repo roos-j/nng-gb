@@ -30,7 +30,7 @@ def boot(done, coins=5, magic='NGBF'):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
-    data = [ord(c) for c in magic] + [ord(c) for c in 'ABCDEFGH'] + [0] + done + [coins] * N + [0xFF, 0x0F, 255, 0, 0, 0, 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in magic] + [ord(c) for c in 'ABCDEFGH'] + [0] + done + [coins] * N + [0xFF, 0x0F, 255, 0, 0xFE, 0x0F, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, MAIN + i] = b
     for i in range(3 * 116): m[0, EXT + i] = 0
     gb.tick(90)
@@ -40,7 +40,7 @@ def boot(done, coins=5, magic='NGBF'):
     gb.tick(30); return gb
 gb = boot([0] * N, 0)
 check('the name in the first card', gb.text()[1][4:12] == 'ABCDEFGH', gb)
-check('a new game starts with 10 coins', gb.text()[2][14:].startswith('10'), gb)
+check('a new game starts without coins', gb.text()[2][14:].startswith('0'), gb)
 gb.p.memory[0, MAIN + 13 + 2 * N + 6] = 8; gb.press('down', 20); gb.press('up', 20)          # spend 8 of them
 gb.press('a', 200); gb.press('right', 200); gb.press('right', 200); gb.press('a', 200); gb.press('right', 300)
 while 'rfl' not in gb.hud()[0]: gb.press('b', 60); gb.press('right', 200)

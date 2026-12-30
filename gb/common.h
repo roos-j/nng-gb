@@ -180,5 +180,5 @@ void gfx_hero(uint8_t n) BANKED;
 /* the next text page is spoken by this person (npc.h) */
 extern uint8_t narrator, wrap_in;
 #define narrate(who) (narrator = (who))
-void show_text_id(uint16_t id, const char *title, const char *footer);   /* bank 0: callers may pass their own literals */
+uint8_t show_text_id(uint16_t id, const char *title, const char *footer);   /* bank 0: callers may pass their own literals */
 #endif

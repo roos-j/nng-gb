@@ -28,7 +28,7 @@ uint8_t cur_level;
 static uint8_t vl_ok;     /* the proof view lines match the state */
 /* ------------------------------------------------------------ text pages */
 #define tbuf ((char *)MM.p.vlines)   /* 420 chars; the proof lines and map buffer are rebuilt after a text page */
-/* show a text id with paging. returns 1 if SELECT pressed (when allowed), 0 otherwise */
+/* show a text id with paging. returns 1 if SELECT pressed (when allowed), 2: read to the end and A, 0 otherwise */
 static uint8_t text_pages(uint16_t id, const char *title, const char *footer, uint8_t allow_sel) {
     /* DOWN (or A) shows the next page, UP the previous one */
     uint16_t off = 0, total = text_len(id), prev[16], cfrom = 0;
@@ -91,7 +91,7 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
         while (1) {
             uint8_t k = getkey();
             if (k & (J_A | J_START | J_DOWN)) {
-                if (!more) { if (k & J_DOWN) continue; return 0; }
+                if (!more) { if (k & J_DOWN) continue; return k & J_A ? 2 : 0; }
                 sfx(SFX_PAGE); break;
             }
             if ((k & J_UP) && np) { sfx(SFX_PAGE); off = prev[--np]; goto again; }
@@ -113,7 +113,7 @@ uint8_t page_text(uint16_t id, const char *title, const char *footer, uint8_t al
     if (who != 255) { narrator = 255; face_hide(); }
     return r;
 }
-void show_text_b(uint16_t id, const char *title, const char *footer) BANKED { page_text(id, title, footer, 0); }   /* via show_text_id (common.c) */
+uint8_t show_text_b(uint16_t id, const char *title, const char *footer) BANKED { return page_text(id, title, footer, 0); }   /* via show_text_id (common.c) */
 
 
 #define pb (MM.p.pb)
@@ -894,7 +894,8 @@ uint8_t run_tactic(uint8_t t) {
         uint8_t k;
         if (t == TAC_REPEAT) {
             k = choose_tactic("repeat which?", 0);
-            if (k == 255 || (t = tac_avail[k]) == TAC_REPEAT) return E_CANCEL;
+            if (k == 255) return E_CANCEL;
+            if ((t = tac_avail[k]) == TAC_REPEAT) { err_msg = "it repeats already"; return E_FAIL; }
         }
         if (t == TAC_EXACTQ || t == TAC_APPLYQ || t == TAC_CLEAR || t == TAC_SPECIALIZE) return run_tactic(t);      /* (what they find is chosen once, and the other two change what they were told) */
         rrw = t == TAC_RRW;
@@ -940,9 +941,9 @@ static uint8_t free_steps;     /* so many of them are clear, which is no step */
 uint8_t log_free(void) BANKED; /* shop.c */
 
 /* help screen: level description, SELECT for hints */
-void help_screen(void) {
+static void help_screen(uint8_t map) {      /* map: from outside */
     const Level *lv = &levels[cur_level];
-    uint8_t sel, any = hints_here();
+    uint8_t sel, any = !map && hints_here();
     const char *foot = any ? "B:back  SEL:hint" : "B:back";
     if (text_len(lv->intro)) { narrate(lv->world); sel = page_text(lv->intro, lv->title, foot, any); }
     else {
@@ -961,8 +962,9 @@ void help_screen(void) {
         }
         face_hide();
     }
-    if (sel) show_hints();
+    if (sel == 1) show_hints();
 }
+void help_b(uint8_t li) BANKED { cur_level = li; help_screen(1); }
 
 static const uint8_t konami[10] = {J_UP, J_UP, J_DOWN, J_DOWN, J_LEFT, J_RIGHT, J_LEFT, J_RIGHT, J_B, J_A};
 static uint8_t kpos;
@@ -1054,7 +1056,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
             if (pop_undo()) { msg = "Undone."; sfx(SFX_UNDO); draft_pop(); if (proof_steps) { if (free_steps && log_free()) free_steps--; proof_steps--; } view_scroll = AUTO_SCROLL; }
             else { msg = "Nothing to undo"; sfx(SFX_ERR); }
         } else if (k & J_SELECT) {
-            sfx(SFX_MOVE); help_screen(); wait_release();
+            sfx(SFX_MOVE); help_screen(0); wait_release();
         } else if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) { view_keys(k); dirty = 2; }
         else if (k & J_START) {
             sfx(SFX_MOVE);

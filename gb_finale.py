@@ -88,7 +88,7 @@ elif __name__ == '__main__':
         gb.p.button_release('a')
     check(f'the {n} lines of the text, and who has played', not bad and n == len(F.TEXT), bad)
     check('hero, dog and Claude walk in front of the others', len(met_) > 3 and not holes, (met_, holes))
-    a = m[SCY]; gb.tick(160); check('  a line of the sky in eight pictures', m[SCY] - a & 255 == 20, m[SCY] - a)
+    a = m[SCY]; gb.tick(160); check('  a line of the sky in five pictures', m[SCY] - a & 255 == 32, m[SCY] - a)
     for _ in range(600):
         gb.tick(10)
         if m[OVER]: break
@@ -109,12 +109,12 @@ elif __name__ == '__main__':
     for _ in range(40):
         if gb.hud()[0] == 'Claude': break
         gb.p.button('up', delay=2); gb.tick(3)
-    check('  Claude is there', gb.hud() == ['Claude', '\tA:pet B:outside'], gb.hud()); gb.shot('/tmp/f_house.png'); said = set()
+    check('  Claude is there', gb.hud() == ['Claude', '\tA:talk B:outside'], gb.hud()); gb.shot('/tmp/f_house.png'); said = set()
     for _ in range(300):                                            # (the dog comes by and wants to be petted, too: then wait)
-        if len(said) == 8: break
+        if len(said) == 12: break
         if gb.hud()[0] != 'Claude': gb.tick(20); continue
         gb.press('a', 8); said.add(tuple(gb.hud())); gb.tick(200)
-    check('  and says something else every time', len(said) == 8 and all(len(x) <= 20 for s in said for x in s), said)
+    check('  and is busy with all sorts of things', len(said) == 12 and all(s[0].endswith('ing...') and len(s[0]) <= 20 for s in said), said)
     gb = begin(1); gb.press('a', 300)
     for _ in range(60):
         if credits(gb): break

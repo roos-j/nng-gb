@@ -63,20 +63,19 @@ static uint8_t pressed(void) {      /* newly pressed buttons */
 }
 /* kind: TALK_HINT or one of the four texts. An offer (a last page that asks) is answered with A (returns 1) or B (0) */
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
-    uint8_t buf[PANEL_ROWS * 20], x, y, i, t = 0, skip = 0, ask = w == NPC_SB && kind == TALK_OFFER, one = w == NPC_SB && kind < 2;
+    uint8_t buf[PANEL_ROWS * 20], x, y, i, t = 0, skip = 0, ask = w == NPC_SB && kind == TALK_OFFER, line[SAY_MAX];
     const uint8_t *p;
-    if (kind == TALK_HINT) { if (chatn > 2) chatn = 0; kind = chatn++; }
-    if (kind != TALK_ROAD && !npcs[w].say[kind]) kind = 0;
-    p = kind == TALK_ROAD ? gregor_road : npcs[w].say[kind];
-    if (one) {                                             /* one of his lines, but not the same twice in a row */
-        static uint8_t last;
-        const uint8_t *q;
-        for (i = 1, q = p; *q; q++) if (*q == 255) i++;
-        y = DIV_REG % i;
-        if (y == last) y = y + 1 < i ? y + 1 : 0;
-        for (last = y; y; p++) if (*p == 255) y--;
+    if (kind == TALK_HELLO) { saying(line, w + 2); p = line; }
+    else if (w == NPC_SB ? kind != TALK_THANKS : w == NPC_GREGOR && kind != TALK_ROAD) {        /* a saying, then what matters now */
+        i = saying(line, w == NPC_GREGOR);
+        if (kind && kind != TALK_HINT) { line[i] = 255; strcpy((char *)line + i + 1, (const char *)npcs[w].say[kind]); }
+        p = line;
+    } else {
+        if (kind == TALK_HINT) { if (chatn > 2) chatn = 0; kind = chatn++; }
+        p = kind == TALK_ROAD ? gregor_road : npcs[w].say[kind];
+        if (!p) p = npcs[w].say[0];
     }
-#define MORE (*p && !one)
+#define MORE (*p)
     if (!talk_tight) load(FACE_SLOT, 16, npc_face[w]);
     memset(buf, ' ', sizeof(buf)); memset(buf, MT_BORDER, 20);
     for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) if (!talk_tight) buf[(uint16_t)(y + 2) * 20 + x] = FACE_SLOT + y * 4 + x;
@@ -133,6 +132,12 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     if (talk_tight) fill_win_rect(0, 2, 4, 4, ' '); else win_slide(0);
     wait_release();
     return !(i & J_B) && !MORE;
+}
+
+void help_b(uint8_t li) BANKED;                         /* main.c */
+void world_help(uint8_t w, uint8_t k) BANKED {
+    narrate(w);
+    if (show_text_id(worlds[w].intro, worlds[w].name, k ? "A:more  B:back" : "A:back") == 2 && k) { sfx(SFX_PAGE); help_b(worlds[w].first + k - 1); }
 }
 
 /* ---- Alfons, the shopkeeper. '|': the next page (15 letters, 5 lines) */

@@ -120,6 +120,13 @@ static void title(const char *s) {
     ui_put(1, 0, s, INV);
     for (x = 0; x < 20; x++) scr[0][x] |= INV;
 }
+/* left and right in a list, as in the lists of the game: to the first or last line in sight, then to the end of the list */
+static uint8_t skip(uint8_t k, uint8_t sel, uint8_t top, uint8_t more, uint8_t n) {
+    uint8_t e = top + more < n ? top + more : n - 1;
+    sfx(SFX_MOVE);
+    if (k & J_LEFT) return sel > top ? top : 0;
+    return sel < e ? e : n - 1;
+}
 /* vertical menu of n items given by a callback; returns the index or 255 */
 typedef void (*ItemFn)(uint8_t i, char *buf);
 static uint8_t list_menu(const char *head, uint8_t n, ItemFn item, uint8_t sel, const char *help) {
@@ -140,11 +147,10 @@ static uint8_t list_menu(const char *head, uint8_t n, ItemFn item, uint8_t sel, 
         if (top + 14 < n) putc_at(19, 16, C_DOWN);
         ui_help(help);
         flush();
-        k = getkey();
+        while (!(k = getkey())) ;                 /* (drawn anew only when something has changed: so a button that is held repeats in time) */
         if (k & J_UP) { sel = sel ? sel - 1 : n - 1; sfx(SFX_MOVE); }
         if (k & J_DOWN) { sel = sel + 1 < n ? sel + 1 : 0; sfx(SFX_MOVE); }
-        if (k & J_LEFT) { sel = sel >= 7 ? sel - 7 : 0; sfx(SFX_MOVE); }
-        if (k & J_RIGHT) { sel = sel + 7 < n ? sel + 7 : n - 1; sfx(SFX_MOVE); }
+        if (k & (J_LEFT | J_RIGHT)) sel = skip(k, sel, top, 13, n);
         lm_select = 0;
         if (k & J_A) { sfx(SFX_OK); wait_release(); return sel; }
         if (k & J_SELECT) { lm_select = 1; wait_release(); return sel; }
@@ -211,7 +217,7 @@ static void vt_show(const char *head) {
         if (top + 16 < nl) putc_at(19, 17, C_DOWN);
         ui_help("\x08\x09:scroll  B:back");
         flush();
-        k = getkey();
+        while (!(k = getkey())) ;
         if ((k & J_DOWN) && top + 16 < nl) top++;
         if ((k & J_UP) && top) top--;
         if (k & J_RIGHT) top = top + 16 < nl ? top + 15 : top;
@@ -383,11 +389,12 @@ static uint8_t entry_dialog(char *out, uint8_t nums, uint8_t term) {
             ui_help("A:type B:del START:ok");
         }
         flush();
-        k = getkey();
+        while (!(k = getkey())) ;
         if (k & J_SELECT) { mode = (mode + 1) % 3; sel = 0; build_cands(mode < 2 ? mode : 0, nums, term); sfx(SFX_MOVE); continue; }
         if (mode < 2) {
-            if (k & (J_UP | J_LEFT)) { if (ncand) sel = sel ? sel - 1 : ncand - 1; sfx(SFX_MOVE); }
-            if (k & (J_DOWN | J_RIGHT)) { if (ncand) sel = sel + 1 < ncand ? sel + 1 : 0; sfx(SFX_MOVE); }
+            if (ncand && (k & (J_LEFT | J_RIGHT))) sel = skip(k, sel, sel > 5 ? sel - 5 : 0, 11, ncand);
+            if (k & J_UP) { if (ncand) sel = sel ? sel - 1 : ncand - 1; sfx(SFX_MOVE); }
+            if (k & J_DOWN) { if (ncand) sel = sel + 1 < ncand ? sel + 1 : 0; sfx(SFX_MOVE); }
             if ((k & J_A) && ncand) { cand_get(sel, out); sfx(SFX_OK); wait_release(); return 1; }
             if (k & J_B) { sfx(SFX_BACK); wait_release(); return 0; }
         } else {

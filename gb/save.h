@@ -50,7 +50,7 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 #define CHEAT_SLOT 1            /* the second file: A B A B wins a level (world.c, main.c) */
 uint8_t cheat(uint8_t lvl) BANKED;
 void cheat_win(uint8_t lvl) BANKED;
-#define START_COINS 10          /* everyone begins with these */
+#define START_COINS 0           /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */
 uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BANKED;     /* score, coins, best steps, the save, and the screen that shows them */

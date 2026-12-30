@@ -135,7 +135,7 @@ class Replay:
         self.goals = [Goal(l['vars'], [[n, p] for n, p in l['hyps']], l['goal'])]
         self.names = {}       # lean name -> gb name
         self.post = {}        # action index -> expected GB view after it
-        self.actions = []
+        self.log = []; self.actions = []
         self.anchors = []     # (goal snapshot)
         self.log = []
         self.whole = False    # is repeat one step, or as many as it takes?
@@ -486,7 +486,7 @@ def run_level(idx, verbose=False):
     N = Replay(idx); N.whole = True
     for line in p.split('|'):
         if line not in SHOWN_LOOSELY and not all(flat(w) in texts for w in re.split(r' at ', line)[:1]): raise TacticError(f'level {idx}: no text shows {line}')
-        N.step(line)
+        N.step(line); N.log.append(line)
     if N.goals: raise TacticError(f'level {idx}: the proof in proofs.py leaves goals')
     return N, hints
 
@@ -521,6 +521,7 @@ def run_source(idx, verbose=False):
             if st.startswith(text[:20]) or text.startswith(st[:20]): return ind
         return 2
     stack = []    # branch stack: (indent, saved state)
+    log = []      # (how many steps before, line)
     for it in raw:
         if it[0] == 'hint':
             hints.append((R.snapshot(), it[1], it[2], bool(stack), dict(R.names)))
@@ -531,7 +532,7 @@ def run_source(idx, verbose=False):
         ind = find_indent(line)
         while stack and ind <= stack[-1][0]:
             ind0, saved = stack.pop()
-            R.goals, R.actions, R.names, R.dead = saved
+            R.goals, R.actions, R.names, R.dead = saved; log[:] = [x for x in log if x[0] < len(R.actions)]
             R.post = dict(getattr(R, 'post_saved', R.post))
         if getattr(R, 'dead', False):
             continue
@@ -543,7 +544,7 @@ def run_source(idx, verbose=False):
         if st == 'sorry':
             R.dead = True; continue
         try:
-            R.step(line)
+            n = len(R.actions); R.step(line); log.append((n, line))
             if verbose: print('   ', line, '=>', R.goals[:1])
         except TacticError as e:
             if stack:
@@ -553,7 +554,8 @@ def run_source(idx, verbose=False):
                 raise
     while stack:
         ind0, saved = stack.pop()
-        R.goals, R.actions, R.names, R.dead = saved
+        R.goals, R.actions, R.names, R.dead = saved; log[:] = [x for x in log if x[0] < len(R.actions)]
+    R.log = [x for _, x in log]                 # the lines of the proof (par.py)
     if R.goals:
         raise TacticError(f'level {idx} unsolved: {R.goals}')
     return R, hints

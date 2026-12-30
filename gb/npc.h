@@ -28,6 +28,7 @@ extern const uint8_t npc_fig[18][128], npc_face[17][256];
 #define GR_STEPS 29         /* from Inequality World's disc up to him */
 #define GR_X2 140           /* right above the place where one stops */
 #define GR_Y2 137
+#define SAY_MAX 180
 extern uint8_t npc_left;    /* Herr K. and Gregor look to the left, at who stands before them on the road */
 void npc_load(uint8_t w) BANKED;
 void npc_frame(uint8_t w, uint8_t f) BANKED;    /* only one of the two pictures, in the first four of the slots */
@@ -38,17 +39,19 @@ extern uint8_t talk_tight;
 void npc_name(char *b, uint8_t w) BANKED;
 uint16_t npc_pitch(uint8_t w) BANKED;
 #define TALK_HINT 5         /* about the world: 0-2 in turn */
-#define TALK_GREET 3        /* the introduction; Sensei before the last level */
+#define TALK_GREET 3        /* Sensei before the last level */
 #define TALK_DONE 4         /* once the world is complete */
-/* the man before the sandbox (his lines name SB_PRICE: gen_npcs.py). The first two are sets: he says any one line */
+/* the man before the sandbox (his offer names SB_PRICE: gen_npcs.py). He and Gregor begin with a saying (saying()) */
 #define TALK_LOCKED 0
 #define TALK_OFFER 1
 #define TALK_THANKS 3
-/* Gregor: 0-2 in turn when the road is open; why it is not */
+/* Gregor: TALK_HINT when the road is open; why it is not */
 #define TALK_STARS 3
 #define TALK_MILL 4
+#define TALK_HELLO 7        /* the first time in a world */
 #define TALK_ROAD 6         /* once, on the way up to Divisibility World */
 extern const uint8_t gregor_road[];
+uint8_t saying(uint8_t *to, uint8_t who) BANKED;       /* sayings.c: 0 Herr K., 1 Gregor, 2-12 a greeting */
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED;
 /* a portrait made of sprites beside the text from this row on, on a text screen that is already there (the proportional text
    is drawn anew afterwards) */
