@@ -509,3 +509,5 @@ exact wording was not kept; they are summarized.
   - One bug: `apply h` was refused when the goal is word for word what h says and begins with a "for all"; `exact h` worked.
   - Differs on purpose: numbers that nothing fixes have to be given, statements have at most 48 signs, `symm` is only for equations, `specialize` wants all its proofs.
 - **2026-12-29 11:29** — Build 89: the screen that asks which statement to copy from has "Copy from stmt" at the top, for statements and for numbers; the line at the bottom that said the same is gone. The next screen stays.
+- **2026-12-29 19:36** — Build 90: another music for Claude, mysterious but lively, without long notes. Of three proposals (Bach's Badinerie, Paganini's Caprice 24, Mozart's Turkish March) the user took the first.
+  - It plays wherever Claude is: his visits, the last scene, the level of Fermat's Last Theorem. The way into that level climbs in B minor and ends with the upbeat of the piece.

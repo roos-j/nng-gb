@@ -204,10 +204,13 @@ _o = 'F#5:2 F#5:2 G5:2 A5:2 | A5:2 G5:2 F#5:2 E5:2 | D5:2 D5:2 E5:2 F#5:2 |'
 song('victory', 5, 8, _o + 'F#5:3 E5 E5:2 r:2 |' + _o + 'E5:3 D5 D5:2 r:2 | E5:2 E5:2 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 D5:2 | E5:2 F#5 G5 F#5:2 E5:2 | D5:2 E5:2 A4:2 r:2 |' + _o + 'E5:3 D5 D5:2 r:2',
      'D G,A Bm,D A7 D G,A Bm,D A7,D A7,D A7,D A7,D Bm,A D G,A Bm,D A7,D', 'run', 'walk', env=0xA4, henv=0x52, drums=[[(3, 4), (2, 4), (3, 4), (2, 4)]] * 3 + [[(3, 4), (2, 4), (3, 4), (2, 2), (2, 2)]])
 SONGS[-1]['d'] *= 4
-# ---- Claude: Tchaikovsky, the Dance of the Sugar Plum Fairy
-song('claude', 8, 8, 'G5:.5 E5:.5 G5 F#5 D#5 E5 D5:.5 D5:.5 D5 C#5:.5 C#5:.5 | C#5 C5:.5 C5:.5 C5 B4:.5 E5:.5 C5:.5 E5:.5 B4 r:2 | E5:.5 C5:.5 E5 D#5 B4 C5 B4:.5 B4:.5 B4 Bb4:.5 Bb4:.5 |'
-     'A4 F#4:.5 A4:.5 D#5 E5:.5 B4:.5 G4:.5 B4:.5 E4 r:2 | E5:.5 G5:.5 B5 r:2 D#5:.5 F#5:.5 A5 r:2 | D5:.5 F5:.5 Ab5 r:2 C5:.5 E5:.5 G5 r:2 | C5:.5 E5:.5 A5 r:2 B4:.5 D#5:.5 F#5 r:2 | E5 B4 G4 B4 E4:2 r:2',
-     'Em Em Am B7,Em Em,B Do,C Am,B Em', 'off', b='E3 r E3 r D3 r C#3 r | r C3 r:2 E3 r B2 r | A2 r A2 r G2 r G2 r | F#2 r B2 r E3 r E2 r | E3 r:3 D#3 r:3 | D3 r:3 C3 r:3 | A2 r:3 B2 r:3 | E3 r:3 E2 r:3', env=0x82, henv=0x31, duty=0x40)
+# ---- Claude: Bach, the Badinerie from the second orchestral suite; the end of the second part is arranged. x. is a sixteenth. The upbeat is the last bar: JG_ENTER_CLAUDE plays it, too
+def h16(t): return ' '.join(x[:-1] + ':.5' if x[-1] == '.' else x for x in t.replace('|', ' | ').split())
+_o = 'F#5 B5. F#5. D5 F#5. D5. |'
+song('claude', 7, 4, h16(_o + 'B4 r F#4. B4. D5. B4. | C#5. B4. C#5. B4. A#4. C#5. E5. C#5. | D5 B4 B5 D6. B5. |' + _o + 'B4 D5 D5 D5 | B5 D5 D5 C#5 | C#5 F#5 F#5 F#5 | A5 F#5 F#5 F5 |'
+     'F#5. C#5. F#5. A5. G#5. C#5. G#5. B5. | A5. G#5. A5. F#5. F5. F#5. G#5. F5. | F#5 r F#5 A5. F#5. | C#5 F#5. C#5. A4 C#5. A4. | F#4 r E5. G5. F#5. E5. | D5 F#5. E5. D5 B4 |'
+     'E5. D5. C#5. B4. A#4. C#5. E5. C#5. | D5. B4. F#5. D5. C#5. E5. A#4. C#5. | B4 F#4 B4 r | r:2 B5 D6. B5.'),
+     'Bm Bm F# Bm Bm Bm G,A D,F#m D,C# F#m,C# F#m,C# F#m F#m Em Bm F# Bm,F# Bm Bm', 'off', 'beat', env=0x83, henv=0x31, duty=0x40, lo='A3')
 # ---- the credits: Handel, See, the conquering hero comes (Judas Maccabaeus), with drums; the passage between is arranged freely
 _a = 'A5:3.5 r:.5 F#5:3 G5 | A5:3.5 r:.5 D5:3.5 r:.5 | E5 F#5 G5 A5 G5:2 F#5:2 | E5:6 r:2 | A5:3.5 r:.5 F#5:3 G5 | A5:3.5 r:.5 D5:3.5 r:.5 | G5 F#5 E5 D5 E5:3 D5 | D5:6 r:2 |'
 _b = 'F#5 E5 F#5 G5 F#5:2 F#5:2 | E5 D5 E5 F#5 E5:2 E5:2 | D5 C#5 D5 E5 D5:2 B4:2 | C#5:6 r:2 | F#5 E5 F#5 G5 F#5:2 B5:2 | A5 G5 F#5 E5 D5:2 G5:2 | F#5:2 E5:2 D5:2 B4:2 | E5:4 A5:4 |'
@@ -224,8 +227,8 @@ def enter():
     h = 'D4:21 Eb4:18 F#4:15 A4:12 C5:9 Eb5:12 F#5:12 r:28'; b = ' '.join(['D3:7'] * 3 + ['D3:6'] * 3 + ['D3:5'] * 3 + ['D3:4'] * 3 + ['D3:3'] * 7 + ['D3:12', 'r:28'])
     return m, h, b, [(3, 21), (3, 18), (3, 15), (3, 12)] + [(2, 3)] * 7 + [(1, 40)]
 def enter_claude():
-    m = 'E4:7 G4:7 B4:7 G4:6 B4:6 E5:6 B4:5 E5:5 G5:5 E5:4 G5:4 B5:4 G5:3 B5:3 D#6:3 E6:3 F#6:3 G6:3 A6:3 B6:12 F#6:14 D#6:14'
-    h = 'B3:21 E4:18 G4:15 B4:12 D#5:9 F#5:12 A5:12 r:28'; b = ' '.join(['E3:7'] * 3 + ['E3:6'] * 3 + ['E3:5'] * 3 + ['E3:4'] * 3 + ['B2:3'] * 7 + ['B2:12', 'r:28'])
+    m = 'B3:7 D4:7 F#4:7 D4:6 F#4:6 B4:6 F#4:5 B4:5 D5:5 B4:4 D5:4 F#5:4 D5:3 E5:3 F#5:3 G5:3 A#5:3 B5:3 C#6:3 A#5:12 B5:14 D6:7 B5:7'
+    h = 'F#3:21 B3:18 D4:15 F#4:12 A#4:9 C#5:12 E5:12 r:28'; b = ' '.join(['B2:7'] * 3 + ['B2:6'] * 3 + ['B2:5'] * 3 + ['B2:4'] * 3 + ['F#2:3'] * 7 + ['F#2:12', 'r:28'])
     return m, h, b
 def enter_boss():
     g = [('G4', 'C5', 6, 14), ('Ab4', 'D5', 5, 12), ('B4', 'F5', 5, 10), ('D5', 'Ab5', 4, 8), ('F5', 'B5', 3, 6), ('G5', 'C6', 3, 18)]
