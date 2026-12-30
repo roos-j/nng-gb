@@ -20,10 +20,11 @@ def begin(anim=0, done=None):
     gb.tick(40); gb.press('down', 20); return gb
 MAP = open('/home/claude/nng2/gb/nng4.map').read()
 SCY, STAGE, OVER = (sym(n) for n in ('fin_scy', 'fin_stage', 'fin_over'))
+GUEST = 12
 def credits(gb): return bytes(gb.p.memory[0xFF00 + r] for r in (0x47,)) == b'\x1b'
 if __name__ == '__main__' and sys.argv[1:2] == ['film']:
     out = sys.argv[2]; os.makedirs(out, exist_ok=True); gb = begin(1); gb.p.button('a', delay=4); k = 0; last = 0; state_ = 'scene'; n = 0
-    while n < 12000:
+    while n < 30000:
         gb.tick(4); n += 4; k += 1; gb.p.screen.image.convert('L').save(f'{out}/{k:05d}.png')
         if up(gb) and n - last > 420: gb.p.button('a', delay=4); last = n
         if credits(gb) and state_ == 'scene': state_ = k; print('credits from', k)
@@ -56,6 +57,25 @@ elif __name__ == '__main__':
                 for y in range(16): p[y, x + x0 + k] |= (lo >> y & 1) | (hi >> y & 1) << 1
             x += adv
         return p
+    def figure(n):                                                     # the pixels of the sprites n to n + 3, on the screen
+        q = set()
+        for k in range(n, n + 4):
+            y, x, t = (m[0xFE00 + k * 4 + i] for i in range(3))
+            for i in range(8):
+                b = m[0x8000 + t * 16 + 2 * i] | m[0x8000 + t * 16 + 2 * i + 1]
+                q |= {(x + c, y + i) for c in range(8) if b >> 7 - c & 1}
+        return q, m[0xFE00 + n * 4 + 1]
+    met_, holes = set(), 0
+    def in_front():                                                    # the three walk in front of the others: nobody has a pixel where they have one
+        global holes
+        for _ in range(4):
+            a = bytes(m[0xFE00:0xFE50]); gb.tick(1)
+            if bytes(m[0xFE00:0xFE50]) == a: break
+        for g in (GUEST, GUEST + 4):
+            p, x = figure(g)
+            for w in (0, 4, 8):
+                q, z = figure(w)
+                if p and m[0xFE00 + g * 4] < 160 and abs(x - z) < 16: met_.add((g, w)); holes += bool(p & q)
     bad = []; n = 0; first = gb.p.frame_count
     for fast in (1, 0):
         for i in range(*((0, 40) if fast else (40, len(F.TEXT)))):
@@ -64,14 +84,16 @@ elif __name__ == '__main__':
                 if m[SCY] == (112 + 16 * i & 255): break                  # line i is the first on the screen
                 gb.tick(1)
             if not (shown(m[SCY] >> 3) == wanted(F.TEXT[i])).all(): bad.append(F.TEXT[i])
-            n += 1; gb.tick(2)
+            n += 1; gb.tick(1); in_front()
         gb.p.button_release('a')
     check(f'the {n} lines of the text, and who has played', not bad and n == len(F.TEXT), bad)
+    check('hero, dog and Claude walk in front of the others', len(met_) > 3 and not holes, (met_, holes))
     a = m[SCY]; gb.tick(160); check('  a line of the sky in eight pictures', m[SCY] - a & 255 == 20, m[SCY] - a)
     for _ in range(600):
         gb.tick(10)
         if m[OVER]: break
     gb.tick(60); check('the title stands still', m[OVER] == 1 and song(gb) == 21, '')
+    check('  and is whole', [bytes(m[0x9000 + 16 * i:0x9010 + 16 * i]) for i in range(len(F.logo))] == [bytes(x) for x in F.logo], '')
     a = m[SCY]; gb.tick(400); check('  and waits', m[SCY] == a and m[OVER] == 1, ''); gb.shot('/tmp/f_title.png')
     gb.press('start', 250); check('a button: the title screen', song(gb) == 1, song(gb))
     # the next time

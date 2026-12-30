@@ -511,3 +511,8 @@ exact wording was not kept; they are summarized.
 - **2026-12-29 11:29** — Build 89: the screen that asks which statement to copy from has "Copy from stmt" at the top, for statements and for numbers; the line at the bottom that said the same is gone. The next screen stays.
 - **2026-12-29 19:36** — Build 90: another music for Claude, mysterious but lively, without long notes. Of three proposals (Bach's Badinerie, Paganini's Caprice 24, Mozart's Turkish March) the user took the first.
   - It plays wherever Claude is: his visits, the last scene, the level of Fermat's Last Theorem. The way into that level climbs in B minor and ends with the upbeat of the piece.
+- **2026-12-30 02:58** — Build 91: longer credits.
+  - All contributors of the original's repository, with their full names where they are known. The additional levels say which: Power World; drafts of Even/Odd World; drafts of Divisibility, Prime and Hard World (drafts in the original's repository, not the worlds of this game).
+  - A part "GB edition": programming, visuals, sound, the composers, who directed, what made it feasible, the licence.
+  - The original's licence, Apache 2.0, is ours, too: `LICENSE`, and the usual notice in the credits.
+  - The hero, the dog and Claude cover the people they walk past.

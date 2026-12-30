@@ -6,7 +6,12 @@ extern const char fin_text[];
 extern const int8_t fin_circle[24];
 #define FIN_LOGO 85
 #define FIN_BANK 51
-#define FIN_NIGHT 129
-#define FIN_NT 214
+#define FIN_TEXT_BANK 38
+#define FIN_CODES 100
+#define FIN_NIGHT 255
+#define FIN_NT 255
+#define FIN_LAND0 65
 #define FIN_LAND 42
+#define FIN_GAP 198
+#define FIN_PEOPLE 42
 #define FIN_SPR 9
