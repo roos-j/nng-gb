@@ -518,3 +518,7 @@ exact wording was not kept; they are summarized.
   - The hero, the dog and Claude cover the people they walk past.
 - **2026-12-30 03:25** — Build 92: Gregor on the way up.
   - On the first way from Advanced Multiplication World to Divisibility World he runs after the hero, catches up halfway, hints that what lies ahead is harder and that nobody remembers writing it, and goes back to his place. Once; not when Divisibility World is complete already.
+- **2026-12-30 10:43** — Build 93: the credits keep time.
+  - Hero, dog and Claude take a step every four pixels of the way, tied to the ground under them.
+  - Text, way and people move together, in every fourth picture: the way by one pixel, the text by half of one. A line of text is about 15 seconds in sight. A held: all of it twice as fast. If a line is not ready, all of it waits.
+- **2026-12-30 11:08** — Build 93, too: the people in the credits stand on the ground, a little behind the three. Three speeds to choose from (`BEAT` in `gb/finale.c`: 6, 4 or 3 pictures); 4 until that is decided.

@@ -80,7 +80,7 @@ elif __name__ == '__main__':
     for fast in (1, 0):
         for i in range(*((0, 40) if fast else (40, len(F.TEXT)))):
             if fast: gb.p.button_press('a')
-            for _ in range(400):
+            for _ in range(900):
                 if m[SCY] == (112 + 16 * i & 255): break                  # line i is the first on the screen
                 gb.tick(1)
             if not (shown(m[SCY] >> 3) == wanted(F.TEXT[i])).all(): bad.append(F.TEXT[i])

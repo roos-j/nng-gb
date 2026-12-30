@@ -1,7 +1,7 @@
 #pragma bank 30
 /* The credits, after Fermat's Last Theorem: the credits roll, in Computer Modern, up a night sky while the hero, Little Fermat and Claude walk home past everybody they have met; then the title
    of the game comes up, with fireworks. Two strips that scroll on their own (title_tab, common.c): the sky from the second tile map, the land from the first.
-   gen_finale.py makes the pictures. A held down: faster. START: on to the title. It ends with the title screen. */
+   gen_finale.py makes the pictures. A held down: twice as fast. START: on to the title. It ends with the title screen. */
 #include <gb/gb.h>
 #include <gb/hardware.h>
 #include <rand.h>
@@ -30,7 +30,10 @@ void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
 #define NGUEST 14
 #define GAP FIN_GAP                /* pixels between two people beside the way */
 #define LOGO_Y 20
-#define SLOW 8                     /* pictures for each line that the sky moves */
+#define GUEST_Y 137                /* their feet are on the ground, a little behind the three (140); it begins at line 134 */
+#define BEAT 4                     /* everything moves together, in every BEATth picture: the way by step pixels, the text by half as much. step is 1, with A held 2, and 0 while a line of
+                                      the text is not ready yet */
+static uint8_t step;
 
 uint8_t fin_scy, fin_stage, fin_over;                       /* (not static: the tests read them) */
 #define scy fin_scy
@@ -155,7 +158,7 @@ static void cut(uint8_t *p, const uint16_t *q, uint8_t n, uint8_t k) __naked {
 /* a picture ahead: who they will be, where, and what they look like (gx 0: nobody) */
 #define NEXT (MM.p.scratch + 1216)
 static void next_guests(void) {
-    uint8_t i, g, s; uint16_t w = over ? walk : walk + 1;
+    uint8_t i, g, s; uint16_t w = walk + step;
     int16_t x;
     ready = 0;
     g = w < 192 ? 0 : (uint8_t)((w - 192) / GAP) + 1;     /* the first one that is not gone */
@@ -177,21 +180,21 @@ static void guests(void) {                              /* after party() */
         if (gx < 122 && gx > 38) for (j = 0; j < 3; j++) {
             OAM_item_t *w = &shadow_OAM[j * 4];
             if (w->x >= gx + 16 || w->x + 16 <= gx) continue;
-            dx = (int8_t)(w->x - gx); dy = (int8_t)(w->y - 132);
+            dx = (int8_t)(w->x - gx); dy = (int8_t)(w->y - GUEST_Y);
             q = SHAPES + (j * 2 + (w->tile >> 2 & 1)) * 16;
             if (dy < 0) { q -= dy; y = 0; e = 16 + dy; } else { y = dy; e = 16; }
             k = dx < 0 ? 0x80 - dx : dx;
             if (y < 8) { if (e > 8) { cut(o + y * 2, q, 8 - y, k); cut(o + 32, q + (8 - y), e - 8, k); } else cut(o + y * 2, q, e - y, k); }
             else cut(o + 16 + y * 2, q, e - y, k);
         }
-        body(O_GUEST + s * 4, T_GUEST + s * 4, gx, 132, 0);
+        body(O_GUEST + s * 4, T_GUEST + s * 4, gx, GUEST_Y, 0);
     }
 }
 static void party(void) {
-    uint8_t a = (uint8_t)(t >> 3), stop = over;
+    uint8_t stop = over, b = (uint8_t)(stop ? t >> 3 : walk >> 1), a = stop ? b : b >> 1;       /* a foot every four pixels of the way: nobody slides */
     body(0, stop ? ((a >> 2 & 1) ? 4 : 0) : 16 + (a & 1) * 4, 80, 140, 0);
     body(4, T_DOG + (a >> (stop ? 1 : 0) & 1) * 4, 54, 140, 0);
-    body(8, T_CLAUDE + (a >> 1 & 1) * 4, 106, 138 - ((a & 7) < 4 ? a & 3 : 3 - (a & 3)), 0);
+    body(8, T_CLAUDE + (a >> (stop ? 1 : 0) & 1) * 4, 106, 138 - ((b & 7) < 4 ? b & 3 : 3 - (b & 3)), 0);
 }
 static const uint8_t star_xy[NSTAR * 2] = {12,30, 40,58, 28,92, 66,24, 84,74, 104,44, 58,112, 120,100, 152,66, 146,110, 20,122, 92,18, 128,28, 74,46};
 static void stars(void) {
@@ -325,7 +328,7 @@ static void next_line(uint8_t row) {
     memset(c, NOTHING, 20); for (; i < 16; i++) sky_row(row + i, c);        /* (the map goes round: the last lines of the text) */
 }
 void credits(void) BANKED {
-    uint8_t i, k, cells[32], left = 0, pace, third = 0, due = 0;
+    uint8_t i, k, cells[32], left = 0, half = 0, beat = 0, due = 0, quick = 0;
     sv.met |= MET_FINALE; slot_write();
     split_set(0);
     lcd_off();
@@ -347,7 +350,7 @@ void credits(void) BANKED {
         set_tiles(0, 14 + i, 32, 1, (uint8_t *)0x9800, cells);
     }
     BGP_REG = 0xFF; OBP0_REG = 0xFF; OBP1_REG = 0xFF;
-    MK.end = 0; MK.slot = MK.busy = 0; pace = 0;
+    MK.end = 0; MK.slot = MK.busy = 0; step = 1;
     t = walk = 0; scy = stage = over = 0; fage = 255;
     next_line(SKY >> 3); while (MK.busy) line_more();
     next_line((SKY >> 3) + 2);
@@ -359,28 +362,30 @@ void credits(void) BANKED {
     wait_release();
     for (;;) {
         k = getkey();                                     /* (waits for the next picture) */
-        if (!third) show_guests();
+        if (!beat) show_guests();
         t++;
-        if (++third == 3) { third = 0; if (!over) walk++; }        /* the people move in every third picture, and the letters are drawn in the two others */
+        if (++beat == BEAT) beat = 0;                     /* the people and the way in the first picture of each beat, the letters in the others */
         if (t == 8) { BGP_REG = 0x6F; OBP0_REG = 0xF9; OBP1_REG = 0xF9; } else if (t == 16) { BGP_REG = 0x1B; OBP0_REG = 0xE0; OBP1_REG = 0xE0; }
         if (!over) {
             k = key_down();
             if (k & J_START && t > 60 && !stage) {     /* on to the title */
                 memset(cells, NOTHING, 20); for (i = 0; i < 32; i++) sky_row(i, cells);
-                stage = ST_LOGO; MK.busy = 0;
+                stage = ST_LOGO; MK.busy = 0; quick = 1;
             }
-            if (MK.busy && third) line_more();
-            if (++pace >= (k & J_A && t > 60 ? 1 : SLOW) && !(MK.busy && (scy & 15) == 15)) {
-                pace = 0; scy++;
+            if (MK.busy && beat) line_more();
+            if (beat == 2) step = MK.busy && (scy & 15) == 15 ? 0 : quick || (k & J_A && t > 60) ? 2 : 1;
+            if (!beat) { walk += step; half += step; }
+            if (half > 1) {
+                half -= 2; scy++;
                 if (stage == ST_END && !--left) {
-                    over = 1; for (i = O_STAR; i < 40; i++) shadow_OAM[i].y = 0;
+                    over = 1; step = 0; for (i = O_STAR; i < 40; i++) shadow_OAM[i].y = 0;
                     dog_frame(T_DOG, 6); dog_frame(T_DOG + 4, 7); hero_pose(1); shapes(0); sfx(SFX_REVEAL); wait_release();
                     OBP1_REG = 0x90;
                 } else if (!(scy & 15) && stage < ST_END) {
                     due = (scy >> 3) + (SKY >> 3) + 2;     /* two rows ahead */
                 }
             }
-            if (due && third) {
+            if (due && beat == BEAT - 1) {     /* (it takes long: when there is nothing else to do) */
                 next_line(due); due = 0;
                 if (stage == ST_END) left = SKY + 16 - LOGO_Y - (scy & 15);       /* so many lines until the title is in its place */
             }
@@ -389,7 +394,7 @@ void credits(void) BANKED {
             fireworks();
             if (k & (J_A | J_START)) break;
         }
-        moon(); if (!third) { party(); guests(); } else if (third == 2) next_guests();
+        moon(); if (!beat) { party(); guests(); } else if (beat == 2) next_guests();
         strips();
     }
     sfx(SFX_OK);
