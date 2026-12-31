@@ -25,7 +25,7 @@ P.choose_tactic(avail, 'claude'); gb.tick(200)
 check('claude proves FLT', gb.has('LEVEL CLEAR') or gb.has('PERFECT'), gb)
 gb.tick(300); gb.shot('/home/claude/nng2/shots/flt_claude.png')
 gb.tick(400); check('claude is the only way there is: PERFECT', gb.has('PERFECT') and not gb.has('Try without'), gb)
-check('  and saved so, without the mark of a shop tactic', gb.p.memory[0, 0xA010 + 13 + FLT] == 100 and gb.p.memory[0, 0xA310 + FLT] == 1, gb)
+check('  and saved so, without the mark of a shop tactic', gb.p.memory[0, 0xA010 + 13 + FLT] == 100 and gb.p.memory[0, 0xA486 + FLT] == 1, gb)
 
 os.environ['SHOP'] = '0x3F'
 drive2.CUR_WORLD[0] = RP.LEVELS[30]['world']

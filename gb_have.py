@@ -35,7 +35,7 @@ def have(gb, P, i, t, vs, tac='have'):
 squash = lambda s: s.replace(' ', '').replace('∣', '|')
 goal = lambda gb: next((x[1:] for x in map(squash, screen_items(gb)) if x.startswith('⊢')), '')
 hyps = lambda gb: {k: x for k, _, x in (squash(r).partition(':') for r in screen_items(gb) if ':' in r and not r.startswith('⊢'))}
-L = 97                               # a Temple of Primes level: every symbol is there
+L = 98                               # a Temple of Primes level: every symbol is there
 if __name__ == '__main__':
     g0 = RP.LEVELS[L]
     gb, P = start(L); vs = sorted(k for k in ''.join(r.split(':')[0].replace(' ', '') for r in screen_items(gb)[:1] if 'ℕ' in r))

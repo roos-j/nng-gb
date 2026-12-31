@@ -41,7 +41,7 @@ def write_world(world, title, intro, levels, prev_world):
     for i, L in enumerate(levels, 1):
         fname = f'L{i:02d}{L.get("fname") or L["name"]}'
         # norm_num alone does all that these levels are about: it costs style marks there (NO_NORM in gen.py)
-        if L['title'] in ('dvd_refl', 'dvd_zero', 'dvd_mul_right', 'Not prime', 'Two is prime'): L['intro'] = L['intro'].rstrip('\n') + '\n\nTry without `norm_num`.\n'
+        if L['title'] in ('dvd_refl', 'dvd_zero', 'dvd_mul_right', 'One is not prime', 'Not prime', 'Two is prime'): L['intro'] = L['intro'].rstrip('\n') + '\n\nTry without `norm_num`.\n'
         s = level(world, i, fname, L['title'], L['tab'], L['docs'], L['intro'], L['stmt'], L['proof'],
                   L['concl'], prev, L.get('extra', ''))
         if prev is None:
@@ -125,7 +125,7 @@ D.append(dict(name='eq_zero_of_zero_dvd', title='eq_zero_of_zero_dvd', tab='∣'
     intro='''
 Everything divides zero. What does zero divide? Only itself.
 
-This time you *have* a proof `h : 0 ∣ a`. Take it apart with `cases h with c hc`.
+This time you *have* a proof `h : 0 ∣ a`.
 ''',
     stmt='eq_zero_of_zero_dvd (a : ℕ) (h : 0 ∣ a) : a = 0',
     proof='''  Hint "`cases h with c hc` gives you the quotient."
@@ -138,8 +138,6 @@ D.append(dict(name='dvd_trans', title='dvd_trans', tab='∣',
     docs=thmdoc('dvd_trans', '`dvd_trans a b c` is a proof that if `a ∣ b` and `b ∣ c` then `a ∣ c`.', '∣'),
     intro='''
 Divisibility is transitive: if `a ∣ b` and `b ∣ c` then `a ∣ c`.
-
-Take both hypotheses apart with `cases`.
 ''',
     stmt='dvd_trans (a b c : ℕ) (h1 : a ∣ b) (h2 : b ∣ c) : a ∣ c',
     proof='''  Hint "Start with `cases h1 with d hd`."
@@ -249,7 +247,7 @@ The boss level of Divisibility World: if `a ∣ b` and `a ∣ b + c`
 then `a ∣ c`.
 
 This would be easy with subtraction, but there is no subtraction in this game!
-After unpacking you have `a * d + c = a * e`. Compare `d` and `e` with `le_total`:
+After unpacking you have `a * d + c = a * e`. Compare `d` and `e`:
 either `e = d + k`, and then `c = a * k`; or `d = e + k`, and then `c` must be zero.
 ''',
     stmt='dvd_add_right (a b c : ℕ) (h1 : a ∣ b) (h2 : a ∣ b + c) : a ∣ c',
@@ -338,8 +336,7 @@ D.append(dict(name='dvd_fact', title='dvd_fact', tab='!',
     intro='''
 Every number from `1` to `n` divides `n !`. Induct on `n`.
 
-In the inductive step you know `a ≤ succ d`. Take it apart with
-`cases`: either `a = succ d`, or `a ≤ d` and the inductive hypothesis applies.
+In the inductive step you know `a ≤ succ d`: either `a = succ d`, or `a ≤ d` and the inductive hypothesis applies.
 ''',
     stmt='dvd_fact (a n : ℕ) (h1 : 1 ≤ a) (h2 : a ≤ n) : a ∣ n !',
     proof='''  induction n with d hd
@@ -381,7 +378,7 @@ The symbol is a tall thin bar, not the letter `l`.
 
 # ======================================================================= Prime World
 P = []
-P.append(dict(name=None, fname='not_prime_57', title='Not prime', tab='prime', extra='''
+P.append(dict(name='not_prime_one', title='One is not prime', tab='prime', extra='''
 /--
 `prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`:
 `p` is at least `2`, and nothing divides it except `1` and `p` itself.
@@ -397,7 +394,32 @@ DefinitionDoc prime as "prime"
 def prime (p : ℕ) : Prop := 2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p
 
 NewDefinition prime
+''',
+    docs=thmdoc('not_prime_one', '`not_prime_one` is a proof that `1` is not prime.', 'prime'),
+    intro='''
+Welcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the
+number itself divide. In this game:
 
+`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.
+
+Only `1` and the number itself divide `1`. All the same it is not a prime number, for it is too small.
+
+You have to prove `¬ prime 1`, that is `prime 1 → False`.
+''',
+    stmt='not_prime_one : ¬ prime 1',
+    proof='''  Hint "Assume that `1` is prime: `intro h`."
+  intro h
+  Hint "`cases {h} with h1 h2` takes the definition apart."
+  cases h with h1 h2
+  Hint "Can `2 ≤ 1` be true? There was a lemma about `a ≤ 1` in ≤ World."
+  Hint (hidden := true) "`apply le_one at {h1}`"
+  apply le_one at h1
+  tauto''',
+    concl='''
+If `1` were a prime number, numbers would no longer be products of primes in one way only.
+'''))
+
+P.append(dict(name=None, fname='not_prime_57', title='Not prime', tab='prime', extra='''
 /--
 ## Summary
 
@@ -420,18 +442,13 @@ NewTactic specialize
 ''',
     docs='',
     intro='''
-Welcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the
-number itself divide. In this game:
-
-`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.
-
 A famous mathematician was once asked for an example of a prime number. He took `57`.
 Show him that it is not one.
 
-You have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.
+To calculate with numbers you need the `decide` tactic. It is taught in Algorithm World.
 
 There is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have
-`h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57` and `h3 : 3 ∣ 57`, then `specialize h2 3 h3` puts the number and the proof in: `h2` becomes `3 = 1 ∨ 3 = 57`.
+`h2 : ∀ a, a ∣ 10 → a = 1 ∨ a = 10` and `h3 : 5 ∣ 10`, then `specialize h2 5 h3` puts the number and the proof in: `h2` becomes `5 = 1 ∨ 5 = 10`.
 ''',
     stmt=': ¬ prime 57',
     proof='''  Hint "Assume that `57` is prime: `intro h`."
@@ -465,9 +482,8 @@ Can one prime number divide another? No, unless they are the same.
   cases h with h h
   · Hint "`{p} = 1` is impossible, since `{p}` is prime."
     rw [h] at hp
-    cases hp with h3 h4
-    Hint (hidden := true) "`2 ≤ 1`: what does `le_one` make of it?"
-    apply le_one at h3
+    Hint (hidden := true) "`apply not_prime_one at {hp}`"
+    apply not_prime_one at hp
     tauto
   · exact h''',
     concl='Every prime number stands alone.'))
@@ -478,7 +494,7 @@ P.append(dict(name='prime_two', title='Two is prime', tab='prime',
 Now let's prove that a number *is* prime. `2`, for example.
 
 It has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they
-are too big: remember `dvd_bounds`.
+are too big.
 ''',
     stmt='prime_two : prime 2',
     proof='''  Hint "`constructor` splits the definition in two."
@@ -486,7 +502,8 @@ are too big: remember `dvd_bounds`.
   · exact le_refl 2
   · intro a
     intro ha
-    Hint "`dvd_bounds` needs to know that `2 ≠ 0`. Start with `have h2 : 2 ≠ 0`."
+    Hint "How big can a divisor of `2` be? Divisibility World has a lemma for that: `dvd_bounds`."
+    Hint (hidden := true) "`dvd_bounds` needs to know that `2 ≠ 0`. Start with `have h2 : 2 ≠ 0`."
     have h2 : 2 ≠ 0
     · tauto
     Hint (hidden := true) "`have k := dvd_bounds {a} 2 {ha} {h2}`"
@@ -555,8 +572,7 @@ Here is a new tactic for "either or", `by_cases`. Every statement is true or fal
 the proof into these two cases.
 
 Either there is such a divisor, or there is none. In the second case show that `n` is prime. This is a long proof, but a
-straight one: every divisor `a` satisfies `1 ≤ a` and `a ≤ n`. When both are strict, `a` lies in between, and there is
-nothing in between. When one of them is an equality, `a` is `1` or `n`.
+straight one.
 ''',
     stmt='prime_or_dvd (n : ℕ) (h1 : 2 ≤ n) : prime n ∨ ∃ a, a ∣ n ∧ 1 < a ∧ a < n',
     proof='''  Hint "Start with `by_cases h : ∃ a, a ∣ {n} ∧ 1 < a ∧ a < {n}`. You can copy that from the goal."
@@ -647,7 +663,6 @@ has a smaller divisor `a`; and then a prime factor of `a` will do.
 Plain induction on `n` doesn't help, because `a` is not `n - 1`.
 We need to assume the result for *every* number smaller than `n`.
 That is what the new tactic `strong_induction` does.
-Start with `strong_induction n with n ih`.
 ''',
     stmt='exists_prime_factor (n : ℕ) (h : 2 ≤ n) : ∃ p, prime p ∧ p ∣ n',
     proof='''  Hint "Start with `strong_induction n with n ih`."
@@ -676,34 +691,41 @@ In this game `strong_induction` is a built-in tactic, but you could have done
 without it: induct on a bound `b ≥ n`, generalizing `n`.
 '''))
 
+P.append(dict(name='two_le_fact_add_one', title='The number after n !', tab='prime',
+    docs=thmdoc('two_le_fact_add_one', '`two_le_fact_add_one n` is a proof that `2 ≤ n ! + 1`.', 'prime'),
+    intro='''
+This level prepares for the final boss. The number `n ! + 1` will be important there, and we will have
+to know that it is at least `2`.
+
+(Remember `n !` from Divisibility World?)
+''',
+    stmt='two_le_fact_add_one (n : ℕ) : 2 ≤ n ! + 1',
+    proof='''  Hint "A factorial is never zero, so it is at least `1`."
+  Hint (hidden := true) "`have h1 := fact_ne_zero n`"
+  have h1 := fact_ne_zero n
+  apply one_le_of_ne_zero at h1
+  Hint "What does `1 ≤ n !` mean? `cases {h1} with c hc`."
+  cases h1 with c hc
+  use c
+  Hint (hidden := true) "`rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]`"
+  rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]
+  rfl''',
+    concl='Now you have everything that you need for the final boss.'))
+
 P.append(dict(name='infinite_primes', title="Euclid's theorem", tab='prime',
     docs=thmdoc('infinite_primes', '`infinite_primes n` is a proof that there is a prime `p` with `n ≤ p`.', 'prime'),
     intro='''
 The final boss: Euclid's theorem. There are infinitely many primes: for every `n` there is
 a prime `p ≥ n`.
 
-Euclid's proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`
-then `p ∣ n !` by `dvd_fact`, so `p ∣ 1` by `dvd_add_right`, so `p = 1`,
-which is not prime. So `n ≤ p`.
-
-(Remember `n !` from Divisibility World?)
-
-First you will need `2 ≤ n ! + 1`.
+Proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`
+then `p ∣ n !`, so `p ∣ 1`, so `p = 1`, which is not prime. So `n ≤ p`.
 ''',
     stmt='infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ prime p',
-    proof='''  Hint "Start with `have h2 : 2 ≤ n ! + 1`."
-  have h2 : 2 ≤ n ! + 1
-  · Hint "Use `have h1 := fact_ne_zero n`."
-    have h1 := fact_ne_zero n
-    apply one_le_of_ne_zero at h1
-    cases h1 with c hc
-    use c
-    Hint (hidden := true) "`rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]`"
-    rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]
-    rfl
-  Hint "Get a prime factor of `n ! + 1`."
-  apply exists_prime_factor at h2
-  cases h2 with p hp
+    proof='''  Hint "Every number from `2` on has a prime factor: `exists_prime_factor`. Use it on the right number."
+  Hint (hidden := true) "`have h := exists_prime_factor (n ! + 1) (two_le_fact_add_one n)`"
+  have h := exists_prime_factor (n ! + 1) (two_le_fact_add_one n)
+  cases h with p hp
   cases hp with hp h3
   use p
   Hint "Is `n ≤ p`? Use `by_cases`."

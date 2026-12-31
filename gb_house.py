@@ -8,7 +8,7 @@ def check(name, c, gb):
     if not c: ok = False; print('\n'.join(gb.text())); print(gb.hud())
 N = len(RP.LEVELS)
 NH = int(__import__('re').search(r'NHINTS (\d+)', open('/home/claude/nng2/gb/data.h').read()).group(1))
-MAIN, EXT = 0xA010, 0xA310; HB = (NH + 7) // 8; HM = MAIN + 13 + 2 * N + 10
+MAIN, EXT = 0xA010, 0xA486; HB = (NH + 7) // 8; HM = MAIN + 13 + 2 * N + 10
 def spent(gb): m = gb.p.memory; o = MAIN + 13 + 2 * N + 6; return m[0, o] + 256 * m[0, o + 1]
 def bits(gb): return sum(bin(gb.p.memory[0, HM + k]).count('1') for k in range(HB))
 def best(gb, i): return gb.p.memory[0, EXT + i]
@@ -30,13 +30,13 @@ gb.press('b', 60); P = Player(gb); P.level_start(); P.do(RP.run_level(1)[0].acti
 gb.press('select', 60); gb.press('select', 300); [gb.press('a', 260) for _ in range(3) if gb.has('A:next')]; gb.tick(200)
 check('the second hint in a level is 10 coins', gb.has('10 coins') or gb.has('10'), gb); gb.press('a', 60); gb.settle(); check('  and 10 are paid', spent(gb) == 15 and bits(gb) == 2, gb)
 
-def boot(done, coins=5, magic='NGBF'):
+def boot(done, coins=5, magic='NGBG'):
     gb = GB.__new__(GB)
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     data = [ord(c) for c in magic] + [ord(c) for c in 'ABCDEFGH'] + [0] + done + [coins] * N + [0xFF, 0x0F, 255, 0, 0xFE, 0x0F, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, MAIN + i] = b
-    for i in range(3 * 116): m[0, EXT + i] = 0
+    for i in range(3 * 128): m[0, 0xA480 + i] = 0
     gb.tick(90)
     for _ in range(10):
         if gb.has('PICK A FILE'): break

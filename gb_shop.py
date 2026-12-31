@@ -51,8 +51,8 @@ gb, P, avail, Rf = setup(0, 0)
 run(gb, P, avail, 'exfalso')
 check('exfalso makes the goal False', gb.has('⊢ False'), gb)
 
-i_bc = [a[0] for a in RP.run_level(100)[0].actions].index('by_cases')
-gb, P, avail, Rf = setup(100, i_bc + 2)
+i_bc = [a[0] for a in RP.run_level(102)[0].actions].index('by_cases')
+gb, P, avail, Rf = setup(102, i_bc + 2)
 hyps = [r for r in gb.text() if r.startswith('h4')]
 run(gb, P, avail, 'norm_num', loc=None, wait=10)
 # where? menu: goal, then the hypotheses in order; h4 is the last one

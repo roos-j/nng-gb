@@ -1,10 +1,11 @@
 /* Save files in cartridge RAM bank 0. The I/O lives in shop.c (bank 14). A file is stored in two parts: everything up
-   to and including hints at 0xA010 + 256 * slot, and the rest at 0xA310 + EXT_STRIDE * slot. */
+   to and including hints at 0xA010 + 256 * slot, and the rest at 0xA480 + 128 * slot (to NGBF: 0xA310 + OLD_STRIDE * slot; convert.c). */
 #ifndef SAVE_H
 #define SAVE_H
 #include <stdint.h>
 #include <gb/gb.h>
 #include "data.h"
+#define SAVE_VERSION 'G'        /* the last letter of magic: NGBG */
 typedef struct {
     char magic[4]; char name[8];              /* seven letters */
     uint8_t told;            /* bit w: the person of world w has said what he or she says once, when the world is complete; worlds 8 to 10: FRESH_TOLD */
@@ -19,7 +20,7 @@ typedef struct {
     uint8_t away[4];         /* the library: what is not equipped (AWAY_*), the first 32 bits; the others are behind best */
     uint16_t fresh;          /* the worlds that have not been left complete yet: then theorems retire (retire() in house.c) */
     uint8_t best[NLEVELS];   /* fewest steps so far, 0: not recorded; + BEST_SHOP: only with a shop tactic */
-    uint8_t away2[14];
+    uint8_t away2[15];
 } Save;
 /* bits of away: a theorem i is i; then the tactics, then the worlds, whose theorems can be put away all together */
 #define AWAY_TAC(t) (NLEMMAS + (t))
@@ -34,9 +35,9 @@ uint16_t retire(void) BANKED;                  /* on the world map: what no late
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */
 uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in its own world. 255: anything at all */
 #define BEST_SHOP 0x80
-#define SAVE_EXT (NLEVELS + 14)
-#define EXT_STRIDE 116          /* as up to NGB7, so that writing one file does not touch another that is not converted yet */
-#define SAVE_MAIN (sizeof(Save) - SAVE_EXT)
+#define SAVE_EXT (4 + 2 + NLEVELS + 15)          /* from away on; 128 at most */
+#define EXT_AT 0x480            /* not where older files have it, so that writing one file does not touch another that is not converted yet */
+#define SAVE_MAIN (sizeof(Save) - SAVE_EXT)      /* 256 at most */
 #define HINT_PRICE 5            /* the first one bought in a level; the second costs twice as much, the third three times... (hints.c) */
 #define MET_DOG 0x1000          /* the dog has given his coins */
 #define DOG_COINS 20
@@ -56,7 +57,7 @@ void cheat_world(uint8_t w) BANKED;        /* all of it; Fermat's Last Theorem o
 uint16_t wallet_of(const Save *s) BANKED;
 uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */
 uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BANKED;     /* score, coins, best steps, the save, and the screen that shows them */
-void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build: NGB2 to NGBE */
+void convert(uint8_t s, Save *out) BANKED;            /* convert.c: a file of an older build: NGB2 to NGBF */
 extern Save sv;
 extern uint8_t cur_slot;
 #define SHOP_BITS(s) ((s)->shop | (uint16_t)(s)->shop2 << 8)

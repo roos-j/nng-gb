@@ -206,7 +206,7 @@ void ed_draw(void) BANKED {
         uint8_t x; for (x = 0; x < 20; x++) scr[0][x] |= INV;
     }
     ui_status_w(ED.status);
-    ui_help_w("A:+ B:- SEL:nl START:menu");
+    ui_help_w(ED.readonly ? "B:back START:menu" : "A:+ B:- SEL:nl START:menu");
     flush();
 }
 

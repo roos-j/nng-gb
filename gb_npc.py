@@ -10,7 +10,7 @@ def check(name, c, info=''):
 FLT = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
 def start(ws, last=255, met=0, flt=None):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
-    data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'NPC'] + [0] * 6 + [int(l['world'] in ws if flt is None or i != FLT else flt) for i, l in enumerate(RP.LEVELS)] + [5] * N + [0xFF, 0x0F, last, 0, met & 255, met >> 8 | (0x80 if last == 3 else 0), 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'NPC'] + [0] * 6 + [int(l['world'] in ws if flt is None or i != FLT else flt) for i, l in enumerate(RP.LEVELS)] + [5] * N + [0xFF, 0x0F, last, 0, met & 255, met >> 8 | (0x80 if last == 3 else 0), 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): gb.p.memory[0, 0xA010 + i] = b
     gb.tick(90)
     for _ in range(10):
@@ -83,7 +83,7 @@ PRICE = int(T.PRICE)
 spent = lambda gb: gb.p.memory[0, 0xA010 + 13 + 2 * N + 6] | gb.p.memory[0, 0xA010 + 13 + 2 * N + 7] << 8      # (in front of him the bottom line has no coins)
 def at_crossing(ws, coins=5, revealed=0x7FF, spent=0):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
-    data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'NPC'] + [0] * 6 + [1 if l['world'] in ws and l['title'] != "Fermat's Last Theorem" else 0 for l in RP.LEVELS] + [coins] * N + [revealed & 255, revealed >> 8, 255, 0, 0, 0, spent & 255, spent >> 8, 0] + [0] * 24
+    data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'NPC'] + [0] * 6 + [1 if l['world'] in ws and l['title'] != "Fermat's Last Theorem" else 0 for l in RP.LEVELS] + [coins] * N + [revealed & 255, revealed >> 8, 255, 0, 0, 0, spent & 255, spent >> 8, 0] + [0] * 24
     for i, b in enumerate(data): gb.p.memory[0, 0xA010 + i] = b
     gb.tick(90)
     for _ in range(10):
@@ -96,7 +96,7 @@ hx, gx = at(gb, 1)[0] + 8, at(gb, 4)[0]; check('  a man stands on the road stub,
 gb.press('right', 60); gb.tick(60); check('  he waits to be spoken to', closed(gb) and gb.hud() == ['Herr K.', '\tA:talk'], gb.hud()); gb.shot('/tmp/sb2.png'); 
 ks = []
 for _ in range(14): gb.press('a', 20); ks.append(by_chance(gb, 0)); gb.press('a', 60); gb.tick(random.Random(len(ks)).randrange(1, 40))
-check('  never the same twice in a row, and all sorts of them', None not in ks and all(a != b for a, b in zip(ks, ks[1:])) and len(set(ks)) >= 8 and len(T.SAY[0]) >= 30, ks)
+check('  never the same twice in a row, and every second one useful', None not in ks and all(a != b for a, b in zip(ks, ks[1:])) and [k >= T.NSAY[0] for k in ks] == [bool(i & 1) for i in range(len(ks))] and len(set(ks)) >= 8 and T.NSAY[0] >= 30, ks)
 gb.press('left', 60); check('  the hero is back on the crossing', at(gb, 1)[0] + 8 == hx, at(gb, 1))
 gb.press('up', 300); check('  the road north is free', 'Addition' in gb.hud()[0], gb.hud()); gb.press('down', 300); check('  he is still there', at(gb, 4)[0] == gx)
 gb = at_crossing(set(range(11)), coins=1); w0 = wallet(gb); assert w0 < PRICE

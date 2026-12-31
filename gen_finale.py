@@ -106,9 +106,9 @@ from Japan
 
 arranged by Claude
 
-*Directed by JR
+Directed by JR
 
-*Made feasible by
+*Made with
 Claude Opus 5.5 & 5.6
 Codex GPT-6.3 Astra
 

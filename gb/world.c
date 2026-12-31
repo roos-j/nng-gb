@@ -213,9 +213,10 @@ static uint16_t hx, hy; static uint8_t hdir, hanim, hflip;
    blocks the avenue before the Tutorial is complete */
 static uint8_t guard;            /* on the world map: NPC_ROAD, NPC_SB (the man before the sandbox) or 0 */
 static uint8_t guard_x, guard_in; static uint16_t guard_y;      /* where he is; his tiles are loaded */
+static uint8_t npc_pace = 32;      /* 8: Herr K. walks */
 static void npc_show(void) {
     static uint8_t clock;
-    uint8_t k, f = ++clock & 32 && !(vmode && guard >= NPC_GREGOR) ? 4 : 0, x = 0, y = 0;
+    uint8_t k, f = ++clock & npc_pace && !(vmode && guard >= NPC_GREGOR) ? 4 : 0, x = 0, y = 0;
     if (!vmode) { if (cam < NPC_X + 16) { x = NPC_X + 8 - (uint8_t)cam; y = NPC_Y + 16; } }
     else if (camy + 104 >= guard_y && camy < guard_y) {
         x = guard_x + 8 - (uint8_t)cam; y = (uint8_t)(guard_y - camy) + 16;
@@ -674,11 +675,13 @@ static void gregor_aside(void) {
     npc_left = 0; guard = NPC_GREGOR; guard_in = 0; guard_x = GR_X; guard_y = GR_Y;
     pan_to(GR_X + 8, GR_Y + 8); npc_show();
     pause_for(40);
-    for (n = 0; guard_y != GR_Y2 || guard_x != GR_X2; n++) {
-        if (guard_y != GR_Y2) guard_y--; else guard_x--;
-        if (!(n & 7)) npc_frame(NPC_GREGOR, n & 8);
+    npc_left = 2;                              /* straight up, and then he turns around */
+    for (n = 0; guard_y != GR_Y2; n++) {
+        guard_y--;
+        if (!(n & 3)) npc_frame(NPC_GREGOR, n & 4);
         npc_show(); pause_for(2);
     }
+    npc_left = 0; pause_for(12);
     npc_frame(NPC_GREGOR, 0);
     pause_for(20);
 }
@@ -780,9 +783,11 @@ static uint8_t sandbox_man(uint8_t cur) {
         wm_hud(cur);
         stroll(J_LEFT, SB_STEPS); stand();
         stroll(J_DOWN, 24); hdir = 1; hero_show();
+        npc_left = 1; npc_load(NPC_SB); npc_pace = 8;
         while (guard_x > 52) { guard_x--; if (!(guard_x & 15)) sfx(SFX_STEP); npc_show(); pause_for(1); }
-        npc_left = 0; guard_in = 0;
+        npc_left = 2; npc_load(NPC_SB);
         for (i = DOORSTEP; i; i--) { guard_y--; npc_show(); pause_for(1); }
+        npc_left = 0; npc_pace = 32;
         sfx(SFX_OPEN); guard = 0;
         for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
         stroll(J_UP, 24); sfx(SFX_CLOSE); stand();
@@ -821,6 +826,7 @@ static void visitor(uint8_t who, uint8_t kind) {
     uint8_t dog = who == NPC_DOG, n, f = 9;
     pause_for(30);
     tight_talk(who, kind);
+    npc_left = 3;                              /* (Claude; the dog has pictures of his own) */
     for (n = 0; dog ? guard_y <= camy + 104 : guard_x < cam + 160; n++) {
         if (dog) guard_y++; else guard_x++;
         if (!(n & 15)) sfx(SFX_STEP);
@@ -835,10 +841,12 @@ static void visitor(uint8_t who, uint8_t kind) {
 }
 /* The first way up to Divisibility World: Gregor runs after the hero, says something, and goes back to his place. p: so many pixels from there he is */
 #define GR_WAY 142
-static void gregor_at(uint8_t p) {
+static void gregor_at(uint8_t p, uint8_t back) {
+    uint8_t d = p < 15 ? 0 : p < 95 ? 3 : 2;          /* he looks where he goes */
+    if (back) d = d == 3 ? 1 : 2 - d;
     guard_x = p < 15 ? GR_X2 : p < 95 ? GR_X2 - 15 + p : GR_X2 + 80;
     guard_y = p < 15 ? GR_Y2 + p : p < 95 ? GR_Y2 + 15 : GR_Y2 + 110 - p;
-    if (!(p & 7)) npc_frame(NPC_GREGOR, p & 8);
+    if (!(p & 7) || d != npc_left) { npc_left = d; npc_frame(NPC_GREGOR, p & 8); }
 }
 static uint8_t gregor_runs(void) {
     uint8_t n, p = 0;
@@ -846,7 +854,7 @@ static uint8_t gregor_runs(void) {
     hud("", "");
     for (n = 0; n < 96; n++) {                  /* the hero: along the road and halfway up */
         if (n < 32) { hx++; hdir = 2; hflip = 0; } else { hy--; hdir = 1; }
-        if (n >= 96 - GR_WAY / 2) { p += 2; gregor_at(p); }
+        if (n >= 96 - GR_WAY / 2) { p += 2; gregor_at(p, 0); }
         if (SKIP) { if (!(n & 7)) cam_to(hx, hy); continue; }
         if (!(n & 7)) hanim ^= 1;
         if (!(n & 15)) sfx(SFX_STEP);
@@ -855,8 +863,8 @@ static uint8_t gregor_runs(void) {
     cam_to(hx, hy); npc_frame(NPC_GREGOR, 0); stand();
     pause_for(16);
     tight_talk(NPC_GREGOR, TALK_ROAD);
-    while (p) { p -= 2; gregor_at(p); if (SKIP) continue; npc_show(); if (!(p & 15)) sfx(SFX_STEP); wait_vbl_done(); }
-    npc_frame(NPC_GREGOR, 0); npc_show();
+    while (p) { p -= 2; gregor_at(p, 1); if (SKIP) continue; npc_show(); if (!(p & 15)) sfx(SFX_STEP); wait_vbl_done(); }
+    npc_left = 0; npc_frame(NPC_GREGOR, 0); npc_show();
     pause_for(16);
     stroll(J_UP, 40); stroll(J_LEFT, 64); stand();
     return wnode[9];
@@ -972,6 +980,10 @@ static void world_map(void) {
             }
             if ((k & J_SELECT) && node_world(cur) != 255) {
                 sfx(SFX_MOVE); text_mode(); world_help(node_world(cur), 0);
+                leave = 1;
+            }
+            if ((k & J_SELECT) && cur == sbnode) {
+                sfx(SFX_MOVE); text_mode(); narrate(NPC_SB); show_text_id(TEXT_SANDBOX, "Sandbox", "A:back");
                 leave = 1;
             }
             if ((k & J_START) && map_menu(M_MAP)) leave = 1;

@@ -1,6 +1,6 @@
 // The Lean sandbox
 // Written by Claude for this game, not part of the original Natural Number Game. The error messages follow the wording of real Lean.
-// Natural Number Game Boy, build 100, 304 texts
+// Natural Number Game Boy, build 101, 301 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -12,6 +12,7 @@
 
 "Checking..." = "Checking..."
 "[view]" = "[view]"
+"B:back START:menu" = "B:back START:menu"
 "A:+ B:- SEL:nl START:menu" = "A:+ B:- SEL:nl START:menu"
 "Confirm" = "Confirm"
 "A:yes  B:no" = "A:yes  B:no"
@@ -55,12 +56,9 @@
 "Save" = "Save"
 "Save as..." = "Save as..."
 "Close" = "Close"
-"View only: Save as" = "View only: Save as"
 "Menu" = "Menu"
-"Library: is checked" = "Library: is checked"
 "Errors: see Messages" = "Errors: see Messages"
 "All good!" = "All good!"
-"Too long to copy" = "Too long to copy"
 "Discard changes?" = "Discard changes?"
 "(no folder)" = "(no folder)"
 "> Basic/" = "> Basic/"
@@ -80,9 +78,8 @@
 "Sandbox: files" = "Sandbox: files"
 "Basic" = "Basic"
 "Levels" = "Levels"
-"A:open B:back" = "A:open B:back"
-"A:open SEL:edit B:back" = "A:open SEL:edit B:back"
-"A:open SEL:edit B:out" = "A:open SEL:edit B:out"
+"A:open SEL:info B:back" = "A:open SEL:info B:back"
+"A:open SEL:info START:edit" = "A:open SEL:info START:edit"
 "Leave the sandbox?" = "Leave the sandbox?"
 "No more folders" = "No more folders"
 "It exists already" = "It exists already"

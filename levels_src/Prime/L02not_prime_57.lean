@@ -1,28 +1,12 @@
-import Game.Levels.Divisibility
+import Game.Levels.Prime.L01not_prime_one
 
 World "Prime"
-Level 1
+Level 2
 Title "Not prime"
 
 TheoremTab "prime"
 
 namespace MyNat
-
-/--
-`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`:
-`p` is at least `2`, and nothing divides it except `1` and `p` itself.
-
-* If you have `hp : prime p`, take it apart with `cases hp with h1 h2`.
-* If `prime p` is your goal, split it with `constructor`.
-
-(In Lean with Mathlib this is the theorem `Nat.prime_def`.)
--/
-DefinitionDoc prime as "prime"
-
-/-- `prime p`: `p` is at least `2` and its only divisors are `1` and `p`. -/
-def prime (p : ℕ) : Prop := 2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p
-
-NewDefinition prime
 
 /--
 ## Summary
@@ -48,18 +32,13 @@ NewTactic specialize
 
 Introduction
 "
-Welcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the
-number itself divide. In this game:
-
-`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.
-
 A famous mathematician was once asked for an example of a prime number. He took `57`.
 Show him that it is not one.
 
-You have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.
+To calculate with numbers you need the `decide` tactic. It is taught in Algorithm World.
 
 There is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have
-`h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57` and `h3 : 3 ∣ 57`, then `specialize h2 3 h3` puts the number and the proof in: `h2` becomes `3 = 1 ∨ 3 = 57`.
+`h2 : ∀ a, a ∣ 10 → a = 1 ∨ a = 10` and `h3 : 5 ∣ 10`, then `specialize h2 5 h3` puts the number and the proof in: `h2` becomes `5 = 1 ∨ 5 = 10`.
 
 Try without `norm_num`.
 "

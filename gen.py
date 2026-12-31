@@ -184,8 +184,7 @@ This tactic is made up for this game: there is no `claude` tactic in Lean or Mat
 prove Fermat's Last Theorem in this game, much like in real life: in September 2026, Fermat's Last Theorem was proved
 in Lean by Claude.
 
-It costs 666 coins and goes on sale once the Temple of Primes is complete. It works in the game's levels only,
-not in the sandbox. A proof that uses it scores a quarter of the points for its steps, with no under-par bonus and no PERFECT: 25 of 100 at most. Only Fermat's Last Theorem scores in full.''',
+It costs 666 coins and goes on sale once the Temple of Primes is complete.''',
  'assumption': '''## Summary
 
 `assumption` closes the goal if one of your hypotheses is exactly what is asked. You need not say which one.
@@ -250,11 +249,37 @@ If none is, the whole step fails and nothing changes.
 Bought in the shop. It costs no style marks and no bonus.''',
 }
 for _k, _v in SHOP_DOCS.items(): DOCS['TacticDoc:' + _k] = {'text': _v}
+# definitions that the original explains in its levels only: level -> name, text
+MORE_DEFS = {'pred_succ': ('pred', '''`pred n` is the number before `n`:
+
+* `pred 0 := 7`
+* `pred (succ n) := n`
+
+There is no number before `0`, so `pred 0` could be anything. The theorem `pred_succ n` says that `pred (succ n) = n`.'''),
+ 'is_zero_succ': ('is_zero', '''`is_zero n` is a statement about `n`:
+
+* `is_zero 0 := True`
+* `is_zero (succ n) := False`
+
+The theorems `is_zero_zero` and `is_zero_succ n` say so.''')}
+for _k, _v in MORE_DEFS.values(): DOCS['DefinitionDoc:' + _k] = {'text': _v}
 def doc_id(kind, name):
     k = f'{kind}:{name}'
     if k not in DOCS: return 0xFFFF
     return T('D:' + k, DOCS[k]['text'])
 
+DOCS['ShopDoc:sandbox'] = {'text': '''Here you write your own Lean, a subset of Lean 4:
+
+* definitions, inductive types, structures, `match`, recursion, universes, namespaces, notation
+* theorems, with about 40 tactics
+* `#check`, `#reduce`, `#eval`, `#print axioms`
+
+Missing: type classes, macros, Mathlib, mutual and nested inductive types.
+
+A Lean 4 kernel on this Game Boy checks everything. That can take minutes.
+
+The levels have a Lean of their own, made for menus and for speed: only natural numbers and logic, and each tactic checks its own step, without a kernel.'''}
+TEXT_SANDBOX = T('D:ShopDoc:sandbox', DOCS['ShopDoc:sandbox']['text'])
 TEXT_PACK1, TEXT_PACK2 = T('D:ShopDoc:simp-pack-1', _pack(0)), T('D:ShopDoc:simp-pack-2', _pack(1))
 
 # ---------------------------------------------------------------- lemmas (newest first, same order as replay)
@@ -279,7 +304,6 @@ TAC_DEFINE = {'rfl': 'RFL', 'rw': 'RW', 'nth_rewrite': 'NTH', 'induction': 'INDU
 
 # ---------------------------------------------------------------- levels, hints
 MENU = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'Adv. Addition', 'Inequality', 'Adv. Mult.', 'Algorithm', 'Divisibility', 'Primes']
-SHORT = ['Tut', 'Add', 'Mul', 'Pow', 'Imp', 'AdvAdd', '≤', 'AdvMul', 'Alg', 'Div', 'Prime']
 level_rows, hint_rows, anchors = [], [], {}
 HIDDEN = {}
 SOLUTIONS, GIVEN = {}, {}          # the reference proofs; the official ones, without `repeat` for what is there several times: what a level needs and its style go by these
@@ -308,11 +332,11 @@ lemma_docs = [doc_id('TheoremDoc', n) for n, _ in lem_sorted]
 tactic_docs = [doc_id('TacticDoc', t) for t in GB_TACTICS]
 DEFS = []
 for i, l in enumerate(LEVELS):
-    for dn in l['src'].get('newdef', []):
+    for dn in l['src'].get('newdef', []) + [d for t, (d, _) in MORE_DEFS.items() if t in l['newthm']]:
         if dn not in [x[0] for x in DEFS]: DEFS.append((dn, i, doc_id('DefinitionDoc', dn)))
 DEF_LABEL = {'MyNat': 'ℕ', 'Add': 'a+b', 'Mul': 'a*b', 'Pow': 'a^b',
              'Ne': 'a≠b', 'LE': 'a≤b', 'LT': 'a<b',
-             'Dvd': 'a∣b', 'factorial': 'n!', 'prime': 'prime p'}
+             'Dvd': 'a∣b', 'factorial': 'n!', 'prime': 'prime p', 'pred': 'pred n', 'is_zero': 'is_zero n'}
 
 # ---------------------------------------------------------------- par & difficulty (stars)
 from bosses import BOSS, SUBBOSS
@@ -327,7 +351,7 @@ for i, l in enumerate(LEVELS):
 F_REV, F_AT, F_GEN, F_SHOP, F_RULE, F_KEY0 = 1 << 23, 1 << 24, 1 << 25, 1 << 26, 1 << 27, 1 << 28
 # Read by hand: instructions of a level that the features do not show. A rule is kept or broken as a whole (style_features in house.c)
 R_NOIND, R_ALLREV, R_GOAL, R_BYHAND, R_FIRST = 1, 2, 3, 4, 5
-NO_NORM = [i for i, l in enumerate(LEVELS) if l['title'] in ('dvd_refl', 'dvd_zero', 'dvd_mul_right', 'Not prime', 'Two is prime')]; assert len(NO_NORM) == 5
+NO_NORM = [i for i, l in enumerate(LEVELS) if l['title'] in ('dvd_refl', 'dvd_zero', 'dvd_mul_right', 'One is not prime', 'Not prime', 'Two is prime')]; assert len(NO_NORM) == 6
 RULES = {'rewriting backwards': R_ALLREV,         # "this time by changing succ (succ 0) into 2"
          'Precision rewriting': R_FIRST,          # "tell Lean to change c + 0 first by giving add_zero an explicit input"
          'add_mul': R_NOIND,                      # "there's a trick which avoids" induction
@@ -381,15 +405,16 @@ for i, l in enumerate(LEVELS):
 
 # ---------------------------------------------------------------- emit text banks
 BANK_SIZE = 16384 - 64
+TEXT_BANKS = [4, 5, 6, 7, 11, 19, 1]
+ROOM = {19: 7600, 1: 2900}          # other things are there, too
 banks = [[]]; used = [0]
 text_loc = []
 for tid, b in enumerate(TEXTS):
     sz = len(b) + 1
-    if used[-1] + sz > BANK_SIZE:
+    if used[-1] + sz > ROOM.get(TEXT_BANKS[len(banks) - 1], BANK_SIZE):
         banks.append([]); used.append(0)
     banks[-1].append(tid); used[-1] += sz
     text_loc.append(len(banks) - 1)
-TEXT_BANKS = [4, 5, 6, 7, 11, 19, 20, 21]
 TEXT_IDX_BANK = 15     # ROM banks 8-10 hold code/fonts, 16+ the sandbox
 assert len(banks) <= len(TEXT_BANKS)
 import glob, os
@@ -399,7 +424,7 @@ for bi, tids in enumerate(banks):
         f.write(f'#pragma bank {TEXT_BANKS[bi]}\n#include <stdint.h>\n')
         for tid in tids:
             f.write(f'const uint8_t TX{tid}[] = {cstr_bytes(TEXTS[tid])};\n')
-NBANKS_USED = TEXT_BANKS[len(banks) - 1] + 1
+NBANKS_USED = max(TEXT_BANKS[:len(banks)]) + 1
 
 # ---------------------------------------------------------------- data.h / data.c
 def carr(b): return '{' + ','.join(str(x) for x in b + [0]) + '}'
@@ -423,7 +448,7 @@ H = f'''// generated by gen.py
 #define NWORLDS {len(WORLDS)}
 #define NTACTICS {len(GB_TACTICS)}
 #define NHINTS {len(hint_rows)}
-#define TEXT_GAME {TEXT_GAME}\n#define TEXT_PACK1 {TEXT_PACK1}\n#define TEXT_PACK2 {TEXT_PACK2}
+#define TEXT_GAME {TEXT_GAME}\n#define TEXT_PACK1 {TEXT_PACK1}\n#define TEXT_PACK2 {TEXT_PACK2}\n#define TEXT_SANDBOX {TEXT_SANDBOX}
 #define TEXT_IDX_BANK {TEXT_IDX_BANK}
 #define F_REV (1UL << 23)
 #define F_AT (1UL << 24)
@@ -451,7 +476,7 @@ typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t i
 typedef struct { uint8_t world, num; const char *title; const char *thm; uint8_t nvars; const char *vars;
   uint8_t nh; const char *hnames; const uint8_t *hyps; const uint8_t *goal; uint16_t intro, concl; uint8_t hint0, nhint; uint8_t par, diff; } Level;
 typedef struct { uint16_t anchor; uint16_t text; uint8_t hidden; } Hint;
-typedef struct { const char *name; const char *shortname; const char *mname; uint8_t first, count; uint16_t prereq; uint16_t intro; } World;
+typedef struct { const char *name; const char *mname; uint8_t first, count; uint16_t prereq; uint16_t intro; } World;
 extern const TextRef text_table[];
 extern const Lemma lemmas[NLEMMAS];
 extern const Level levels[NLEVELS];
@@ -460,8 +485,6 @@ extern const World worlds[NWORLDS];
 extern const char * const tactic_names[NTACTICS];
 #define NDEFS ''' + str(len(DEFS)) + '''
 typedef struct { const char *name; uint8_t intro; uint16_t doc; } Def;
-extern const Def defs[NDEFS];
-uint8_t def_available(uint8_t d, uint8_t lvl);
 extern const uint8_t font1bpp[1024];
 uint8_t lemma_available(uint8_t i, uint8_t lvl);
 extern const uint8_t *done_flags;
@@ -519,12 +542,12 @@ for wi, w in enumerate(WORLDS):
     cnt = len(w['levels'])
     mask = sum(1 << v for v in RP.PREREQ[wi])
     wt = {'≤ World': 'Inequality World'}.get(w['title'], w['title'])
-    C.append(f'  {{{inline_str(final(f"W{wi}T", wt))}, {inline_str(SHORT[wi])}, {inline_str(final(f"W{wi}M", MENU[wi]))}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
+    C.append(f'  {{{inline_str(final(f"W{wi}T", wt))}, {inline_str(final(f"W{wi}M", MENU[wi]))}, {first}, {cnt}, {mask}, {world_intro[wi]}}},')
     first += cnt
 C.append('};')
 C.append('const char * const tactic_names[NTACTICS] = {' + ','.join(inline_str(TAC_LABEL(t)) for t in GB_TACTICS) + '};')
 assert tactic_docs == list(range(tactic_docs[0], tactic_docs[0] + len(tactic_docs))) and set(RP.HIDDEN_TACTICS) == {'xyzzy'}, 'TACTIC_DOC, TACTIC_HIDDEN'
-C.append('const Def defs[NDEFS] = {' + ','.join(f'{{{inline_str(DEF_LABEL.get(n, n))},{i},{d}}}' for n, i, d in DEFS) + '};')
+open(OUT + 'defs.h', 'w').write('/* generated by gen.py: the definitions (for house.c, in its bank) */\nstatic ' + 'const Def defs[NDEFS] = {' + ','.join(f'{{{inline_str(DEF_LABEL.get(n, n))},{i},{d}}}' for n, i, d in DEFS) + '};' + '\n')
 tac_intro = [RP.TAC_INTRO.get(t, 255) for t in GB_TACTICS]
 C.append('static const uint8_t tac_intro[NCORE_TAC] = {' + ','.join(map(str, tac_intro[:NCORE_TAC])) + '};')
 dis = []
@@ -605,7 +628,6 @@ uint8_t lemma_available(uint8_t i, uint8_t lvl) {{
     return 1;
 }}
 const uint32_t world_req_tacs[] = {{{','.join('%dUL' % _world_req(wi) for wi in range(len(WORLDS)))}}};
-uint8_t def_available(uint8_t d, uint8_t lvl) {{ return avail_item(defs[d].intro, 0, lvl); }}
 ''')
 open(OUT + 'data.c', 'w').write('\n'.join(C) + '\n')
 DATA9_CODE = r'''static uint8_t can_rebuild(uint8_t li, uint8_t lvl, uint8_t depth) {

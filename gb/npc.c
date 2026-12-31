@@ -15,7 +15,13 @@ static void load(uint8_t slot, uint8_t n, const uint8_t *src) {
     for (; n; n -= 2, slot += 2, src += 32) { far_copy(b, src, 32, NPC_BANK); set_sprite_data(slot, 2, b); }
 }
 uint8_t npc_left;
-static const uint8_t *figure(uint8_t w) { return npc_fig[npc_left && w != NPC_ROAD ? w - NPC_SB + 16 : w]; }
+static const uint8_t *figure(uint8_t w) {
+    uint8_t k = w;
+    if (npc_left == 1 && w != NPC_ROAD) k = w - NPC_SB + 16;
+    else if (npc_left == 2) k = w == NPC_SB ? 20 : 18;
+    else if (npc_left == 3) k = w == NPC_CLAUDE ? 21 : 19;
+    return npc_fig[k];
+}
 void npc_load(uint8_t w) BANKED { load(NPC_SLOT, 8, figure(w)); }
 void npc_frame(uint8_t w, uint8_t f) BANKED { load(NPC_SLOT, 4, figure(w) + (f ? 64 : 0)); }
 uint8_t talk_tight;

@@ -29,7 +29,7 @@ gb.press('down', 20); go('select'); check('SELECT: backwards', '←' in gb.text(
 t = gb.text(); gb.p.button_press('select'); gb.tick(80); gb.p.button_release('select'); gb.tick(60); check('SELECT held: help', gb.text()[1:11] != t[1:11], gb.text())
 gb.press('b', 60); check('  and back, same place, same direction', gb.text() == t, gb.text())
 # ---- the list of tactics, numbers, the name of a new fact
-L = 99; drive2.CUR_WORLD[0] = RP.LEVELS[L]['world']; gb = gb_with_progress(L); goto_level(gb, L); P = Player(gb); P.level_start(); av = gb_avail(L)
+L = 100; drive2.CUR_WORLD[0] = RP.LEVELS[L]['world']; gb = gb_with_progress(L); goto_level(gb, L); P = Player(gb); P.level_start(); av = gb_avail(L)
 while not gb.has('A:tactic'): gb.press('b', 40)
 gb.press('a', 40); t = gb.text(); check('the tactics offer their help', 'SEL:doc' in t[13] and t[14].startswith('►'), t)
 gb.press('down', 20); t = gb.text(); n = drive2.tac_row(gb)[0]; gb.press('select', 60); check('SELECT: its page', gb.text()[0].strip() == n and gb.has('Summary'), gb.text())

@@ -5,7 +5,7 @@ import art.people as P
 from gen import enc
 import re
 W, H = 15, 5            # a page of talk: letters, lines
-from npcs import NPC, OFFER, GREGOR_ROAD, SAYINGS_K, SAYINGS_G, SANDBOX as PRICE
+from npcs import NPC, OFFER, GREGOR_ROAD, SAYINGS_K, SAYINGS_G, HELP_K, HELP_G, SANDBOX as PRICE
 FF, NL = 255, 254
 HYPHEN = {'indistinguishable': 'indistinguish-able'}          # words of more than 15 letters
 def page(t):
@@ -59,8 +59,9 @@ def talk(i, k):
     return pages(t if type(t) is list else [t], nm)
 nums = lambda v: ','.join(map(str, v))
 def fig_tiles(c): return [t for r in tiles_of(c) for t in r]
-SAY = [[pages([t], n) for t in l] for n, l in (('Herr K.', SAYINGS_K), ('Gregor', SAYINGS_G))]
-assert not any(FF in t for l in SAY for t in l), [x for l, y in zip(SAY, (SAYINGS_K, SAYINGS_G)) for t, x in zip(l, y) if FF in t]          # one screen each
+SAY = [[pages([t], n) for t in l] for n, l in (('Herr K.', SAYINGS_K + HELP_K), ('Gregor', SAYINGS_G + HELP_G))]          # by chance, then what is useful, in turn
+NSAY = len(SAYINGS_K), len(SAYINGS_G)
+assert not any(FF in t for l, k in zip(SAY, NSAY) for t in l[:k]), [x for l, y in zip(SAY, (SAYINGS_K, SAYINGS_G)) for t, x in zip(l, y) if FF in t]          # one screen each; the useful ones may take two
 def sayings():
     """what Herr K. and Gregor say by chance: in two banks, and the function that takes one"""
     longest = max(max(map(len, SAY[0])) + len(talk(12, 1)), max(map(len, SAY[1])) + max(len(talk(13, 3)), len(talk(13, 4)))); assert longest <= 230, longest
@@ -70,13 +71,19 @@ def sayings():
             for i, t in enumerate(SAY[k]): o.write(f'static const uint8_t s{i}[] = {{{nums(t)}}};\n')
             o.write(f'const uint8_t *const say_{"kg"[k]}[{len(SAY[k])}] = {{' + ', '.join(f's{i}' for i in range(len(SAY[k]))) + '};\n')
             if not k: o.write(f'''extern const uint8_t *const say_g[];
-/* one of them, but not the same twice in a row; ends with 0. Returns how long it is. */
+/* one of them by chance, but not the same twice in a row; every second time a useful one, one after the other. Ends with 0. Returns how long it is. */
 uint8_t saying(uint8_t *to, uint8_t who) BANKED {{
-    static uint8_t last[2];
-    uint8_t n = (uint8_t)(DIV_REG + sys_time) % (who ? {len(SAY[1]) - 1} : {len(SAY[0]) - 1}), b = who ? 23 : 25;
+    static uint8_t last[2], turn[2], next[2];
+    uint8_t n, k = who ? {NSAY[1]} : {NSAY[0]}, b = who ? 23 : 25;
     const uint8_t *p;
-    if (n >= last[who]) n++;
-    last[who] = n;
+    if (turn[who] ^= 1) {{
+        n = (uint8_t)(DIV_REG + sys_time) % (k - 1);
+        if (n >= last[who]) n++;
+        last[who] = n;
+    }} else {{
+        n = k + next[who];
+        if (++next[who] == (who ? {len(HELP_G)} : {len(HELP_K)})) next[who] = 0;
+    }}
     far_copy(&p, (who ? say_g : say_k) + n, 2, b);
     for (n = 0; ; n++) {{ far_copy(to + n, p + n, 1, b); if (!to[n]) return n; }}
 }}
@@ -96,8 +103,8 @@ def main():
         for (nm, *_), l in zip(NPC, OFFER):
             l = paged(nm, l); assert all(ord(c) < 127 for c in l)
             f.write(f'    "{l}",\n')
-        f.write('};\nconst uint8_t npc_fig[18][128] = {\n')
-        for a, b in [(P.fig(s), P.bob(P.fig(s))) for s in P.FIG] + [(P.fig(P.DOG['sit0']), P.fig(P.DOG['sit1']))] + [(P.fig(s), P.bob(P.fig(s))) for s in P.LEFT]:
+        f.write('};\nconst uint8_t npc_fig[22][128] = {\n')
+        for a, b in [(P.fig(s), P.bob(P.fig(s))) for s in P.FIG] + [(P.fig(P.DOG['sit0']), P.fig(P.DOG['sit1']))] + [(P.fig(s), P.bob(P.fig(s))) for s in P.LEFT] + [(P.fig(P.BACK[0]), P.fig(P.BACK[1])), (P.flipped(P.fig(P.LEFT[1])), P.flipped(P.bob(P.fig(P.LEFT[1])))), (P.fig(P.BACK_K[0]), P.fig(P.BACK_K[1])), (P.looks_right(P.fig(P.FIG[14])), P.bob(P.looks_right(P.fig(P.FIG[14]))))]:
             f.write('{' + ',\n'.join(nums(t) for t in fig_tiles(a) + fig_tiles(b)) + '},\n')
         f.write('};\nconst uint8_t npc_face[17][256] = {\n' + ''.join('{' + ',\n'.join(nums(t) for t in fig_tiles(c())) + '},\n' for c in P.FACES) + '};\n')
         f.write('''/* the price goes where the text has ## */

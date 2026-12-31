@@ -5,7 +5,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.
 from sandbox.gen_levels import OUT, WORLDS
 W = 20
 ORDER = WORLDS[:5] + ['Algorithm'] + [w for w in WORLDS[5:] if w != 'Algorithm']         # (Advanced Addition needs it)
-SPECIAL = {'exists_prime_factor': 'prime_factor'}
+SPECIAL = {'exists_prime_factor': 'prime_factor', 'two_le_fact_add_one': 'two_le_fact'}
 def short(n): return SPECIAL.get(n) or (n.replace('succ', 'S').replace('zero', '0') if len(n) > 15 else n)
 
 

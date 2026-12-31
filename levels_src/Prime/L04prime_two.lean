@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L02eq_of_prime_dvd
+import Game.Levels.Prime.L03eq_of_prime_dvd
 
 World "Prime"
-Level 3
+Level 4
 Title "Two is prime"
 
 TheoremTab "prime"
@@ -17,7 +17,7 @@ Introduction
 Now let's prove that a number *is* prime. `2`, for example.
 
 It has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they
-are too big: remember `dvd_bounds`.
+are too big.
 
 Try without `norm_num`.
 "
@@ -28,7 +28,8 @@ Statement prime_two : prime 2 := by
   · exact le_refl 2
   · intro a
     intro ha
-    Hint "`dvd_bounds` needs to know that `2 ≠ 0`. Start with `have h2 : 2 ≠ 0`."
+    Hint "How big can a divisor of `2` be? Divisibility World has a lemma for that: `dvd_bounds`."
+    Hint (hidden := true) "`dvd_bounds` needs to know that `2 ≠ 0`. Start with `have h2 : 2 ≠ 0`."
     have h2 : 2 ≠ 0
     · tauto
     Hint (hidden := true) "`have k := dvd_bounds {a} 2 {ha} {h2}`"

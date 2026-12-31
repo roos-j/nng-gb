@@ -1,6 +1,6 @@
 // The library: tactics, theorems and definitions that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 100, 47 texts
+// Natural Number Game Boy, build 101, 52 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -118,7 +118,7 @@ claude asks Claude to prove the goal. If the goal can be proved, Claude writes t
 
 This tactic is made up for this game: there is no claude tactic in Lean or Mathlib. But it is the only known way to prove Fermat's Last Theorem in this game, much like in real life: in September 2026, Fermat's Last Theorem was proved in Lean by Claude.
 
-It costs 666 coins and goes on sale once the Temple of Primes is complete. It works in the game's levels only, not in the sandbox. A proof that uses it scores a quarter of the points for its steps, with no under-par bonus and no PERFECT: 25 of 100 at most. Only Fermat's Last Theorem scores in full.
+It costs 666 coins and goes on sale once the Temple of Primes is complete.
 
 ### tactic.assumption
 Summary
@@ -243,12 +243,41 @@ dvd_one: a ∣ 1 → a = 1
 
 Then simp uses them by itself, whatever else you give it.
 
+### shop.sandbox
+Here you write your own Lean, a subset of Lean 4:
+
+- definitions, inductive types, structures, match, recursion, universes, namespaces, notation
+- theorems, with about 40 tactics
+- #check, #reduce, #eval, #print axioms
+
+Missing: type classes, macros, Mathlib, mutual and nested inductive types.
+
+A Lean 4 kernel on this Game Boy checks everything. That can take minutes.
+
+The levels have a Lean of their own, made for menus and for speed: only natural numbers and logic, and each tactic checks its own step, without a kernel.
+
 //////// Definitions ////////
 
 ### definition.LT
 a < b is notation for S a ≤ b.
 
 So everything that works with ≤ works with <. If your goal is a < b then you can use a number, and if h : a < b then cases h gives you hc : b = S a + c.
+
+### definition.pred
+pred n is the number before n:
+
+- pred 0 := 7
+- pred (S n) := n
+
+There is no number before 0, so pred 0 could be anything. The theorem pred_succ n says that pred (S n) = n.
+
+### definition.is_zero
+is_zero n is a statement about n:
+
+- is_zero 0 := True
+- is_zero (S n) := False
+
+The theorems is_zero_zero and is_zero_succ n say so.
 
 ### definition.Dvd
 a ∣ b is notation for ∃ c, b = a * c. Read it as "a divides b".
@@ -321,6 +350,9 @@ fact_ne_zero n is a proof that n ! ≠ 0.
 ### theorem.dvd_fact
 dvd_fact a n is a proof that if 1 ≤ a and a ≤ n then a ∣ n !.
 
+### theorem.not_prime_one
+not_prime_one is a proof that 1 is not prime.
+
 ### theorem.eq_of_prime_dvd
 eq_of_prime_dvd p q is a proof that if p and q are prime and p ∣ q then p = q.
 
@@ -335,6 +367,9 @@ prime_or_dvd n is a proof that if 2 ≤ n then n is prime or has a divisor a wit
 
 ### theorem.exists_prime_factor
 exists_prime_factor n is a proof that if 2 ≤ n then n has a prime factor.
+
+### theorem.two_le_fact_add_one
+two_le_fact_add_one n is a proof that 2 ≤ n ! + 1.
 
 ### theorem.infinite_primes
 infinite_primes n is a proof that there is a prime p with n ≤ p.

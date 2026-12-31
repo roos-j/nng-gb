@@ -15,8 +15,6 @@ TheoremDoc MyNat.dvd_trans as "dvd_trans" in "∣"
 Introduction
 "
 Divisibility is transitive: if `a ∣ b` and `b ∣ c` then `a ∣ c`.
-
-Take both hypotheses apart with `cases`.
 "
 
 Statement dvd_trans (a b c : ℕ) (h1 : a ∣ b) (h2 : b ∣ c) : a ∣ c := by

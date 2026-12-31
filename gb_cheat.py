@@ -62,7 +62,7 @@ def still(gb):
     for _ in range(60):
         gb.tick(60)
         if gb.p.memory[0xFF4A] == 80: gb.press('a', 60)
-        elif '/101' in gb.hud()[1] or '%' in gb.hud()[1] or '\t0/' in gb.hud()[1]: break
+        elif '/103' in gb.hud()[1] or '%' in gb.hud()[1] or '\t0/' in gb.hud()[1]: break
     gb.tick(300)
 gb.press('right', 200); still(gb); check('an arrow that leads nowhere wins the world, with all of its coins', world(gb, 0) == [100] * len(world(gb, 0)) and all(money(gb, 0)), gb)
 check('  and Addition is open', gb.p.memory[0, 0xA010 + 256 + 13 + 2 * N] & 2, gb); print(gb.hud())
@@ -82,7 +82,7 @@ gb.tick(60); gb.press('down', 20); gb.press('a', 600); check('it belongs to the 
 # ---- every world has an arrow that leads nowhere; Fermat's Last Theorem comes when all the rest of Power World is perfect, and then the credits
 def at_world(w):
     gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
-    d = [ord(c) for c in 'NGBFTRY'] + [0] * 6 + [50] * N + [5] * N + [0xFF, 0x0F, w, 0, 0xFF, 0xFF if w != 3 else 0x7F]
+    d = [ord(c) for c in 'NGBGTRY'] + [0] * 6 + [50] * N + [5] * N + [0xFF, 0x0F, w, 0, 0xFF, 0xFF if w != 3 else 0x7F]
     F = [i for i, l in enumerate(RP.LEVELS) if l['world'] == 3][-1]
     if w == 3: d[13 + F] = 0
     for i, b in enumerate(d + [0] * (256 - len(d))): m[0, 0xA110 + i] = b

@@ -17,7 +17,8 @@
 Save sv;
 uint8_t cur_slot;
 static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
-static uint8_t *slot_ext(uint8_t s) { return SRAM + 0x310 + (uint16_t)s * EXT_STRIDE; }
+static uint8_t *slot_ext(uint8_t s) { return SRAM + EXT_AT + (uint16_t)s * 128; }
+typedef char save_fits[SAVE_MAIN <= 256 && SAVE_EXT <= 128 ? 1 : -1];
 uint16_t wallet_of(const Save *s) BANKED {
     int16_t c = (s->met & MET_DOG ? DOG_COINS : 0) + START_COINS;
     for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i];
@@ -61,17 +62,17 @@ uint8_t slot_read(uint8_t s, Save *out) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     r = slot_addr(s);
     memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > 'F') ok = 0;
-    else if (r[3] == 'F') { memcpy(out, r, SAVE_MAIN); memcpy(out->best, slot_ext(s), SAVE_EXT); }
+    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > SAVE_VERSION) ok = 0;
+    else if (r[3] == SAVE_VERSION) { memcpy(out, r, SAVE_MAIN); memcpy(out->away, slot_ext(s), SAVE_EXT); }
     else convert(s, out);
     DISABLE_RAM;
-    out->magic[3] = 'F';
+    out->magic[3] = SAVE_VERSION;
     if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
     return ok;
 }
 void slot_write_to(uint8_t s, const Save *in) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
-    memcpy(slot_ext(s), in->best, SAVE_EXT);          /* first: the main part's version byte makes it count */
+    memcpy(slot_ext(s), in->away, SAVE_EXT);          /* first: the main part's version byte makes it count */
     memcpy(slot_addr(s), in, SAVE_MAIN);
     DISABLE_RAM;
 }

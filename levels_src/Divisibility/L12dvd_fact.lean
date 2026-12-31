@@ -16,8 +16,7 @@ Introduction
 "
 Every number from `1` to `n` divides `n !`. Induct on `n`.
 
-In the inductive step you know `a ≤ succ d`. Take it apart with
-`cases`: either `a = succ d`, or `a ≤ d` and the inductive hypothesis applies.
+In the inductive step you know `a ≤ succ d`: either `a = succ d`, or `a ≤ d` and the inductive hypothesis applies.
 "
 
 Statement dvd_fact (a n : ℕ) (h1 : 1 ≤ a) (h2 : a ≤ n) : a ∣ n ! := by

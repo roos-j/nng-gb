@@ -92,7 +92,7 @@ def order():
         out += [f'W{w}T', f'W{w}M', f'W{w}']
         for i, l in enumerate(G.LEVELS):
             if l['world'] == w: out += [f'L{i}T', f'L{i}I'] + sorted((k for k in log if re.match(rf'L{i}H\d', k)), key=lambda k: int(k.split('H')[1])) + [f'L{i}C']
-    for kind, names in (('TacticDoc', G.GB_TACTICS), ('ShopDoc', ('simp-pack-1', 'simp-pack-2')), ('DefinitionDoc', [d[0] for d in G.DEFS]), ('TheoremDoc', sorted(G.RP.LEMMAS, key=lambda n: G.RP.LEMMAS[n].intro))):
+    for kind, names in (('TacticDoc', G.GB_TACTICS), ('ShopDoc', ('simp-pack-1', 'simp-pack-2', 'sandbox')), ('DefinitionDoc', [d[0] for d in G.DEFS]), ('TheoremDoc', sorted(G.RP.LEMMAS, key=lambda n: G.RP.LEMMAS[n].intro))):
         out += [k for k in (f'D:{kind}:{n}' for n in names) if k in log]
     assert set(out) == set(log), set(out) ^ set(log)
     return out
@@ -101,8 +101,8 @@ def order():
 WHO = ['zorn', 'rieux', 'mueller', 'sensei', 'count', 'lionheart', 'epsilon', 'merlin', 'thane', 'max-pain', 'octavia', 'bors', 'herr-k', 'gregor', 'claude', 'dog', 'alfons']
 PLACE = ['Tutorial World', 'Addition World', 'Multiplication World', 'Power World', 'Implication World', 'Advanced Addition World', 'Inequality World', 'Advanced Multiplication World', 'Algorithm World', 'Divisibility World',
          'Temple of Primes', 'the road block at the beginning', 'before the sandbox', 'on the road to Advanced Multiplication World', 'comes once the Temple is complete', 'after Addition World', 'the shop']
-SPECIAL = {'herr-k': {'sayings': ('sayings', 'one by chance every time; an empty line separates them. Adapted from literature'), 'talk2': ('offer', 'after one of the sayings; adapted from literature'), 'greeting': ('paid', 'adapted from literature')},
-           'gregor': {'sayings': ('sayings', 'one by chance every time; an empty line separates them. Adapted from literature'), 'greeting': ('blocked-by-inequality', 'he blocks the road: Inequality World is not complete'),
+SPECIAL = {'herr-k': {'sayings': ('sayings', 'one by chance, every second time; an empty line separates them. Adapted from literature'), 'talk2': ('offer', 'after one of the sayings; adapted from literature'), 'greeting': ('paid', 'adapted from literature')},
+           'gregor': {'sayings': ('sayings', 'one by chance, every second time; an empty line separates them. Adapted from literature'), 'greeting': ('blocked-by-inequality', 'he blocks the road: Inequality World is not complete'),
                       'complete': ('blocked-by-multiplication', 'he blocks the road: Multiplication World is not complete'), 'on-the-way-up': ('on-the-way-up', 'once: he runs after the hero on the first way up to Divisibility World')},
            'claude': {'talk1': ('visit', '')}, 'dog': {'talk1': ('visit', 'an empty line separates the pages')}, 'bors': {'talk1': ('halt', '')}}
 SHOP = (['first-visit', 'later-visit', 'everything-sold', 'already-yours'] + ['sold.' + x for x in G.SHOP_TACTICS + ['simp-pack-1', 'simp-pack-2']]
@@ -121,7 +121,7 @@ def people():
     for i, p in enumerate(tree['NPC'].elts):
         nm, _, chat, greet, done = p.elts; w = WHO[i]; rows = [('name', nm)] + [(f'talk{k + 1}', c) for k, c in enumerate(chat.elts)] + [('greeting', greet), ('complete', done)]
         if i < 11: rows.append(('offers-a-hint', tree['OFFER'].elts[i]))
-        if w in ('herr-k', 'gregor'): rows.append(('sayings', tree['SAYINGS_K' if w == 'herr-k' else 'SAYINGS_G']))
+        if w in ('herr-k', 'gregor'): rows += [('sayings', tree['SAYINGS_K' if w == 'herr-k' else 'SAYINGS_G']), ('useful', tree['HELP_K' if w == 'herr-k' else 'HELP_G'])]
         if w == 'gregor': rows.append(('on-the-way-up', tree['GREGOR_ROAD']))
         for k, n in rows:
             if isinstance(n, ast.Constant) and n.value is None: continue

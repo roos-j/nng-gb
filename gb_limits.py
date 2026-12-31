@@ -61,13 +61,14 @@ check('undo still works', state() == g0 and steps() == 191, (steps(), gb.text())
 for a in RP.run_level(j)[0].actions: P.do(a[:-1], None, a[-1], None); gb.tick(40)
 gb.tick(900); check('and the level can be won', any(x in ' '.join(gb.text()) for x in ('Score', 'SCORE', 'CLEAR', 'Solved', 'steps', 'Try ', 'coins', 'New:')), gb.text()); gb.shot('/tmp/li4.png')
 # ---- the log: what "have h : P := by" opens is indented until it is proved
-j = next(i for i, l in enumerate(RP.LEVELS) if 'Euclid' in l['title']); start(j, 12); gb.tick(60); m = gb.p.memory; n = int(re.search(r'([0-9A-F]{8})\s+_proof_st', open('gb/nng4.map').read())[1], 16)
+j = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == 'Two is prime'); start(j, 7); gb.tick(60); m = gb.p.memory; n = int(re.search(r'([0-9A-F]{8})\s+_proof_st', open('gb/nng4.map').read())[1], 16)
 log = [(bin(m[14, 0xA031 + 50 * k]).count('1'), bytes(m[14, 0xA000 + 50 * k:0xA030 + 50 * k]).split(b'\0')[0].decode('latin1')) for k in range(m[n])]
-check('have ... := by, and its proof indented', log[0][1].startswith('have h2 : ') and log[0][1].endswith(':= by') and [d for d, _ in log] == [0] + [1] * 9 + [0, 0], log)
-check('  on the screen', any(r.startswith('  rfl') for r in gb.text()) and any(r.startswith('cases h2') for r in gb.text()), gb.text())
+k = next(k for k, (_, t) in enumerate(log) if t.endswith(':= by')); d = log[k][0]
+check('have ... := by, and its proof indented', log[k][1].startswith('have h2 : ') and [x for x, _ in log[k:]] == [d, d + 1, d], log)
+check('  on the screen', any(r.startswith('  tauto') for r in gb.text()) and any('have h2 : ' in r for r in gb.text()), gb.text())
 # ---- the first screen: the title and the context from above, the bar from below, more and more of it in every picture
 for op in ('0', '2', '4'):
-    os.environ['OPTS'] = op; i = 95; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']; gb = gb_with_progress(i)
+    os.environ['OPTS'] = op; i = 96; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']; gb = gb_with_progress(i)
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)

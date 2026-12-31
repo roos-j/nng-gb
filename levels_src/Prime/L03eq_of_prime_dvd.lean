@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L01not_prime_57
+import Game.Levels.Prime.L02not_prime_57
 
 World "Prime"
-Level 2
+Level 3
 Title "Two primes"
 
 TheoremTab "prime"
@@ -25,9 +25,8 @@ Statement eq_of_prime_dvd (p q : ℕ) (hp : prime p) (hq : prime q) (h : p ∣ q
   cases h with h h
   · Hint "`{p} = 1` is impossible, since `{p}` is prime."
     rw [h] at hp
-    cases hp with h3 h4
-    Hint (hidden := true) "`2 ≤ 1`: what does `le_one` make of it?"
-    apply le_one at h3
+    Hint (hidden := true) "`apply not_prime_one at {hp}`"
+    apply not_prime_one at hp
     tauto
   · exact h
 

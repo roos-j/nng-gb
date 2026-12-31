@@ -16,6 +16,12 @@ extern uint8_t cur_level;
 #define pb (MM.p.pb)
 uint8_t pbl;
 uint8_t pr_metaq;
+uint8_t pr_off;                             /* the variables of a theorem are a, b, ...; n, o, ... if one of those is behind a quantifier in it */
+static void letters(const uint8_t *e) {
+    uint8_t i, j, n = tlen(e);
+    pr_off = 0;
+    for (i = 0; i < n; i++) if (e[i] == T_EX || e[i] == T_ALL) for (j = 0; j < n; j++) if (e[j] == e[i + 1] - 32 && ISMETA(e[j])) { pr_off = 'n' - 'a'; return; }
+}
 static const uint8_t *pr_sel;               /* this part of the expression is shown light on dark */
 #define C_NOT 20
 static void pch(uint8_t c) { if (pbl < sizeof(pb)) pb[pbl++] = c; }
@@ -39,7 +45,7 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
     else if (t == HOLE_TOK) { pch('_'); r = e + 1; }
     else if (ISNUM(t)) { pnum(e); r = e + tlen(e); }
     else if (ISVAR(t)) { pch(t); r = e + 1; }
-    else if (ISMETA(t)) { if (pr_metaq) pch('?'); pch(t + 32); r = e + 1; }
+    else if (ISMETA(t)) { if (pr_metaq) pch('?'); pch(t + 32 + pr_off); r = e + 1; }
     else if (t >= BTOK && t < BTOK + 5) { pch('a' + t - BTOK); r = e + 1; }
     else if (t == T_TRUE) { pstr("True"); r = e + 1; }
     else if (t == T_FALSE) { pstr("False"); r = e + 1; }
@@ -92,7 +98,7 @@ static const uint8_t *pr(const uint8_t *e, uint8_t ctx, uint8_t right) {
     if (e == pr_sel) for (par = from; par < pbl; par++) pb[par] |= INV;
     return r;
 }
-void render_expr(const uint8_t *e) BANKED { pbl = 0; pr(e, 0, 0); }
+void render_expr(const uint8_t *e) BANKED { pbl = 0; letters(e); pr(e, 0, 0); }
 
 /* ------------------------------------------------------------ term builder */
 /* Formulas are entered from the outside in: first the symbol, then its parts. The palette shows what can stand in the

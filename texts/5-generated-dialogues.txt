@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 100, 121 texts
+// Natural Number Game Boy, build 101, 123 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -270,7 +270,7 @@ This gate was meant only for you. {SANDBOX} coins.
 It takes you in when you come and lets you go when you go.
 
 ### herr-k.sayings
-// one by chance every time; an empty line separates them. Adapted from literature
+// one by chance, every second time; an empty line separates them. Adapted from literature
 It is possible. But not now.
 
 I am powerful. And I am only the lowest guard.
@@ -341,6 +341,21 @@ You need not go out. The world will come to you.
 
 A proof must be the axe for the frozen sea in us.
 
+### herr-k.useful
+Press SELECT on a circle. You may be told what it is about.
+
+B takes back a step. Nobody will hold it against you.
+
+SELECT in a level may bring a hint.
+
+START opens the menu.
+
+Fewer steps, more points. You may repeat any level.
+
+Your library at home has every tactic and theorem.
+
+Move faster by pressing arrow keys twice.
+
 //////// Gregor (on the road to Advanced Multiplication World) ////////
 
 ### gregor.name
@@ -355,7 +370,7 @@ Learn what is less and what is more first.
 Not before you have been to the mill.
 
 ### gregor.sayings
-// one by chance every time; an empty line separates them. Adapted from literature
+// one by chance, every second time; an empty line separates them. Adapted from literature
 One morning I woke up, and my model had changed.
 
 It was no dream. It was overfitting.
@@ -423,6 +438,21 @@ The progress bar has been at 99 since autumn.
 I can only sleep on my right side.
 
 Debugging is a form of prayer.
+
+### gregor.useful
+START on a theorem lets you fill in its inputs yourself.
+
+Too many theorems and tactics? You can unequip them in the library.
+
+Proofs getting long? You can save your draft and return later.
+
+simp can use multiple theorems. Select using START.
+
+You can build have statements faster by copying from context. Press SELECT.
+
+Did you know you can earn bonus coins by completing a level below par?
+
+Want a smaller font? Change it in the settings.
 
 ### gregor.on-the-way-up
 // once: he runs after the hero on the first way up to Divisibility World

@@ -28,8 +28,8 @@ def words(gb):
             else: w += c; sh |= v
     return out
 from drive2 import GLYPHS
-L = 95; gb, P = start(L); av = gb_avail(L); R, _ = RP.run_level(L)
-steps = [(0, 'at the start')] + [(k + 1, a[0]) for k, a in enumerate(R.actions[:7])]
+L = 96; gb, P = start(L); av = gb_avail(L); R, _ = RP.run_level(L)
+steps = [(0, 'at the start')] + [(k + 1, a[0]) for k, a in enumerate(R.actions[:6])]
 for k, name in steps:
     if k: P.do(R.actions[k - 1][:-1], av, R.actions[k - 1][-1], None); gb.tick(60)
     bad = []; w = words(gb); rule = next((r for r, q, _ in w if set(q) == {'─'} or q.startswith('──')), 12)
@@ -37,7 +37,7 @@ for k, name in steps:
         line = [q for q in w if q[0] == r]
         if r == rule: want = ['#'] * len(line)
         elif r < rule: c = next((j for j, q in enumerate(line) if q[1][0] == ':'), None); want = ['#'] * len(line) if line[0][1][0] == '⊢' else ['#' if c is not None and j < c else 'G' for j in range(len(line))]
-        else: want = ['#' if j == 0 or q[1] in ('at', 'with') else 'G' for j, q in enumerate(line)]
+        else: want = ['#' if (j == 0 and gb.text()[r + 1][0] != ' ') or q[1] in ('at', 'with') else 'G' for j, q in enumerate(line)]          # (a line that goes on is indented)
         if [q[2] for q in line] != want: bad.append((line, want))
     check(f'{name}: names, goal and tactics black, the rest grey', not bad, bad)
 shot(gb)

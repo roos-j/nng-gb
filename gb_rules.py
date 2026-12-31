@@ -19,7 +19,7 @@ def play(i, *tacs, k=0):
         gb.tick(200)
     gb.tick(900); return gb, ' '.join(gb.text())
 score = lambda t: int(re.search(r'CLEAR!?\s+(\d+) |PERFECT\+?!\s+(\d+) ', t).group(1) or 100) if re.search(r'CLEAR!?\s+(\d+) |PERFECT\+?!\s+(\d+) ', t) else None
-for t in ('dvd_refl', 'dvd_zero', 'dvd_mul_right', 'Two is prime'):
+for t in ('dvd_refl', 'dvd_zero', 'dvd_mul_right', 'One is not prime', 'Two is prime'):
     gb, x = play(idx(t), 'norm_num'); check(t + ' by norm_num: no style marks', 'Try without norm_num' in x and 'PERFECT' not in x, gb)
 gb, x = play(idx('dvd_refl'), 'claude'); check('claude: a quarter', 'Try without claude' in x and ' 25 ' in x and 'PERFECT' not in x, gb); gb.shot('/tmp/rules1.png')
 gb, x = play(idx('dvd_refl'), 'simp_all'); check('dvd_refl by simp_all: nothing about automation', 'Try without' not in x, gb) if 'CLEAR' in x or 'PERFECT' in x else print('(simp_all does not prove it)')

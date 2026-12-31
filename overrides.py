@@ -70,9 +70,8 @@ O = {
            "Kevin Buzzard, the author of this game, set out to translate the proof by Wiles and Taylor into Lean, a task expected to take many years. In September 2026, Fermat's Last Theorem was proved in Lean by Claude.|None of your tactics will get you there. But maybe there is a place in town that sells something stronger...")],
  'L31C': [("Either that, or you used magic...", "Or rather, Claude did. Either way, it is in Lean now.")],
 # (57 is not on the builder's palette)
- 'L94H3': [('have h3 : 3 ∣ 57', 'have h3 : 3 ∣ 57|You can copy the 57: in the builder, press SELECT, choose a hypothesis with A, and go down to the number.')],
- 'L94I': [('So start with intro h.', 'So start with intro h.|To calculate with numbers you need the decide tactic. It is taught in Algorithm World.')],
- 'L94H5': [('decide can calculate.', 'decide can calculate. It is taught in Algorithm World.')],
+ 'L95H3': [('have h3 : 3 ∣ 57', 'have h3 : 3 ∣ 57|You can copy the 57: in the builder, press SELECT, choose a hypothesis with A, and go down to the number.')],
+ 'L95H5': [('decide can calculate.', 'decide can calculate. It is taught in Algorithm World.')],
  'L80C': [('by clicking on it in the top right.', 'in the Library.')],
  'D:TacticDoc:rw': [(' (changes Ys to Xs; get the back arrow by typing eft or .)', ' (changes Ys to Xs)'),
                     (' (changes Xs to Ys in two hypotheses and the goal; get the ⊢ symbol with |-.)', ' (changes Xs to Ys in two hypotheses and the goal)'),

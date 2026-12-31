@@ -29,7 +29,7 @@ def boot(done, last_world=255):
     gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     N = len(RP.LEVELS)
-    data = [ord(c) for c in 'NGBF'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0xFF, 0x8F, 0, 0, 0] + [0] * 24
+    data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0xFF, 0x8F, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b
     gb.tick(90)
     for _ in range(10):
@@ -43,7 +43,7 @@ gb = boot(done, last_world=2)
 check('the tune of the world map', song(gb) == 'map', gb)
 check('starts at Multiplication', 'Multiplication' in gb.hud()[0], gb)
 gb.press('right', 300)
-check('stops at the fork', gb.hud()[0] == '' and '/101' in gb.hud()[1], gb)
+check('stops at the fork', gb.hud()[0] == '' and '/103' in gb.hud()[1], gb)
 gb.press('up', 400); check('stops at the next fork, too', gb.hud()[0] == '', gb); gb.press('left', 300)
 check('walks through the bend to Implication', 'Implication' in gb.hud()[0], gb)
 done2 = [1 if l['world'] in (0, 1, 2, 3, 4, 5, 6, 7, 8) else 0 for l in RP.LEVELS]

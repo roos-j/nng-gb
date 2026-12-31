@@ -16,7 +16,7 @@ Introduction
 "
 Everything divides zero. What does zero divide? Only itself.
 
-This time you *have* a proof `h : 0 ∣ a`. Take it apart with `cases h with c hc`.
+This time you *have* a proof `h : 0 ∣ a`.
 "
 
 Statement eq_zero_of_zero_dvd (a : ℕ) (h : 0 ∣ a) : a = 0 := by

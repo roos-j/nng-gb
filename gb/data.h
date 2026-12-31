@@ -3,16 +3,16 @@
 #define DATA_H
 #include <stdint.h>
 #include <gb/gb.h>
-#define NLEMMAS 93
-#define NLEVELS 101
-#define NLEVELS_STR "101"
+#define NLEMMAS 95
+#define NLEVELS 103
+#define NLEVELS_STR "103"
 #define LT_LEVEL 61      /* < is there from here on */
 #define FACT_LEVEL 92
-#define LEM_ADD_ZERO 88
-#define LEM_ZERO_ADD 85
-#define LEM_ADD_ASSOC 82
-#define LEM_ADD_LEFT_COMM 25
-#define LEM_ADD_COMM 83
+#define LEM_ADD_ZERO 90
+#define LEM_ZERO_ADD 87
+#define LEM_ADD_ASSOC 84
+#define LEM_ADD_LEFT_COMM 27
+#define LEM_ADD_COMM 85
 #define FLT_LEVEL 31
 /* the levels that explain what rw can do besides rewriting with a theorem as it is: backwards, with inputs, and (after the Tutorial) at a
    hypothesis; and the first one that needs induction ... generalizing */
@@ -22,10 +22,11 @@
 #define GEN_LEVEL 71
 #define NWORLDS 11
 #define NTACTICS 39
-#define NHINTS 177
+#define NHINTS 184
 #define TEXT_GAME 0
-#define TEXT_PACK1 12
-#define TEXT_PACK2 13
+#define TEXT_PACK1 13
+#define TEXT_PACK2 14
+#define TEXT_SANDBOX 12
 #define TEXT_IDX_BANK 15
 #define F_REV (1UL << 23)
 #define F_AT (1UL << 24)
@@ -39,12 +40,12 @@
 #define R_FIRST 5               /* the first rewrite with the key theorem names the variable c */
 #define F_KEY0 (1UL << 28)
 #define NCORE_TAC 25
-#define DRAFT_SIG 0xfb84u          /* other tactics, theorems or levels: older drafts are gone */
-#define TACTIC_DOC(t) (uint16_t)(646 + (t))          /* (bank 0 is full: no tables) */
+#define DRAFT_SIG 0xf5aau          /* other tactics, theorems or levels: older drafts are gone */
+#define TACTIC_DOC(t) (uint16_t)(663 + (t))          /* (bank 0 is full: no tables) */
 #define TACTIC_HIDDEN(t) ((t) == TAC_XYZZY)
 #define NSHOP 14
 #define OWN_PACK1 14          /* bits of shop_owned behind the tactics: the simp packs */
-#define NO_NORM(l) ((l) == 82 || (l) == 83 || (l) == 84 || (l) == 94 || (l) == 96)      /* norm_num does all that these levels are about: automation there */
+#define NO_NORM(l) ((l) == 82 || (l) == 83 || (l) == 84 || (l) == 94 || (l) == 95 || (l) == 97)      /* norm_num does all that these levels are about: automation there */
 #define PRE_ALGO(w) ((w) < 5)      /* the worlds before Algorithm World: simp, simp_add, decide, tauto and trivial are automation there: no style marks, no bonus */
 #define PRE_DIV(w) ((w) < 9)       /* the worlds before Divisibility World: ring, simp_all and norm_num as well */
 #define TAC_RFL 0
@@ -92,17 +93,15 @@ typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t i
 typedef struct { uint8_t world, num; const char *title; const char *thm; uint8_t nvars; const char *vars;
   uint8_t nh; const char *hnames; const uint8_t *hyps; const uint8_t *goal; uint16_t intro, concl; uint8_t hint0, nhint; uint8_t par, diff; } Level;
 typedef struct { uint16_t anchor; uint16_t text; uint8_t hidden; } Hint;
-typedef struct { const char *name; const char *shortname; const char *mname; uint8_t first, count; uint16_t prereq; uint16_t intro; } World;
+typedef struct { const char *name; const char *mname; uint8_t first, count; uint16_t prereq; uint16_t intro; } World;
 extern const TextRef text_table[];
 extern const Lemma lemmas[NLEMMAS];
 extern const Level levels[NLEVELS];
 extern const Hint hints[];
 extern const World worlds[NWORLDS];
 extern const char * const tactic_names[NTACTICS];
-#define NDEFS 10
+#define NDEFS 12
 typedef struct { const char *name; uint8_t intro; uint16_t doc; } Def;
-extern const Def defs[NDEFS];
-uint8_t def_available(uint8_t d, uint8_t lvl);
 extern const uint8_t font1bpp[1024];
 uint8_t lemma_available(uint8_t i, uint8_t lvl);
 extern const uint8_t *done_flags;

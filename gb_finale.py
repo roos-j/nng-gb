@@ -9,9 +9,9 @@ def begin(anim=0, done=None):
     d = (set(range(N)) if done is None else done) | {FLT}
     gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', '/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     s = [100 if i in d else 0 for i in range(N)]
-    data = [ord(c) for c in 'NGBFEMMY'] + [0] * 5 + s + [5 if x else 0 for x in s] + [0xFF, 7, 3, 0, 0xFF, 0x7F, 0, 0, 0xFF, 0xFF] + [0] * 23 + [0] * 4 + [0, 0]
+    data = [ord(c) for c in 'NGBGEMMY'] + [0] * 5 + s + [5 if x else 0 for x in s] + [0xFF, 7, 3, 0, 0xFF, 0x7F, 0, 0, 0xFF, 0xFF] + [0] * 23
     for i, b in enumerate(data): m[0, 0xA110 + i] = b
-    for i in range(130): m[0, 0xA310 + 116 + i] = 0
+    for i in range(128): m[0, 0xA500 + i] = 0
     if not anim: m[0, 0xA000], m[0, 0xA001], m[0, 0xA002], m[0, 0xA003] = 79, 80, 4, 251
     gb.tick(90)
     for _ in range(10):

@@ -1,15 +1,15 @@
 /* generated */
 #include <stdint.h>
-#define SB_NNODES 5052
-#define SB_NNAMES 589
-#define SB_NDECLS 466
+#define SB_NNODES 5058
+#define SB_NNAMES 591
+#define SB_NDECLS 468
 #define SB_NNOTATIONS 22
 #define SB_NODES_BANK 43
-#define SB_NODES_LEN 40416
+#define SB_NODES_LEN 40464
 #define SB_NAMES_BANK 46
-#define SB_NAMES_LEN 7058
+#define SB_NAMES_LEN 7104
 #define SB_DECLS_BANK 47
-#define SB_DECLS_LEN 5634
+#define SB_DECLS_LEN 5654
 #define SB_LITS_BANK 48
 #define SB_LITS_LEN 1
 extern const uint16_t sb_name_off[];

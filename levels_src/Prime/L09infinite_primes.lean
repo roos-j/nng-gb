@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L06exists_prime_factor
+import Game.Levels.Prime.L08two_le_fact_add_one
 
 World "Prime"
-Level 7
+Level 9
 Title "Euclid's theorem"
 
 TheoremTab "prime"
@@ -17,29 +17,15 @@ Introduction
 The final boss: Euclid's theorem. There are infinitely many primes: for every `n` there is
 a prime `p ≥ n`.
 
-Euclid's proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`
-then `p ∣ n !` by `dvd_fact`, so `p ∣ 1` by `dvd_add_right`, so `p = 1`,
-which is not prime. So `n ≤ p`.
-
-(Remember `n !` from Divisibility World?)
-
-First you will need `2 ≤ n ! + 1`.
+Proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`
+then `p ∣ n !`, so `p ∣ 1`, so `p = 1`, which is not prime. So `n ≤ p`.
 "
 
 Statement infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ prime p := by
-  Hint "Start with `have h2 : 2 ≤ n ! + 1`."
-  have h2 : 2 ≤ n ! + 1
-  · Hint "Use `have h1 := fact_ne_zero n`."
-    have h1 := fact_ne_zero n
-    apply one_le_of_ne_zero at h1
-    cases h1 with c hc
-    use c
-    Hint (hidden := true) "`rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]`"
-    rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]
-    rfl
-  Hint "Get a prime factor of `n ! + 1`."
-  apply exists_prime_factor at h2
-  cases h2 with p hp
+  Hint "Every number from `2` on has a prime factor: `exists_prime_factor`. Use it on the right number."
+  Hint (hidden := true) "`have h := exists_prime_factor (n ! + 1) (two_le_fact_add_one n)`"
+  have h := exists_prime_factor (n ! + 1) (two_le_fact_add_one n)
+  cases h with p hp
   cases hp with hp h3
   use p
   Hint "Is `n ≤ p`? Use `by_cases`."

@@ -1,6 +1,11 @@
 import Divisibility
 namespace MyNat
-theorem prime_1 : ¬ prime 57 := by
+theorem not_prime_one : ¬ prime 1 := by
+  intro h
+  cases h with h1 h2
+  apply le_one at h1
+  tauto
+theorem prime_2 : ¬ prime 57 := by
   intro h
   cases h with h1 h2
   have h3 : (3 : MyNat) ∣ 57 := by
@@ -13,8 +18,7 @@ theorem eq_of_prime_dvd (p q : MyNat) (hp : prime p) (hq : prime q) (h : p ∣ q
   apply h2 at h
   cases h with h h
   · rw [h] at hp
-    cases hp with h3 h4
-    apply le_one at h3
+    apply not_prime_one at hp
     tauto
   exact h
 theorem prime_two : prime 2 := by
@@ -91,16 +95,16 @@ theorem exists_prime_factor (n : MyNat) (h : 2 ≤ n) : ∃ p, prime p ∧ p ∣
   constructor
   · exact k4
   exact dvd_trans p a n k5 k1
+theorem two_le_fact_add_one (n : MyNat) : 2 ≤ fact n + 1 := by
+  have h1 := fact_ne_zero n
+  apply one_le_of_ne_zero at h1
+  cases h1 with c hc
+  use c
+  rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]
+  rfl
 theorem infinite_primes (n : MyNat) : ∃ p, n ≤ p ∧ prime p := by
-  have h2 : (2 : MyNat) ≤ fact n + 1 := by
-    have h1 := fact_ne_zero n
-    apply one_le_of_ne_zero at h1
-    cases h1 with c hc
-    use c
-    rw [hc, add_right_comm, ← succ_eq_add_one, ← two_eq_succ_one]
-    rfl
-  apply exists_prime_factor at h2
-  cases h2 with p hp
+  have h := exists_prime_factor (fact n + 1) (two_le_fact_add_one n)
+  cases h with p hp
   cases hp with hp h3
   use p
   by_cases h4 : n ≤ p

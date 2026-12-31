@@ -43,7 +43,7 @@ def report(gb,what,log,i,op,extra=None):
     if extra is not None:
         from PIL import Image; Image.fromarray(extra).resize((320,288),0).save(f'/tmp/mk_{seed}_{bugs}b.png')
 while time.time()-t0<T:
-    i=R.randrange(101); op=R.choice([0,0,0,8,2,10]); os.environ['OPTS']=str(op)
+    i=R.randrange(103); op=R.choice([0,0,0,8,2,10]); os.environ['OPTS']=str(op)
     drive2.CUR_WORLD[0]=RP.LEVELS[i]['world']; gb=gb_with_progress(i); sp=gb.p.register_file.SP
     for a in range(HEAP,sp-40): gb.p.memory[a]=0xA5
     goto_level(gb,i); nlev+=1; log=[]

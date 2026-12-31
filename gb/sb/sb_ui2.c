@@ -129,6 +129,8 @@ static uint8_t skip(uint8_t k, uint8_t sel, uint8_t top, uint8_t more, uint8_t n
 }
 /* vertical menu of n items given by a callback; returns the index or 255 */
 typedef void (*ItemFn)(uint8_t i, char *buf);
+static void file_item(uint8_t i, char *buf);       /* the list of files: there SELECT tells what the sandbox is, and START is for what is the user's own (lm_select) */
+void sandbox_doc(void) BANKED;         /* sb_doc.c */
 static uint8_t list_menu(const char *head, uint8_t n, ItemFn item, uint8_t sel, const char *help) {
     uint8_t top = 0, i;
     char buf[24];
@@ -153,7 +155,8 @@ static uint8_t list_menu(const char *head, uint8_t n, ItemFn item, uint8_t sel, 
         if (k & (J_LEFT | J_RIGHT)) sel = skip(k, sel, top, 13, n);
         lm_select = 0;
         if (k & J_A) { sfx(SFX_OK); wait_release(); return sel; }
-        if (k & J_SELECT) { lm_select = 1; wait_release(); return sel; }
+        if ((k & J_SELECT) && item == file_item) { sfx(SFX_OK); sandbox_doc(); }
+        if ((k & J_START) && item == file_item) { lm_select = 1; wait_release(); return sel; }
         if (k & J_B) { sfx(SFX_BACK); wait_release(); return 255; }
     }
 }
@@ -601,7 +604,10 @@ static uint8_t ed_save(uint8_t ask) {
 }
 static const char *const ed_menu_items[] = {"Check file", "Check theorem", "Goals at cursor", "Messages", "Indent +2", "Indent -2",
                                              "Save", "Save as...", "Close"};
-static void ed_menu_item(uint8_t i, char *buf) { strcpy(buf, ed_menu_items[i]); }
+/* what cannot be changed has no editing in its menu, and a long file of the library (which is checked, and too long to copy) not even the checks */
+static const uint8_t view_items[] = {0, 1, 2, 3, 7, 8};
+static uint8_t ed_item(uint8_t i) { return ED.npiece ? 8 : ED.readonly ? view_items[i] : i; }
+static void ed_menu_item(uint8_t i, char *buf) { strcpy(buf, ed_menu_items[ed_item(i)]); }
 static void ui_editor(void) {
     wait_release();
     for (;;) {
@@ -614,17 +620,16 @@ static void ui_editor(void) {
         if (k & J_RIGHT) ed_right();
         if (k & J_UP) ed_up();
         if (k & J_DOWN) ed_down();
-        if (k & J_A) {
-            if (ED.readonly) { strcpy(ED.status, "View only: Save as"); sfx(SFX_ERR); }
-            else { suggest(); wait_release(); }
-        }
-        if (k & J_B) { if (ED.readonly) sfx(SFX_ERR); else { ed_backspace(); sfx(SFX_UNDO); } }
-        if (k & J_SELECT) { if (!ED.readonly) { ed_newline(); sfx(SFX_MOVE); } }
+        if (ED.readonly && (k & J_B)) { sfx(SFX_BACK); wait_release(); return; }
+        if (ED.readonly && (k & (J_A | J_SELECT))) { sfx(SFX_ERR); continue; }
+        if (k & J_A) { suggest(); wait_release(); }
+        if (k & J_B) { ed_backspace(); sfx(SFX_UNDO); }
+        if (k & J_SELECT) { ed_newline(); sfx(SFX_MOVE); }
         if (k & J_START) {
-            uint8_t c = list_menu("Menu", 9, ed_menu_item, 0, "A:ok  B:back");
+            uint8_t c = list_menu("Menu", ED.npiece ? 1 : ED.readonly ? sizeof(view_items) : 9, ed_menu_item, 0, "A:ok  B:back");
+            if (c != 255) c = ed_item(c);
             switch (c) {
             case 0: case 1: case 2:
-                if (ED.npiece) { strcpy(ED.status, "Library: is checked"); break; }
                 if (c == 2) { run_buffer(ED.cur, ED.cur, cmd_start(ED.cur < ntoks ? ED.cur + 1 : ED.cur)); show_messages(1); break; }
                 {                 /* the file, or the theorem at the cursor: those before it are believed */
                 uint16_t p = c ? cmd_start(ED.cur < ntoks ? ED.cur + 1 : ED.cur) : 0;
@@ -636,10 +641,10 @@ static void ui_editor(void) {
                 break;
             }
             case 3: show_messages(0); break;
-            case 4: if (!ED.readonly) ed_indent(2); break;
-            case 5: if (!ED.readonly) ed_indent(-2); break;
+            case 4: ed_indent(2); break;
+            case 5: ed_indent(-2); break;
             case 6: case 7:
-                if (ED.npiece) strcpy(ED.status, "Too long to copy"); else ed_save(c - 6);
+                ed_save(c - 6);
                 break;
             case 8:
                 if (ED.dirty && !confirm("Discard changes?")) break;
@@ -702,7 +707,7 @@ static uint8_t dir_there(const char *nm) {
     if (k) say("Name taken");
     return k;
 }
-/* SELECT on something of the user's */
+/* START on something of the user's */
 static void manage_file(uint8_t f) {
     char nm[24];
     uint8_t k;
@@ -743,13 +748,14 @@ uint8_t ui_files(void) BANKED {
     n = ED.dir == DIR_BASIC ? SBF_NBASIC : ED.dir == DIR_LEVELS ? SBF_NLEVELS : ED.dir ? nuser + 1 : nfold + nuser + 2 + NTOP + 2;
     strcpy(nm, !ED.dir ? "Sandbox: files" : ED.dir == DIR_BASIC ? "Basic" : "Levels");
     if (ED.dir && ED.dir < DIR_LEVELS) { memcpy(nm, dir_name(ED.dir), 12); nm[12] = 0; }
-    c = list_menu(nm, n, file_item, ED.sel, ED.dir >= DIR_LEVELS ? "A:open B:back" : ED.dir ? "A:open SEL:edit B:back" : "A:open SEL:edit B:out");
+    c = list_menu(nm, n, file_item, ED.sel, ED.dir >= DIR_LEVELS ? "A:open SEL:info B:back" : "A:open SEL:info START:edit");
     if (c == 255) {
         if (!ED.dir) return !confirm("Leave the sandbox?");
         ED.dir = 0; ED.sel = ED.sel0;
         return 1;
     }
     ED.sel = c;
+    if (lm_select && (ED.dir >= DIR_LEVELS || c >= nfold + nuser)) { sfx(SFX_ERR); return 1; }
     if (ED.dir >= DIR_LEVELS) { ed_open(ED.dir == DIR_BASIC ? c : SBF_NBASIC + c, 1); goto edit; }
     if (c < nfold) {
         if (lm_select) manage_dir(c + 1);

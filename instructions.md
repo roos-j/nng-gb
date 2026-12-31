@@ -574,3 +574,19 @@ exact wording was not kept; they are summarized.
   - In "About", ordinary words were grey as if they were code: repaired.
   - What a person says when the world is complete comes once, for each file; then the three usual lines again.
   - Asked for beside the build: proposals for more useful lines of the people.
+- **2026-12-31 05:49** — Build 101: two more levels in the Temple of Primes, hints that are not given away, people who look where they walk.
+  - The Temple begins with "One is not prime" (`not_prime_one`, not with norm_num), which the level "Two primes" then uses. Before Euclid's theorem there is a level for `2 ≤ n ! + 1` (`two_le_fact_add_one`), which says that it
+    prepares for the final boss. Euclid's theorem uses it: par 17. 103 levels, save format NGBG; older files are converted, and the new levels are open in them.
+  - Euclid's theorem: the help has "Proof:" without names of theorems, and nothing of the first step. The first hint is to use `exists_prime_factor` on the right number, the second one says how.
+  - The same in other levels, where the introduction said what the first hint says: Divisibility World 4, 5, 10, 12 and in the Temple 57, "Two is prime", "Prime or composite" and "Strong induction". The original levels have no such place.
+  - In the preview of a theorem its variables never have the name of a variable behind ∃ or ∀.
+  - The library's definitions have `pred n` and `is_zero n`. The text about `claude` ends with the price.
+  - Credits: "Directed by" is not bold, "Made with" instead of "Made feasible by".
+  - Gregor steps straight up out of the way, is seen from behind meanwhile and turns around at the end; when he runs after the hero he looks where he goes, too.
+- **2026-12-31 06:05** — (Build 101) All people who walk look where they walk: Herr K. on his way to the shop and through its door, and Claude when he leaves.
+- **2026-12-31 06:12** — (Build 101) SELECT explains the sandbox: on its circle on the island and in its list of files, where START now has what SELECT had (move, rename, delete).
+  - Herr K. says it, briefly: a subset of Lean 4 and what is in it, what is missing, that a Lean 4 kernel on the Game Boy checks everything, and why the levels have a Lean of their own (menus, speed, no kernel).
+  - Asked for beside the build: helpful lines for Gregor and for Herr K. (his about simpler things), to alternate with their usual ones: proposals first.
+- **2026-12-31 06:47** — (Build 101) Level 2 of Addition World, `succ_add`, has two stars.
+- **2026-12-31 07:02** — (Build 101) Every second time Herr K. (while he blocks the way) and Gregor say something useful about the game instead of a saying, one line after the other: `HELP_K` and `HELP_G` in `npcs.py`. These may take two screens.
+- **2026-12-31 07:03** — (Build 101) A file that can only be looked at shows no buttons for editing: "B:back START:menu", and nothing of the kind in its menu. For a long file of the library the menu has only "Close".

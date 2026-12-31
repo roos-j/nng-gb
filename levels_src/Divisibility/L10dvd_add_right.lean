@@ -18,7 +18,7 @@ The boss level of Divisibility World: if `a ∣ b` and `a ∣ b + c`
 then `a ∣ c`.
 
 This would be easy with subtraction, but there is no subtraction in this game!
-After unpacking you have `a * d + c = a * e`. Compare `d` and `e` with `le_total`:
+After unpacking you have `a * d + c = a * e`. Compare `d` and `e`:
 either `e = d + k`, and then `c = a * k`; or `d = e + k`, and then `c` must be zero.
 "
 

@@ -15,7 +15,7 @@ uint16_t text_len(uint16_t id);
 extern uint32_t last_feat;
 
 static uint8_t items[NLEMMAS + NWORLDS];
-static uint8_t rbuf[100];
+static uint8_t rbuf[132];
 
 /* ------------------------------------------------------------ what is equipped: the lists in a level show only that, and "More..." the rest */
 extern uint8_t cur_level;
@@ -24,6 +24,7 @@ uint8_t is_away(uint8_t k) BANKED { return (*away_byte(k) >> (k & 7)) & 1; }
 void flip_away(uint8_t k) BANKED { *away_byte(k) ^= 1 << (k & 7); }
 /* On the world map: for every world that is complete and has just been left for the first time so, put away the theorems that needed it last. It happens once, and without a word; the library can undo it */
 #include "retire.h"
+#include "defs.h"
 uint16_t retire(void) BANKED {
     uint16_t done = 0, now;
     uint8_t w, i;
@@ -99,14 +100,15 @@ static void put_count(uint8_t x, uint8_t y, uint8_t a, uint8_t b, uint8_t inv) {
 }
 /* "(a b : N) : statement" on screen rows r0 to r1, in proportional text */
 static void put_statement(uint8_t i, uint8_t r0, uint8_t r1) {
-    uint8_t n = 0, k, nv = lemmas[i].nvars;
+    extern uint8_t pr_off;                /* builder.c: what the letters begin with, after render_to */
+    uint8_t n = 0, k, nv = lemmas[i].nvars, len = render_to(lemmas[i].stmt, rbuf + 32, sizeof(rbuf) - 32);
     if (nv) {
         rbuf[n++] = '(';
-        for (k = 0; k < nv; k++) { if (k) rbuf[n++] = ' '; rbuf[n++] = 'a' + k; }
+        for (k = 0; k < nv; k++) { if (k) rbuf[n++] = ' '; rbuf[n++] = 'a' + pr_off + k; }
         rbuf[n++] = ' '; rbuf[n++] = ':'; rbuf[n++] = ' '; rbuf[n++] = C_NAT; rbuf[n++] = ')';
         rbuf[n++] = ' '; rbuf[n++] = ':'; rbuf[n++] = ' ';
     }
-    n += render_to(lemmas[i].stmt, rbuf + n, sizeof(rbuf) - n);
+    memmove(rbuf + n, rbuf + 32, len); n += len;
     vw_plain = 1; vw_begin(r0, r1 - r0 + 1); vw_wrap(0, vw_last, rbuf, n); vw_end();
 }
 static void lemma_detail(uint8_t i) {
@@ -175,7 +177,7 @@ void house_list(uint8_t tab) BANKED {
         else if (k & J_A) {
             sfx(SFX_MOVE);
             if (tab == 0) show_text_id(TACTIC_DOC(i), tactic_names[i], "A:back");
-            else if (tab == 2) show_text_id(defs[i].doc, defs[i].name, "A:back");
+            else if (tab == 2) { strcpy((char *)rbuf, defs[i].name); show_text_id(defs[i].doc, (char *)rbuf, "A:back"); }
             else lemma_detail(i);
             wait_release(); dirty = 1; continue;
         } else if (tab == 0) i = AWAY_TAC(i);

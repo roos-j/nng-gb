@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L03prime_two
+import Game.Levels.Prime.L04prime_two
 
 World "Prime"
-Level 4
+Level 5
 Title "Products"
 
 TheoremTab "prime"

@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L05prime_or_dvd
+import Game.Levels.Prime.L06prime_or_dvd
 
 World "Prime"
-Level 6
+Level 7
 Title "Strong induction"
 
 TheoremTab "prime"
@@ -61,7 +61,6 @@ has a smaller divisor `a`; and then a prime factor of `a` will do.
 Plain induction on `n` doesn't help, because `a` is not `n - 1`.
 We need to assume the result for *every* number smaller than `n`.
 That is what the new tactic `strong_induction` does.
-Start with `strong_induction n with n ih`.
 "
 
 Statement exists_prime_factor (n : ℕ) (h : 2 ≤ n) : ∃ p, prime p ∧ p ∣ n := by

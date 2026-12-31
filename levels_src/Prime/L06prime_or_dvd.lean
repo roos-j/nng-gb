@@ -1,7 +1,7 @@
-import Game.Levels.Prime.L04not_prime_mul
+import Game.Levels.Prime.L05not_prime_mul
 
 World "Prime"
-Level 5
+Level 6
 Title "Prime or composite"
 
 TheoremTab "prime"
@@ -37,8 +37,7 @@ Here is a new tactic for \"either or\", `by_cases`. Every statement is true or f
 the proof into these two cases.
 
 Either there is such a divisor, or there is none. In the second case show that `n` is prime. This is a long proof, but a
-straight one: every divisor `a` satisfies `1 ≤ a` and `a ≤ n`. When both are strict, `a` lies in between, and there is
-nothing in between. When one of them is an equality, `a` is `1` or `n`.
+straight one.
 "
 
 Statement prime_or_dvd (n : ℕ) (h1 : 2 ≤ n) : prime n ∨ ∃ a, a ∣ n ∧ 1 < a ∧ a < n := by

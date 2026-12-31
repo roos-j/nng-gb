@@ -74,7 +74,7 @@ if __name__ == '__main__':
     gb.press('right', 90); check('the road is open: he stands beside it', gb.hud() == ['Gregor', '\tA:talk'], gb.hud()); gb.shot('/tmp/v_open.png'); a = picture(gb)
     ks = []
     for k in range(12): gb.tick(150 + 7 * k); gb.press('a', 6); ks.append(by_chance(gb, 1)); gb.press('a', 6)
-    check('a line by chance, never the same twice in a row', None not in ks and all(a != b for a, b in zip(ks, ks[1:])) and len(set(ks)) >= 7 and len(G.SAY[1]) >= 30, ks)
+    check('a line by chance, never the same twice in a row', None not in ks and all(a != b for a, b in zip(ks, ks[1:])) and [k >= G.NSAY[1] for k in ks] == [bool(i & 1) for i in range(len(ks))] and len(set(ks)) >= 8 and G.NSAY[1] >= 30, ks)
     gb.tick(100); b = picture(gb); check("  the map's tiles are back", (a != b).mean() < .012, (a != b).mean())
     gb.press('right', 90); check('  on to the laboratory', 'Advanced Mult' in gb.hud()[0], gb.hud())
     gb.p.memory[sym('opts')] = 0; gb.p.button_press('left'); gb.tick(150); gb.p.button_release('left'); gb.tick(60); check('  with the button down he stops in front of him, too', gb.hud()[0] == 'Gregor', gb.hud())
@@ -89,7 +89,7 @@ if __name__ == '__main__':
     for skip in (4, 0):
         gb = boot(upto(range(8)), 7, 0, 0); m = gb.p.memory; m[sym('opts')] = skip; gb.tick(200); check('at the laboratory', 'Advanced Mult' in gb.hud()[0], gb.hud())
         gb.press('right', 6); hear(gb, 13, 6, 'Gregor runs after the hero', f'/tmp/v_runs{skip}.png'); gb.tick(500)
-        check('  then on to Divisibility World', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud()); check('  it is saved', m[0, 0xA110 + 13 + 2 * N + 10 + 23 + 5] & 0x80, '')
+        check('  then on to Divisibility World', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud()); check('  it is saved', m[0, 0xA500 + 5] & 0x80, '')
         gb.press('right', 400); check('  back without him', 'Advanced Mult' in gb.hud()[0] and not up(gb), gb.hud()); gb.shot(f'/tmp/v_back{skip}.png')
         gb.press('right', 400); check('  and only once', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud())
         gb.press('right', 400); gb.press('left', 300); check('  he is at his place', gb.hud()[0] == 'Gregor', gb.hud())

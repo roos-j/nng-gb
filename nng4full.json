@@ -3843,7 +3843,7 @@
      "file": "L04eq_zero_of_zero_dvd",
      "level": 4,
      "title": "eq_zero_of_zero_dvd",
-     "introduction": "\nEverything divides zero. What does zero divide? Only itself.\n\nThis time you *have* a proof `h : 0 ∣ a`. Take it apart with `cases h with c hc`.\n",
+     "introduction": "\nEverything divides zero. What does zero divide? Only itself.\n\nThis time you *have* a proof `h : 0 ∣ a`.\n",
      "conclusion": "\n`a ∣ 0` is always true, `0 ∣ a` almost never.\n",
      "statement": "eq_zero_of_zero_dvd (a : ℕ) (h : 0 ∣ a) : a = 0",
      "items": [
@@ -3876,7 +3876,7 @@
      "file": "L05dvd_trans",
      "level": 5,
      "title": "dvd_trans",
-     "introduction": "\nDivisibility is transitive: if `a ∣ b` and `b ∣ c` then `a ∣ c`.\n\nTake both hypotheses apart with `cases`.\n",
+     "introduction": "\nDivisibility is transitive: if `a ∣ b` and `b ∣ c` then `a ∣ c`.\n",
      "conclusion": "\nIf `b = a * d` and `c = b * e` then `c = a * (d * e)`.\n",
      "statement": "dvd_trans (a b c : ℕ) (h1 : a ∣ b) (h2 : b ∣ c) : a ∣ c",
      "items": [
@@ -4172,7 +4172,7 @@
      "file": "L10dvd_add_right",
      "level": 10,
      "title": "dvd_add_right",
-     "introduction": "\nThe boss level of Divisibility World: if `a ∣ b` and `a ∣ b + c`\nthen `a ∣ c`.\n\nThis would be easy with subtraction, but there is no subtraction in this game!\nAfter unpacking you have `a * d + c = a * e`. Compare `d` and `e` with `le_total`:\neither `e = d + k`, and then `c = a * k`; or `d = e + k`, and then `c` must be zero.\n",
+     "introduction": "\nThe boss level of Divisibility World: if `a ∣ b` and `a ∣ b + c`\nthen `a ∣ c`.\n\nThis would be easy with subtraction, but there is no subtraction in this game!\nAfter unpacking you have `a * d + c = a * e`. Compare `d` and `e`:\neither `e = d + k`, and then `c = a * k`; or `d = e + k`, and then `c` must be zero.\n",
      "conclusion": "\nCongratulations! This lemma is the key to Euclid's proof that there are\ninfinitely many primes, which awaits you in the Temple of Primes.\n\nThe last two levels in this world are easier. We will need them in the Temple of Primes, too.\n",
      "statement": "dvd_add_right (a b c : ℕ) (h1 : a ∣ b) (h2 : a ∣ b + c) : a ∣ c",
      "items": [
@@ -4339,7 +4339,7 @@
      "file": "L12dvd_fact",
      "level": 12,
      "title": "dvd_fact",
-     "introduction": "\nEvery number from `1` to `n` divides `n !`. Induct on `n`.\n\nIn the inductive step you know `a ≤ succ d`. Take it apart with\n`cases`: either `a = succ d`, or `a ≤ d` and the inductive hypothesis applies.\n",
+     "introduction": "\nEvery number from `1` to `n` divides `n !`. Induct on `n`.\n\nIn the inductive step you know `a ≤ succ d`: either `a = succ d`, or `a ≤ d` and the inductive hypothesis applies.\n",
      "conclusion": "\nSo `n !` is divisible by `1`, `2`, ..., `n`. Remember it: in the Temple of Primes\nwe will look at the number right after it, `n ! + 1`.\n\nYou have finished Divisibility World.\n",
      "statement": "dvd_fact (a n : ℕ) (h1 : 1 ≤ a) (h2 : a ≤ n) : a ∣ n !",
      "items": [
@@ -4450,10 +4450,64 @@
    "intro": "\nIn the Temple of Primes we prove Euclid's theorem: there are infinitely many primes.\n",
    "levels": [
     {
-     "file": "L01not_prime_57",
+     "file": "L01not_prime_one",
      "level": 1,
+     "title": "One is not prime",
+     "introduction": "\nWelcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the\nnumber itself divide. In this game:\n\n`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.\n\nOnly `1` and the number itself divide `1`. All the same it is not a prime number, for it is too small.\n\nYou have to prove `¬ prime 1`, that is `prime 1 → False`.\n\nTry without `norm_num`.\n",
+     "conclusion": "\nIf `1` were a prime number, numbers would no longer be products of primes in one way only.\n",
+     "statement": "not_prime_one : ¬ prime 1",
+     "items": [
+      [
+       "hint",
+       false,
+       "Assume that `1` is prime: `intro h`."
+      ],
+      [
+       "tac",
+       "intro h"
+      ],
+      [
+       "hint",
+       false,
+       "`cases {h} with h1 h2` takes the definition apart."
+      ],
+      [
+       "tac",
+       "cases h with h1 h2"
+      ],
+      [
+       "hint",
+       false,
+       "Can `2 ≤ 1` be true? There was a lemma about `a ≤ 1` in ≤ World."
+      ],
+      [
+       "hint",
+       true,
+       "`apply le_one at {h1}`"
+      ],
+      [
+       "tac",
+       "apply le_one at h1"
+      ],
+      [
+       "tac",
+       "tauto"
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [
+      "prime"
+     ],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "not_prime_one"
+    },
+    {
+     "file": "L02not_prime_57",
+     "level": 2,
      "title": "Not prime",
-     "introduction": "\nWelcome to the Temple of Primes! A prime number is a number from `2` on which only `1` and the\nnumber itself divide. In this game:\n\n`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`.\n\nA famous mathematician was once asked for an example of a prime number. He took `57`.\nShow him that it is not one.\n\nYou have to prove `¬ prime 57`, that is `prime 57 → False`. So start with `intro h`.\n\nThere is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have\n`h2 : ∀ a, a ∣ 57 → a = 1 ∨ a = 57` and `h3 : 3 ∣ 57`, then `specialize h2 3 h3` puts the number and the proof in: `h2` becomes `3 = 1 ∨ 3 = 57`.\n\nTry without `norm_num`.\n",
+     "introduction": "\nA famous mathematician was once asked for an example of a prime number. He took `57`.\nShow him that it is not one.\n\nTo calculate with numbers you need the `decide` tactic. It is taught in Algorithm World.\n\nThere is a new tactic: `specialize`. The definition gives you a fact about *every* number `a`. If you have\n`h2 : ∀ a, a ∣ 10 → a = 1 ∨ a = 10` and `h3 : 5 ∣ 10`, then `specialize h2 5 h3` puts the number and the proof in: `h2` becomes `5 = 1 ∨ 5 = 10`.\n\nTry without `norm_num`.\n",
      "conclusion": "\n`57 = 3 * 19`. It has been called a prime ever since, but only as a joke.\n",
      "statement": ": ¬ prime 57",
      "items": [
@@ -4525,16 +4579,14 @@
       "specialize"
      ],
      "newtheorem": [],
-     "newdef": [
-      "prime"
-     ],
+     "newdef": [],
      "disabled": [],
      "disabledtac": [],
      "name": null
     },
     {
-     "file": "L02eq_of_prime_dvd",
-     "level": 2,
+     "file": "L03eq_of_prime_dvd",
+     "level": 3,
      "title": "Two primes",
      "introduction": "\nCan one prime number divide another? No, unless they are the same.\n",
      "conclusion": "\nEvery prime number stands alone.\n",
@@ -4572,17 +4624,13 @@
        "rw [h] at hp"
       ],
       [
-       "tac",
-       "cases hp with h3 h4"
-      ],
-      [
        "hint",
        true,
-       "`2 ≤ 1`: what does `le_one` make of it?"
+       "`apply not_prime_one at {hp}`"
       ],
       [
        "tac",
-       "apply le_one at h3"
+       "apply not_prime_one at hp"
       ],
       [
        "tac",
@@ -4601,10 +4649,10 @@
      "name": "eq_of_prime_dvd"
     },
     {
-     "file": "L03prime_two",
-     "level": 3,
+     "file": "L04prime_two",
+     "level": 4,
      "title": "Two is prime",
-     "introduction": "\nNow let's prove that a number *is* prime. `2`, for example.\n\nIt has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they\nare too big: remember `dvd_bounds`.\n\nTry without `norm_num`.\n",
+     "introduction": "\nNow let's prove that a number *is* prime. `2`, for example.\n\nIt has to be shown that *every* `a` which divides `2` is `1` or `2`. For most of them that is easy, for they\nare too big.\n\nTry without `norm_num`.\n",
      "conclusion": "\nTwo is the only even prime number. Which makes it the oddest of them all.\n",
      "statement": "prime_two : prime 2",
      "items": [
@@ -4632,6 +4680,11 @@
       [
        "hint",
        false,
+       "How big can a divisor of `2` be? Divisibility World has a lemma for that: `dvd_bounds`."
+      ],
+      [
+       "hint",
+       true,
        "`dvd_bounds` needs to know that `2 ≠ 0`. Start with `have h2 : 2 ≠ 0`."
       ],
       [
@@ -4703,8 +4756,8 @@
      "name": "prime_two"
     },
     {
-     "file": "L04not_prime_mul",
-     "level": 4,
+     "file": "L05not_prime_mul",
+     "level": 5,
      "title": "Products",
      "introduction": "\n`57 = 3 * 19` is not prime. In general, a product is never a prime number, unless one of its factors is `1`.\n",
      "conclusion": "\nIn Lean this is `Nat.not_prime_mul`.\n",
@@ -4787,10 +4840,10 @@
      "name": "not_prime_mul"
     },
     {
-     "file": "L05prime_or_dvd",
-     "level": 5,
+     "file": "L06prime_or_dvd",
+     "level": 6,
      "title": "Prime or composite",
-     "introduction": "\nA number from `2` on is prime, or it is *composite*: something strictly between `1` and the number divides it.\nThere is nothing else.\n\nHere is a new tactic for \"either or\", `by_cases`. Every statement is true or false, and `by_cases h : P` splits\nthe proof into these two cases.\n\nEither there is such a divisor, or there is none. In the second case show that `n` is prime. This is a long proof, but a\nstraight one: every divisor `a` satisfies `1 ≤ a` and `a ≤ n`. When both are strict, `a` lies in between, and there is\nnothing in between. When one of them is an equality, `a` is `1` or `n`.\n",
+     "introduction": "\nA number from `2` on is prime, or it is *composite*: something strictly between `1` and the number divides it.\nThere is nothing else.\n\nHere is a new tactic for \"either or\", `by_cases`. Every statement is true or false, and `by_cases h : P` splits\nthe proof into these two cases.\n\nEither there is such a divisor, or there is none. In the second case show that `n` is prime. This is a long proof, but a\nstraight one.\n",
      "conclusion": "\nPrime or composite: you have just shown that there is no third kind.\n",
      "statement": "prime_or_dvd (n : ℕ) (h1 : 2 ≤ n) : prime n ∨ ∃ a, a ∣ n ∧ 1 < a ∧ a < n",
      "items": [
@@ -4943,10 +4996,10 @@
      "name": "prime_or_dvd"
     },
     {
-     "file": "L06exists_prime_factor",
-     "level": 6,
+     "file": "L07exists_prime_factor",
+     "level": 7,
      "title": "Strong induction",
-     "introduction": "\nEvery number from `2` on has a prime factor. By the last level it is prime itself, or it\nhas a smaller divisor `a`; and then a prime factor of `a` will do.\n\nPlain induction on `n` doesn't help, because `a` is not `n - 1`.\nWe need to assume the result for *every* number smaller than `n`.\nThat is what the new tactic `strong_induction` does.\nStart with `strong_induction n with n ih`.\n",
+     "introduction": "\nEvery number from `2` on has a prime factor. By the last level it is prime itself, or it\nhas a smaller divisor `a`; and then a prime factor of `a` will do.\n\nPlain induction on `n` doesn't help, because `a` is not `n - 1`.\nWe need to assume the result for *every* number smaller than `n`.\nThat is what the new tactic `strong_induction` does.\n",
      "conclusion": "\nIn this game `strong_induction` is a built-in tactic, but you could have done\nwithout it: induct on a bound `b ≥ n`, generalizing `n`.\n",
      "statement": "exists_prime_factor (n : ℕ) (h : 2 ≤ n) : ∃ p, prime p ∧ p ∣ n",
      "items": [
@@ -5049,26 +5102,22 @@
      "name": "exists_prime_factor"
     },
     {
-     "file": "L07infinite_primes",
-     "level": 7,
-     "title": "Euclid's theorem",
-     "introduction": "\nThe final boss: Euclid's theorem. There are infinitely many primes: for every `n` there is\na prime `p ≥ n`.\n\nEuclid's proof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`\nthen `p ∣ n !` by `dvd_fact`, so `p ∣ 1` by `dvd_add_right`, so `p = 1`,\nwhich is not prime. So `n ≤ p`.\n\n(Remember `n !` from Divisibility World?)\n\nFirst you will need `2 ≤ n ! + 1`.\n",
-     "conclusion": "\nCongratulations! You have proved Euclid's theorem, one of the oldest and\nmost beautiful results in mathematics, from the axioms of the natural numbers.\n\nEverything you used (addition, multiplication, `≤`, divisibility, factorials, primes)\nwas built from `0` and `succ` in this game.\n",
-     "statement": "infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ prime p",
+     "file": "L08two_le_fact_add_one",
+     "level": 8,
+     "title": "The number after n !",
+     "introduction": "\nThis level prepares for the final boss. The number `n ! + 1` will be important there, and we will have\nto know that it is at least `2`.\n\n(Remember `n !` from Divisibility World?)\n",
+     "conclusion": "\nNow you have everything that you need for the final boss.\n",
+     "statement": "two_le_fact_add_one (n : ℕ) : 2 ≤ n ! + 1",
      "items": [
       [
        "hint",
        false,
-       "Start with `have h2 : 2 ≤ n ! + 1`."
-      ],
-      [
-       "tac",
-       "have h2 : 2 ≤ n ! + 1"
+       "A factorial is never zero, so it is at least `1`."
       ],
       [
        "hint",
-       false,
-       "Use `have h1 := fact_ne_zero n`."
+       true,
+       "`have h1 := fact_ne_zero n`"
       ],
       [
        "tac",
@@ -5077,6 +5126,11 @@
       [
        "tac",
        "apply one_le_of_ne_zero at h1"
+      ],
+      [
+       "hint",
+       false,
+       "What does `1 ≤ n !` mean? `cases {h1} with c hc`."
       ],
       [
        "tac",
@@ -5098,19 +5152,40 @@
       [
        "tac",
        "rfl"
-      ],
+      ]
+     ],
+     "newtactic": [],
+     "newtheorem": [],
+     "newdef": [],
+     "disabled": [],
+     "disabledtac": [],
+     "name": "two_le_fact_add_one"
+    },
+    {
+     "file": "L09infinite_primes",
+     "level": 9,
+     "title": "Euclid's theorem",
+     "introduction": "\nThe final boss: Euclid's theorem. There are infinitely many primes: for every `n` there is\na prime `p ≥ n`.\n\nProof: let `p` be a prime factor of `n ! + 1`. If `p ≤ n`\nthen `p ∣ n !`, so `p ∣ 1`, so `p = 1`, which is not prime. So `n ≤ p`.\n",
+     "conclusion": "\nCongratulations! You have proved Euclid's theorem, one of the oldest and\nmost beautiful results in mathematics, from the axioms of the natural numbers.\n\nEverything you used (addition, multiplication, `≤`, divisibility, factorials, primes)\nwas built from `0` and `succ` in this game.\n",
+     "statement": "infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ prime p",
+     "items": [
       [
        "hint",
        false,
-       "Get a prime factor of `n ! + 1`."
+       "Every number from `2` on has a prime factor: `exists_prime_factor`. Use it on the right number."
+      ],
+      [
+       "hint",
+       true,
+       "`have h := exists_prime_factor (n ! + 1) (two_le_fact_add_one n)`"
       ],
       [
        "tac",
-       "apply exists_prime_factor at h2"
+       "have h := exists_prime_factor (n ! + 1) (two_le_fact_add_one n)"
       ],
       [
        "tac",
-       "cases h2 with p hp"
+       "cases h with p hp"
       ],
       [
        "tac",
@@ -5684,11 +5759,6 @@
    "as": "two_mul",
    "tab": "*"
   },
-  "TheoremDoc:infinite_primes": {
-   "text": "`infinite_primes n` is a proof that there is a prime `p` with `n ≤ p`.",
-   "as": "infinite_primes",
-   "tab": "prime"
-  },
   "TacticDoc:strong_induction": {
    "text": "## Summary\n\n`strong_induction n with n ih` proves a goal about `n` assuming it already\nholds for every *smaller* number.\n\n## Details\n\nAfter `strong_induction n with n ih` the goal is unchanged, and you get a new\nhypothesis `ih : ∀ m, m < n → P m`.\nHypotheses that mention `n` become premises of `ih`, so for a goal with\n`h : 2 ≤ n` you get `ih : ∀ m, m < n → 2 ≤ m → P m`.\n\nThere is no base case: for small `n` the hypothesis `ih` is simply useless.",
    "as": null,
@@ -5699,14 +5769,29 @@
    "as": "exists_prime_factor",
    "tab": "prime"
   },
-  "TheoremDoc:eq_of_prime_dvd": {
-   "text": "`eq_of_prime_dvd p q` is a proof that if `p` and `q` are prime and `p ∣ q` then `p = q`.",
-   "as": "eq_of_prime_dvd",
+  "TheoremDoc:two_le_fact_add_one": {
+   "text": "`two_le_fact_add_one n` is a proof that `2 ≤ n ! + 1`.",
+   "as": "two_le_fact_add_one",
    "tab": "prime"
   },
-  "TheoremDoc:not_prime_mul": {
-   "text": "`not_prime_mul a b` is a proof that if `a ≠ 1` and `b ≠ 1` then `a * b` is not prime.",
-   "as": "not_prime_mul",
+  "TheoremDoc:prime_two": {
+   "text": "`prime_two` is a proof that `2` is prime.",
+   "as": "prime_two",
+   "tab": "prime"
+  },
+  "DefinitionDoc:prime": {
+   "text": "`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`:\n`p` is at least `2`, and nothing divides it except `1` and `p` itself.\n\n* If you have `hp : prime p`, take it apart with `cases hp with h1 h2`.\n* If `prime p` is your goal, split it with `constructor`.\n\n(In Lean with Mathlib this is the theorem `Nat.prime_def`.)",
+   "as": "prime",
+   "tab": null
+  },
+  "TheoremDoc:not_prime_one": {
+   "text": "`not_prime_one` is a proof that `1` is not prime.",
+   "as": "not_prime_one",
+   "tab": "prime"
+  },
+  "TheoremDoc:infinite_primes": {
+   "text": "`infinite_primes n` is a proof that there is a prime `p` with `n ≤ p`.",
+   "as": "infinite_primes",
    "tab": "prime"
   },
   "TacticDoc:by_cases": {
@@ -5719,19 +5804,19 @@
    "as": "prime_or_dvd",
    "tab": "prime"
   },
-  "DefinitionDoc:prime": {
-   "text": "`prime p` means `2 ≤ p ∧ ∀ a, a ∣ p → a = 1 ∨ a = p`:\n`p` is at least `2`, and nothing divides it except `1` and `p` itself.\n\n* If you have `hp : prime p`, take it apart with `cases hp with h1 h2`.\n* If `prime p` is your goal, split it with `constructor`.\n\n(In Lean with Mathlib this is the theorem `Nat.prime_def`.)",
-   "as": "prime",
-   "tab": null
-  },
   "TacticDoc:specialize": {
    "text": "## Summary\n\n`specialize h x` puts a value into a hypothesis that speaks about *every* number: if `h : ∀ a, P a`,\nthen after `specialize h 3` it says `h : P 3`.\n\nIf `h : P → Q` and `hp : P`, then `specialize h hp` turns it into `h : Q`. Several inputs can be given at once:\n`specialize h 3 hp`.\n\nThe old `h` is gone. If you still need it, use `have h2 := h 3` instead.\n\n## Example\n\nIf `h : ∀ a, a ∣ p → a = 1 ∨ a = p` and `h3 : 3 ∣ p`, then `specialize h 3 h3`\nchanges `h` to `3 = 1 ∨ 3 = p`.",
    "as": null,
    "tab": null
   },
-  "TheoremDoc:prime_two": {
-   "text": "`prime_two` is a proof that `2` is prime.",
-   "as": "prime_two",
+  "TheoremDoc:eq_of_prime_dvd": {
+   "text": "`eq_of_prime_dvd p q` is a proof that if `p` and `q` are prime and `p ∣ q` then `p = q`.",
+   "as": "eq_of_prime_dvd",
+   "tab": "prime"
+  },
+  "TheoremDoc:not_prime_mul": {
+   "text": "`not_prime_mul a b` is a proof that if `a ≠ 1` and `b ≠ 1` then `a * b` is not prime.",
+   "as": "not_prime_mul",
    "tab": "prime"
   },
   "TheoremDoc:dvd_bounds": {
