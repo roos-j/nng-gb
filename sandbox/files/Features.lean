@@ -1,6 +1,6 @@
 import Algorithm
 open MyNat
-#check succ
+#check Quot.sound
 #eval 2 ^ 100
 #reduce fun (n : Nat) => n + 1
 structure Point where
@@ -31,20 +31,26 @@ variable (p q : Prop) (a b c : MyNat)
 example (h : p → q) (k : p) : q := by
   apply h at k
   exact k
-example : p → p := by
+example (h : p) : p := by
+  revert h
+  change p → p
   intro h
   apply h
+example : p → True := by
+  intros
+  show True
+  trivial
 example (h : p) (k : q) : p ∧ q := by
   constructor
-  · assumption
+  case left => assumption
   refine k
 example (h : p ∨ q) : q ∨ p := by
   cases h with
   | inl h => right; exact h
   | inr h => left; exact h
-example : ∃ x : MyNat, x = 2 := by
+example : ∃ x y : MyNat, x = y := by
   use 2
-  rfl
+  exists 2
 example (h : False) : p := by
   exfalso
   exact h
@@ -67,16 +73,18 @@ example : a + 0 + 0 = a := by
 example (h : a + 0 = b) : a = b := by
   simp at h
   exact h
+example (h : a = b) : b = a := by simp [h]
 example : a + (b + c) = c + (b + a) := by simp_add
 example : (57 : MyNat) = 3 * 19 := by decide
 example : 0 + a = a := by
-  induction a with n ih
-  · rfl
-  rw [add_succ, ih]
+  induction a generalizing b with n ih
+  · first | contradiction | rfl
+  rewrite [add_succ, ih b]
+  try contradiction
   rfl
-example (P : MyNat → Prop) (h : ∀ n : MyNat, (∀ m : MyNat, m < n → P m) → P n) : P a := by
+example : a = a := by
   strong_induction a with n ih
-  exact h n ih
+  rfl
 example (h : ∀ x : MyNat, x = b) : a = b := by
   have k := h c
   clear k

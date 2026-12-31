@@ -594,3 +594,4 @@ exact wording was not kept; they are summarized.
 - **2026-12-31 07:51** — Build 103: SELECT does nothing on a world's circle on the island any more (this corrects Build 102). The explanation is inside the world, at its person. Herr K.'s line about it is gone. On the sandbox's circle SELECT still explains the sandbox.
 - **2026-12-31 07:52** — Build 103: once he is paid, Herr K. waits until the clouds have parted, then walks along the road and into the sandbox (not into the shop).
 - **2026-12-31 07:55** — Build 103: the sandbox's example files are only Features and LittleFermat. Features shows every feature and tactic once, with an example as short as can be and no redundancy; Examples, MyNatDemo, Tactics and Recursion are gone.
+  - Build 104: some ten tactics were still missing in Features (exists, intros, show, change, revert, case, try, first, trivial, rewrite); now each has its place, and the file is no longer than before.
