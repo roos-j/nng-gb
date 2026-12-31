@@ -19,8 +19,8 @@ Generators:
   data banks: `DATA_BANKS`): the built-in files of the file manager, each with its ROM bank in `sbf_bank[]`.
   The `Basic/` folder holds the library modules a file can import (Prelude, Logic, Nat, MyNat, Arith;
   long ones lie there in pieces, which the editor changes while one scrolls), followed by the
-  Levels folder (`SBF_NLEVELS`), then the examples (Examples, MyNatDemo, Tactics, Features, Recursion,
-  LittleFermat) at the top level.
+  Levels folder (`SBF_NLEVELS`), then the examples at the top level: Features (every feature
+  once, as short as can be; files/Features.lean) and LittleFermat.
   gb/sb/sbtestdata.c (bank 40) is for the test ROM only.
 
 ## Arith and LittleFermat

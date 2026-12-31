@@ -213,7 +213,7 @@ static uint16_t hx, hy; static uint8_t hdir, hanim, hflip;
    blocks the avenue before the Tutorial is complete */
 static uint8_t guard;            /* on the world map: NPC_ROAD, NPC_SB (the man before the sandbox) or 0 */
 static uint8_t guard_x, guard_in; static uint16_t guard_y;      /* where he is; his tiles are loaded */
-static uint8_t npc_pace = 32;      /* 8: Herr K. walks */
+static uint8_t npc_pace = 32;      /* 0: he stands still */
 static void npc_show(void) {
     static uint8_t clock;
     uint8_t k, f = ++clock & npc_pace && !(vmode && guard >= NPC_GREGOR) ? 4 : 0, x = 0, y = 0;
@@ -685,6 +685,20 @@ static void gregor_aside(void) {
     npc_frame(NPC_GREGOR, 0);
     pause_for(20);
 }
+#define DOORSTEP 14          /* from a place's disc to the door of its building */
+/* Herr K. goes along the road and into the sandbox */
+static void man_in(void) {
+    uint8_t i;
+    for (i = 0; i < 172 - SB_X + DOORSTEP; i++) {
+        if (i < 172 - SB_X) { npc_left = 3; guard_x++; } else { npc_left = 2; guard_y--; }
+        if (!(i & 7)) npc_frame(NPC_SB, i & 8);
+        if (!(i & 15)) sfx(SFX_STEP);
+        npc_show(); pause_for(1);
+    }
+    npc_pace = 32; guard = 0;
+    for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
+    sfx(SFX_OPEN); pause_for(20); sfx(SFX_CLOSE);
+}
 static void wm_reveal_new(uint8_t cur) {
     static const uint8_t order[] = {1, 2, 4, 3, 8, 5, 6, 7, 9, 10, OWN_SB};
     uint8_t i, o, n = 0, t = shop_open(), more = t > shop_known;
@@ -712,6 +726,7 @@ static void wm_reveal_new(uint8_t cur) {
             wm_build(); compute_map();
             /* every tile is now where the new map wants it, for these 16 rows */
             tl_lo = row; tl_hi = row + 15; tl_next = 255; col_lo = row; col_hi = row + 16;
+            if (guard == NPC_SB && o == OWN_SB) man_in();            /* (before the sparkles: they need his sprites) */
             show_place(n, o, o == OWN_SB ? 3 : world_kind(o));
             if (o == 1) show_place(shopnode, 0, 3);
         }
@@ -764,11 +779,10 @@ static void hud_wait(uint8_t cur) {
     for (uint16_t j = 0; j < 600 && !key_down(); j++) wait_vbl_done();
     wait_release(); wm_hud(cur);
 }
-#define DOORSTEP 14          /* from a place's disc to the door of its building */
-/* the man before the sandbox: not yet, or his offer. Once he is paid he goes to the shop (the hero steps down to let him
-   pass) and the clouds part. Returns 1 then. */
+/* the man before the sandbox: not yet, or his offer. Once he is paid the clouds part and he goes into the
+   sandbox (man_in). Returns 1 then. */
 static uint8_t sandbox_man(uint8_t cur) {
-    uint8_t i, ok = 0;
+    uint8_t ok = 0;
     if (!ALL_DONE) npc_talk(NPC_SB, TALK_LOCKED);
     else if (npc_talk(NPC_SB, TALK_OFFER)) {
         {
@@ -781,16 +795,9 @@ static uint8_t sandbox_man(uint8_t cur) {
     }
     if (ok) {
         wm_hud(cur);
+        npc_pace = 0;                          /* (one picture from here on: the new map needs the room of the other) */
+        npc_show();
         stroll(J_LEFT, SB_STEPS); stand();
-        stroll(J_DOWN, 24); hdir = 1; hero_show();
-        npc_left = 1; npc_load(NPC_SB); npc_pace = 8;
-        while (guard_x > 52) { guard_x--; if (!(guard_x & 15)) sfx(SFX_STEP); npc_show(); pause_for(1); }
-        npc_left = 2; npc_load(NPC_SB);
-        for (i = DOORSTEP; i; i--) { guard_y--; npc_show(); pause_for(1); }
-        npc_left = 0; npc_pace = 32;
-        sfx(SFX_OPEN); guard = 0;
-        for (i = 4; i < 8; i++) move_sprite(i, 0, 0);
-        stroll(J_UP, 24); sfx(SFX_CLOSE); stand();
     }
     return ok;
 }
@@ -977,10 +984,6 @@ static void world_map(void) {
                     hud_wait(cur);
                 }
                 else { go_in(); hero_in = 0; level_map(w); out = 1; leave = 1; }
-            }
-            if ((k & J_SELECT) && node_world(cur) != 255) {
-                sfx(SFX_MOVE); text_mode(); world_help(node_world(cur), 0);
-                leave = 1;
             }
             if ((k & J_SELECT) && cur == sbnode) {
                 sfx(SFX_MOVE); text_mode(); narrate(NPC_SB); show_text_id(TEXT_SANDBOX, "Sandbox", "A:back");

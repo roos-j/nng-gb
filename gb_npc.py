@@ -1,6 +1,6 @@
 """The people of the worlds and the dog: every page they say, read off the screen; nobody in the house ever
 moves diagonally, and the dog's coins."""
-import sys, random; sys.path.insert(0, '/home/claude/nng2')
+import sys, os, random; sys.path.insert(0, '/home/claude/nng2')
 import gb_maps as G, gen_npcs as T
 from gb_maps import *
 from gen import enc
@@ -111,12 +111,13 @@ for k in (13, 20):
     gb.tick(100); check('  paid', wallet(gb) == w0 - PRICE, gb.hud())
     talk(gb, 12, T.talk(12, 3), 'his thanks', True); gb.shot('/tmp/sb4.png'); xs = []
     diag = 0; q = at(gb, 4); h = at(gb, 0)
-    for f in range(260):
+    for f in range(900):
         gb.tick(1); q2, h2 = at(gb, 4), at(gb, 0)
-        if f == 40: gb.shot('/tmp/sb5.png')
-        if q2[0]: diag += q2[0] != q[0] and q2[1] != q[1]; xs.append(q2[0]); q = q2
+        if xs and xs[-1] > xs[0] + 14 and not os.path.exists('/tmp/sb5.png'): gb.shot('/tmp/sb5.png')
+        if f % 24 == 0 and k == 13: gb.shot(f'/tmp/w{f:03d}.png')
+        cam = gb.p.memory[0xFF43]; q2 = (q2[0] and q2[0] + cam, q2[1]); diag += bool(q2[0]) and q2[0] != q[0] + (0 if xs else cam) and q2[1] != q[1]; xs += [q2[0]] * bool(q2[0]); q = q2
         if not q2[0] and len(xs) > 40: break
-    check('  he walks to the shop, never diagonally, and is gone', xs[-1] < xs[0] - 40 and not diag, (xs[:3], xs[-3:], diag))
+    check('  he walks into the sandbox, never diagonally, and is gone', len(xs) > 40 and xs[-1] > xs[0] + 20 and not q2[0] and not diag, (xs[:3], xs[-3:], diag))
     gb.tick(700); gb.shot('/tmp/sb6.png'); gb.press('a', 300); gb.shot('/tmp/sb7.png'); m = gb.p.memory
     check('  the sandbox is uncovered and saved', m[0, 0xA010 + 13 + 2 * N + 1] & 8 and m[0, 0xA010 + 13 + 2 * N + 5] & 0x20, gb.hud())
     gb.press('right', 200); check('  and the way is free', gb.hud()[0] == 'Sandbox', gb.hud())

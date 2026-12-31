@@ -103,8 +103,8 @@ def main():
         for (nm, *_), l in zip(NPC, OFFER):
             l = paged(nm, l); assert all(ord(c) < 127 for c in l)
             f.write(f'    "{l}",\n')
-        f.write('};\nconst uint8_t npc_fig[22][128] = {\n')
-        for a, b in [(P.fig(s), P.bob(P.fig(s))) for s in P.FIG] + [(P.fig(P.DOG['sit0']), P.fig(P.DOG['sit1']))] + [(P.fig(s), P.bob(P.fig(s))) for s in P.LEFT] + [(P.fig(P.BACK[0]), P.fig(P.BACK[1])), (P.flipped(P.fig(P.LEFT[1])), P.flipped(P.bob(P.fig(P.LEFT[1])))), (P.fig(P.BACK_K[0]), P.fig(P.BACK_K[1])), (P.looks_right(P.fig(P.FIG[14])), P.bob(P.looks_right(P.fig(P.FIG[14]))))]:
+        f.write('};\nconst uint8_t npc_fig[23][128] = {\n')
+        for a, b in [(P.fig(s), P.bob(P.fig(s))) for s in P.FIG] + [(P.fig(P.DOG['sit0']), P.fig(P.DOG['sit1']))] + [(P.fig(s), P.bob(P.fig(s))) for s in P.LEFT] + [(P.fig(P.BACK[0]), P.fig(P.BACK[1])), (P.flipped(P.fig(P.LEFT[1])), P.flipped(P.bob(P.fig(P.LEFT[1])))), (P.fig(P.BACK_K[0]), P.fig(P.BACK_K[1])), (P.looks_right(P.fig(P.FIG[14])), P.bob(P.looks_right(P.fig(P.FIG[14])))), (P.flipped(P.fig(P.LEFT[0])), P.flipped(P.bob(P.fig(P.LEFT[0]))))]:
             f.write('{' + ',\n'.join(nums(t) for t in fig_tiles(a) + fig_tiles(b)) + '},\n')
         f.write('};\nconst uint8_t npc_face[17][256] = {\n' + ''.join('{' + ',\n'.join(nums(t) for t in fig_tiles(c())) + '},\n' for c in P.FACES) + '};\n')
         f.write('''/* the price goes where the text has ## */

@@ -11,9 +11,7 @@ BASIC = [('Prelude', 'lib/Prelude.lean'), ('Logic', 'lib/Logic.lean'), ('Nat', '
          ('MyNat', 'lib/MyNat.lean'), ('Arith', 'lib/Arith.lean'), ('Game', 'lib/Game.lean')]
 from sandbox.gen_levels import WORLDS
 LEVELS = [(w, 'levels/%s.lean' % w) for w in WORLDS]          # the folder Levels: every file whole (gen_levels.py)
-EXAMPLES = [('Examples', 'tests/basics.lean'), ('MyNatDemo', 'tests/mynat.lean'),
-            ('Tactics', 'tests/tactics.lean'), ('Features', 'tests/features.lean'), ('Recursion', 'tests/recursion.lean'),
-            ('LittleFermat', 'files/LittleFermat.lean')]
+EXAMPLES = [('Features', 'files/Features.lean'), ('LittleFermat', 'files/LittleFermat.lean')]          # Features: every feature once, as short as can be
 DATA_BANKS = [(29, 16000), (16, 7600), (56, 7500), (13, 7400), (26, 7300)]     # ROM banks for the file data and the room there; the tables live in the first one
 TESTS = ['files/LittleFermat', 'tests/basics', 'tests/mynat', 'tests/features', 'tests/recursion', 'tests/negative', 'lib/Logic', 'lib/Nat', 'lib/MyNat']
 FILE_BANK = 29
@@ -26,7 +24,7 @@ CMDS = {'def', 'theorem', 'lemma', 'example', 'axiom', 'inductive', 'structure',
 MAXT = 640
 
 
-NESTED = 'inductive Tree where\n  | node : List Tree → Tree\n#check @Tree.rec_1\n'       # nested inductive types: the reference knows them, the Game Boy does not
+NESTED = 'inductive Tree where\n  | node : List Tree → Tree\n#check @Tree.rec_1\n'       # (tests/features) nested inductive types: the reference knows them, the Game Boy does not
 
 
 def source(path): return open(os.path.join(HERE, path)).read().replace(NESTED, '')

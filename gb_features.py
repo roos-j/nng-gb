@@ -77,7 +77,7 @@ gb.press('up', 30); check('  up and down: the context', c() != c0 and s() == s0,
 gb.press('right', 30); gb.press('up', 30); check('  after right: the steps', c() == c1 and s() != s0, gb); shot(gb)
 gb.press('left', 30); gb.press('down', 30); check('  after left: the context again', c() == c0, gb)
 # ---- texts, results, panels
-gb = G.boot([1] * N, last_world=2); gb.press('select', 25); a = sum(len(r.strip()) for r in gb.text()[2:16]); gb.tick(60); b = sum(len(r.strip()) for r in gb.text()[2:16])
+gb = G.boot([1] * N, last_world=2); gb.press('a', 500); gb.press('select', 25); a = sum(len(r.strip()) for r in gb.text()[2:16]); gb.tick(60); b = sum(len(r.strip()) for r in gb.text()[2:16])
 check('the explanation appears letter by letter', 20 < b and a < b, gb); gb.press('a', 20); d = gb.text(); check('  A shows the rest', sum(len(r.strip()) for r in d[2:17]) > b + 40 and 'Der' in ''.join(d[2:4]), gb); shot(gb)
 if gb.has('A:more'): gb.press('a', 30); gb.press('a', 30); check('  the name only on the first page', not any('ller:' in r for r in gb.text()), gb); shot(gb)
 gb = G.boot([100 if k % 3 else 55 for k in range(N)], last_world=1); gb.press('a', 400); walk_to(gb, 2); check('stars, score and buttons on a circle', __import__('re').fullmatch('\x1c+ (55|100)\tA:play SEL:info', gb.hud()[1]), gb); print(gb.hud()); shot(gb)

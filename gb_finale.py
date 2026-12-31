@@ -110,10 +110,10 @@ elif __name__ == '__main__':
         if gb.hud()[0] == 'Claude': break
         gb.p.button('up', delay=2); gb.tick(3)
     check('  Claude is there', gb.hud() == ['Claude', '\tA:talk B:outside'], gb.hud()); gb.shot('/tmp/f_house.png'); said = set()
-    for _ in range(300):                                            # (the dog comes by and wants to be petted, too: then wait)
+    for k in range(300):                                            # (the dog comes by and wants to be petted, too: then wait)
         if len(said) == 12: break
         if gb.hud()[0] != 'Claude': gb.tick(20); continue
-        gb.press('a', 8); said.add(tuple(gb.hud())); gb.tick(200)
+        gb.press('a', 8); said.add(tuple(gb.hud())); gb.tick(200 + k * k % 23)      # (chance comes from the clock: not always the same time)
     check('  and is busy with all sorts of things', len(said) == 12 and all(s[0].endswith('ing...') and len(s[0]) <= 20 for s in said), said)
     gb = begin(1); gb.press('a', 300)
     for _ in range(60):

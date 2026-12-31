@@ -19,7 +19,7 @@ static const uint8_t *figure(uint8_t w) {
     uint8_t k = w;
     if (npc_left == 1 && w != NPC_ROAD) k = w - NPC_SB + 16;
     else if (npc_left == 2) k = w == NPC_SB ? 20 : 18;
-    else if (npc_left == 3) k = w == NPC_CLAUDE ? 21 : 19;
+    else if (npc_left == 3) k = w == NPC_CLAUDE ? 21 : w == NPC_SB ? 22 : 19;
     return npc_fig[k];
 }
 void npc_load(uint8_t w) BANKED { load(NPC_SLOT, 8, figure(w)); }

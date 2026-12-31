@@ -591,3 +591,6 @@ exact wording was not kept; they are summarized.
 - **2026-12-31 07:02** — (Build 101) Every second time Herr K. (while he blocks the way) and Gregor say something useful about the game instead of a saying, one line after the other: `HELP_K` and `HELP_G` in `npcs.py`. These may take two screens.
 - **2026-12-31 07:03** — (Build 101) A file that can only be looked at shows no buttons for editing: "B:back START:menu", and nothing of the kind in its menu. For a long file of the library the menu has only "Close".
 - **2026-12-31 07:48** — Build 102: SELECT on a world's circle gives the explanation. It does so for all eleven worlds and the sandbox; Herr K. says so plainly now.
+- **2026-12-31 07:51** — Build 103: SELECT does nothing on a world's circle on the island any more (this corrects Build 102). The explanation is inside the world, at its person. Herr K.'s line about it is gone. On the sandbox's circle SELECT still explains the sandbox.
+- **2026-12-31 07:52** — Build 103: once he is paid, Herr K. waits until the clouds have parted, then walks along the road and into the sandbox (not into the shop).
+- **2026-12-31 07:55** — Build 103: the sandbox's example files are only Features and LittleFermat. Features shows every feature and tactic once, with an example as short as can be and no redundancy; Examples, MyNatDemo, Tactics and Recursion are gone.

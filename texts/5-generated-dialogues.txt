@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 102, 123 texts
+// Natural Number Game Boy, build 103, 123 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -342,8 +342,6 @@ You need not go out. The world will come to you.
 A proof must be the axe for the frozen sea in us.
 
 ### herr-k.useful
-SELECT on a world's circle gives you the explanation.
-
 B takes back a step. Nobody will hold it against you.
 
 SELECT in a level may bring a hint.

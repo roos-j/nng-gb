@@ -43,7 +43,7 @@ if __name__ == '__main__':
         check('  no buttons for editing', gb.text()[17].split() == ['B:back', 'START:menu'], gb)
         gb.press('start', 60); check('  its menu', [r.strip('► ') for r in gb.text()[1:17] if r.strip()] == ['Close'], gb)
         F.pick(gb, 'Close'); gb.tick(60)
-    gb.press('b', 100); F.pick(gb, '* Examples'); gb.tick(100); gb.press('a', 60); gb.press('start', 60)
+    gb.press('b', 100); F.pick(gb, '* Features'); gb.tick(100); gb.press('a', 60); gb.press('start', 60)
     check('a short one to look at: no editing in the menu', [r.strip('► ') for r in gb.text()[1:17] if r.strip()] == ['Check file', 'Check theorem', 'Goals at cursor', 'Messages', 'Save as...', 'Close'], gb)
     gb.press('b', 60); gb.press('b', 100); check('  B leaves it', gb.has('Sandbox: files'), gb)
     print('ALL OK' if F.ok else 'FAILURES')

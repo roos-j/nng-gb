@@ -23,7 +23,7 @@ def people(st):
     """the lines of the island on which somebody may be in sight (world.c): the road block or the man before the sandbox, and Little Fermat at Addition
     World; Gregor on the way to Advanced Multiplication; and at the Temple the visitor who comes once it is complete.
     The last two talk with their portraits in tiles that are free at the moment (talk_free in world.c)"""
-    r = [] if 'sand' in st else [(232, 255, 0 if len(st) == 2 else 46, 99)]             # slots, lines
+    r = [(232, 235, 46, 99) if 'sand' in st else (232, 255, 0 if len(st) == 2 else 46, 99)]             # slots, lines (sand: Herr K. walks into the sandbox)
     if 6 in st: r.append((232, 235, 0 if 10 in st and 'sand' not in st else 4, 34))            # Gregor, the visitor: one picture at a time
     return r
 def assign(lines, W, SLOTS=SLOTS, people_from=None):
