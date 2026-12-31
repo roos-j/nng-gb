@@ -590,3 +590,4 @@ exact wording was not kept; they are summarized.
 - **2026-12-31 06:47** — (Build 101) Level 2 of Addition World, `succ_add`, has two stars.
 - **2026-12-31 07:02** — (Build 101) Every second time Herr K. (while he blocks the way) and Gregor say something useful about the game instead of a saying, one line after the other: `HELP_K` and `HELP_G` in `npcs.py`. These may take two screens.
 - **2026-12-31 07:03** — (Build 101) A file that can only be looked at shows no buttons for editing: "B:back START:menu", and nothing of the kind in its menu. For a long file of the library the menu has only "Close".
+- **2026-12-31 07:48** — Build 102: SELECT on a world's circle gives the explanation. It does so for all eleven worlds and the sandbox; Herr K. says so plainly now.
