@@ -79,8 +79,8 @@ static void stats_draw(uint8_t w, uint8_t top) {
     put(1, 15, has_medal(w) ? "Medal won" : "No medal", 0);
     if (shop) put(1, 16, "': with automation", 0);
     keys(17, "\x07\x03:world  B:back");
-    if (top) putc_at(18, 17, C_UP | INV);
-    if (top + SROWS < c) putc_at(19, 17, C_DOWN | INV);
+    if (top) putc_at(18 - cheat_on, 17, C_UP | INV);
+    if (top + SROWS < c) putc_at(19 - cheat_on, 17, C_DOWN | INV);
     flush();
     OBP0_REG = 0xE4; SHOW_SPRITES;
 }
@@ -299,6 +299,7 @@ static void enter(void) {
     lcd_off();
     map_scx = 0; map_scy = 0; SCX_REG = 0; SCY_REG = 0;
     gfx_hero(24); gfx_states();                 /* the line above the text is one of the map tiles */
+    mark_set(255, 0);
     {
         const uint8_t *px = room_px[PIC]; uint8_t s = 24;
         for (i = 0; i < room_nt[PIC]; i++, px += 16) { if (s == MT_BORDER) s++; set_sprite_data(s++, 1, px); }

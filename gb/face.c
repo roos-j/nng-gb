@@ -13,6 +13,7 @@ void gfx_inverse(uint8_t first, uint8_t n) BANKED;
 /* The portrait's 16 tiles are where the screen leaves room. Proportional text in one shade: behind its 120 tiles, and some of the inverse font; in two
    shades: behind its 240 tiles; six rows of it and the grey font: letters that are never grey; else the first ones */
 static uint8_t alt;
+uint8_t face_on;
 static uint8_t slot(uint8_t i) {
     static const uint8_t never[8] = {128, 133, 138, 155, 156, 157, 158, 159};
     if (!alt) return i;
@@ -30,11 +31,14 @@ void face_show(uint8_t who, uint8_t row) BANKED {
         far_copy(t, npc_face[who] + i * 16, 16, NPC_BANK); set_sprite_data(slot(i), 1, t);
         set_sprite_tile(i, slot(i)); set_sprite_prop(i, 0); move_sprite(i, 12 + (i & 3) * 8, 16 + (row + (i >> 2)) * 8);
     }
+    face_on = 1;
+    if (alt == 2) mark_set(MARK_FACE, S_PALETTE);
     OBP0_REG = 0xE4; SHOW_SPRITES;
 }
 void face_hide(void) BANKED {
     HIDE_SPRITES;
     for (uint8_t i = 0; i < 16; i++) move_sprite(i, 0, 0);
+    face_on = 0;
     if (alt == 1) gfx_inverse(FACE_INV, 8);
     else if (!alt) vw_forget();           /* its tiles were in the same place */
 }

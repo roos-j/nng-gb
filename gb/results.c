@@ -375,7 +375,7 @@ static void load_fx(void) {
     }
     for (i = 0; i < 8; i++) { t[i * 2] = 0xC0 >> ((7 - i) >> 1); t[i * 2 + 1] = 0; }        /* on a number: two white ones */
     set_sprite_data(T_FX + 5, 1, t);
-    OBP0_REG = 0xE4; OBP1_REG = 0x10;
+    OBP0_REG = 0xE4; OBP1_REG = 0xD0;
     for (k = 0; k < 40; k++) { gone(k); set_sprite_prop(k, k >= SP_BAR && k <= SP_NUM ? S_PALETTE : 0); }
     SHOW_SPRITES;
 }
@@ -387,7 +387,7 @@ static void begin(void) {
     const char *s = "LEVCAR!PFTmapskiredu ";
     text_mode_b();
     memset(CELL, BLANK, 360); memset(USED, 0, 256);
-    USED[BLANK] = 1; lowest = 0;
+    USED[BLANK] = 1; USED[C_ZEROP | INV] = 1; lowest = 0;       /* (the mark of cheat mode) */
     for (; *s; s++) USED[(uint8_t)*s | INV] = 1;
     USED[K_A | INV] = USED[K_S | INV] = USED[K_E | INV] = 1;
     load_fx();

@@ -11,7 +11,6 @@
 #include "elab.h"
 #include "npc.h"
 #include "draft.h"
-uint8_t cheat(uint8_t lvl) BANKED;      /* screens.c */
 
 uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max);
 uint16_t text_len(uint16_t id);
@@ -71,8 +70,8 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
         uint8_t more = off + used < total;
         bar(17);
         put(1, 17, more ? (allow_sel ? "A:more  SEL:hint" : "A:more  B:back") : footer, INV);
-        if (np) putc_at(18, 17, C_UP | INV);
-        if (more) putc_at(19, 17, C_DOWN | INV);
+        if (np) putc_at(18 - cheat_on, 17, C_UP | INV);
+        if (more) putc_at(19 - cheat_on, 17, C_DOWN | INV);
         if (opts & OPT_SMALL) vw_page(tbuf, pre + used, who, narrator != 255 ? 2 : 1);
         else {                               /* (the portrait is in other tiles while there is small text) */
             newface = face != (crow != 0) + 1;
@@ -182,7 +181,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
                 put(buf[0] != C_LTRI, 14 + i, buf, top + i == cur ? INV : 0);
             }
             if (top > 0) putc_at(19, 14, C_UP);
-            if (top + 4 < n) putc_at(19, 17, C_DOWN);
+            if (top + 4 < n) putc_at(19 - cheat_on, 17, C_DOWN);
             flush(); dirty = 0;
         }
         uint8_t k = getkey();
@@ -1014,7 +1013,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
                 wrap_buf(mbuf2, ml, 14, 15);
             }
             keys(16, "A:tactic B:undo"); keys(17, "SEL:help START:menu");
-            { uint8_t n = proof_steps - free_steps; put(16, 16, "step", INV); put_num(n > 99 ? 17 : n > 9 ? 18 : 19, 17, n, INV); }
+            { uint8_t n = proof_steps - free_steps; put(16, 16, "step", INV); put_num((n > 99 ? 17 : n > 9 ? 18 : 19) - cheat_on, 17, n, INV); }
             flush(); dirty = 0;
             enter_proof();                                  /* (only once) */
         }
@@ -1049,7 +1048,7 @@ uint8_t play_level(uint8_t lvl) BANKED {
                
                 vl_ok = 0;                 /* the choosers may have built the lines from the state before the step */
                 if (r == E_OK) view_scroll = AUTO_SCROLL;
-            } else { sfx(SFX_BACK); if (cheat(cur_level)) return 1; }
+            } else { sfx(SFX_BACK); }
             wait_release();
         } else if (k & J_B) {
             vl_ok = 0;

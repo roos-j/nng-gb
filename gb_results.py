@@ -18,7 +18,7 @@ def expect(i, steps, miss, shop, was):
     if s == 100 and steps < PAR[i]: c += 5 * (PAR[i] - steps)
     return s, c
 def run(gb, i, steps, miss, shop=False, old=0, was=0, most=1500):
-    """the Cheat file stands on a circle: A B A B, with these arguments instead"""
+    """cheat mode, on a circle: UP, with these arguments instead"""
     m = gb.p.memory; style, _, rule = LS[i]; feat = style & ~miss
     if style & F_RULE and rule != 5: feat ^= F_RULE            # (kept rules are not in last_feat)
     if shop: feat |= F_SHOP
@@ -29,7 +29,7 @@ def run(gb, i, steps, miss, shop=False, old=0, was=0, most=1500):
         for k in range(4): m[FEAT + k] = feat >> 8 * k & 255
         m[SV + 13 + 101 + i] = was; m[SV + 13 + 101 + 101 + 10 + 23 + i] = 0
     gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
-    for b in 'abab': gb.press(b, 10)
+    m[SV + 13:SV + 13 + 101] = [50] * 101; gb.press('up', 10)
     for _ in range(most):
         gb.tick(1)
         if m[f('_res_on') & 0xFFFF] == 1 and 'map' in gb.text()[17]: break
@@ -47,7 +47,7 @@ def boot(o=4):
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
-    gb.tick(40); gb.press('down', 20); gb.press('a', 40); gb.tick(420); gb.press('a', 60); gb.tick(300); walk_to(gb, 1); gb.tick(60)
+    gb.tick(40); gb.press('down', 20); gb.press('a', 40); gb.tick(420); gb.press('a', 60); gb.tick(300); m[f('_cheat_on') & 0xFFFF] = 1; walk_to(gb, 1); gb.tick(60)
     return gb
 def leave(gb):
     gb.press('a', 60)
@@ -86,7 +86,7 @@ if __name__ == '__main__':
         sp = gb.p.register_file.SP
         for k, v in enumerate((i, PAR[i] + 3, 48, 0)): m[sp + 6 + k] = v
     gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
-    for b in 'abab': gb.press(b, 10)
+    m[SV + 13:SV + 13 + 101] = [50] * 101; gb.press('up', 10)
     for _ in range(300):
         gb.p.tick(1, True)
         if m[f('_res_on') & 0xFFFF] == 1: seen.append(int((gb.p.screen.ndarray[45, 10:150, 0] == 0).sum()))

@@ -214,7 +214,7 @@ static void vt_show(const char *head) {
             ui_put(0, 1 + i, line, 0);
         }
         if (top > 0) putc_at(19, 0, C_UP | INV);
-        if (top + 16 < nl) putc_at(19, 17, C_DOWN);
+        if (top + 16 < nl) putc_at(19 - cheat_on, 17, C_DOWN);
         ui_help("\x08\x09:scroll  B:back");
         flush();
         while (!(k = getkey())) ;

@@ -400,6 +400,7 @@ void credits(void) BANKED {
         else { far_copy(cells, fin_way + (uint8_t)(i - 2) * 8, 8, FIN_BANK); memcpy(cells + 8, cells, 8); memcpy(cells + 16, cells, 16); }
         set_tiles(0, 14 + i, 32, 1, (uint8_t *)0x9800, cells);
     }
+    mark_y = 0;
     BGP_REG = 0xFF; OBP0_REG = 0xFF; OBP1_REG = 0xFF;
     MK.end = 0; MK.slot = MK.busy = 0; step = 2;
     t = walk = 0; scy = stage = over = 0; fage = 255;

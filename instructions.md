@@ -560,3 +560,9 @@ exact wording was not kept; they are summarized.
   - Claude says one screen each time he comes out, and no longer where he can be found afterwards.
 - **2026-12-30 18:11** — Build 97: the credits as the user has edited them: thanks for playing first, a heading for the original game's part, only Power World among the additional levels, no list of contributors. About 2:40 long.
 - **2026-12-30 18:38** — Build 98: 72 texts as the user has edited them (`texts.py import`): nearly everything that the people say, Alfons's remarks, and the game's introduction.
+- **2026-12-30 18:52** — Build 99: cheat mode instead of the two files that were made in advance.
+  - No "Cheat" and "Dev" files any more, and no A B A B. Files that are there already are left alone.
+  - On the circle before the house DOWN, DOWN, LEFT, LEFT: cheat mode, for this file and for good. On a circle, an arrow that does not move the hero then wins the level, or all of the world, with 100%. In Power World the first
+    time wins all but Fermat's Last Theorem, the next time that, too, and the credits follow.
+  - A dot in the lower right corner of the screen shows it, on every screen but the credits; what stood in the corner moves one place to the left.
+  - Asked for beside the build: three new drawings of Alfons to choose from.

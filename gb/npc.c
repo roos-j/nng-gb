@@ -38,7 +38,7 @@ void hud_draw(void) BANKED {
     if (l) {
         uint8_t r[20];
         l = put_keys(r, r + 20, t + i + 1, 0) - r;
-        if (p + l <= buf + 60) memcpy(buf + 60 - l, r, l);
+        if (p + l <= buf + 60) memcpy(buf + 60 - l - (cheat_on && p + l < buf + 60), r, l);       /* (the mark of cheat mode has the corner) */
     }
     set_win_tiles(0, 0, 20, 3, buf);
 }

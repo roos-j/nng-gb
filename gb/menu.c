@@ -39,6 +39,7 @@ static void find_slots(void) {
     memset(used, 0, 32);
     used[0] = used[1] = used[2] = 0xFF; used[29] = used[30] = used[31] = 0xFF; used[27] = 0xC0; used[28] = 0xFF;   /* the hero; people; the dog */
     used[MT_BORDER >> 3] |= 1 << (MT_BORDER & 7);    /* the line above the text */
+    if (mark_y) used[MARK_MAP >> 3] |= 1 << (MARK_MAP & 7);
     for (y = 0; y < 16; y++) {                       /* from the screen itself: every map keeps its cells in its own way */
         for (x = 0; x < MX / 8 + 1; x++) {
             get_bkg_tiles(((map_scx >> 3) + x) & 31, ((map_scy >> 3) + y) & 31, 1, 1, &c);
@@ -130,7 +131,7 @@ void opts_load(void) BANKED {
     opts = SET[0] == 'O' && SET[1] == 'P' && SET[2] == (uint8_t)~SET[3] ? SET[2] & ~OPT_SMALL : 0;
     DISABLE_RAM;
 }
-void opts_file(void) BANKED { opts &= ~OPT_SMALL; if (is_away(AWAY_SMALL)) opts |= OPT_SMALL; }
+void opts_file(void) BANKED { cheat_on = (sv.fresh & FRESH_CHEAT) != 0; opts &= ~OPT_SMALL; if (is_away(AWAY_SMALL)) opts |= OPT_SMALL; }
 static void opts_save(void) {
     uint8_t o = opts & ~OPT_SMALL;
     ENABLE_RAM; SWITCH_RAM(0);

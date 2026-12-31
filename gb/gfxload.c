@@ -64,3 +64,17 @@ void gfx_draft(void) BANKED {
     set_sprite_data(MT_LOCK, 1, dots);
 }
 void gfx_states(void) BANKED { set_sprite_data(MT_BORDER, N_STATE, state_tiles); }
+/* the mark of cheat mode (common.h) */
+void mark_set(uint8_t tile, uint8_t prop) BANKED {
+    uint8_t t[16], k, own = tile != MARK_MAP && tile != MARK_FACE;
+    mark_y = 0;
+    if (!cheat_on) return;
+    if (own) {                       /* five by five pixels: a dot of three (colour 3, or 1) and an edge above and on the left (1, or 3) */
+        for (k = 0; k < 16; k += 2) {
+            uint8_t dot = k < 4 ? 0 : 0x38;
+            t[k] = 0xF8; t[k + 1] = prop & 1 ? 0xF8 & ~dot : dot;
+        }
+        set_sprite_data(tile, 1, t);
+    }
+    mark_tile = tile; mark_prop = prop & S_PALETTE; mark_y = own ? 155 : 157;
+}

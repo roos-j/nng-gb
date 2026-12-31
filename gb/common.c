@@ -160,8 +160,10 @@ static void bar_vbl(void) {
     bar_at++;
     for (k = 16; k; k--) *p++ |= m;
 }
+uint8_t cheat_on, mark_y, mark_tile, mark_prop;
 static void vbl_split(void) {
     bar_vbl();
+    if (mark_y) { OAM_item_t *o = &shadow_OAM[39]; o->y = mark_y; o->x = mark_y + 8; o->tile = mark_tile; o->prop = mark_prop; }
     if (split_on == 1) { LCDC_REG |= 0x10; SCX_REG = map_scx; SCY_REG = map_scy; WX_REG = map_wx; }
     else if (split_on) { tp = title_tab; SCY_REG = tp[1]; if (split_on == 3) BGP_REG = tp[2]; else SCX_REG = tp[2]; LCDC_REG = tp[3]; tp += 4; LYC_REG = tp[0]; }
     else if (vw_next) {

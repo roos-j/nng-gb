@@ -29,7 +29,7 @@ uint8_t warn_missing_b(uint8_t li) BANKED {
     }
 }
 
-/* ------------------------------------------------------------ the second file's cheat (CHEAT_SLOT): A B A B wins a level, perfectly */
+/* ------------------------------------------------------------ cheat mode (common.h): a level is won, perfectly */
 #include "save.h"
 extern uint32_t last_feat;
 extern uint8_t proof_steps;
@@ -42,20 +42,11 @@ void cheat_win(uint8_t lvl) BANKED {
     last_blame = 0;
 }
 void cheat_world(uint8_t w) BANKED {
-    uint8_t i;
+    uint8_t i, n = 0;
     for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) {
-        if (i == FLT_LEVEL || sv.done[i] == PERFECT) continue;
+        if (sv.done[i] == PERFECT || (i == FLT_LEVEL && n)) continue;
+        n = 1;
         cheat_win(i); level_result(i, proof_steps, sv.done[i], 1);
     }
     sfx(SFX_COIN);
-}
-/* in a level: the tactic menu has just been opened with A and left with B. The second time within two seconds: won */
-uint8_t cheat(uint8_t lvl) BANKED {
-    static uint16_t last;
-    uint16_t t = sys_time, d = t - last;
-    last = t;
-    if (cur_slot != CHEAT_SLOT || d > 120) return 0;
-    last = t - 1000;
-    cheat_win(lvl);
-    return 1;
 }

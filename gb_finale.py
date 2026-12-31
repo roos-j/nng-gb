@@ -143,7 +143,7 @@ elif __name__ == '__main__':
     for _ in range(FLT - W.index(3) + 3):
         if 'Last' in gb.hud()[0]: break
         gb.press('right', 160)
-    for b in 'abab': gb.press(b, 10)
+    win_here(gb)
     for k in range(1200):
         gb.tick(5)
         if up(gb): break

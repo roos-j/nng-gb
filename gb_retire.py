@@ -6,6 +6,10 @@ from drive2 import GB, sym
 import replay as RP, gen
 N = len(RP.LEVELS); W = [l['world'] for l in RP.LEVELS]; FLT = 31; ok = True
 names = [n for n, _ in gen.lem_sorted]; TACS = gen.GB_TACTICS + gen.SHOP_TACTICS
+def win_here(gb):
+    """on a level's circle: cheat mode for a moment, and UP wins it"""
+    a = int(re.search(r'([0-9A-F]{8})\s+_cheat_on\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF
+    gb.p.memory[a] = 1; gb.press('up', 10); gb.p.memory[a] = 0
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
 def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='F'):
@@ -21,8 +25,6 @@ def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='F'):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
     gb.tick(40); gb.press('down', 20); gb.press('a', 40); gb.tick(500); return gb
-def abab(gb):
-    for b in 'abab': gb.press(b, 10)
     gb.tick(200)
     for _ in range(4):
         if 'map' in gb.text()[17]: gb.press('a', 200)
@@ -56,7 +58,7 @@ if __name__ == '__main__':
             if gb.hud()[0].startswith(f'{L - first(w) + 1} '): break
             gb.press('right', 160)
         at = gb.hud()
-        a0 = state(gb); abab(gb); done = gb.p.memory[sym('sv') + 13 + L]; a1 = state(gb)
+        a0 = state(gb); win_here(gb); done = gb.p.memory[sym('sv') + 13 + L]; a1 = state(gb)
         seen = leave(gb); a2 = state(gb); want = expected(w, ws)
         check(f'{RP.LEVELS[L]["wkey"]}: nothing before one leaves', done == 100 and a0[:2] == a1[:2] == (set(), set()), (done, a0, a1, at))
         check(f'  then {len(want)} theorems', a2[0] == want and not a2[1] and a2[2] == fr & ~(1 << w), (a2, want, gb.hud()))

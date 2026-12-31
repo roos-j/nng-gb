@@ -42,10 +42,11 @@ extern const uint8_t font1bpp[], font1bpp_small[];
 static uint8_t odd(uint8_t c) {
     uint8_t i, g[8], t[16];
     uint16_t b;
-    for (i = 0, b = 1; i < 16; i++, b <<= 1) if (vw_odd[i] == c) { odd_used |= b; return 0xF0 + i; }
-    for (i = 0, b = 1; i < 16; i++, b <<= 1) if (!((odd_used | odd_shown) & b)) break;
-    if (i == 16) for (i = 0, b = 1; i < 16; i++, b <<= 1) if (!(odd_used & b)) break;
-    if (i == 16) return c;
+    uint8_t top = cheat_on ? 15 : 16;       /* (the mark has the last one) */
+    for (i = 0, b = 1; i < top; i++, b <<= 1) if (vw_odd[i] == c) { odd_used |= b; return 0xF0 + i; }
+    for (i = 0, b = 1; i < top; i++, b <<= 1) if (!((odd_used | odd_shown) & b)) break;
+    if (i == top) for (i = 0, b = 1; i < top; i++, b <<= 1) if (!(odd_used & b)) break;
+    if (i == top) return c;
     odd_used |= b; vw_odd[i] = c;
     far_copy(g, (vw_is_small ? font1bpp_small : font1bpp) + (uint16_t)c * 8, 8, 8);
     for (c = 0; c < 8; c++) t[2 * c] = t[2 * c + 1] = ~g[c];
@@ -80,11 +81,19 @@ static void grey_font(void) {
         for (i = 0; i < 64; i++) { *d++ = 0; *d++ = g[i]; }
     }
 }
+/* cheat mode's mark: on a black footer it is white, with a black edge, else the other way round */
+extern uint8_t face_on;
+static void mark_text(uint8_t m) {
+    if (!cheat_on) return;
+    mark_set(m == 2 ? (face_on ? MARK_FACE : 255) : m == 3 ? K_S | INV : C_ZEROP | INV, S_PALETTE | (scr[17][19] >> 7));
+    if (m == 2 && !face_on) vw_odd[15] = 0xFF;
+    OBP0_REG = 0xE4; OBP1_REG = 0xD0; SHOW_SPRITES;
+}
 /* the whole text screen. When proportional text appears, goes away or moves, the rows where it was and those where it will be
    stay blank until the new screen is complete: a cell means something else in the other half of the tile memory */
 void flush_b(void) BANKED {
     uint8_t k[18], b[20], r, x, c, inv, m = vw_want, change;
-    if (!vw_on) { vs_m = vs_n = 0; if (!m) { set_bkg_tiles(0, 0, 20, 18, &scr[0][0]); return; } }
+    if (!vw_on) { vs_m = vs_n = 0; if (!m) { set_bkg_tiles(0, 0, 20, 18, &scr[0][0]); mark_text(0); return; } }
     change = vw_on != 1 || m != vs_m || vw_a != vs_a || vw_n != vs_n;
     if (change) {
         if (m != vs_m && (m >= 2 || vs_m >= 2)) white(0, 18);
@@ -118,6 +127,7 @@ void flush_b(void) BANKED {
         }
     }
     odd_shown = odd_used;
+    mark_text(m);
     show_rows(k);
     if (change) wait_vbl_done();
     if (!m) { CRITICAL { vw_next = 0; } vw_on = 0; vs_m = vs_n = 0; return; }

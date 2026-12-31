@@ -44,14 +44,14 @@ def by_chance(gb, who, extra=()):
         gb.press('a', 4)
 def picture(gb): m = gb.p.memory; return [bytes(m[0x8000 + 16 * c:0x8010 + 16 * c]) for y in range(0, 32) for c in [m[0x9800 + 32 * y + x] for x in range(32)]] if 0 else gb.p.screen.ndarray[:118, :, 0].copy()
 def win(w, ws, met=0x6F):
-    """the last level of world w by A B A B, then the medal"""
+    """the last level of world w by cheat mode, then the medal"""
     L = max(i for i in range(N) if W[i] == w and i != FLT); f = W.index(w)
     gb = boot(upto(ws + [w]) - {L}, w, L - f, 0x7FF & ~sum(1 << x for x in ws)); gb.p.memory[MET + 1] &= met
     gb.press('a', 500)
     for _ in range(L - f + 3):
         if gb.hud()[0].startswith(f'{L - f + 1} '): break
         gb.press('right', 160)
-    for b in 'abab': gb.press(b, 10)
+    win_here(gb)
     for k in range(200):
         gb.tick(5)
         if gb.hud()[1].endswith('%') or gb.hud() == ['', '']: break

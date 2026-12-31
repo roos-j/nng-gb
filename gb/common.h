@@ -50,6 +50,12 @@ void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED;     /* a cle
 #define INV 0x80
 
 extern uint8_t scr[18][20];
+/* Cheat mode, of a file for good: before the house DOWN DOWN LEFT LEFT (world_map). Then an arrow that leads nowhere wins the world or the level on whose circle the
+   hero stands, perfectly. A dot in the lower right corner of every screen says so: sprite 39, of which only a corner is in sight */
+extern uint8_t cheat_on, mark_y, mark_tile, mark_prop;
+void mark_set(uint8_t tile, uint8_t prop) BANKED;      /* gfxload.c: the tile that it is made of here, drawn now but for MARK_MAP and MARK_FACE; bit 0 of prop: white with a black edge */
+#define MARK_MAP 131             /* MT_PERFECT: its corner is black */
+#define MARK_FACE 240            /* the corner of a portrait, where all other tiles are in use (face.c) */
 /* the settings (menu.c) */
 #define OPT_QUIET 1             /* no music */
 #define OPT_SMALL 2             /* the small font for proofs and long texts */

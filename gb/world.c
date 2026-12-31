@@ -70,7 +70,8 @@ static void rims_off(void);
 static void text_mode(void) {
     if (BGP_REG) blank();
     split_set(0);
-    HIDE_SPRITES; rims_off(); HIDE_WIN; SCX_REG = 0; SCY_REG = 0;
+    HIDE_SPRITES; for (uint8_t i = 0; i < 40; i++) shadow_OAM[i].y = 0;
+    rims_off(); HIDE_WIN; SCX_REG = 0; SCY_REG = 0;
     lcd_off();
     gfx_font(0); gfx_font(1);            /* the maps overwrite both halves of the font, the title and medals the inverse one */
     vw_forget();
@@ -379,7 +380,7 @@ static void map_enter(uint16_t px, uint16_t py) {
     compute_map();
     cam_reset(px, py);
     for (uint8_t k = 4; k < 12; k++) { move_sprite(k, 0, 0); set_sprite_prop(k, 0); }
-    guard = 0;
+    guard = 0; mark_set(MARK_MAP, 0);
     if (!vmode) npc_load(map_theme); else set_guard();
     move_win(7, 120);
     SHOW_WIN; SHOW_SPRITES;
@@ -430,19 +431,11 @@ static void lets_go(uint8_t boss) {            /* 2: Fermat's Last Theorem, whic
     pause_for(16);
     sweep(boss == 1);
 }
-/* the second file is for trying things out: A B A B wins the level (see cheat() in screens.c). Here, on its circle: 0 only A, 1 all four, 2 less */
-static uint8_t abab(void) {
-    for (uint8_t n = 0, t; n < 3; n++) {
-        for (t = 24; t && !(getkey() & (n == 1 ? J_A : J_B)); t--) ;
-        if (!t) return n ? 2 : 0;
-    }
-    return 1;
-}
 /* the full explanation of a world, told by its person */
 void world_help(uint8_t w, uint8_t k) BANKED;      /* npc.c: about the world, then about its k-th level (0: none) */
 #define DOOR_WAY 36          /* from the door to the first stop, in pixels */
 static void level_map(uint8_t w) {
-    uint8_t cur, f = worlds[w].first, n = worlds[w].count, win = 0;       /* win: the cheat file, UP or DOWN on a level's circle */
+    uint8_t cur, f = worlds[w].first, n = worlds[w].count, win = 0;       /* win: cheat mode */
     lm_build(w);
     cur = 0;                 /* one always comes in by the door */
     hero_at(0);
@@ -463,20 +456,20 @@ static void level_map(uint8_t w) {
         uint8_t k = getkey();
         if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
             uint8_t d = (k & (J_RIGHT | J_DOWN)) ? J_RIGHT : J_LEFT, n2;
-            if (cur && (k & (J_UP | J_DOWN)) && cur_slot == CHEAT_SLOT) { win = 1; k = J_A; goto level; }
             if (!cur) {
                 if (k & J_DOWN) { stroll(J_DOWN, DOOR_WAY); sfx(SFX_OPEN); fade_out(); return; }     /* out of the door */
                 if (k & J_UP) { hdir = 1; hero_show(); wait_release(); continue; }
                 hdir = 0;
             }
-            n2 = try_move(cur, d);
+            n2 = cheat_on && cur && (k & (J_UP | J_DOWN)) ? cur : try_move(cur, d);
             if (n2 != cur) {
                 cur = n2;
                 /* running, with the button still down: on past the next levels */
                 while (fast && (key_down() & k) && (n2 = try_move(cur, d)) != cur) cur = n2;
                 fast = 0;
                 lm_hud(cur);
-            } else if (blocked) bump(d, 20); else { sfx(SFX_ERR); hero_show(); }
+            } else if (cheat_on && cur && sv.done[f + cur - 1] != PERFECT) { win = 1; k = J_A; goto level; }
+            else if (blocked) bump(d, 20); else { sfx(SFX_ERR); hero_show(); }
             wait_release();
         }
         if (k & J_B) { sfx(SFX_OPEN); fade_out(); return; }
@@ -498,8 +491,8 @@ static void level_map(uint8_t w) {
         level:
         if ((k & J_A) && cur > 0) {
             uint8_t li = f + cur - 1;
-            uint8_t was_done = sv.done[li], wdone_before = world_done(w), ok, quick = 0;
-            if (cur_slot == CHEAT_SLOT) { quick = win ? 1 : abab(); win = 0; if (quick == 2) continue; }
+            uint8_t was_done = sv.done[li], wdone_before = world_done(w), ok, quick = win;
+            win = 0;
             if (quick) { cheat_win(li); sv.last_world = w; sv.last_level = cur - 1; ok = 1; }
             else {
                 lets_go(li == FLT_LEVEL ? 2 : boss_level(li));
@@ -896,7 +889,7 @@ static void world_map(void) {
         }
         wm_reveal_new(cur);
         wait_release();
-        uint8_t leave = 0;
+        uint8_t leave = 0, combo = 0;
         while (!leave) {
             uint8_t k = getkey();
             if (guard) npc_show();
@@ -913,7 +906,10 @@ static void world_map(void) {
             }
             if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
             if ((k & J_UP) && cur == gnode) { hdir = 1; hero_show(); k = 0; }       /* only A talks */
-            if ((k & J_DOWN) && cur_slot == CHEAT_SLOT && node_world(cur) != 255 && world_unlocked(node_world(cur)) && !world_done(node_world(cur))) { cheat_world(node_world(cur)); wait_release(); break; }
+            if (k && !cheat_on) {               /* cheat mode begins: DOWN DOWN LEFT LEFT before the house */
+                combo = cur ? 0 : k == (combo < 2 ? J_DOWN : J_LEFT) ? combo + 1 : k == J_DOWN;
+                if (combo == 4) { cheat_on = 1; sv.fresh |= FRESH_CHEAT; slot_write(); mark_set(MARK_MAP, 0); wm_hud(cur); sfx(SFX_MAGIC); wait_release(); continue; }
+            }
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;
@@ -930,6 +926,8 @@ static void world_map(void) {
                     stroll(J_RIGHT, SB_STEPS); near = J_LEFT; guard_hud();
                 } else if (blocked && guard == NPC_GREGOR && d == J_RIGHT && cur == wnode[6]) {
                     stroll(J_RIGHT, GR_STEPS); near = J_LEFT; guard_hud();
+                } else if (cheat_on && node_world(cur) != 255 && world_unlocked(node_world(cur)) && avg_score(&sv, node_world(cur)) < 100) {
+                    cheat_world(node_world(cur)); wait_release(); break;
                 } else if (blocked) bump(d, 20);
                 else sfx(SFX_ERR);
                 wait_release();
@@ -984,30 +982,6 @@ void title_screen_b(void) BANKED;   /* house.c */
 void name_entry(char *name) BANKED;
 void text_mode_b(void) BANKED { text_mode(); }
 
-static void make_dev_save(void) {
-    Save *tmpp = (Save *)MM.p.scratch;   /* the map buffer is idle on the title and file screens */
-#define tmp (*tmpp)
-    if (slot_read(2, &tmp)) return;      /* never touch a file that is there, whatever its name */
-    memset(&tmp, 0, sizeof(tmp));
-    tmp.magic[0] = 'N'; tmp.magic[1] = 'G'; tmp.magic[2] = 'B'; tmp.magic[3] = 'F';
-    strcpy(tmp.name, "Dev");
-    /* everything unlocked: all levels done (so every tactic and theorem is yours), all worlds open */
-    for (uint8_t i = 0; i < NLEVELS; i++) { tmp.done[i] = 50; tmp.coins[i] = 5 * levels[i].diff; tmp.best[i] = levels[i].par; }
-    tmp.revealed = 0xFFF;  tmp.last_world = 0; tmp.last_level = 7; tmp.shop = 0xFF; tmp.shop2 = (1 << (NITEMS - 8)) - 1;
-    slot_write_to(2, &tmp);
-}
-/* and one to try the game with: from the beginning, but A B A B wins a level */
-static void make_cheat_save(void) {
-    Save *t = (Save *)MM.p.scratch;
-    if (slot_read(CHEAT_SLOT, t)) return;
-    memset(t, 0, sizeof(*t));
-    t->magic[0] = 'N'; t->magic[1] = 'G'; t->magic[2] = 'B'; t->magic[3] = 'F';
-    strcpy(t->name, "Cheat");
-    t->revealed = 1; t->last_world = 255; t->fresh = ALL_FRESH;
-    slot_write_to(CHEAT_SLOT, t);
-}
-
-#undef tmp
 uint8_t file_select_b(void) BANKED;   /* files.c */
 #undef tmp
 void ui_main(void) BANKED {
@@ -1021,8 +995,6 @@ void ui_main(void) BANKED {
     SHOW_BKG; DISPLAY_ON;
     opts_load();
     snd_init();
-    make_dev_save();
-    make_cheat_save();
     {   /* back from the sandbox (warm restart)? */
         uint8_t mark, slot;
         ENABLE_RAM; SWITCH_RAM(0); mark = SRAM[0x1FFE]; slot = SRAM[0x1FFF]; SRAM[0x1FFE] = 0; DISABLE_RAM;

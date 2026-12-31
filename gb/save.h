@@ -27,6 +27,7 @@ typedef struct {
 void flip_away(uint8_t k) BANKED;
 uint16_t retire(void) BANKED;                  /* on the world map: what no later world needs is put away, once. Which worlds have just been completed */
 #define ALL_FRESH 0x7FF
+#define FRESH_CHEAT 0x4000                     /* and another: cheat mode (cheat_on in common.h) */
 #define FRESH_GREGOR 0x8000                    /* a bit that fresh has left: Gregor has run after the hero (gregor_runs in world.c) */
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */
 uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in its own world. 255: anything at all */
@@ -47,10 +48,8 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 /* the first talk with a world's person, who explains the world: bits 1-10, and bit 11 for the Tutorial */
 #define MET_WORLD(w) (1U << ((w) ? (w) : 11))
 #define DRAFT_BANK 1            /* of the cartridge RAM (draft.c) */
-#define CHEAT_SLOT 1            /* the second file: A B A B wins a level (world.c, main.c), as do UP and DOWN on its circle */
-uint8_t cheat(uint8_t lvl) BANKED;
 void cheat_win(uint8_t lvl) BANKED;
-void cheat_world(uint8_t w) BANKED;        /* all of it but Fermat's Last Theorem: DOWN on its circle on the island */
+void cheat_world(uint8_t w) BANKED;        /* all of it; Fermat's Last Theorem only when nothing else is left (the credits follow) */
 #define START_COINS 0           /* everyone begins with these */
 uint16_t wallet_of(const Save *s) BANKED;
 uint8_t avg_score(const Save *s, uint8_t w) BANKED;      /* results.c: of a world, or of all levels (w = NWORLDS); a level that is not proved counts 0 */
