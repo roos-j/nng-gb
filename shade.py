@@ -26,7 +26,7 @@ def flags(md, text):
     for op, i, j, k, l in difflib.SequenceMatcher(None, [norm(w) for _, w in a], [w for _, w in b], autojunk=False).get_opcodes():
         if op == 'equal':
             for (p, w), (q, x) in zip(a[i:j], b[k:l]): put(q, x, on[p])
-        elif i < j and k < l and all(on[p] for p, w in a[i:j] if w.strip()):
+        elif [w for _, w in a[i:j] if w.strip()] and k < l and all(on[p] for p, w in a[i:j] if w.strip()):          # (blanks alone are no code)
             for q, x in b[k:l]: put(q, x, True)
     for m in re.finditer('§[^§|]*', text): put(m.start(), m[0], True)
     for r in (r'(?:repeat )?(?:rw|rwa|simp|nth_rewrite(?: \d+)?) \[[^\]]*\](?: at (?:h\w*|⊢)(?: ⊢)?)?', r"\b[A-Za-z]\w*_\w+'?"):

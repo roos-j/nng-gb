@@ -486,22 +486,62 @@ static void suggest(void) {
 }
 
 /* ---------------------------------------------------------------- editor */
-static void ed_load_rom(uint8_t i) {
-    uint16_t len, j;
-    const uint8_t *src;
-    uint8_t b[32];
-    uint8_t bank;
-    sb_rom_copy(SBF_BANK, &sbf_len[i], &len, 2);
-    sb_rom_copy(SBF_BANK, &sbf_data[i], &src, 2);
-    sb_rom_copy(SBF_BANK, &sbf_bank[i], &bank, 1);
+static uint8_t tab8(const uint8_t *p) { uint8_t b; sb_rom_copy(SBF_BANK, p, &b, 1); return b; }
+static uint16_t tab16(const void *p) { uint16_t w; sb_rom_copy(SBF_BANK, p, &w, 2); return w; }
+#define FIRST tab8(&sbf_first[ED.file])
+/* piece i of the ROM, its tokens from place `at` on; the place after them */
+static uint16_t ed_piece(uint8_t i, uint16_t at) {
+    uint16_t len = tab16(&sbf_len[i]), j;
+    const uint8_t *src = (const uint8_t *)tab16(&sbf_data[i]);
+    uint8_t b[32], bank = tab8(&sbf_bank[i]);
     for (j = 0; j < len; j += 32) {
         uint8_t n = len - j < 32 ? len - j : 32;
         sb_rom_copy(bank, src + j, b, n);
         sb_ram_bank(SYN_BANK);
         memcpy((uint8_t *)0xA000 + j, b, n);
     }
+    return tokens_at(SYN_BANK, 0xA000, len, at, tab16(&sbf_line[i]));
+}
+/* file ED.file of the ROM: all of it, or three pieces from ED.piece on */
+static void ed_load_rom(void) {
+    uint8_t i = FIRST + ED.piece, k = ED.npiece ? 3 : 1;
     sb_init();
-    tokens_load(SYN_BANK, 0xA000, len);
+    for (ntoks = 0; k; k--) ntoks = ed_piece(i++, ntoks);
+}
+/* a long file of the library: when the cursor comes near the end of what is here, the piece at the other end makes room for the next one, and everything stays where it is on the screen */
+#define EDGE 100
+/* the row of token i, the first of its line */
+static uint16_t ed_row(uint16_t i) {
+    uint16_t cur = ED.cur, cline = ED.cline, scroll = ED.scroll, r;
+    Tk t;
+    tk_get(i, &t);
+    ED.cur = i; ED.cline = t.line; ED.scroll = t.line; ED.ck_tok = 0;
+    ed_draw_text(); r = ED.crow - t.line;
+    ED.cur = cur; ED.cline = cline; ED.scroll = scroll; ED.ck_tok = 0;
+    return r;                          /* (without its line: that is by how much the lines before it are longer than a row) */
+}
+static void ed_window(void) {
+    while (ED.npiece) {
+        uint8_t fwd = ED.cur + EDGE >= ntoks && ED.piece + 3 < ED.npiece, i;
+        volatile uint8_t ok = 0;
+        uint16_t n;
+        if (!fwd && (ED.cur >= EDGE || !ED.piece)) return;
+        if (!fwd) ED.piece--;
+        i = FIRST + ED.piece;
+        n = tab8(&sbf_ntok[i]);
+        if (fwd) { ED.scroll -= ed_row(n); ED.piece++; }
+        SB_CATCH_BEGIN
+            ntoks -= fwd ? n : tab8(&sbf_ntok[i + 3]);
+            sb_ram_bank(SYN_BANK);
+            if (fwd) { memmove((Tk *)TK_ADDR, (Tk *)TK_ADDR + n, ntoks * sizeof(Tk)); ntoks = ed_piece(i + 3, ntoks); }
+            else { memmove((Tk *)TK_ADDR + n, (Tk *)TK_ADDR, ntoks * sizeof(Tk)); ed_piece(i, 0); ntoks += n; }
+            ok = 1;
+        SB_CATCH_ELSE
+        SB_CATCH_END
+        if (!ok) ed_load_rom();        /* no room for more names: without those of the pieces that are gone */
+        if (fwd) ED.cur -= n; else { ED.cur += n; ED.scroll += ed_row(n); }
+        ED.err_tok = 0xFFFF;
+    }
 }
 static void ed_open(uint8_t idx, uint8_t builtin) {
     volatile uint8_t ok = 0;
@@ -517,7 +557,10 @@ static void ed_open(uint8_t idx, uint8_t builtin) {
             nm[12] = 0;
             strcpy(ED.name, nm);
             ED.readonly = 1;
-            ed_load_rom(idx);
+            ED.file = idx;
+            idx = tab8(&sbf_first[idx + 1]) - tab8(&sbf_first[idx]);
+            if (idx > 1) ED.npiece = idx;
+            ed_load_rom();
         } else if (idx == 255) {
             sb_init();
             ntoks = 0;
@@ -564,6 +607,7 @@ static void ui_editor(void) {
     for (;;) {
         uint8_t k;
         ed_draw();
+        ed_window();                     /* (after the picture: so it hardly shows) */
         while (!(k = getkey())) {}
         ED.status[0] = 0;
         if (k & J_LEFT) ed_left();
@@ -579,7 +623,10 @@ static void ui_editor(void) {
         if (k & J_START) {
             uint8_t c = list_menu("Menu", 9, ed_menu_item, 0, "A:ok  B:back");
             switch (c) {
-            case 0: case 1: {                 /* the file, or the theorem at the cursor: those before it are believed */
+            case 0: case 1: case 2:
+                if (ED.npiece) { strcpy(ED.status, "Library: is checked"); break; }
+                if (c == 2) { run_buffer(ED.cur, ED.cur, cmd_start(ED.cur < ntoks ? ED.cur + 1 : ED.cur)); show_messages(1); break; }
+                {                 /* the file, or the theorem at the cursor: those before it are believed */
                 uint16_t p = c ? cmd_start(ED.cur < ntoks ? ED.cur + 1 : ED.cur) : 0;
                 if (c) run_buffer(0xFFFF, p, p); else run_buffer(0xFFFF, 0xFFFF, 0xFFFF);
                 if (!ED.status[0]) {
@@ -588,15 +635,12 @@ static void ui_editor(void) {
                 }
                 break;
             }
-            case 2:
-                run_buffer(ED.cur, ED.cur, cmd_start(ED.cur < ntoks ? ED.cur + 1 : ED.cur));
-                show_messages(1);
-                break;
             case 3: show_messages(0); break;
             case 4: if (!ED.readonly) ed_indent(2); break;
             case 5: if (!ED.readonly) ed_indent(-2); break;
-            case 6: ed_save(0); break;
-            case 7: ed_save(1); break;
+            case 6: case 7:
+                if (ED.npiece) strcpy(ED.status, "Too long to copy"); else ed_save(c - 6);
+                break;
             case 8:
                 if (ED.dirty && !confirm("Discard changes?")) break;
                 return;

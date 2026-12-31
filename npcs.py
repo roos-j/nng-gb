@@ -89,7 +89,7 @@ NPC = [
   ["Not before you have been to the mill."]),
  # who comes to the hero when the Temple is complete, and then waits in the shop
  ('Claude', 1600,
-  ["You proved it! There are infinitely many primes. You've finished the last level. Well, almost.", "Congratulations, my friend! We did it! What shall we tackle next?"], None, None),
+  ["You proved it! There are infinitely many primes. You've finished the last level. Well, almost.", "Congrats, my friend! We did it! What shall we tackle next?"], None, None),
  # the dog, when he follows the hero home from Addition World
  ('Little Fermat', 1850, [["Woof! Woof, woof!", "Woof woof... woof?", "woof^p = woof (mod p)!"]], None, None),
  # the shopkeeper; his lines are in gb/npc.c

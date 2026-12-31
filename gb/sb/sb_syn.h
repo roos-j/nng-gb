@@ -13,7 +13,8 @@ typedef struct { uint8_t k, col; uint16_t v; uint16_t line; } Tk;
 extern uint16_t ntoks;
 void tk_get(uint16_t i, Tk *t) BANKED;
 void tk_set(uint16_t i, const Tk *t) BANKED;
-uint16_t tokens_load(uint8_t bank, uint16_t addr, uint16_t len) BANKED;   /* decode a token file */
+uint16_t tokens_load(uint8_t bank, uint16_t addr, uint16_t len) BANKED;
+uint16_t tokens_at(uint8_t bank, uint16_t addr, uint16_t len, uint16_t i, uint16_t line) BANKED;   /* decode a token file */
 uint16_t tokens_save(uint8_t rb, uint16_t addr, uint16_t maxlen) BANKED;
 void tk_insert(uint16_t i, const Tk *t) BANKED;
 void tk_delete(uint16_t i) BANKED;

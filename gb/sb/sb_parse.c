@@ -25,12 +25,14 @@ void tk_set(uint16_t i, const Tk *t) BANKED {
 }
 /* decode a token file (format in sandbox/tokens.py) from RAM bank/addr */
 static uint8_t fb(uint8_t bank, uint16_t addr) { sb_ram_bank(bank); return *(uint8_t *)addr; }
-uint16_t tokens_load(uint8_t bank, uint16_t addr, uint16_t len) BANKED {
-    uint16_t i = 0, line = 0xFFFF, end = addr + len;
+uint16_t tokens_load(uint8_t bank, uint16_t addr, uint16_t len) BANKED { return ntoks = tokens_at(bank, addr, len, 0, 0); }
+/* the same from place i on, the first line having this number; returns the place after the last one */
+uint16_t tokens_at(uint8_t bank, uint16_t addr, uint16_t len, uint16_t i, uint16_t line) BANKED {
+    uint16_t end = addr + len;
     uint8_t col = 0;
     Tk t;
     char buf[40];
-    ntoks = 0;
+    line--;
     while (addr < end) {
         uint8_t b = fb(bank, addr);
         if (b == 0) break;
@@ -53,13 +55,12 @@ uint16_t tokens_load(uint8_t bank, uint16_t addr, uint16_t len) BANKED {
         } else {
             t.k = TK_FIX; t.v = b - 0x10; addr++;
         }
-        if (ntoks >= MAX_TOKS) { sb_fail("file too long"); }
-        tk_set(ntoks++, &t);
+        if (i >= MAX_TOKS) { sb_fail("file too long"); }
+        tk_set(i++, &t);
         col += 2;
-        (void)i;
     }
     sb_commit();         /* keep big literal nodes */
-    return ntoks;
+    return i;
 }
 
 /* ---------------------------------------------------------------- syntax arena */

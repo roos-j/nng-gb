@@ -69,7 +69,8 @@ for w, (nm, _, chat, greet, _) in enumerate(T.NPC[:11]):
     for _ in range(12):
         if 'A:talk' in gb.hud()[1]: break
         gb.press('left', 160)
-    for k in range(2): gb.press('a', 4); talk(gb, w, T.talk(w, 4), 'an anecdote once the world is complete'); gb.tick(30)
+    gb.press('a', 4); talk(gb, w, T.talk(w, 4), 'an anecdote when the world is complete'); gb.tick(30)
+    for k in range(4): gb.press('a', 20); talk(gb, w, T.talk(w, k % 3), f'  once: then hint {k % 3 + 1} again'); gb.tick(30)
 # ---- the road block
 gb = start(()); gb.tick(500); gb.press('right', 200); check('the crossing: a stop without a name', gb.hud()[0] == '', gb.hud())
 gb.press('up', 60); gb.tick(200); check('  one walks up to the guard, who waits to be spoken to', closed(gb) and gb.hud() == ['Sir Bors', '\tA:talk'], gb.hud()); gb.shot('/tmp/sb0.png')

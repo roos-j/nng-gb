@@ -10,6 +10,7 @@ typedef struct {
     uint8_t pend_indent, dirty, readonly, fsel;
     uint8_t last_err, last_ok, last_run; uint16_t first_err;
     char status[21];
+    uint8_t file, piece, npiece;    /* a file of the library that is longer than the token buffer: its number, the first of the three pieces here, how many there are (else 0) */
     char hist[6][14];               /* names typed on the keyboard (most recent first) */
     uint8_t dir, sel, sel0;         /* (kept when a file is opened) the folder shown in the file manager: 0 the top level, 1.. the user's, DIR_BASIC, DIR_LEVELS; the row; that of the top level */
 } EdState;
@@ -34,6 +35,7 @@ void ui_help_w(const char *s) BANKED;
 void ui_clear_rows(uint8_t y0, uint8_t y1) BANKED;
 void ui_tok_text(uint16_t i, char *buf) BANKED;
 void ed_draw(void) BANKED;
+void ed_draw_text(void) BANKED;
 void ed_left(void) BANKED;
 void ed_right(void) BANKED;
 void ed_up(void) BANKED;

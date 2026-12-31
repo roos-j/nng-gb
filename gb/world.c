@@ -387,7 +387,7 @@ static void map_enter(uint16_t px, uint16_t py) {
     hero_show();
     split_set(1);
     lcd_on();
-    if (pal) { BGP_REG = pal; OBP0_REG = 0xE0; }
+    if (pal) { BGP_REG = 0xE4; OBP0_REG = 0xE0; }          /* (pal: a text may have left the shades of its black bar) */
 }
 
 /* ------------------------------------------------------------ menus (text mode) */
@@ -484,7 +484,11 @@ static void level_map(uint8_t w) {
             hdir = 1; hero_show();
             uint8_t j = f;
             while (j < FLT_LEVEL && sv.done[j]) j++;
-            npc_talk(w, world_done(w) ? TALK_DONE : w == W_POWER && j == FLT_LEVEL ? TALK_GREET : TALK_HINT);         /* only Fermat's Last Theorem is left: another hint */
+            {
+                uint8_t *b = w < 8 ? &sv.told : (uint8_t *)&sv.fresh + 1, bit = w < 8 ? 1 << w : (FRESH_TOLD >> 8) << (w - 8);
+                if (world_done(w) && !(*b & bit)) { npc_talk(w, TALK_DONE); *b |= bit; slot_write(); }        /* once */
+                else npc_talk(w, w == W_POWER && j == FLT_LEVEL && !sv.done[j] ? TALK_GREET : TALK_HINT);         /* only Fermat's Last Theorem is left: another hint */
+            }
             lm_hud(0);
         }
         if (!cur || cam < 60) npc_show();

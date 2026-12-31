@@ -137,7 +137,7 @@ static void caret(uint16_t r, uint8_t c) {
     if (r >= ED.scroll && r < ED.scroll + ED_ROWS && c < 20) scr[ED_TOP + r - ED.scroll][c] = '_' | INV;
     ED.crow = r;
 }
-static void ed_draw_text(void) {
+void ed_draw_text(void) BANKED {
     uint16_t i, line = 0xFFFF, row = 0;
     uint8_t col = 0, indent = 0, first = 1;
     Tk t, prev;

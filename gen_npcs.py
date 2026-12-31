@@ -7,7 +7,7 @@ import re
 W, H = 15, 5            # a page of talk: letters, lines
 from npcs import NPC, OFFER, GREGOR_ROAD, SAYINGS_K, SAYINGS_G, SANDBOX as PRICE
 FF, NL = 255, 254
-HYPHEN = {'indistinguishable': 'indistinguish-able', 'Congratulations,': 'Congratula-tions,'}          # words of more than 15 letters
+HYPHEN = {'indistinguishable': 'indistinguish-able'}          # words of more than 15 letters
 def page(t):
     """wrapped lines"""
     lines = ['']; words = []

@@ -1,6 +1,6 @@
 // The Lean sandbox
 // Written by Claude for this game, not part of the original Natural Number Game. The error messages follow the wording of real Lean.
-// Natural Number Game Boy, build 99, 302 texts
+// Natural Number Game Boy, build 100, 304 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -57,8 +57,10 @@
 "Close" = "Close"
 "View only: Save as" = "View only: Save as"
 "Menu" = "Menu"
+"Library: is checked" = "Library: is checked"
 "Errors: see Messages" = "Errors: see Messages"
 "All good!" = "All good!"
+"Too long to copy" = "Too long to copy"
 "Discard changes?" = "Discard changes?"
 "(no folder)" = "(no folder)"
 "> Basic/" = "> Basic/"

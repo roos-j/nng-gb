@@ -98,6 +98,8 @@ def main():
     item(gb, 2); t = ' '.join(gb.text()); check('About begins with what this is', 'GB edition' in t and 'original' in t, gb); shot(gb); n = 0
     while gb.has('A:more') and n < 30: gb.press('a', 30); n += 1; t += ' '.join(gb.text()); shot(gb) if n < 2 or not gb.has('A:more') else 0
     check('  and ends with the credits', 'and contributors' in t and gb.has('GB edition') and 'Buzzard' in t and 'Pedramfar' in t, gb); gb.press('a', 300)
+    gb.press('a', 900); [gb.press('b', 200) for _ in range(4) if not gb.p.memory[0xFF40] & 0x20]; was = gb.p.memory[0xFF47]
+    item(gb, 2); gb.press('b', 400); check('in a world: the shades are as before', was == gb.p.memory[0xFF47] == 0xE4 and gb.p.memory[0xFF40] & 0x20, gb); gb.press('b', 500)
     item(gb, 3); check('the file at a glance', gb.has(f'42/{N}') and gb.has('Medals'), gb); shot(gb); gb.press('b', 300)
     item(gb, 4); check('Settings', gb.has('Music') and gb.has('normal'), gb); shot(gb)
     m = gb.p.memory; song = sym('song_now')

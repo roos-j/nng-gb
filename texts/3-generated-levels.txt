@@ -1,6 +1,6 @@
 // The levels that are new in this game
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 99, 143 texts
+// Natural Number Game Boy, build 100, 143 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -274,7 +274,8 @@ rw [hk] at he, rw [mul_add] at he and then cancel.
 rw [hk] at he, rw [mul_add] at he, rw [add_assoc] at he and then use the lemmas from Advanced Addition World.
 
 ### divisibility-10.conclusion
-Congratulations! This lemma is the key to Euclid's proof that there are infinitely many primes, which awaits you in the Temple of Primes.
+// edited by you
+Congrats! This lemma is the key to Euclid's proof that there are infinitely many primes, which awaits you in the Temple of Primes.
 
 The last two levels in this world are easier. We will need them in the Temple of Primes, too.
 
@@ -572,6 +573,7 @@ have h8 := le_trans 1 2 p (le_succ_self 1) h gives 1 ≤ p, which dvd_fact needs
 p = 1, but a prime is at least 2.
 
 ### primes-7.conclusion
-Congratulations! You have proved Euclid's theorem, one of the oldest and most beautiful results in mathematics, from the axioms of the natural numbers.
+// edited by you
+Congrats! You have proved Euclid's theorem, one of the oldest and most beautiful results in mathematics, from the axioms of the natural numbers.
 
 Everything you used (addition, multiplication, ≤, divisibility, factorials, primes) was built from 0 and S in this game.

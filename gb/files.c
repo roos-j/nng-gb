@@ -34,7 +34,7 @@ static void look(uint8_t s) {
     if (!c->valid) return;
     for (i = 0; i < NLEVELS; i++) if (t->done[i]) n++;
     c->done = n; c->coins = wallet_of(t); c->score = avg_score(t, NWORLDS);
-    memcpy(c->name, t->name, 9);
+    memcpy(c->name, t->name, 8);
 }
 /* the title in a small window (the question before a file is erased) */
 static void banner(const char *t) {

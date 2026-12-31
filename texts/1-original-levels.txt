@@ -1,6 +1,6 @@
 // The levels of the original game: titles, introductions, hints, conclusions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 99, 371 texts
+// Natural Number Game Boy, build 100, 371 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -48,7 +48,7 @@ and contributors
 End of credits for the original game
 
 This GB edition has been created using
-Claude Opus 5.5, 5.6, and Codex GPT-Astra 6.3.
+Claude Opus 5.5, 5.6, and Codex GPT-6.3 Astra.
 
 //////// Tutorial World ////////
 
@@ -84,7 +84,8 @@ Prove that 7x+q=7x+q by executing the rfl tactic.
 In order to use the tactic rfl press A and choose it from the list of tactics.
 
 ### tutorial-1.conclusion
-Congratulations! You completed your first verified proof!
+// edited by you
+Congrats! You completed your first verified proof!
 
 Remember that rfl is a tactic. If you ever want information about the rfl tactic, look it up in the Library in the START menu.
 
@@ -676,7 +677,8 @@ None of your tactics will get you there. But maybe there is a place in town that
 ### power-10.conclusion
 // written by Claude in this text: Or rather, Claude did.
 // written by Claude in this text: Either way, it is in Lean now.
-Congratulations! You have proved Fermat's Last Theorem!
+// edited by you
+Congrats! You have proved Fermat's Last Theorem!
 
 Or rather, Claude did. Either way, it is in Lean now.
 
@@ -1658,4 +1660,5 @@ decide again
 We gave a pretty unsatisfactory proof of 2 + 2 ≠ 5 earlier on; now give a nicer one.
 
 ### algorithm-9.conclusion
-Congratulations! You've finished Algorithm World. These algorithms will be helpful for you in Even-Odd World (when someone gets around to implementing it).
+// edited by you
+Congrats! You've finished Algorithm World. These algorithms will be helpful for you in Even-Odd World (when someone gets around to implementing it).

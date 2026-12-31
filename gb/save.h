@@ -6,7 +6,8 @@
 #include <gb/gb.h>
 #include "data.h"
 typedef struct {
-    char magic[4]; char name[9];
+    char magic[4]; char name[8];              /* seven letters */
+    uint8_t told;            /* bit w: the person of world w has said what he or she says once, when the world is complete; worlds 8 to 10: FRESH_TOLD */
     uint8_t done[NLEVELS];   /* the best score: 1 to 100, 0: not proved yet */
     uint8_t coins[NLEVELS];
     uint16_t revealed; uint8_t last_world, last_level;
@@ -27,6 +28,7 @@ typedef struct {
 void flip_away(uint8_t k) BANKED;
 uint16_t retire(void) BANKED;                  /* on the world map: what no later world needs is put away, once. Which worlds have just been completed */
 #define ALL_FRESH 0x7FF
+#define FRESH_TOLD 0x0800                      /* bits 11 to 13 of fresh: `told` of the worlds 8 to 10 */
 #define FRESH_CHEAT 0x4000                     /* and another: cheat mode (cheat_on in common.h) */
 #define FRESH_GREGOR 0x8000                    /* a bit that fresh has left: Gregor has run after the hero (gregor_runs in world.c) */
 uint8_t is_away(uint8_t k) BANKED;             /* house.c */

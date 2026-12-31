@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 99, 121 texts
+// Natural Number Game Boy, build 100, 121 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -441,7 +441,7 @@ Claude
 You proved it! There are infinitely many primes. You've finished the last level. Well, almost.
 
 ### claude.talk2
-Congratulations, my friend! We did it! What shall we tackle next?
+Congrats, my friend! We did it! What shall we tackle next?
 
 //////// Little Fermat (after Addition World) ////////
 

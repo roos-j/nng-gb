@@ -566,3 +566,11 @@ exact wording was not kept; they are summarized.
     time wins all but Fermat's Last Theorem, the next time that, too, and the credits follow.
   - A dot in the lower right corner of the screen shows it, on every screen but the credits; what stood in the corner moves one place to the left.
   - Asked for beside the build: three new drawings of Alfons to choose from.
+- **2026-12-31 02:26** — Build 100: a new Alfons, and the library's files in one piece.
+  - Alfons looks like the third proposal: ************************************************************.
+  - "Congrats" wherever a text said "Congratulations". The model is called GPT-6.3 Astra in the introduction, too, as in the credits.
+  - Prelude, MyNat and Arith are one file each in the sandbox's editor; what comes next is loaded while one scrolls, without a jump.
+  - The shades were inverted in a world after "About" in the menu: repaired.
+  - In "About", ordinary words were grey as if they were code: repaired.
+  - What a person says when the world is complete comes once, for each file; then the three usual lines again.
+  - Asked for beside the build: proposals for more useful lines of the people.
