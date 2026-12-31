@@ -1,6 +1,6 @@
 // The levels of the original game: titles, introductions, hints, conclusions
 // From the original Natural Number Game (Kevin Buzzard, Jon Eugster and contributors), some of it lightly edited to fit this game.
-// Natural Number Game Boy, build 97, 371 texts
+// Natural Number Game Boy, build 98, 371 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -13,7 +13,13 @@
 
 ### game.introduction
 // written by Claude in this text: the first sentence. The credits at the end were added, too
-This is a Game Boy adaptation of the original Natural Number Game (NNG4) for Lean.
+// edited by you
+Welcome to the Natural Number Game, GB edition.
+
+This is an adaptation for the Game Boy
+of Kevin Buzzard's original Natural Number Game (NNG4) for Lean.
+It contains a few deviations from the original, in particular two additional worlds and some added levels and tactics.
+For the most part, the original game content has been adopted with minor modifications, including text descriptions.
 
 An introduction to mathematical proof.
 
@@ -38,6 +44,11 @@ Game engine: Alexander Bentkamp, Jon Eugster, Patrick Massot
 Additional levels: Sian Carey, Ivan Farabella, Archie Browne
 
 and contributors
+
+End of credits for the original game
+
+This GB edition has been created using
+Claude Opus 5.5, 5.6, and Codex GPT-Astra 6.3.
 
 //////// Tutorial World ////////
 

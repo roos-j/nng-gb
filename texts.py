@@ -174,7 +174,7 @@ def is_text(s, f):
     return True
 HOUSE_ABBR = {c_decode(x, False).strip() for x in re.findall(STR, re.search(r'\{" World", ""\}.*?\};', open('gb/house.c').read(), re.S)[0])}
 def shop_span():
-    s = open('gb/npc.c').read(); return s.index('"Welcome. You have surely'), s.index('"That? It is not on the shelf')
+    s = open('gb/npc.c').read(); a = s.index('"', s.index('*const kline[] = {')); return a, s.rindex('\n    "', a, s.index('\n};', a)) + 5          # (the first text and the last, whatever they say)
 def literals(f):
     """[(start, end, text)] of the literals in gb/f that are words for the player"""
     s = open('gb/' + f).read(); u = f.startswith('sb/'); skip = shop_span() if f == 'npc.c' else (0, 0); out = []

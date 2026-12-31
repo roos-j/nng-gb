@@ -559,3 +559,4 @@ exact wording was not kept; they are summarized.
   - DOWN held: the credits run about four times as fast, all of it together (letters are drawn by an assembly loop now). A stays the little faster one.
   - Claude says one screen each time he comes out, and no longer where he can be found afterwards.
 - **2026-12-30 18:11** — Build 97: the credits as the user has edited them: thanks for playing first, a heading for the original game's part, only Power World among the additional levels, no list of contributors. About 2:40 long.
+- **2026-12-30 18:38** — Build 98: 72 texts as the user has edited them (`texts.py import`): nearly everything that the people say, Alfons's remarks, and the game's introduction.

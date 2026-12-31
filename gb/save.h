@@ -10,7 +10,7 @@ typedef struct {
     uint8_t done[NLEVELS];   /* the best score: 1 to 100, 0: not proved yet */
     uint8_t coins[NLEVELS];
     uint16_t revealed; uint8_t last_world, last_level;
-    uint16_t met;            /* bit 0: Prof. van Zorn has introduced himself; MET_* (earlier builds: something else, bits 0-10) */
+    uint16_t met;            /* bit 0: Prof. Zorn has introduced himself; MET_* (earlier builds: something else, bits 0-10) */
     uint16_t spent;
     uint8_t shop;            /* bought shop tactics (bit k = tactic NCORE_TAC + k) */
     uint8_t shop2;           /* the same for NCORE_TAC + 8 + k; then the simp packs (OWN_PACK1) */

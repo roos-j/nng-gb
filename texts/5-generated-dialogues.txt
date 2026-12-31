@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 97, 121 texts
+// Natural Number Game Boy, build 98, 121 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -9,26 +9,26 @@
 // - {HINT} and {SANDBOX} are prices. The game puts in the number.
 // - Besides ordinary letters the game knows: ü ← → ⇒ ↔ ≠ ≤ ≥ ∨ ∧ ¬ ∃ ∀ ∈ ℕ × · ∣
 
-//////// Prof. van Zorn (Tutorial World) ////////
+//////// Prof. Zorn (Tutorial World) ////////
 
 ### zorn.name
-Prof. van Zorn
+Prof. Zorn
 
 ### zorn.talk1
-If both sides look the same to you, rfl will gladly confirm it.
+If both sides look the same, rfl will prove it.
 
 ### zorn.talk2
-An equation lets you exchange one thing for another. That is what rw is for.
+rw lets you rewrite an expression using a known equation.
 
 ### zorn.talk3
-Should you get stuck, press SELECT in a level. I am never far away.
+Should you get stuck, press SELECT. I am never far away.
 
 ### zorn.complete
 // once the world is complete
-Lean is a bit like a pedantic uncle who always wants to know all the details. And the worst part is, he is usually right.
+Lean is a bit like a pedantic uncle who always wants to know all the details.
 
 ### zorn.offers-a-hint
-I would gladly give you a hint. It is {HINT} coins, if you wish.
+A hint costs {HINT} coins.
 
 //////// Dr. Rieux (Addition World) ////////
 
@@ -36,20 +36,20 @@ I would gladly give you a hint. It is {HINT} coins, if you wish.
 Dr. Rieux
 
 ### rieux.talk1
-Look after zero first, then see how each number leads to the next. You will meet this pattern everywhere.
+If you know how to treat zero, and the successor of a number, then you're good. That's induction.
 
 ### rieux.talk2
-Adding on the right is easy by definition. On the left, somebody has to do the work.
+Did you know you can press START to access the menu?
 
 ### rieux.talk3
-Keep what you prove. It has a way of coming back when you need it.
+All your tactics and theorems are stored in the library!
 
 ### rieux.complete
 // once the world is complete
-Others study things. I study how everything is connected, and then how the connections are connected.
+I study how everything is connected, and then how the connections are connected.
 
 ### rieux.offers-a-hint
-You have been at this for a while. Shall I help, for {HINT} coins?
+Would you like a hint, for {HINT} coins?
 
 //////// Der Müller (Multiplication World) ////////
 
@@ -57,22 +57,20 @@ You have been at this for a while. Shall I help, for {HINT} coins?
 Der Müller
 
 ### mueller.talk1
-My wheel does the same thing every time round, you know. Your induction is no different.
+Induction is a real work horse, you'll find it useful here too.
 
 ### mueller.talk2
-Well now, what worked for sums will do for products.
+Have you met Herr K.? I wonder what that is all about!
 
 ### mueller.talk3
-I still use my old tools, add_comm and add_assoc. Never let me down.
+If you do well here, maybe you'll one day make it all the way to the temple of primes!
 
 ### mueller.complete
 // once the world is complete
-I built an oven, you see. Not for bread, for making ovens. Took me a good while.
-
-Now I can finally get back to baking. Meta bread, mostly.
+I built an oven, not for bread, but for making ovens.
 
 ### mueller.offers-a-hint
-Jammed, is it? Happens to every mill. {HINT} coins and I have a look.
+Stuck? {HINT} coins and I may be able to help.
 
 //////// Sensei (Power World) ////////
 
@@ -80,29 +78,25 @@ Jammed, is it? Happens to every mill. {HINT} coins and I have a look.
 Sensei
 
 ### sensei.talk1
-People get terribly worried about 0 ^ 0. We just say it is 1 and get on with it. Isn't that wonderful?
+People get so worried about 0 ^ 0. We just say it is 1 and get on with it. It's called a junk value.
 
 ### sensei.talk2
-One more in the exponent is one more factor. Honestly, that is the whole secret.
+Mathematical correctness deserves better than peer review.
 
 ### sensei.talk3
-Have you seen the last level? A child could understand it. The question, I mean.
+Mathematics without formal verification is like a house without a foundation.
 
 ### sensei.greeting
 // about Fermat's Last Theorem
-Ah, this one! ****************************************************************
+Ah, this one! People have been working on teaching it to a computer for years.
 
-And then one day somebody had simply written down the whole proof. And it compiled!
+One day 13 million lines of Lean showed up, and it compiled!
 
-Not a human, by the way. You might want to ask Alfons.
+What a time to be alive. You might want to ask Alfons.
 
 ### sensei.complete
 // once the world is complete
-****************************************
-
-**********************************************************************************************
-
-Come and watch!
+What a brave new world awaits us! Go have some fun with it.
 
 ### sensei.offers-a-hint
 A question! Excellent. That will be {HINT} coins.
@@ -113,22 +107,20 @@ A question! Excellent. That will be {HINT} coins.
 The Count
 
 ### count.talk1
-Whoever has my invitation may enter. It does not follow that everyone in here was invited.
+From falsehood, anything follows. Except good manners.
 
 ### count.talk2
-One assumes the first part and sees where it leads. In good society we call that intro.
+Modus ponens. Everything sounds better in Latin.
 
 ### count.talk3
-I asked for exactly this, and you bring me nearly this. Do take it back.
+Fools speak with confidence. I often hope the converse fails.
 
 ### count.complete
 // once the world is complete
-**************************************************************
-
-I am told no good house is without it. You shall have my own copy.
+Go on to greater challenges, master of implications.
 
 ### count.offers-a-hint
-A count never sells anything. But if {HINT} coins were to lie on this table, then so might a hint.
+If {HINT} coins were to lie on this table, then so might a hint.
 
 //////// Lionheart (Advanced Addition World) ////////
 
@@ -136,22 +128,20 @@ A count never sells anything. But if {HINT} coins were to lie on this table, the
 Lionheart
 
 ### lionheart.talk1
-What stands on both sides of the wall can be taken away, and the wall stays level.
+Stand firm and apply induction, dear friend.
 
 ### lionheart.talk2
-If all of it together is nothing, then every part was nothing. There is no hiding from that.
+Once more unto the proof. A true knight never says sorry.
 
 ### lionheart.talk3
-When something is too strong for you, divide it: zero on one side, a successor on the other.
+By simp, or by apply, we shall prevail!
 
 ### lionheart.complete
 // once the world is complete
-My first castle was fine, and so were the second and the third.
-
-But the fourth I built with tools made in the castle itself.
+I built this castle with tools made in the castle itself.
 
 ### lionheart.offers-a-hint
-No one here has to fight alone. My counsel costs {HINT} coins.
+No one should have to fight alone. My counsel costs {HINT} coins.
 
 //////// Lord of Epsilon (Inequality World) ////////
 
@@ -159,20 +149,20 @@ No one here has to fight alone. My counsel costs {HINT} coins.
 Lord of Epsilon
 
 ### epsilon.talk1
-Between a and b there is always something to add, even if it is nothing. I collect such things.
+Even the smallest lemma can change the course of a proof.
 
 ### epsilon.talk2
-You only have to say how far it is. use will take your word for it, and then ask for proof.
+All we have to decide is what to do with the hypotheses given to us.
 
 ### epsilon.talk3
-When they give you an inequality, open it carefully. There is a number inside.
+You shall not pass below zero.
 
 ### epsilon.complete
 // once the world is complete
 The age of heroes may be over, but the history of mathematics has only just begun. Exciting!
 
 ### epsilon.offers-a-hint
-You are much nearer than you think. For {HINT} coins I show you how near.
+You might be nearer than you think. For {HINT} coins I give you a hint.
 
 //////// Merlin (Advanced Multiplication World) ////////
 
@@ -180,19 +170,17 @@ You are much nearer than you think. For {HINT} coins I show you how near.
 Merlin
 
 ### merlin.talk1
-Never put zero into the cauldron. Or do, but then everything else is gone, and don't say I didn't warn you.
+Some things are best proved impossible.
 
 ### merlin.talk2
-If the product has vanished, one of the ingredients must have been zero. I checked twice.
+A lemma once proved is yours to keep.
 
 ### merlin.talk3
-To show that two things differ, pretend they are the same and wait for the bang.
+Any sufficiently difficult proof is indistinguishable from magic.
 
 ### merlin.complete
 // once the world is complete
-*****************************************************************************
-
-************************************************** The spell was fine.
+Never trust a spell you haven't formally verified.
 
 ### merlin.offers-a-hint
 I have a recipe for this somewhere. {HINT} coins, and I will find it.
@@ -203,22 +191,20 @@ I have a recipe for this somewhere. {HINT} coins, and I will find it.
 Thane
 
 ### thane.talk1
-I give an order once. The machines repeat it until nothing changes.
+Mathematics is a tricky game with symbols on paper.
 
 ### thane.talk2
-You are still doing that by hand? How charming.
+Would you spend a summer calculating the determinant of a 6x6 matrix?
 
 ### thane.talk3
-Some questions need no idea at all. They only need to be decided.
+How much of your thinking could be done without you?
 
 ### thane.complete
 // once the world is complete
-********************************************************************
-
-You would not believe how much bad temper that has prevented.
+There lies danger in teaching the machines too much.
 
 ### thane.offers-a-hint
-I know the answer. {HINT} coins, and so do you.
+I know the answer. {HINT} coins, and so might you.
 
 //////// Max Pain (Divisibility World) ////////
 
@@ -226,24 +212,20 @@ I know the answer. {HINT} coins, and so do you.
 Max Pain
 
 ### max-pain.talk1
-Mon ami, a good baker leaves nothing on the board. Not a crumb!
+Some cakes are easier to check than to make.
 
 ### max-pain.talk2
-You say it divides? Then tell me how many pieces, and I believe you.
+Are cake recipes invented or discovered?
 
 ### max-pain.talk3
-One goes into everything, and everything goes into zero. Even my cousin's baguettes.
+A failed cake often leads to a better recipe.
 
 ### max-pain.complete
 // once the world is complete
-Anyone can bake a cake that is correct.
-
-But a cake that is correct, and beautiful, and that everyone can understand?
-
-For this, mon ami, they come to me.
+Baking a correct cake is one thing, but can you make it tasty?
 
 ### max-pain.offers-a-hint
-You look hungry for a hint. {HINT} coins, fresh from the oven?
+{HINT} coins for a fresh hint?
 
 //////// Octavia (Temple of Primes) ////////
 
@@ -251,22 +233,20 @@ You look hungry for a hint. {HINT} coins, fresh from the oven?
 Octavia
 
 ### octavia.talk1
-You may count them for as long as you like. They will not run out.
+When you learn the answers, remember why you ask the questions.
 
 ### octavia.talk2
-Only one and itself may enter. That is what makes it whole.
+Preserve the ways of old.
 
 ### octavia.talk3
-In every number above one, a prime is waiting to be found.
+I can answer every question, but is that what you want?
 
 ### octavia.complete
 // once the world is complete
-***********************************************************************************************************
-
-You would need a larger kitchen.
+The day may come when you will wish me to stay silent.
 
 ### octavia.offers-a-hint
-You are looking for something. For {HINT} coins, I will point to it.
+Offer {HINT} coins, and I will speak.
 
 //////// Sir Bors (the road block at the beginning) ////////
 
@@ -274,7 +254,7 @@ You are looking for something. For {HINT} coins, I will point to it.
 Sir Bors
 
 ### bors.halt
-Halt! I am sure you mean well, but the checks are still running.
+I am sure you mean well, but the checks are still running.
 
 //////// Herr K. (before the sandbox) ////////
 
@@ -404,8 +384,6 @@ My father threw an apple at it. It is in the weights.
 
 They moved out my furniture. The model needs room.
 
-This cannot be Gregor, said my sister.
-
 You should not admire my loss curve. But do look.
 
 It never found the data that tasted good to it.
@@ -448,9 +426,11 @@ Debugging is a form of prayer.
 
 ### gregor.on-the-way-up
 // once: he runs after the hero on the first way up to Divisibility World
-Wait. What lies ahead is harder.
+Wait. You've reached the end of the original natural number game.
 
-Nobody remembers writing it. I asked my model. It said nothing.
+What lies ahead are additional challenges.
+
+Have you visited the shop? There might be some useful tools.
 
 //////// Claude (comes once the Temple is complete) ////////
 
@@ -458,10 +438,10 @@ Nobody remembers writing it. I asked my model. It said nothing.
 Claude
 
 ### claude.visit
-You are absolutely right! There are infinitely many primes.
+You proved it! There are infinitely many primes. You've finished the last level. Well, almost.
 
 ### claude.talk2
-There you are! We did it. And on a Game Boy at that.
+Congratulations, my friend! We did it! What shall we tackle next?
 
 //////// Little Fermat (after Addition World) ////////
 
@@ -474,7 +454,7 @@ Woof! Woof, woof!
 
 Woof woof... woof?
 
-Woof^p = woof (mod p)!
+woof^p = woof (mod p)!
 
 //////// Alfons (the shop) ////////
 
@@ -530,13 +510,9 @@ apply?
 When you have no idea what to do. I cannot imagine it.
 
 ### alfons.sold.claude
-claude. Now we are talking.
+claude. Now we're talking.
 
-****************************************************
-
-I had the idea. Claude did the rest.
-
-Next to that, any goal of yours is easy.
+Go let it dance and sparkle!
 
 ### alfons.sold.assumption
 assumption.
@@ -558,21 +534,19 @@ From me it never did.
 ### alfons.sold.rwa
 rwa.
 
-It rewrites and is done at once.
-
-I work like that, too.
+A bit of an upgrade for rw.
 
 ### alfons.sold.simp_all
 simp_all.
 
 It looks at everything at once.
 
-I always do.
+Like me.
 
 ### alfons.sold.clear
 clear.
 
-What you do not need must go. My desk is always empty.
+What you do not need can go.
 
 ### alfons.sold.intros
 intros.
@@ -591,7 +565,7 @@ You are welcome.
 
 ### alfons.not-yet.exfalso
 // a tactic that cannot be bought yet
-That one leads into the absurd. Only a few come back. I did.
+That one leads into the absurd. Only few come back.
 
 ### alfons.not-yet.norm_num
 // a tactic that cannot be bought yet
@@ -603,7 +577,7 @@ You can do without it. It only takes you longer.
 
 ### alfons.not-yet.ring
 // a tactic that cannot be bought yet
-No, it is not jewellery. Ask again when you know why.
+No, it is not jewellery. Ask again later.
 
 ### alfons.not-yet.exact?
 // a tactic that cannot be bought yet
@@ -617,7 +591,7 @@ It is for people without a plan. I never needed it.
 
 ### alfons.not-yet.claude
 // a tactic that cannot be bought yet
-Ah. My old partner. We did something big together. Later, perhaps.
+Ah. My old partner. We did great things together.
 
 ### alfons.not-yet.assumption
 // a tactic that cannot be bought yet
@@ -626,8 +600,6 @@ Sometimes the answer is in front of you. I always see it.
 ### alfons.not-yet.contradiction
 // a tactic that cannot be bought yet
 Not everything can be true at once.
-
-I rarely have that problem.
 
 ### alfons.not-yet.obtain
 // a tactic that cannot be bought yet
@@ -655,11 +627,11 @@ They all wait at the door. Soon you can let them in together.
 
 ### alfons.not-yet.simp-pack-1
 // a tactic that cannot be bought yet
-simp is a good pupil. I could teach it a little more. Later.
+simp is a good student. I could teach it a little more. Later.
 
 ### alfons.not-yet.simp-pack-2
 // a tactic that cannot be bought yet
-Even a good pupil can learn more. From me, of course.
+Even a good student can learn more. From me, of course.
 
 ### alfons.asked-about-?????
-That? It is not on the shelf yet, and I do not talk about it.
+That? Let's not talk about it.

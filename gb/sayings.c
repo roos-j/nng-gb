@@ -43,7 +43,7 @@ extern const uint8_t *const say_g[];
 /* one of them, but not the same twice in a row; ends with 0. Returns how long it is. */
 uint8_t saying(uint8_t *to, uint8_t who) BANKED {
     static uint8_t last[2];
-    uint8_t n = (uint8_t)(DIV_REG + sys_time) % (who ? 34 : 34), b = who ? 23 : 25;
+    uint8_t n = (uint8_t)(DIV_REG + sys_time) % (who ? 33 : 34), b = who ? 23 : 25;
     const uint8_t *p;
     if (n >= last[who]) n++;
     last[who] = n;

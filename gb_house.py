@@ -18,7 +18,7 @@ drive2.CUR_WORLD[0] = 0
 gb = gb_with_progress(1); goto_level(gb, 1)
 gb.press('select', 40); gb.press('select', 40)
 buy = lambda: ([gb.press('a', 260) for _ in range(3) if gb.has('A:next')], gb.press('a', 60))
-gb.tick(250); check('a hint has to be bought: he offers it', gb.has('Prof. van Zorn') and gb.has('gladly'), gb)
+gb.tick(250); check('a hint has to be bought: he offers it', gb.has('Prof. Zorn') and gb.has('Hint'), gb)
 gb.press('b', 40); check('declined: nothing paid', spent(gb) == 0 and gb.has('A:tactic'), gb)
 gb.press('select', 40); gb.press('select', 300); buy(); gb.settle()
 check('bought: 5 coins, one hint bit, saved', spent(gb) == 5 and bits(gb) == 1 and gb.has('First execute'), gb)

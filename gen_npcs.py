@@ -7,11 +7,13 @@ import re
 W, H = 15, 5            # a page of talk: letters, lines
 from npcs import NPC, OFFER, GREGOR_ROAD, SAYINGS_K, SAYINGS_G, SANDBOX as PRICE
 FF, NL = 255, 254
+HYPHEN = {'indistinguishable': 'indistinguish-able', 'Congratulations,': 'Congratula-tions,'}          # words of more than 15 letters
 def page(t):
     """wrapped lines"""
     lines = ['']; words = []
     for w in t.split(' '):
-        while len(enc(w)) > W: k = w.rindex('_', 0, W) + 1; words.append(w[:k]); w = w[k:]      # a long name goes on in the next line
+        w = HYPHEN.get(w, w)
+        while len(enc(w)) > W: k = max(w.rfind('_', 0, W), w.rfind('-', 0, W)) + 1; assert k, (w, 'is too long for a line: HYPHEN'); words.append(w[:k]); w = w[k:]      # a long name goes on in the next line
         words.append(w)
     for w in words:
         if lines[-1] and len(enc(lines[-1] + ' ' + w)) > W: lines.append(w)

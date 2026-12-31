@@ -95,9 +95,9 @@ def main():
     gb = boot([2 if k < 42 else 0 for k in range(N)], last_world=4)
     gb.press('start', 60); shot(gb); gb.press('b', 60)
     item(gb, 1); check('Library', gb.has('rfl'), gb); gb.press('b', 300); check('  and back on the map', gb.hud()[0] == 'Implication World', gb)
-    item(gb, 2); t = ' '.join(gb.text()); check('About begins with what this is', 'This is a Game Boy' in t and 'original' in t, gb); shot(gb); n = 0
+    item(gb, 2); t = ' '.join(gb.text()); check('About begins with what this is', 'GB edition' in t and 'original' in t, gb); shot(gb); n = 0
     while gb.has('A:more') and n < 30: gb.press('a', 30); n += 1; t += ' '.join(gb.text()); shot(gb) if n < 2 or not gb.has('A:more') else 0
-    check('  and ends with the credits', gb.has('and contributors') and 'Buzzard' in t and 'Pedramfar' in t, gb); gb.press('a', 300)
+    check('  and ends with the credits', 'and contributors' in t and gb.has('GB edition') and 'Buzzard' in t and 'Pedramfar' in t, gb); gb.press('a', 300)
     item(gb, 3); check('the file at a glance', gb.has(f'42/{N}') and gb.has('Medals'), gb); shot(gb); gb.press('b', 300)
     item(gb, 4); check('Settings', gb.has('Music') and gb.has('normal'), gb); shot(gb)
     m = gb.p.memory; song = sym('song_now')

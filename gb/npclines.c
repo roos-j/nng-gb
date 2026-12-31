@@ -3,17 +3,17 @@
 #include <string.h>
 #include "npc.h"
 static const char *const offers[11] = {
-    "I would gladly give you a hint.|It is ## coins, if you wish.",
-    "You have been at this for a while.|Shall I help, for ## coins?",
-    "Jammed, is it? Happens to every mill.|## coins and I have a look.",
+    "A hint costs ## coins.",
+    "Would you like a hint, for ## coins?",
+    "Stuck? ## coins and I may be able to help.",
     "A question! Excellent. That will be ## coins.",
-    "A count never sells anything.|But if ## coins were to lie on this table, then so might a hint.",
-    "No one here has to fight alone. My counsel costs ## coins.",
-    "You are much nearer than you think.|For ## coins I show you how near.",
+    "If ## coins were to lie on this table, then so might a hint.",
+    "No one should have to fight alone. My counsel costs ## coins.",
+    "You might be nearer than you think.|For ## coins I give you a hint.",
     "I have a recipe for this somewhere. ## coins, and I will find it.",
-    "I know the answer. ## coins, and so do you.",
-    "You look hungry for a hint. ## coins, fresh from the oven?",
-    "You are looking for something.|For ## coins, I will point to it.",
+    "I know the answer. ## coins, and so might you.",
+    "## coins for a fresh hint?",
+    "Offer ## coins, and I will speak.",
 };
 const uint8_t npc_fig[18][128] = {
 {7,7,8,15,16,31,19,28,23,24,31,16,31,20,31,16,
