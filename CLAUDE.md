@@ -31,6 +31,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 ## Layout
 
 - `gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `gb/build.sh` builds `gb/nng4.gb`. `gb/sb/` is the Lean sandbox.
+- `minigames/` a test ROM of its own with eight minigames (not part of the game): `build.sh` runs `gen.py` (goals, statements, pictures) and builds `minigames.gb`; `test.py [folder]` plays all of them.
 - `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
   NNG4 Lean sources (an NNG4 checkout outside this repo); `newworlds/mk.py` writes our level files into it: Divisibility, Temple of Primes and
   what is new or changed in the original worlds; `levels_src/` holds copies of them. `drafts/` holds levels that are not in the game yet (Root World). All of them must compile in real Lean 4 with the
