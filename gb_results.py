@@ -11,12 +11,13 @@ F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999; most = 0
 import gen; RING, CLAUDE = (gen.GB_TACTICS.index(t) for t in ('ring', 'claude'))
 def expect(i, steps, miss, shop, was):
     style = LS[i][0]; n = bin(style).count('1'); k = n - bin(miss).count('1')
-    if shop: n = n or 1; k = 0         # (shop: the tactic that was used)
-    m = max(steps, PAR[i]); s = 100 * PAR[i] * (n + k) // (m * 2 * n) if n else 100 * PAR[i] // m
+    if not n: n = k = 1                # a level that asks for nothing: one mark, for a proof without automation
+    if shop: k = 0                     # (shop: the tactic that was used)
+    m = max(steps, PAR[i]); s = 100 * PAR[i] * (n + k) // (m * 2 * n)
     if shop == CLAUDE: s >>= 1
     s = max(1, s); c = max(1, diff[i] * s // 10)
     if s == 100 and steps < PAR[i]: c += 5 * (PAR[i] - steps)
-    return s, c
+    return s, c, f'{k}/{n}'
 def run(gb, i, steps, miss, shop=False, old=0, was=0, most=1500):
     """cheat mode, on a circle: UP, with these arguments instead"""
     m = gb.p.memory; style, _, rule = LS[i]; feat = style & ~miss
@@ -63,7 +64,7 @@ if __name__ == '__main__':
     for i in range(103):
         style, keys, rule = LS[i]; bits = [1 << b for b in range(32) if style >> b & 1]
         for name, steps, miss, shop, old, was in (('perfect', PAR[i], 0, 0, 0, 0), ('nothing', PAR[i] + max(1, PAR[i] // 2), style, 0, 0, 0), ('replay', PAR[i], bits[-1] if bits else 0, 0, 40, 3), ('under', max(1, PAR[i] - 1), 0, 0, 87, 9), ('auto', PAR[i], style, RING, 0, 0), ('claude', 1, style, CLAUDE, 0, 0)):
-            t = run(gb, i, steps, miss, shop, old, was); s, c = expect(i, steps, miss, shop, was); j = ' '.join(t); m = gb.p.memory
+            t = run(gb, i, steps, miss, shop, old, was); s, c, st = expect(i, steps, miss, shop, was); j = ' '.join(t); m = gb.p.memory
             used = sum(m[MMA + 360 + k] for k in range(256)); low = min(low, 256 - used)
             n = f'{i} {name}'
             check(n + ' score', t[1].strip() == str(s), gb)
@@ -71,7 +72,7 @@ if __name__ == '__main__':
             check(n + ' heading', ('PERFECT+!' if steps < PAR[i] else 'PERFECT!') in t[0] if s == 100 else 'PERFECT' not in t[0], gb)
             check(n + ' stars', t[3].count('★') == diff[i], gb)
             check(n + ' steps', f'{steps} (par {PAR[i]})' in t[8], gb)
-            check(n + ' style line', ('Style' in t[9]) == bool(bits or shop), gb)
+            check(n + ' style line', 'Style' in t[9] and st in t[9].split(), gb)
             say = ' '.join(bytes(m[MMA + 968 + 40 * q + z] for z in range(40)).split(b'\0')[0].decode('latin1') for q in range(4) if t[12 + q].strip()) + ' '
             check(n + ' says why', bool(shop) == ('Try without ' + {0: '?', RING: 'ring', CLAUDE: 'claude'}[shop] + ' ' in say) and (shop or bool(miss) == ('tyle' in say or 'Try ' in say) and 'xyzzy' not in say), gb)
             thm = RP.LEVELS[i].get('thm') or ''; check(n + ' the new theorem', old or (('New:' in say) >= bool(thm) and thm.replace('_', '') in say.replace('_', '').replace(' ', '')), gb)

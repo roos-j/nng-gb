@@ -92,7 +92,7 @@ static void field(uint8_t c0, uint8_t c1, uint8_t r, const char *s) {
 
 /* ------------------------------------------------------------ the pieces */
 typedef struct {
-    uint8_t lvl, steps, old, score, gain, was, nreq, nok, perfect, over, half;       /* old: the best score so far; was: its coins */
+    uint8_t lvl, steps, old, score, gain, was, nreq, nok, perfect, over;       /* old: the best score so far; was: its coins */
     uint32_t miss;
 } Result;
 static Result R;
@@ -421,7 +421,7 @@ static void begin(void) {
 /* the bar grows in one go. On its way the steps are counted, and a style mark is full when the bar has got its share */
 static void count_up(uint16_t top) {            /* top: what the steps are worth, 64 to a point */
     uint8_t fin = (uint16_t)139 * R.score / 100 + 1, h, f, n, steps = 0, marks = 0, pop = 0, turn = 0;
-    if (R.half) top >>= 1;
+    top >>= 1;
     h = (uint16_t)(top >> 5) * 139 / 200;                      /* so far for the steps */
     if (h > fin) h = fin;
     if (!skip) CRITICAL { bar_at = 10; bar_end = 10 + fin; }
@@ -441,7 +441,7 @@ static void count_up(uint16_t top) {            /* top: what the steps are worth
     CRITICAL { bar_end = bar_at; }
     full = 0;
     bar_to(fin - 1); big(R.score); if (skip) { steps_line(0); steps_line(R.steps); }
-    if (R.half) dots(R.nok, 2);
+    dots(R.nok, 2);
 }
 static void show(void) {
     const Level *lv = &levels[R.lvl];
@@ -452,7 +452,7 @@ static void show(void) {
     begin();
     wait_release();
     text(8, Y_STEPS, "Steps"); steps_line(0);
-    if (R.half) { text(8, Y_STYLE, "Style"); dots(0, 0); }
+    text(8, Y_STYLE, "Style"); dots(0, 0);
     while (jingle_busy() && !skip) wait(1);
     count_up(top);
     if (R.over && !SKIP) shine = 1;
@@ -510,9 +510,9 @@ uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BAN
     if (ls.rule != R_FIRST) feat ^= F_RULE;                /* the other rules are kept as long as they are not broken */
     R.miss = ls.style & ~feat;
     R.nreq = popc(ls.style); R.nok = R.nreq - popc(R.miss);
-    if (last_feat & F_SHOP) { R.miss = F_SHOP; if (!R.nreq) R.nreq = 1; R.nok = 0; }   /* automation: no style marks */
-    R.half = R.nreq != 0;
-    R.score = R.half ? (uint16_t)100 * lv->par * (R.nreq + R.nok) / ((uint16_t)most * 2 * R.nreq) : (uint16_t)100 * lv->par / most;
+    if (!R.nreq) R.nreq = R.nok = 1;                       /* nothing in particular is asked for: one mark for a proof without automation */
+    if (last_feat & F_SHOP) { R.miss = F_SHOP; R.nok = 0; }                            /* automation: no style marks */
+    R.score = (uint16_t)100 * lv->par * (R.nreq + R.nok) / ((uint16_t)most * 2 * R.nreq);
     if ((last_feat & F_SHOP) && last_blame == TAC_CLAUDE) R.score >>= 1;       /* a quarter */
     if (!R.score) R.score = 1;
     R.perfect = R.score == PERFECT;

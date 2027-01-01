@@ -72,7 +72,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   ordinary uses, and it must be fast (`gb_simp.py`). `rw` takes one theorem only.
 - Fermat's Last Theorem is perfect with `claude`, the only way there is. It counts for the medal and check mark of Power World (`world_done`); nothing
   else may depend on it (`wdone` leaves it out).
-- Scores (`gb/results.c`): `sv.done` is the best score of a level, 1 to 100, 0 if it is not proved. Steps and style marks count half each, par / steps is
+- Scores (`gb/results.c`): `sv.done` is the best score of a level, 1 to 100, 0 if it is not proved. Steps and style marks count half each (a level that asks for nothing has one mark, for a proof without automation), par / steps is
   never more than 1; 10 coins per star at 100, a bonus for steps under par only with full style. The results screen draws pixels into tiles of its own, and its
   text is in `scr` for the tests (`res_on`). `gb_results.py` checks it for every level; the light and the sparkles are only for under par with full style.
 - Prices are in `gb/prices.h` and `gb/save.h`. Hints are free in the Tutorial. With every level at 100% and too few coins `claude` is sold for what is left (`all_perfect` in `gb/shop.c`). The shop and the sandbox must be payable without bonus coins; who wants every hint as well needs some:

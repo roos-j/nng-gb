@@ -616,3 +616,5 @@ exact wording was not kept; they are summarized.
   - The result screen: when the count was done, the number of steps was 0 for two frames. Found in the footage for the trailer.
   - Beside the build: the trailer has 30 seconds again. Then (07:40): the title music throughout, `mul_assoc` in place of `add_comm`, the flight goes up to Implication World and the clouds part place by place as in the game, a sharp title at the end.
   - Web page (07:45): the save can be exported on claude.ai, too, where the button was hidden (as a zip archive, other files are not allowed there; Import save takes both). The keys can be changed in the table of controls; the browser remembers them.
+- **2027-01-01 07:57-07:59** — Build 107: every level has a style line on the result screen. A level that asks for nothing in particular has one mark, for a proof without automation (it was counted like that before, but nothing showed it). Scores and coins stay what they were.
+  - Beside the build: the trailer ends in the lettering of the game's own title, the scenes glide into each other, and the result screen in it shows the style. Asked for: other lines of the people, to choose from.
