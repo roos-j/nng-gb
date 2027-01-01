@@ -1,6 +1,6 @@
 // What the people say
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 105, 123 texts
+// Natural Number Game Boy, build 106, 125 texts
 //
 // How to edit
 // - Change the text below a line that begins with "###". Leave the ### lines themselves alone: they say where the text belongs.
@@ -28,7 +28,7 @@ Should you get stuck, press SELECT. I am never far away.
 Lean is a bit like a pedantic uncle who always wants to know all the details.
 
 ### zorn.offers-a-hint
-A hint costs {HINT} coins.
+Would you like a hint?
 
 //////// Dr. Rieux (Addition World) ////////
 
@@ -663,3 +663,17 @@ Even a good student can learn more. From me, of course.
 
 ### alfons.asked-about-?????
 That? Let's not talk about it.
+
+### alfons.claude.discount
+claude? That is 666 coins.
+
+Since you can't afford it, I'm offering a discount.
+
+All the coins you have. Deal?
+
+### alfons.claude.for-nothing
+claude? That is 666 coins.
+
+Since you can't afford it, I'm offering a discount.
+
+It's free. Tell no one. Deal?

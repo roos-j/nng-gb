@@ -38,7 +38,7 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 #define SAVE_EXT (4 + 2 + NLEVELS + 15)          /* from away on; 128 at most */
 #define EXT_AT 0x480            /* not where older files have it, so that writing one file does not touch another that is not converted yet */
 #define SAVE_MAIN (sizeof(Save) - SAVE_EXT)      /* 256 at most */
-#define HINT_PRICE 5            /* the first one bought in a level; the second costs twice as much, the third three times... (hints.c) */
+#define HINT_PRICE 5            /* the first one bought in a level; every further one costs twice as much (hints.c) */
 #define MET_DOG 0x1000          /* the dog has given his coins */
 #define DOG_COINS 20
 #define MET_SB 0x2000           /* the way to the sandbox is paid for */

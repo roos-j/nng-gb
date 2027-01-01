@@ -37,16 +37,17 @@ for i in [int(a) for a in sys.argv[1:]] or range(len(RP.LEVELS)):
         gb.press('b', 60); print(i, end=' ', flush=True); continue
     said = ' '.join(gb.text()[1:17])
     while gb.has('A:next') and not gb.has('ok'): gb.press('a', 260); said += ' '.join(gb.text()[1:17])
-    if gb.has('A:buy'):
+    free = w == 0                            # (in the Tutorial)
+    if gb.has('A:yes' if free else 'A:buy'):
         c = wallet(gb); check(f'.{i}: the offer', sq(nm + offer) == sq(said), gb)
         if i in (8, 23): shot(gb)
         gb.press('b', 50); check(f'.{i}: no', gb.has('A:tactic') and gb.text()[1:14] == before[1:14], gb)
         gb.press('select', 60)
-        while not (gb.has('A:buy') or gb.has('Hint') or gb.has('More help')): gb.press('select', 200)
+        while not (gb.has('A:buy') or gb.has('A:yes') or gb.has('Hint') or gb.has('More help')): gb.press('select', 200)
         gb.tick(200)
         while gb.has('A:next'): gb.press('a', 260)
         gb.press('a', 60); gb.settle(); check(f'.{i}: bought, told by the same person', sq(' '.join(gb.text()[2:17])).startswith(sq(nm)) and face(gb), gb)
-        check(f'.{i}: the coins are still in sight', wallet(gb) == c - 5 and gb.text()[0][15] == '¢', gb)
+        check(f'.{i}: the coins are still in sight', wallet(gb) == c - 5 * (not free) and gb.text()[0][15] == '¢', gb)
         if i in (8, 23): shot(gb)
         while not gb.has('A:tactic'): gb.press('b', 60)
     else: check(f'.{i}: the offer', False, gb)

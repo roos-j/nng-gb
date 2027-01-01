@@ -608,3 +608,11 @@ exact wording was not kept; they are summarized.
 - **2027-01-01 06:44** — README: the pictures are title, island, Herr K., the Count, Euclid's theorem almost proved, a result with style marks, and the sandbox. Links to roos-j's GitHub pages. The minigames stay in the history.
   - Found on the way: the tests' reading of `rw ... at h` mixed up two names in Euclid's theorem (the game is right), and the last two levels were not in the ranges of the long tests. Both repaired; they pass.
 - **2027-01-01 06:51** — README: the screenshots stand together, without words between them.
+- **2027-01-01 06:55-07:45** — Build 106: the coin economy, tight but not impossible.
+  - Hints in the Tutorial are free (the offer is a question with yes and no). Elsewhere the first in a level costs 5 coins, every further one 10 (asked at 07:42).
+  - In the shop: `exact?` after Implication World, `apply?` after Power and Implication World (150 coins), `ring` after Power and Algorithm World, `obtain` 50 coins, simp pack 2 50 coins. The list has the new order.
+  - Nobody is shut out from the end: who has every level but Fermat's Last Theorem at 100% and fewer than 666 coins gets `claude` from Alfons at a discount, for all that is left, or for nothing if nothing is left. He says so.
+  - Considered and left: cheaper hints, coins for practice, a dearer sandbox, more for steps under par.
+  - The result screen: when the count was done, the number of steps was 0 for two frames. Found in the footage for the trailer.
+  - Beside the build: the trailer has 30 seconds again. Then (07:40): the title music throughout, `mul_assoc` in place of `add_comm`, the flight goes up to Implication World and the clouds part place by place as in the game, a sharp title at the end.
+  - Web page (07:45): the save can be exported on claude.ai, too, where the button was hidden (as a zip archive, other files are not allowed there; Import save takes both). The keys can be changed in the table of controls; the browser remembers them.

@@ -1,6 +1,6 @@
 // Screens, menus, messages and the shop
 // Written by Claude for this game, not part of the original Natural Number Game.
-// Natural Number Game Boy, build 105, 357 texts
+// Natural Number Game Boy, build 106, 358 texts
 //
 // How to edit
 // - Every line is   "as it is now" = "as it shall be".   Change the right side only.
@@ -231,6 +231,7 @@
 "Hint" = "Hint"
 "A:next" = "A:next"
 "A:pay  B:no" = "A:pay  B:no"
+"A:yes  B:no" = "A:yes  B:no"
 "A:buy  B:no" = "A:buy  B:no"
 
 //////// Results ////////

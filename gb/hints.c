@@ -56,15 +56,15 @@ static uint8_t buy(uint8_t i, const char *title) {
     char b[120];
     const Level *lv = &levels[cur_level];
     uint8_t w = lv->world, n, price = HINT_PRICE;
-    for (n = 0; n < lv->nhint; n++) if (OWNED(lv->hint0 + n)) price += HINT_PRICE;      /* every further one in a level costs 5 more */
+    for (n = 0; n < lv->nhint; n++) if (OWNED(lv->hint0 + n)) price = 2 * HINT_PRICE;   /* every further one in a level */
     cls(); header(title);
     putc_at(15, 0, C_COIN | INV); put_num(16, 0, wallet_of(&sv), INV);
     npc_offer(b, w, price);
-    if (!person_say(w, 2, b, price)) return 0;
-    sv.spent += price;
+    if (!person_say(w, 2, b, w ? price : FREE)) return 0;            /* (in the Tutorial they are free) */
+    if (w) sv.spent += price;
     sv.hints[i >> 3] |= 1 << (i & 7);
     slot_write();
-    sfx(SFX_COIN);
+    sfx(w ? SFX_COIN : SFX_MOVE);
     return 1;
 }
 /* is there one for this position? Else the help does not offer any */

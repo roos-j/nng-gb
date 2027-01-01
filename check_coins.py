@@ -5,7 +5,7 @@ import re
 sv = open('gb/save.h').read(); d = lambda n: int(re.search(rf'#define {n} (\d+)', sv)[1])
 s = open('gb/data.c').read(); s = s[s.index('const Level levels'):]
 nhint = [int(x) for x in re.findall(r'^\s*\{\d+, \d+, .*?, (\d+), \d+, \d+\},', s, re.M)]
-hints = sum(d('HINT_PRICE') * n * (n + 1) // 2 for n in nhint)          # 5, 10, 15... in a level
+hints = sum(d('HINT_PRICE') * max(2 * n - 1, 0) for n in nhint[8:])          # 5, 10, 10... in a level; free in the Tutorial (8 levels)
 diff = [int(x) for x in re.findall(r'^\s*\{\d+, \d+, .*?, \d+, (\d+)\},', s, re.M)]
 dh = open('gb/data.h').read(); flt = int(re.search(r'FLT_LEVEL (\d+)', dh)[1]); nh = int(re.search(r'NHINTS (\d+)', dh)[1])
 shop = [int(x) for x in re.search(r'shop_price\[NITEMS\] = \{(.*?)\}', open('gb/prices.h').read())[1].split(',')]

@@ -69,5 +69,8 @@ void npc_offer(char *dst, uint8_t who, uint8_t price) BANKED;
 enum { KS_FIRST, KS_AGAIN, KS_ALL, KS_OWNED, KS_SOLD };       /* KS_SOLD, KS_TEASE + tactic */
 #define KS_TEASE (KS_SOLD + NSHOP + 2)     /* (with the two simp packs) */
 #define KS_SECRET (KS_TEASE + NSHOP + 2)
+#define KS_DEAL (KS_SECRET + 1)            /* claude at a discount (all_perfect in shop.c): for all that is left; KS_GIFT: nothing is left */
+#define KS_GIFT (KS_SECRET + 2)
+#define FREE 0xFFFF                        /* as a price: yes or no, and it costs nothing */
 uint8_t keeper_say(uint8_t line, const char *ram, uint16_t price) BANKED;
 #endif

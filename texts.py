@@ -107,7 +107,7 @@ SPECIAL = {'herr-k': {'sayings': ('sayings', 'one by chance, every second time; 
                       'complete': ('blocked-by-multiplication', 'he blocks the road: Multiplication World is not complete'), 'on-the-way-up': ('on-the-way-up', 'once: he runs after the hero on the first way up to Divisibility World')},
            'claude': {'talk1': ('visit', '')}, 'dog': {'talk1': ('visit', 'an empty line separates the pages')}, 'bors': {'talk1': ('halt', '')}}
 SHOP = (['first-visit', 'later-visit', 'everything-sold', 'already-yours'] + ['sold.' + x for x in G.SHOP_TACTICS + ['simp-pack-1', 'simp-pack-2']]
-        + ['not-yet.' + x for x in G.SHOP_TACTICS + ['simp-pack-1', 'simp-pack-2']] + ['asked-about-?????'])
+        + ['not-yet.' + x for x in G.SHOP_TACTICS + ['simp-pack-1', 'simp-pack-2']] + ['asked-about-?????', 'claude.discount', 'claude.for-nothing'])
 def node_text(n):
     if isinstance(n, ast.List): return '\n\n'.join(node_text(x) for x in n.elts)
     if isinstance(n, ast.JoinedStr): return ''.join(v.value if isinstance(v, ast.Constant) else '{' + v.value.id + '}' for v in n.values)

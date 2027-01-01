@@ -32,7 +32,7 @@ def play(gb, i, n=None):
     """level i from its circle on the level map, up to the results"""
     P = Player(gb); P.level_start()
     for a in RP.run_level(i)[0].actions[:n]: P.do(a[:-1], gb_avail(i), a[-1], None)
-SHOP = ['assumption', 'clear', 'intros', 'rwa', 'repeat', 'exfalso', 'contradiction', 'ring', 'norm_num', 'exact?', 'apply?', 'obtain', 'simp_all', 'claude']
+SHOP = ['assumption', 'clear', 'intros', 'rwa', 'repeat', 'exfalso', 'contradiction', 'exact?', 'norm_num', 'ring', 'apply?', 'obtain', 'simp_all', 'claude']
 tiles = lambda v: v[24 * 16:128 * 16] + v[136 * 16:232 * 16]
 def overlay(gb, noise=100):
     """START and B: nothing moves, the left of the picture stays as it is, and afterwards everything is as before ('' if so)"""

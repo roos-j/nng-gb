@@ -3,7 +3,7 @@
 #include <string.h>
 #include "npc.h"
 static const char *const offers[11] = {
-    "A hint costs ## coins.",
+    "Would you like a hint?",
     "Would you like a hint, for ## coins?",
     "Stuck? ## coins and I may be able to help.",
     "A question! Excellent. That will be ## coins.",

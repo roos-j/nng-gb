@@ -157,7 +157,7 @@ HELP_G = [
 ]
 # the first eleven offer a hint inside a level
 OFFER = [
-    f"A hint costs {HINT} coins.",
+    "Would you like a hint?",               # (free in the Tutorial)
     f"Would you like a hint, for {HINT} coins?",
     f"Stuck? {HINT} coins and I may be able to help.",
     f"A question! Excellent. That will be {HINT} coins.",

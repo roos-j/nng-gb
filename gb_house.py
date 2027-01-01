@@ -14,19 +14,19 @@ def bits(gb): return sum(bin(gb.p.memory[0, HM + k]).count('1') for k in range(H
 def best(gb, i): return gb.p.memory[0, EXT + i]
 
 # ---- hints
-drive2.CUR_WORLD[0] = 0
-gb = gb_with_progress(1); goto_level(gb, 1)
+drive2.CUR_WORLD[0] = 1          # (in the Tutorial they are free, see below)
+gb = gb_with_progress(8); goto_level(gb, 8)
 gb.press('select', 40); gb.press('select', 40)
 buy = lambda: ([gb.press('a', 260) for _ in range(3) if gb.has('A:next')], gb.press('a', 60))
-gb.tick(250); check('a hint has to be bought: he offers it', gb.has('Prof. Zorn') and gb.has('Hint'), gb)
+gb.tick(250); check('a hint has to be bought: he offers it', gb.has('Dr. Rieux') and gb.has('Hint') and 'for 5 coins' in ' '.join(' '.join(gb.text()).split()), gb)
 gb.press('b', 40); check('declined: nothing paid', spent(gb) == 0 and gb.has('A:tactic'), gb)
 gb.press('select', 40); gb.press('select', 300); buy(); gb.settle()
-check('bought: 5 coins, one hint bit, saved', spent(gb) == 5 and bits(gb) == 1 and gb.has('First execute'), gb)
+check('bought: 5 coins, one hint bit, saved', spent(gb) == 5 and bits(gb) == 1 and not gb.has('A:buy'), gb); told = gb.text()[2:16]
 while not gb.has('A:tactic'): gb.press('b', 40)
 gb.press('select', 40); gb.press('select', 40); gb.settle()
-check('the hint stays bought', gb.has('First execute') and spent(gb) == 5, gb)
+check('the hint stays bought', gb.text()[2:16] == told and spent(gb) == 5, gb)
 
-gb.press('b', 60); P = Player(gb); P.level_start(); P.do(RP.run_level(1)[0].actions[0][:-1], None, RP.run_level(1)[0].actions[0][-1], None); gb.tick(100)
+gb.press('b', 60); P = Player(gb); P.level_start(); P.do(RP.run_level(8)[0].actions[0][:-1], None, RP.run_level(8)[0].actions[0][-1], None); gb.tick(100)
 gb.press('select', 60); gb.press('select', 300); [gb.press('a', 260) for _ in range(3) if gb.has('A:next')]; gb.tick(200)
 check('the second hint in a level is 10 coins', gb.has('10 coins') or gb.has('10'), gb); gb.press('a', 60); gb.settle(); check('  and 10 are paid', spent(gb) == 15 and bits(gb) == 2, gb)
 
@@ -49,10 +49,19 @@ gb.p.memory[0, MAIN + 13 + 2 * N + 6] = 8; gb.press('down', 20); gb.press('up', 
 gb.press('a', 200); gb.press('right', 200); gb.press('right', 200); gb.press('a', 200); gb.press('right', 300)
 while 'rfl' not in gb.hud()[0]: gb.press('b', 60); gb.press('right', 200)
 gb.press('a', 200)
-gb.press('select', 40); gb.press('select', 300); buy(); gb.tick(250)
-check('2 coins: A does nothing', gb.has('A:buy') and spent(gb) == 8, gb)
-gb.press('b', 60)
-check('...and back in the level', gb.has('A:tactic') and spent(gb) == 8, gb)
+gb.press('select', 40); gb.press('select', 300); gb.tick(200); check('a hint in the Tutorial: would you like one?', gb.has('A:yes'), gb)
+gb.press('a', 60); gb.settle(); check('  it is free', spent(gb) == 8 and bits(gb) == 1 and not gb.has('A:yes'), gb)
+while not gb.has('A:tactic'): gb.press('b', 60)
+check('...and back in the level', spent(gb) == 8, gb)
+# ---- later they cost something
+_i = [k for k, l in enumerate(RP.LEVELS) if l['world'] == 1][0]; drive2.CUR_WORLD[0] = 1; gb = gb_with_progress(_i); goto_level(gb, _i); _m = gb.p.memory
+_sp = (int(__import__('re').search(r'([0-9A-F]{8})\s+_sv\b', open(ROOT + '/gb/nng4.map').read())[1], 16) & 0xFFFF) + 13 + 2 * N + 6; _c = sum(_m[_sp - 6 - N + k] for k in range(N)) - 2; _m[_sp], _m[_sp + 1] = _c & 255, _c >> 8
+gb.press('select', 60); gb.press('select', 300)
+for _ in range(4):
+    if gb.has('A:buy'): break
+    gb.press('a', 200)
+gb.press('a', 60); check('2 coins: A does nothing', gb.has('A:buy') and _m[_sp] + 256 * _m[_sp + 1] == _c, gb)
+gb.press('b', 60); check('...and back in the level', gb.has('A:tactic'), gb)
 
 # ---- medal and best steps
 w = 1; lv = [i for i, l in enumerate(RP.LEVELS) if l['world'] == w]; boss = lv[-1]

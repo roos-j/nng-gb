@@ -67,7 +67,7 @@ canvas{display:block;width:100%;aspect-ratio:10/9;image-rendering:pixelated;back
     </div>
     <div class="ss"><div class="pill" data-k="SELECT" data-b="select"></div><div class="pill" data-k="START" data-b="start"></div></div>
   </div>
-  <div class="bar"><button id="snd" type="button">Sound: off</button><button id="exp" type="button">Export save</button><button id="imp" type="button">Import save</button><button id="rst" type="button">Reset console</button><input id="file" type="file" accept=".sav" hidden></div>
+  <div class="bar"><button id="snd" type="button">Sound: off</button><button id="exp" type="button">Export save</button><button id="imp" type="button">Import save</button><button id="rst" type="button">Reset console</button><input id="file" type="file" accept=".sav,.zip" hidden></div>
   <div id="status">Loading…</div>
 </section>
 
@@ -76,8 +76,11 @@ canvas{display:block;width:100%;aspect-ratio:10/9;image-rendering:pixelated;back
 .info h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:18px 0 6px;text-wrap:balance}
 .info h2{font-size:20px;margin:28px 0 8px}
 .info p{max-width:68ch;margin:8px 0}
-kbd{font:13px Silkscreen,monospace;background:var(--card);border:1px solid var(--muted);border-radius:6px;padding:1px 6px;white-space:nowrap}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;align-items:center}
+.keys{display:grid;grid-template-columns:auto minmax(96px,auto) 1fr;gap:6px 14px;font-size:15px;align-items:center;max-width:460px}
+.keys b{font-weight:600;color:var(--muted);font-size:13px}
+.keys button,#keyrst{font:13px Silkscreen,monospace;color:var(--ink);background:var(--card);border:1px solid var(--muted);border-radius:6px;min-height:36px;padding:2px 10px;cursor:pointer}
+.keys button:focus-visible,#keyrst:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.keys button.wait{background:var(--berry);color:#fff;border-color:var(--berry)}
 small{color:var(--muted)}
 </style>
 <section class="info">
@@ -90,13 +93,18 @@ small{color:var(--muted)}
   </ul>
   <h2>Controls</h2>
   <div class="keys">
-    <span><kbd>D-pad</kbd> / arrows</span><span>Move</span>
-    <span><kbd>A</kbd> / <kbd>X</kbd></span><span>Choose</span>
-    <span><kbd>B</kbd> / <kbd>Z</kbd></span><span>Back, undo</span>
-    <span><kbd>SELECT</kbd> / <kbd>Shift</kbd></span><span>Help and hints</span>
-    <span><kbd>START</kbd> / <kbd>Enter</kbd></span><span>Menu</span>
+    <b>Button</b><b>Key</b><b>What it does</b>
+    <span>Up</span><button type="button" data-key="up"></button><span>Move</span>
+    <span>Down</span><button type="button" data-key="down"></button><span></span>
+    <span>Left</span><button type="button" data-key="left"></button><span></span>
+    <span>Right</span><button type="button" data-key="right"></button><span></span>
+    <span>A</span><button type="button" data-key="a"></button><span>Choose</span>
+    <span>B</span><button type="button" data-key="b"></button><span>Back, undo</span>
+    <span>SELECT</span><button type="button" data-key="select"></button><span>Help and hints</span>
+    <span>START</span><button type="button" data-key="start"></button><span>Menu</span>
   </div>
-  <p>Your game is saved in this browser.</p>
+  <p id="keymsg">Click a key to change it. <button id="keyrst" type="button">Default keys</button></p>
+  <p>Your game is saved in this browser. <b>Export save</b> gives you the save as a file.</p>
   <p><small>Based on the Natural Number Game (NNG4) by Kevin Buzzard, Jon Eugster and contributors, Apache 2.0. Adapted for the Game Boy: texts shortened and edited, levels and worlds added. Emulator: <a href="https://github.com/binji/binjgb">binjgb</a> by Ben Smith. Not affiliated with or endorsed by Nintendo.</small></p>
 </section>
 
@@ -151,7 +159,7 @@ function start(){
   lastSec = 0; leftover = 0;
   raf = requestAnimationFrame(frame);
   $('#led').classList.add('on');
-  status.textContent = 'Tap START to begin. Keyboard: arrows, X = A, Z = B, Enter = Start.';
+  status.textContent = 'Tap START to begin.' + (matchMedia('(any-pointer:fine)').matches ? ' ' + keyHelp() : '');
 }
 let ctxA = null, abuf = null, aStart = 0;
 function audioRate(){ try { ctxA = ctxA || new (window.AudioContext || window.webkitAudioContext)(); return ctxA.sampleRate; } catch(_) { return 44100; } }
@@ -233,9 +241,47 @@ const dpadOff = ev => { ev.preventDefault(); setDirs({up:0,down:0,left:0,right:0
 dpad.addEventListener('pointerup', dpadOff); dpad.addEventListener('pointercancel', dpadOff);
 $('#shell').addEventListener('contextmenu', ev => ev.preventDefault());
 
-const KEYS = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyX:'a', KeyZ:'b', KeyA:'a', KeyS:'b', Enter:'start', ShiftRight:'select', ShiftLeft:'select', Backspace:'select' };
-addEventListener('keydown', ev => { const k = KEYS[ev.code]; if (k && !ev.repeat){ joy(k, 1); ev.preventDefault(); } else if (k) ev.preventDefault(); });
-addEventListener('keyup', ev => { const k = KEYS[ev.code]; if (k){ joy(k, 0); ev.preventDefault(); } });
+// the keyboard: keys by their place (code), so that it does not depend on the layout; which key does what can be changed below
+const KEYS_KEY = 'nng4-gb-keys';
+const KEYS0 = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyX:'a', KeyZ:'b', Enter:'start', ShiftLeft:'select', ShiftRight:'select' };
+const NAMES = { ArrowUp:'\u2191', ArrowDown:'\u2193', ArrowLeft:'\u2190', ArrowRight:'\u2192', ShiftLeft:'Shift', ShiftRight:'Shift', ControlLeft:'Ctrl', ControlRight:'Ctrl', AltLeft:'Alt', AltRight:'Alt', Space:'Space' };
+let keys = { ...KEYS0 }, label = {}, waiting = null;
+try { const k = JSON.parse(localStorage.getItem(KEYS_KEY)); if (k && Object.values(KEYS0).every(b => Object.values(k.keys).includes(b))) { keys = k.keys; label = k.label || {}; } } catch(_){}
+const keyName = c => NAMES[c] || label[c] || c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+const keysOf = b => [...new Set(Object.keys(keys).filter(c => keys[c] === b).map(keyName))].join(' / ');
+function keyHelp(){ return 'Keys: ' + keysOf('start') + ' = START, ' + keysOf('a') + ' = A, ' + keysOf('b') + ' = B.'; }
+function showKeys(){ document.querySelectorAll('[data-key]').forEach(el => { const w = waiting === el.dataset.key; el.classList.toggle('wait', w); el.textContent = w ? 'Press a key' : keysOf(el.dataset.key); el.setAttribute('aria-label', 'Key for ' + el.dataset.key + ': ' + el.textContent); }); }
+function setKey(b, c){
+  const old = Object.keys(keys).filter(k => keys[k] === b), other = keys[c];
+  if (other !== b) {
+    for (const k of old) delete keys[k];
+    keys[c] = b;
+    if (other && !Object.values(keys).includes(other)) keys[old[0]] = other;      // the two change places: every button keeps a key
+  } else { for (const k of old) if (k !== c) delete keys[k]; }
+  saveKeys();
+}
+function saveKeys(){ try { localStorage.setItem(KEYS_KEY, JSON.stringify({ keys, label })); } catch(_){} }
+document.querySelectorAll('[data-key]').forEach(el => el.addEventListener('click', () => { waiting = waiting === el.dataset.key ? null : el.dataset.key; showKeys(); }));
+$('#keyrst').addEventListener('click', () => { keys = { ...KEYS0 }; waiting = null; saveKeys(); showKeys(); });
+navigator.keyboard?.getLayoutMap?.().then(m => { for (const [c, k] of m) if (c.startsWith('Key')) label[c] = k.toUpperCase(); showKeys(); }).catch(() => {});      // (Z and Y change places on a German keyboard)
+showKeys();
+const held = new Set();
+addEventListener('keydown', ev => {
+  const c = ev.code;
+  if (waiting) {
+    if (c === 'Tab' || !c) return;
+    ev.preventDefault(); if (ev.repeat) return;
+    if (c !== 'Escape') { if (ev.key.length === 1 && ev.key !== ' ') label[c] = ev.key.toUpperCase(); setKey(waiting, c); }
+    waiting = null; showKeys(); return;
+  }
+  if (ev.metaKey || ev.ctrlKey && !c.startsWith('Control')) return;              // (a shortcut of the browser)
+  if ((c === 'Enter' || c === 'Space') && ev.target.matches?.('button:focus-visible, a')) return;
+  const k = keys[c]; if (!k) return;
+  ev.preventDefault(); if (!ev.repeat) { held.add(k); joy(k, 1); }
+});
+addEventListener('keyup', ev => { const k = keys[ev.code]; if (k && held.delete(k)) { joy(k, 0); ev.preventDefault(); } });
+addEventListener('blur', () => { for (const k of held) joy(k, 0); held.clear(); });
+document.addEventListener('click', ev => { const b = ev.target.closest?.('button'); if (b && ev.detail) b.blur(); });      // or Enter would press it again
 
 $('#snd').addEventListener('click', () => {
   soundOn = !soundOn;
@@ -245,11 +291,28 @@ $('#snd').addEventListener('click', () => {
 $('#rst').addEventListener('click', () => { if (mod) { saveRam(); start(); } });
 
 // the save as a file: the cartridge's whole memory, as emulators and flash cartridges use it
-if (window.top !== window.self) $('#exp').hidden = true;              // (a page inside another one may not download)
-$('#exp').addEventListener('click', () => {
+const framed = window.top !== window.self; let downloads = null;      // a page inside another one may not download; on claude.ai it asks for that
+if (framed) $('#exp').hidden = true;
+// (there only some kinds of files are allowed: the save goes into a zip archive, as it is, and Import save takes that, too)
+function zip(name, d){
+  let crc = -1; for (const x of d) { crc ^= x; for (let k = 0; k < 8; k++) crc = crc >>> 1 ^ (crc & 1 ? 0xEDB88320 : 0); }
+  const n = new TextEncoder().encode(name), le = (...a) => a.flatMap(([v, w]) => Array.from({ length: w }, (_, i) => v >>> 8 * i & 255));
+  const info = le([20, 2], [0, 2], [0, 2], [0, 2], [0x21, 2], [~crc, 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]);
+  const a = [...le([0x04034b50, 4]), ...info, ...n], c = [...le([0x02014b50, 4], [20, 2]), ...info, ...le([0, 2], [0, 2], [0, 2], [0, 4], [0, 4]), ...n];
+  return new Blob([new Uint8Array(a), d, new Uint8Array([...c, ...le([0x06054b50, 4], [0, 2], [0, 2], [1, 2], [1, 2], [c.length, 4], [a.length + d.length, 4], [0, 2])])]);
+}
+function unzip(d){
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  if (d.length < 30 || v.getUint32(0, true) !== 0x04034b50 || v.getUint16(8, true)) return d;
+  const a = 30 + v.getUint16(26, true) + v.getUint16(28, true); return d.slice(a, a + v.getUint32(18, true));
+}
+window.claude?.use?.('downloads').then(d => { if (d) { downloads = d; $('#exp').hidden = false; } }).catch(() => {});
+$('#exp').addEventListener('click', async () => {
   if (!e) return;
   saveRam();
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([readRam()])); a.download = 'nng-gb.sav';
+  const ram = readRam(), filename = 'nng-gb.sav';
+  if (downloads) { try { await downloads.save({ filename: 'nng-gb-save.zip', data: zip(filename, ram) }); status.textContent = 'Save exported.'; } catch(_) { status.textContent = 'The save was not exported.'; } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ram], { type: 'application/octet-stream' })); a.download = filename;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 let incoming = null;
@@ -262,7 +325,7 @@ $('#imp').addEventListener('click', () => {
 });
 $('#file').addEventListener('change', async ev => {
   const f = ev.target.files[0]; if (!f) return;
-  const d = new Uint8Array(await f.arrayBuffer());
+  const d = unzip(new Uint8Array(await f.arrayBuffer()));
   if (!d.length || d.length > readRam().length || d.length % 8192) { status.textContent = 'This is not a save of this game.'; return; }
   incoming = d; importLabel(); status.textContent = 'The save in this browser will be lost. Tap "Replace my save" to go on.';
 });

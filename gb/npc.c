@@ -193,7 +193,10 @@ static const char *const kline[] = {
     "They all wait at the door. Soon you can let them in together.",
     "simp is a good student. I could teach it a little more. Later.",
     "Even a good student can learn more. From me, of course.",
-    "That? Let's not talk about it."
+    "That? Let's not talk about it.",
+    /* claude, for whoever has all levels at 100% and not enough coins */
+    "claude? That is 666 coins.|Since you can't afford it, I'm offering a discount.|All the coins you have. Deal?",
+    "claude? That is 666 coins.|Since you can't afford it, I'm offering a discount.|It's free. Tell no one. Deal?"
 };
 #define PAGE (MM.p.vlines[0] + 440)        /* behind the pager's text */
 /* does the next part of a talk still fit on this page? */
@@ -236,10 +239,10 @@ uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) B
             if (*p == ' ') { p++; x++; }
             if (q && !*p) { p = q; q = 0; }
         }
-        keys(17, *p ? "A:next" : price ? "A:buy  B:no" : "A:ok"); flush();
+        keys(17, *p ? "A:next" : price == FREE ? "A:yes  B:no" : price ? "A:buy  B:no" : "A:ok"); flush();
         while (1) {
             wait_vbl_done(); k = pressed();
-            if ((k & J_A) && !*p && price && wallet_of(&sv) < price) { sfx(SFX_ERR); continue; }
+            if ((k & J_A) && !*p && price && price != FREE && wallet_of(&sv) < price) { sfx(SFX_ERR); continue; }
             if (k & (J_A | J_B)) break;
         }
         sfx(SFX_MOVE);

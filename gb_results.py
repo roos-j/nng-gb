@@ -86,9 +86,10 @@ if __name__ == '__main__':
         sp = gb.p.register_file.SP
         for k, v in enumerate((i, PAR[i] + 3, 48, 0)): m[sp + 6 + k] = v
     gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
-    m[SV + 13:SV + 13 + 103] = [50] * 103; gb.press('up', 10)
+    m[SV + 13:SV + 13 + 103] = [50] * 103; gb.press('up', 10); num = []
     for _ in range(300):
-        gb.p.tick(1, True)
+        gb.p.tick(1, True); num.append(gb.p.screen.ndarray[72:80, 64:152, 0].tobytes())
         if m[f('_res_on') & 0xFFFF] == 1: seen.append(int((gb.p.screen.ndarray[45, 10:150, 0] == 0).sum()))
+    runs = [a for a, b in zip(num, num[1:] + [None]) if a != b]; check('the number of steps never goes back', len(runs) == len(set(runs)), gb)
     step = [b - a for a, b in zip(seen, seen[1:])]; a = step.index(1); e = len(step) - step[::-1].index(1); check('the bar grows evenly', e - a > 30 and set(step[a:e]) == {1} and set(step[:a] + step[e:]) <= {0}, gb); print('bar', a, e)
     print('ALL OK' if ok else 'SOME FAILED')

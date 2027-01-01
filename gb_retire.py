@@ -1,5 +1,5 @@
 """What no later world needs is put away when a complete world is left for the first time: silently, once, not for worlds that were complete before
-(older files catch up when they are read). Ring is for sale when Power World is left, Fermat's Last Theorem or not."""
+(older files catch up when they are read). Apply? is for sale when Power World is left, Fermat's Last Theorem or not."""
 import sys, re; from paths import ROOT
 from pyboy import PyBoy
 from drive2 import GB, sym
@@ -68,7 +68,7 @@ if __name__ == '__main__':
         seen = leave(gb); a2 = state(gb); want = expected(w, ws)
         check(f'{RP.LEVELS[L]["wkey"]}: nothing before one leaves', done == 100 and a0[:2] == a1[:2] == (set(), set()), (done, a0, a1, at))
         check(f'  then {len(want)} theorems', a2[0] == want and not a2[1] and a2[2] == fr & ~(1 << w), (a2, want, gb.hud()))
-        if w == 3: check('  ring is for sale: the map goes to the shop', seen, gb.hud())
+        if w == 3: check('  apply? is for sale: the map goes to the shop', seen, gb.hud())
         told |= want
     check('all in all', told == {n for n, x in gen.RETIRE.items() if x}, told ^ {n for n, x in gen.RETIRE.items() if x}); print(len(told))
     # build 63: worlds that had been complete before did not retire anything; and it had put away tactics

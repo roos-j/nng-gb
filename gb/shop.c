@@ -35,16 +35,16 @@ uint16_t wallet_of(const Save *s) BANKED {
 #define PACK_1 NSHOP
 #define PACK_2 (NSHOP + 1)
 /* the order of the list */
-static const uint8_t shop_order[NITEMS] = {2, 7, 12, 13, 10, 0, 8, 3, 1, 4, 5, 9, 11, PACK_1, PACK_2, 6};
+static const uint8_t shop_order[NITEMS] = {2, 7, 12, 13, 10, 0, 8, 4, 5, 1, 3, 9, 11, PACK_1, PACK_2, 6};
 /* the tactics come on sale in batches, in this order as one goes through the worlds */
-static const uint8_t shop_batch[NITEMS] = {0, 1, 0, 0, 1, 1, 5, 0, 0, 2, 0, 2, 0, 0, 2, 4};
+static const uint8_t shop_batch[NITEMS] = {0, 1, 0, 1, 0, 1, 5, 0, 0, 2, 0, 2, 0, 0, 2, 4};
 static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list builds on is not named again) */
     0x010,      /* exfalso: Implication */
     0x108,      /* norm_num (simp lemmas like add_zero, mul_one, pow_one): Power, Algorithm */
     0,          /* repeat rw: from the start (repeat and rw are there from the Tutorial on, and par counts with it) */
-    0x008,      /* ring: Power (without Fermat's Last Theorem) */
-    0x100,      /* exact?: Algorithm */
-    0x100,      /* apply?: Algorithm */
+    0x108,      /* ring: Power (without Fermat's Last Theorem), Algorithm */
+    0x010,      /* exact?: Implication */
+    0x018,      /* apply?: Power, Implication */
     0x400,      /* claude: the Temple */
     0x010,      /* assumption: Implication */
     0x010,      /* contradiction: Implication */
@@ -125,6 +125,12 @@ static void shop_fill(void) {
 #define SECRET(k) (shop_lock(k) != 255 && shop_batch[k] != shop_next)
 static const char *item_name(uint8_t k) { return k == PACK_1 ? "Simp pack 1" : k == PACK_2 ? "Simp pack 2" : tactic_names[NCORE_TAC + k]; }
 #define shop_wallet() wallet_of(&sv)
+/* the way out for who has everything at 100% and spent too much: Alfons sells claude, without which there is no end, for what is left */
+#define CLAUDE_K (TAC_CLAUDE - NCORE_TAC)
+static uint8_t all_perfect(void) {
+    for (uint8_t i = 0; i < NLEVELS; i++) if (sv.done[i] != 100 && i != FLT_LEVEL) return 0;
+    return 1;
+}
 static char sbuf2[64];
 static void wrap_here(const char *s, uint8_t y0, uint8_t y1) {
     strcpy(sbuf2, s);
@@ -191,13 +197,14 @@ uint8_t shop_screen(void) BANKED {
             } else if (lk) { sfx(SFX_MOVE); keeper_say(SECRET(t) ? KS_SECRET : KS_TEASE + t, 0, 0); }
             else if (own) { sfx(SFX_MOVE); keeper_say(KS_OWNED, 0, 0); }
             else {
+                uint16_t price = shop_price[t], left = shop_wallet(); uint8_t deal = t == CLAUDE_K && left < price && all_perfect();
                 sfx(SFX_MOVE);
                 strcpy(sbuf2, item_name(t)); strcat(sbuf2, "? That is ");
                 i = strlen(sbuf2); if (shop_price[t] >= 100) sbuf2[i++] = '0' + shop_price[t] / 100;
                 sbuf2[i++] = '0' + shop_price[t] / 10 % 10; sbuf2[i++] = '0' + shop_price[t] % 10;
                 strcpy(sbuf2 + i, " coins. Do you want it?");
-                if (keeper_say(0, sbuf2, shop_price[t])) {
-                    sv.spent += shop_price[t];
+                if (deal ? keeper_say(left ? KS_DEAL : KS_GIFT, 0, price = left ? left : FREE) : keeper_say(0, sbuf2, price)) {
+                    if (price != FREE) sv.spent += price;
                     if (t < 8) sv.shop |= 1 << t; else sv.shop2 |= 1 << (t - 8);
                     slot_write();
                     put(15, 0, "     ", INV); put_num(15, 0, shop_wallet(), INV);

@@ -440,7 +440,7 @@ static void count_up(uint16_t top) {            /* top: what the steps are worth
     }
     CRITICAL { bar_end = bar_at; }
     full = 0;
-    bar_to(fin - 1); big(R.score); steps_line(0); steps_line(R.steps);
+    bar_to(fin - 1); big(R.score); if (skip) { steps_line(0); steps_line(R.steps); }
     if (R.half) dots(R.nok, 2);
 }
 static void show(void) {
