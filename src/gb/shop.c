@@ -142,6 +142,9 @@ uint8_t shop_screen(void) BANKED {
         dirty = 1;
         if (k & J_UP) { cur = cur ? cur - 1 : NITEMS - 1; sfx(SFX_MOVE); }
         if (k & J_DOWN) { cur = cur + 1 < NITEMS ? cur + 1 : 0; sfx(SFX_MOVE); }
+        /* left and right: to the first or last row in sight, then to the end of the list */
+        if (k & J_LEFT) { cur = cur > top ? top : 0; sfx(SFX_MOVE); }
+        if (k & J_RIGHT) { cur = cur < top + ROWS - 1 ? top + ROWS - 1 : NITEMS - 1; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
         if (k & (J_SELECT | J_A | J_START)) {
             uint8_t t = shop_order[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;

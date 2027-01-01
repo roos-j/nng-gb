@@ -499,9 +499,9 @@ const Level levels[NLEVELS] = {
   {10, 3, "Two primes", "eq_of_prime_dvd", 2, "pq", 3, "hp hq h", LH96, LG96, 489, 490, 4, 7, 3},
   {10, 4, "Two is prime", "prime_two", 0, "", 0, "", LH97, LG97, 499, 500, 7, 14, 4},
   {10, 5, "Products", "not_prime_mul", 2, "ab", 2, "ha hb", LH98, LG98, 513, 514, 4, 13, 3},
-  {10, 6, "Prime or composite", "prime_or_dvd", 1, "n", 1, "h1", LH99, LG99, 522, 523, 6, 27, 5},
+  {10, 6, "Prime or composite", "prime_or_dvd", 1, "n", 1, "h1", LH99, LG99, 522, 523, 6, 27, 4},
   {10, 7, "Strong induction", "exists_prime_factor", 1, "n", 1, "h", LH100, LG100, 536, 537, 4, 17, 4},
-  {10, 8, "The number after n !", "two_le_fact_add_one", 1, "n", 0, "", LH101, LG101, 546, 547, 4, 9, 2},
+  {10, 8, "n!+1", "two_le_fact_add_one", 1, "n", 0, "", LH101, LG101, 546, 547, 4, 9, 2},
   {10, 9, "Euclid's theorem", "infinite_primes", 1, "n", 0, "", LH102, LG102, 555, 556, 6, 17, 5},
 };
 const World worlds[NWORLDS] = {

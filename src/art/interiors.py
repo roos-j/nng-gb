@@ -61,10 +61,16 @@ def win(night=False, w=24, h=16):
     else:
         for k in (0, 1): c.line(3 + k, h - 4, 9 + k, 3, 0); c.line(w // 2 + 3 + k, h - 4, w - 5 + k, 5, 0)
     c.hl(0, w - 1, h - 1, 3); return c
+def text_w(t): return sum(len(FONT3[ch][0]) + 1 for ch in t) - 1
 def board(lines, w=48, h=18, f=3, ink=0):
     c = new(w, h); c.rect(0, 0, w - 1, h - 1, f, 3); c.rect(1, 1, w - 2, h - 2, None, 1 if f == 3 else 2)
-    for i, t in enumerate(lines): c.text(4, 4 + 7 * i, t, ink)
+    y = (h - 7 * len(lines) + 3) // 2                            # in the middle
+    for i, t in enumerate(lines): c.text((w - text_w(t) + 1) // 2, y + 7 * i, t, ink)
     return c
+def divides(a, b):
+    """a | b on a small board, the bar taller than the letters"""
+    c = new(24, 14); c.rect(0, 0, 23, 13, 0, 3); c.rect(1, 1, 22, 12, None, 2); x = (24 - text_w(a) - text_w(b) - 4) // 2
+    c.text(x, 5, a); x += text_w(a) + 2; c.vl(x, 3, 10); c.text(x + 3, 5, b); return c
 def shelf_books(w=24, h=20):
     c = new(w, h); c.rect(0, 0, w - 1, h - 1, 0, 3)
     for r in range(2):
@@ -132,6 +138,9 @@ def rope():
 def scroll(t='x'):
     c = new(16, 20); c.hl(1, 14, 0, 3); c.rect(3, 1, 12, 17, 0, 3); c.hl(1, 14, 18, 3); c.hl(2, 13, 19, 3)
     c.hl(5, 10, 4, 3); c.line(8, 3, 5, 9, 3); c.line(8, 6, 11, 9, 3); c.hl(6, 9, 12, 3); c.vl(8, 11, 15, 3); return c
+def scroll_wide():                                              # 0^0=1, on a scroll hung crosswise
+    c = new(32, 16); c.rect(3, 2, 28, 13, 0, 3); c.rect(1, 1, 3, 14, 3, 3); c.rect(28, 1, 30, 14, 3, 3)
+    c.text(8, 6, '0'); c.text(12, 4, '0'); c.text(17, 6, '='); c.text(22, 6, '1'); return c
 def lantern():
     c = new(16, 18); c.vl(7, 0, 2, 3); c.vl(8, 0, 2, 3); c.rect(4, 2, 11, 4, 3, 3); c.poly([(4, 5), (11, 5), (13, 8), (13, 12), (11, 15), (4, 15), (2, 12), (2, 8)], 0, 3)
     for y in (7, 10, 13): c.hl(3, 12, y, 1)
@@ -286,21 +295,23 @@ def urn():
     c = new(16, 16); c.poly([(4, 0), (11, 0), (10, 3), (13, 6), (12, 10), (9, 13), (6, 13), (3, 10), (2, 6), (5, 3)], 0, 3); c.hl(3, 12, 6, 3); c.hl(4, 11, 8, 2); c.hl(5, 10, 3, 3); c.rect(4, 13, 11, 15, 1, 3); return c
 def statue():
     c = new(16, 24); c.disc(7.5, 4, 3.4, 0, 3); c.poly([(4, 8), (11, 8), (13, 16), (2, 16)], 0, 3); c.line(6, 9, 5, 15, 1); c.line(9, 9, 10, 15, 1); c.rect(1, 16, 14, 18, 0, 3); c.rect(2, 18, 13, 23, 1, 3); return c
-def altar():
-    c = new(32, 16); c.rect(0, 3, 31, 6, 0, 3); c.rect(3, 6, 28, 14, 0, 3); c.text(10, 8, '2 3 5'); c.poly([(14, 3), (15, 0), (17, 0), (18, 3)], 1, 3); drop(c, 3, 30, 15); return c
+def altar(t):                                                   # primes; the spaces are narrow
+    c = new(32, 16); c.rect(0, 3, 31, 6, 0, 3); c.rect(3, 6, 28, 14, 0, 3); ps = t.split(); x = 16 - (sum(map(text_w, ps)) + 3 * len(ps) - 3) // 2
+    for p in ps: c.text(x, 8, p); x += text_w(p) + 3
+    c.poly([(14, 3), (15, 0), (17, 0), (18, 3)], 1, 3); drop(c, 3, 30, 15); return c
 def niche():
     c = new(16, 12); c.poly([(1, 11), (1, 4), (4, 0), (11, 0), (14, 4), (14, 11)], 2, 3); c.disc(7.5, 4, 2, 0); c.poly([(5, 11), (6, 6), (9, 6), (10, 11)], 0, None); return c
 
 THEMES = [
- dict(name='school', floor=f_planks(), wall=w_plain, road=(0, 2), hang=[board(['1+1=2']), clock(), shelf_books(), win(), board(['A+0=A'], 40), shelf_books()], stand=[(desk(), 7), (globe(), 1), (books(), 2), (lectern(), 1)]),
+ dict(name='school', floor=f_planks(), wall=w_plain, road=(0, 2), hang=[board(['2+2=4']), clock(), shelf_books(), win(), board(['a+0=a'], 40), shelf_books()], stand=[(desk(), 7), (globe(), 1), (books(), 2), (lectern(), 1)]),
  dict(name='hospital', floor=f_check(0, 1), wall=w_tile, road=(0, 3), hang=[cross(), eyechart(), win(), cabinet(), clock(), win()], stand=[(bed(), 5), (drip(), 3), (monitor(), 2), (curtain(), 2)]),
  dict(name='mill', floor=f_planks(1, 2), wall=w_board, road=(0, 3), hang=[cog(), win(), rope()], stand=[(sack(), 6), (stone(), 2), (barrel(), 3), (crate(), 2)]),
- dict(name='dojo', floor=f_tatami, wall=w_shoji, road=(0, 3), hang=[scroll(), None, lantern(), None], stand=[(table_low(), 3), (drum(), 2), (cushion(), 6), (screen(), 3)]),
+ dict(name='dojo', floor=f_tatami, wall=w_shoji, road=(0, 3), hang=[scroll(), None, lantern(), None, scroll_wide(), None, lantern(), None], stand=[(table_low(), 3), (drum(), 2), (cushion(), 6), (screen(), 3)]),
  dict(name='palace', floor=f_parquet, wall=w_stucco, road=(0, 3), hang=[coat(), grand_window(), portrait(), chandelier(), mirror(), grand_window(), portrait()], stand=[(settee(), 3), (armchair(), 3), (piano(), 0.6), (candelabrum(), 4), (vase(), 3)]),
  dict(name='castle', floor=f_flags(1, 2), wall=w_brick(1, 2), road=(0, 3), hang=[banner(), torch(), shield(), torch(), banner(), slit(), torch()], stand=[(armour(), 4), (chest(), 2), (barrel(), 2), (rack(), 3)]),
  dict(name='observatory', floor=f_planks(2, 3), wall=w_panel, road=(0, 3), hang=[win(True, 32, 16), chart(), moons(), shelf_books(), win(True, 32, 16), clock()], stand=[(telescope(), 5), (armillary(), 3), (desk_big(), 3), (books(), 3)]),
  dict(name='laboratory', floor=f_flags(2, 3), wall=w_brick(2, 3), road=(0, 3), hang=[flasks(), torch(), furnace(), rose(), shelf_books(), torch()], stand=[(cauldron(), 3), (lab_table(), 4), (candles(), 4), (barrel(), 2), (books(), 2)]),
  dict(name='computers', floor=lambda x, y: 2, wall=w_dark, road=(0, 3), hang=[server(), server(), server(), wallscreen(), server(), server()], stand=[(P.CHIP, 4), (P.CAPACITOR, 5), (P.LED, 5), (terminal(), 3), (server(24), 3)]),
- dict(name='bakery', floor=f_check(1, 0), wall=w_tile, road=(0, 3), hang=[oven(), loaves(), board(['3|12'], 24, 14, 0, 3), win(), loaves()], stand=[(cake_table(), 4), (pies(), 4), (sack(), 4), (barrel(), 2)]),
- dict(name='temple', floor=f_marble, wall=w_marble, road=(1, 3), hang=[niche(), None], low=9, stand=[(pillar(), 6), (urn(), 4), (statue(), 3), (altar(), 2)]),
+ dict(name='bakery', floor=f_check(1, 0), wall=w_tile, road=(0, 3), hang=[x for p in (('1', 'n'), ('n', '0'), ('n', 'n!')) for x in (oven(), loaves(), divides(*p), win(), loaves())], stand=[(cake_table(), 4), (pies(), 4), (sack(), 4), (barrel(), 2)]),
+ dict(name='temple', floor=f_marble, wall=w_marble, road=(1, 3), hang=[niche(), None], low=9, stand=[(pillar(), 6), (urn(), 4), (statue(), 3), ((altar('2 3 5'), altar('7 11 13'), altar('17 19')), 2)]),
 ]

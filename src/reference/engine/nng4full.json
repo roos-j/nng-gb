@@ -5104,7 +5104,7 @@
     {
      "file": "L08two_le_fact_add_one",
      "level": 8,
-     "title": "The number after n !",
+     "title": "n!+1",
      "introduction": "\nThis level prepares for the final boss. The number `n ! + 1` will be important there, and we will have\nto know that it is at least `2`.\n\n(Remember `n !` from Divisibility World?)\n",
      "conclusion": "\nNow you have everything that you need for the final boss.\n",
      "statement": "two_le_fact_add_one (n : ℕ) : 2 ≤ n ! + 1",

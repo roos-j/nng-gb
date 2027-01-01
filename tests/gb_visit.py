@@ -43,6 +43,15 @@ def by_chance(gb, who, extra=()):
         if len(k) == 1 and len(want[k[0]]) == len(seen): return k[0]
         gb.press('a', 4)
 def picture(gb): m = gb.p.memory; return [bytes(m[0x8000 + 16 * c:0x8010 + 16 * c]) for y in range(0, 32) for c in [m[0x9800 + 32 * y + x] for x in range(32)]] if 0 else gb.p.screen.ndarray[:118, :, 0].copy()
+def leaves(gb, name):
+    """the last page is there: A, and the panel slides away at once, complete"""
+    m = gb.p.memory; o = m[sym('opts')]; m[sym('opts')] = 0; gb.tick(400); box = gb.p.screen.ndarray[80:140, :120, 0].copy(); gb.p.button('a', delay=3); ys = []; whole = True
+    for _ in range(60):
+        y = m[0xFF4A]; gb.tick(1); ys.append(y)                # (the picture shows what was set before it)
+        if 80 < y < 116: whole = whole and max((gb.p.screen.ndarray[z + 8:140, :120, 0] == box[8:140 - z]).mean() for z in (y, y + 4)) > .97
+        if y >= 120: break
+    still = ys.count(80); check(f'{name}: the panel slides away at once and whole', whole and still < 8 and ys[-1] >= 120, (whole, ys)); gb.tick(60); m[sym('opts')] = o
+def up_there(gb): return (gb.p.memory[0xFE02] & 0x7F, gb.p.memory[0xFE06] & 0x7F)
 def win(w, ws, no=DOG | FINALE):
     """the last level of world w by cheat mode, then the medal"""
     L = max(i for i in range(N) if W[i] == w and i != FLT); f = W.index(w)
@@ -88,6 +97,7 @@ if __name__ == '__main__':
     ks = []
     for k in range(12): gb.tick(150 + 7 * k); gb.press('a', 6); ks.append(by_chance(gb, 1)); gb.press('a', 6)
     check('a line by chance, never the same twice in a row', None not in ks and all(a != b for a, b in zip(ks, ks[1:])) and [k >= G.NSAY[1] for k in ks] == [bool(i & 1) for i in range(len(ks))] and len(set(ks)) >= 8 and G.NSAY[1] >= 30, ks)
+    gb.tick(60); gb.press('a', 6); check('  once more', by_chance(gb, 1) is not None); leaves(gb, 'Gregor beside the road')
     gb.tick(100); b = picture(gb); check("  the map's tiles are back", (a != b).mean() < .012, (a != b).mean())
     gb.press('right', 90); check('  on to the laboratory', 'Advanced Mult' in gb.hud()[0], gb.hud())
     gb.p.memory[sym('opts')] = 0; gb.p.button_press('left'); gb.tick(150); gb.p.button_release('left'); gb.tick(60); check('  with the button down he stops in front of him, too', gb.hud()[0] == 'Gregor', gb.hud())

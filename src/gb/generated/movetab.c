@@ -36,7 +36,7 @@ const Move moves[NMOVE] = {
     {10, 11, 33, 20, 13, move13},
     {11, 12, 48, 20, 0, move14},
     {12, 13, 25, 16, 0, move15},
-    {13, 14, 33, 17, 55, move16},
+    {13, 14, 33, 20, 55, move16},
     {0, 0, 63, 24, 61, move17},
 };
 extern const uint8_t island_tiles[];

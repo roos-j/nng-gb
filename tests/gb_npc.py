@@ -105,7 +105,7 @@ gb.press('right', 60); gb.press('a', 20); check('Herr K.: the offer', by_chance(
 gb.shot('/tmp/sb8.png'); gb.press('a', 60); check('  not enough coins: A does nothing', not closed(gb), gb.hud()); gb.press('b', 100); check('  nothing is paid', closed(gb) and spent(gb) == 0 and at(gb, 4)[0], gb.hud())
 for k in (13, 20):
     gb = at_crossing(set(range(11)), coins=k); w0 = wallet(gb)
-    gb.press('right', 60); gb.press('a', 20)
+    gb.press('right', 60); h0 = at(gb, 0), at(gb, 1); gb.press('a', 20)
     by_chance(gb, 0, T.talk(12, 1)); gb.shot('/tmp/sb3.png'); gb.press('b', 100); check('  B: no', spent(gb) == 0 and closed(gb) and at(gb, 4)[0], gb.hud())
     gb.press('a', 20)
     by_chance(gb, 0, T.talk(12, 1)); gb.press('a', 4)
@@ -121,6 +121,8 @@ for k in (13, 20):
     check('  he walks into the sandbox, never diagonally, and is gone', len(xs) > 40 and xs[-1] > xs[0] + 20 and not q2[0] and not diag, (xs[:3], xs[-3:], diag))
     gb.tick(700); gb.shot('/tmp/sb6.png'); gb.press('a', 300); gb.shot('/tmp/sb7.png'); m = gb.p.memory
     check('  the sandbox is uncovered and saved', Rec(gb).sandbox and Rec(gb).flags & SB, gb.hud())
+    check('  the hero stayed where he was', (at(gb, 0), at(gb, 1)) == h0, (h0, at(gb, 0)))
+    if k == 20: gb.press('up', 60); check('  no way up from there', at(gb, 0) == h0[0], at(gb, 0)); gb.press('left', 60); check('  back to the crossing', at(gb, 1)[0] + 8 == hx and gb.hud()[0] == '', (hx, at(gb, 1)))
     gb.press('right', 200); check('  and the way is free', gb.hud()[0] == 'Sandbox', gb.hud())
 gb = at_crossing(set(range(11)), revealed=0xFFF); gb.press('right', 200); check('open in an earlier build: it stays open, free of charge', gb.hud()[0] == 'Sandbox' and wallet(gb) == 5 * N, gb.hud())
 # ---- Power World: a hint once only Fermat's Last Theorem is left, and only when asked

@@ -279,7 +279,8 @@ static void stroll(uint8_t d, uint8_t n) {
     }
 }
 static void stand(void) { hdir = 0; hanim = 0; hflip = 0; hero_show(); }
-static void hero_at(uint8_t i) { hx = nx[i] * 8 + 4; hy = ny[i] * 8 + 4; hdir = 0; hanim = 0; hflip = 0; }
+static uint8_t gnode;          /* the stop beside Gregor: the hero looks at him there */
+static void hero_at(uint8_t i) { hx = nx[i] * 8 + 4; hy = ny[i] * 8 + 4; hdir = vmode && i == gnode; hanim = 0; hflip = 0; }
 /* walking: the direction pressed once more makes him run (fast: until he arrives); B held, a little */
 static void walk_edge(const Edge *e, uint8_t forward) {
     uint8_t s, n = e->n, steps = 0, up = 0, k;
@@ -360,7 +361,6 @@ static void num_str(char *b, uint16_t v) {
 }
 
 static uint8_t can_open(uint8_t o);
-static uint8_t gnode;          /* the stop beside Gregor */
 static void set_guard(void) {
     npc_left = 0;
     guard = NORTH ? NPC_GREGOR : !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.flags & FL_SB ? 0 : NPC_SB;
@@ -779,7 +779,7 @@ static void hud_wait(uint8_t cur) {
     wait_release(); wm_hud(cur);
 }
 /* the man before the sandbox: not yet, or his offer. Once he is paid the clouds part and he goes into the
-   sandbox (man_in). Returns 1 then. */
+   sandbox (man_in), and the hero stays where he is. Returns 1 then. */
 static uint8_t sandbox_man(uint8_t cur) {
     uint8_t ok = 0;
     if (!ALL_DONE) npc_talk(NPC_SB, TALK_LOCKED);
@@ -796,7 +796,6 @@ static uint8_t sandbox_man(uint8_t cur) {
         wm_hud(cur);
         npc_pace = 0;                          /* (one picture from here on: the new map needs the room of the other) */
         npc_show();
-        stroll(J_LEFT, SB_STEPS); stand();
     }
     return ok;
 }
@@ -804,14 +803,13 @@ static uint8_t sandbox_man(uint8_t cur) {
 static void tight_talk(uint8_t who, uint8_t kind) {
     uint8_t used[32], i, k, r = camy >> 3, x;
     memset(used, 0, 32);
-    for (i = 0; i < 11; i++, r++) for (x = 0; x < 32; x++) { k = MB(r, x); used[k >> 3] |= 1 << (k & 7); }
+    for (i = 0; i < 16; i++, r++) for (x = 0; x < 32; x++) { k = MB(r, x); used[k >> 3] |= 1 << (k & 7); }        /* nor behind the panel: it slides away with the portrait */
     for (i = 0, k = 255; i < 20 && k > 135; k--) if (!((used[k >> 3] >> (k & 7)) & 1) && (k < NPC_SLOT || k > NPC_SLOT + 3)) talk_slot[i++] = k;
     talk_tight = 1;
     npc_talk(who, kind);
     talk_tight = 0;
-    hud("", "");
+    if (who == NPC_GREGOR && kind != TALK_ROAD) guard_hud(); else hud("", "");
     mg_full(tl_lo, tl_hi); npc_frame(who, 0);
-    win_slide(0);
 }
 static void gregor(void) { tight_talk(NPC_GREGOR, (sv.revealed >> 7) & 1 ? TALK_HINT : world_done(2) ? TALK_STARS : TALK_MILL); }
 /* the last scene: Fermat's Last Theorem is proved, and the hero comes back to the island (finale.c: the credits; it does not return) */
@@ -912,17 +910,18 @@ static void world_map(void) {
             if (guard) npc_show();
             if (near) {
                 if (k & near) { look_left(0); stroll(near, near == J_DOWN ? 8 : guard == NPC_GREGOR ? GR_STEPS : SB_STEPS); stand(); near = 0; wm_hud(cur); wait_release(); }
-                else if (k & J_A) {
+                else if (guard && (k & J_A)) {
                     look_left(guard != NPC_ROAD);
                     if (guard == NPC_ROAD) npc_talk(NPC_ROAD, TALK_HINT);
                     else if (guard == NPC_GREGOR) gregor();
-                    else if (sandbox_man(cur)) { near = 0; wm_reveal_new(cur); wait_release(); continue; }
+                    else if (sandbox_man(cur)) { wm_reveal_new(cur); wait_release(); continue; }
                     guard_hud(); wait_release();
                 }
-                k &= J_START;
+                if (!guard && (k & J_RIGHT)) near = 0;       /* Herr K. is gone: on to the sandbox from here */
+                else k &= J_START;
             }
             if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
-            if ((k & J_UP) && cur == gnode) { hdir = 1; hero_show(); k = 0; }       /* only A talks */
+            if ((k & J_UP) && cur == gnode) k = 0;       /* only A talks */
             if (k && !cheat_on) { cheat_key(cur ? 0 : k); if (cheat_on) { wm_hud(cur); wait_release(); continue; } }
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
@@ -931,6 +930,7 @@ static void world_map(void) {
                 fast = 0;
                 if (n2 != cur) {
                     cur = n2;
+                    if (cur == gnode) { hdir = 1; hero_show(); }
                     if ((guard == NPC_GREGOR) != NORTH) set_guard();
                     wm_hud(cur);
                     if (node_world(cur) != 255) sv.last_world = node_world(cur);
@@ -972,7 +972,7 @@ static void world_map(void) {
                     sb_enter();       /* does not return */
                     leave = 1;
                 }
-                else if (cur == gnode) { hdir = 1; hero_show(); gregor(); wm_hud(cur); wait_release(); }
+                else if (cur == gnode) { gregor(); wait_release(); }
                 else if (w == 255) sfx(SFX_ERR);
                 else if (!world_unlocked(w)) {
                     locked_reason(missing_tactic(w));

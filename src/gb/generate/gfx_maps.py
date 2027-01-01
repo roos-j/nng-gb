@@ -40,8 +40,8 @@ def assign(lines, W, SLOTS=SLOTS, people_from=None):
     spans.sort(key=lambda s: (s[0], -s[1])); held = {k: [] for k in SLOTS}; where = {}
     allowed = lambda s: [k for k in SLOTS if not any(m <= k <= n and s[1] >= a and s[0] <= b for m, n, a, b in people_from or ())]
     clash = lambda s, k: [q for q in held[k] if s[0] - spans[q][1] < W and spans[q][0] - s[1] < W]
-    # above the panel of a talk up on the island 20 slots from 136 on have to be free (talk_slot)
-    k_low = lambda s: people_from is not None and len(people_from) and people_from[-1][1] == 235 and any(s[1] >= a and s[0] <= a + 10 for a in ((13, 0) if people_from[-1][2] == 0 else (13,)))
+    # where somebody talks up on the island 20 slots from 136 on have to be free, above the panel and behind it (talk_slot)
+    k_low = lambda s: people_from is not None and len(people_from) and people_from[-1][1] == 235 and any(s[1] >= a and s[0] <= a + 15 for a in ((13, 0) if people_from[-1][2] == 0 else (13,)))
     def put(i, depth, taboo):
         """a slot for span i; if there is none, others make room (depth: how far that may go)"""
         s = spans[i]; ks = [k for k in allowed(s) if k not in taboo]; free = [k for k in ks if not clash(s, k)]
@@ -67,8 +67,9 @@ def assign(lines, W, SLOTS=SLOTS, people_from=None):
         if not put(i, 2, frozenset()): raise SystemExit(f'too many tiles near line {s[0]} {people_from}')
     for i, s in enumerate(spans): s.append(where[i])
     for a in (0, 5, 13):
+        if a == 5 and people_from and people_from[-1][2] == 0: continue      # (Gregor does not run any more once the Temple is open)
         if people_from and people_from[-1][1] == 235 and a >= people_from[-1][2]:
-            n = len(set(range(136, 256)) - set(range(232, 236)) - {where[i] for i, s in enumerate(spans) if s[1] >= a and s[0] <= a + 10}); print('  free above the panel', a, n)
+            n = len(set(range(136, 256)) - set(range(232, 236)) - {where[i] for i, s in enumerate(spans) if s[1] >= a and s[0] <= a + 15}); print('  free above the panel', a, n)
             if n < 20: raise SystemExit('too few')
     return spans, len(set(where.values()))
 nums = lambda v: ','.join(map(str, v))

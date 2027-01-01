@@ -7,8 +7,8 @@ This is an interpretation of Lean's [Natural Number Game](https://github.com/lea
 [Play in the browser](https://roos-j.github.io/nng-gb/) · [Watch the trailer](https://roos-j.github.io/nng-gb/trailer.html) · [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest)
 
 <p>
+<img src="docs/screenshots/cover.png" alt="The cartridge" height="149">
 <img src="docs/screenshots/title.png" alt="Title" width="165">
-<img src="docs/screenshots/island.png" alt="Island" width="165">
 <img src="docs/screenshots/gatekeeper.png" alt="Herr K." width="165">
 <img src="docs/screenshots/dialogue.png" alt="The Count" width="165">
 <img src="docs/screenshots/proof.png" alt="Proof" width="165">

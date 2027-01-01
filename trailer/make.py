@@ -1,6 +1,6 @@
 """The trailer: nng-gb-trailer.mp4 (1920 x 1080, 60 pictures per second, 31 seconds) from what record.py has filmed.
 python3 -m trailer.make          the film (needs ffmpeg and a TeX with the AMS fonts)
-python3 -m trailer.make stills   the still of the trailer's page (docs/poster.png) and the one in the README
+python3 -m trailer.make stills   the still of the trailer's page (docs/poster.png), and the README's pictures of it, the result, the Count and Herr K.
 python3 -m trailer.make N ...    only these pictures, side by side in trailer/clips/pictures.png
 Everything is drawn in 320 x 180 pixels in the four greys of the game. The music is the title's, 32 bars of 56 pictures; the scenes begin with a bar or half a bar.
 When the game has changed: record.py again, then look at the pictures, as the numbers below say where in a recording a scene begins."""
@@ -186,6 +186,8 @@ def stills():
     c[y:y + 32, x:x + 42] = 0; c[y + 1:y + 31, x + 1:x + 41] = 255; c[y + 2:y + 30, x + 2:x + 40] = 0
     for i in range(18): c[y + 7 + i // 2:y + 25 - i // 2, x + 13 + i] = 255
     b[1:145, 1:161] = c; grey(Image.fromarray(b).resize((324, 292), 0)).save(ROOT + '/docs/screenshots/trailer.png', optimize=True)
+    for (d, _, f, _), n in zip(SC[1:4], ('result', 'dialogue', 'gatekeeper')):                # the last picture of these scenes, as plain screenshots
+        b = np.zeros((146, 162), np.uint8); b[1:145, 1:161] = f(int(d) - 1); grey(Image.fromarray(b).resize((324, 292), 0)).save(f'{ROOT}/docs/screenshots/{n}.png', optimize=True)
 if __name__ == '__main__':
     if sys.argv[1:] == ['stills']: stills(); sys.exit()
     ns = [int(x) for x in sys.argv[1:]]

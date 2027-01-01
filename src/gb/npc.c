@@ -144,7 +144,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
         p++;
     }
     calm();
-    if (talk_tight) fill_win_rect(0, 2, 4, 4, ' '); else win_slide(0);
+    win_slide(0);
     wait_release();
     return !(i & J_B) && !MORE;
 }

@@ -692,7 +692,7 @@ In this game `strong_induction` is a built-in tactic, but you could have done
 without it: induct on a bound `b ≥ n`, generalizing `n`.
 '''))
 
-P.append(dict(name='two_le_fact_add_one', title='The number after n !', tab='prime',
+P.append(dict(name='two_le_fact_add_one', title='n!+1', tab='prime',
     docs=thmdoc('two_le_fact_add_one', '`two_le_fact_add_one n` is a proof that `2 ≤ n ! + 1`.', 'prime'),
     intro='''
 This level prepares for the final boss. The number `n ! + 1` will be important there, and we will have

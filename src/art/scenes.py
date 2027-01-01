@@ -165,12 +165,13 @@ def hang(s, w, th):
 def stand(s, th, tries=120):
     """furniture where there is room, with a free tile around it"""
     for c, n in th['stand']:
+        many = c if isinstance(c, tuple) else (c,); c = many[0]         # (several: one after the other)
         g = c.p if isinstance(c, Cv) else c; w, h = (len(g[0]) + 7) // 8, (len(g) + 7) // 8; k = 0
         for _ in range(tries):
             if k >= max(1, round(n * s.tw / 45)): break
             x, y = s.rnd.randrange(8, s.tw - w - 1), s.rnd.randrange(3 if h < 3 else 4, 15 - h)
             if s.free(x, y, w, h) and not any(o == 5 for j in range(max(y - 1, 0), min(y + h + 1, 15)) for o in s.occ[j][max(x - 1, 0):x + w + 1]):
-                s.put(c, x, y); k += 1
+                s.put(many[k % len(many)], x, y); k += 1
                 for j in range(y, y + h):
                     for i in range(x, x + w): s.occ[j][i] = 5
 def traces(s):

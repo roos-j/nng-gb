@@ -3,4 +3,4 @@
 STARS = {
     'Tutorial': '11111122', 'Addition': '22322', 'Multiplication': '123212323', 'Power': '1112124345', 'Implication': '11122121213',
     'Algorithm': '221122111', 'AdvAddition': '3232312', 'LessOrEqual': '1112241523313', 'AdvMultiplication': '2222233252',
-    'Divisibility': '111122234524', 'Prime': '133435425'}
+    'Divisibility': '111122234524', 'Prime': '133434425'}

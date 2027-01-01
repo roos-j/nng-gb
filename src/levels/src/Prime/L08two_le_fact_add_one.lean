@@ -2,7 +2,7 @@ import Game.Levels.Prime.L07exists_prime_factor
 
 World "Prime"
 Level 8
-Title "The number after n !"
+Title "n!+1"
 
 TheoremTab "prime"
 

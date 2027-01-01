@@ -69,6 +69,9 @@ for _ in range(NT):
     gb.press('down', 20)
 check('what comes later is ?????', any('►' in r and '?????' in r for r in gb.text()[2:10]) and gb.text()[17].split() == ['A:ask', 'B:out'])
 gb.press('a', 20); says('  he keeps quiet about it', SECRET)
+to(0); here = lambda: [r for r in gb.text()[2:10]].index(next(r for r in gb.text()[2:10] if '►' in r)); seen = []
+for b in ('right', 'right', 'right', 'left', 'left', 'left'): gb.press(b, 20); seen.append((here(), '▼' in gb.text()[10] or '↓' in gb.text()[10], gb.text()[2 + here()]))
+check('left and right: to the edge of the list in sight, then to its end', [s[0] for s in seen] == [7, 7, 7, 0, 0, 0] and seen[0][2] != seen[1][2] == seen[2][2] and seen[3][2] != seen[4][2] == seen[5][2]); print(seen) if not ok else 0
 to(2); check('repeat rw for sale from the start', gb.has('A:buy') and gb.has('repeat rw'))
 to(11); check('simp_all for sale', gb.has('A:buy') and gb.has('Simplifies'))
 gb.press('a', 200); check('he names the price', panel() == 'Alfons: simp_all? That is 150 coins. Do you want it?'.split() and gb.has('B:no')); gb.shot('/tmp/alask.png')

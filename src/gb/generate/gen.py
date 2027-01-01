@@ -182,9 +182,7 @@ done, in one step.
 
 This tactic is made up for this game: there is no `claude` tactic in Lean or Mathlib. But it is the only known way to
 prove Fermat's Last Theorem in this game, much like in real life: in September 2026, Fermat's Last Theorem was proved
-in Lean by Claude.
-
-It costs 666 coins and goes on sale once the Temple of Primes is complete.''',
+in Lean by Claude.''',
  'assumption': '''## Summary
 
 `assumption` closes the goal if one of your hypotheses is exactly what is asked. You need not say which one.

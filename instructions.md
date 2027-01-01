@@ -650,3 +650,12 @@ exact wording was not kept; they are summarized.
   - On the web page Z is A and X is B now (it was the other way round). Keys that somebody has chosen stay.
   - In lists, menus and texts START does the same as A, except where it has a function of its own. The button hints on the screen stay as they are.
   - A pressed during an animation, such as the one at the start of a new game, makes the rest of it go by at once.
+- **2027-01-01 16:15** — Build 111 (planned from 15:41 on, started once build 110 was there).
+  - New writing in the worlds: 1|n, n|0 and n|n! on the boards of Divisibility World, 2+2=4 and a+0=a in the middle of the blackboards of Tutorial World, 0^0=1 on every second scroll of Power World, the primes 2 3 5, 7 11 13, 17 19 on the altars of the Temple (n!+1 does not fit there).
+  - The hero stays where he is when he buys the sandbox. When he stops beside Gregor he looks at him.
+  - Left and right move fast in the shop's list. The help page of `claude` ends without the line about its price.
+  - The panel slides away after a talk with Gregor as smoothly as with the others (the cause was to be found first).
+  - Level 8 of the Temple is called "n!+1". "Prime or composite" has 4 stars.
+  - The README's pictures of Herr K., the Count and the result are the ones from the trailer, as regular screenshots.
+  - Three proposals of a cover, shown on a grey cartridge, in the style of the labels of the time. Chosen: the Temple of Primes at sunset, the title in Computer Modern (ivory, no gold), N in blackboard bold in the sun, "GB edition" like the title and nothing else below. As a realistic cartridge (a 3D model), straight from the front and without a margin, it is the first picture of the README, as high as the others; the title screen is the second, and the picture of the island goes.
+  - Afterwards: a hunt for bugs and glitches in the pictures, and a build with what it finds.
