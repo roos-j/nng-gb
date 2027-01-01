@@ -1,7 +1,7 @@
 import sys, random, subprocess, itertools
-sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import ROOT
-from fuzz_norm import *
-from eng import show
+from tools.paths import ROOT
+from fuzz.fuzz_norm import *
+from game.eng import show
 random.seed(int(sys.argv[1]))
 def poly_term(d):
     if d <= 0 or random.random() < 0.3:

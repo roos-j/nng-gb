@@ -1,6 +1,6 @@
 import sys, random, subprocess, itertools
-sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import ROOT
-from eng import show, num_toks, num_val, tlen
+from tools.paths import ROOT
+from game.eng import show, num_toks, num_val, tlen
 ZERO, SUCC, ADD, MUL, POW, PRED, EQ, NE, LE, OR, AND, IMP, FALSE, TRUE, ISZERO, EX, ALL, DVD, PRIME, FACT = range(1, 21); LT = 22
 NUM0 = 0x80
 def arity(t):

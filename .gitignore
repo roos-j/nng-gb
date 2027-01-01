@@ -1,22 +1,48 @@
-__pycache__/
-*.pyc
-# build outputs
+# the builds
+gb/obj/
 gb/*.gb
 gb/*.map
 gb/*.noi
 gb/*.sym
 gb/*.lst
+gb/*.cdb
+gb/*.rel
+gb/*.asm
 gb/*.o
 gb/*.ihx
-gb/sb/*.gb
-gb/sb/*.map
-gb/sb/*.noi
-*.zip
-pkg/
-shots/
-Natural Number Game NNG4.gb
-web/index.html
 nng-gb-build-*.gb
-gb/obj/
-raw.md
+*.sav
+*.ss[0-9]
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# checkouts of other projects (tools/paths.py)
 ext/
+
+# what the tests write
+shots/
+
+# archives, recordings, logs
+*.bundle
+*.zip
+*.tar.gz
+*.mp4
+*.wav
+*.log
+
+# notes that stay local
+raw.md
+
+# editors and systems
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

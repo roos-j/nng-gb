@@ -1,7 +1,7 @@
-"""The token table for the C side: gb/sb/sbtok.[ch], from tokens.py. The files of the user hold token numbers: whoever inserts a token before the last ones has
+"""The token table for the C side: gb/generated/sbtok.[ch], from tokens.py. The files of the user hold token numbers: whoever inserts a token before the last ones has
 to take them over (fs_convert in gb/sb/sb_ui2.c)."""
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from tools.paths import ROOT
 from sandbox import tokens as TK
 NAME = {'at': 'KW_AT', 'axiom': 'KW_AXIOM', '#check': 'H_CHECK', '#reduce': 'H_REDUCE', '#eval': 'H_EVAL', '#print': 'H_PRINT', '#print axioms': 'H_AXIOMS',
         '::': 'DCOLON', ':=': 'ASSIGN', '=>': 'DARROW', '→': 'ARROW', '←': 'LARROW', '∀': 'FORALL', '∃': 'SYM_EX', 'λ': 'LAMBDA', '⟨': 'LANGLE', '⟩': 'RANGLE',
@@ -11,7 +11,7 @@ NAME = {'at': 'KW_AT', 'axiom': 'KW_AXIOM', '#check': 'H_CHECK', '#reduce': 'H_R
         '•': 'BULLET', '⊕': 'OPLUS', '≈': 'APPROX', '⋆': 'STARO', '∣': 'DVD'}
 c = lambda t: '"' + ''.join(chr(b) if 32 <= b < 127 else '\\x%02x' % b for b in t.encode()) + '"'
 if __name__ == '__main__':
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gb', 'sb'); n = len(TK.TOKENS)
+    out = ROOT + '/gb/generated'; n = len(TK.TOKENS)
     with open(out + '/sbtok.h', 'w') as f:
         f.write('/* generated from sandbox/tokens.py */\n#ifndef SBTOK_H\n#define SBTOK_H\n#define NTOK %d\n' % n)
         for i, t in enumerate(TK.TOKENS): f.write('#define K_%s %d\n' % (NAME.get(t, t.upper()), i))

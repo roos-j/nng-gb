@@ -1,11 +1,10 @@
-"""Built-in sandbox files (token streams) for the Game Boy ROM: the library modules plus examples.
-Also writes the test-ROM data (gb/sb/sbtestdata.c) with the regression files."""
+"""Built-in sandbox files (token streams) for the Game Boy ROM: the library modules plus examples."""
 import sys, os
-sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import ROOT
+from tools.paths import ROOT
 from sandbox import syntax as S, tokens as TK
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'gb', 'sb')
+OUT = ROOT + '/gb/generated'
 # built-in files: the Basic folder (the library modules a file can import) first, then the examples
 BASIC = [('Prelude', 'lib/Prelude.lean'), ('Logic', 'lib/Logic.lean'), ('Nat', 'lib/Nat.lean'),
          ('MyNat', 'lib/MyNat.lean'), ('Arith', 'lib/Arith.lean'), ('Game', 'lib/Game.lean')]
@@ -13,9 +12,7 @@ from sandbox.gen_levels import WORLDS
 LEVELS = [(w, 'levels/%s.lean' % w) for w in WORLDS]          # the folder Levels: every file whole (gen_levels.py)
 EXAMPLES = [('Features', 'files/Features.lean'), ('LittleFermat', 'files/LittleFermat.lean')]          # Features: every feature once, as short as can be
 DATA_BANKS = [(29, 16000), (16, 7600), (56, 7500), (13, 7400), (26, 7300)]     # ROM banks for the file data and the room there; the tables live in the first one
-TESTS = ['files/LittleFermat', 'tests/basics', 'tests/mynat', 'tests/features', 'tests/recursion', 'tests/negative', 'lib/Logic', 'lib/Nat', 'lib/MyNat']
 FILE_BANK = 29
-TEST_BANK = 40
 
 
 CMDS = {'def', 'theorem', 'lemma', 'example', 'axiom', 'inductive', 'structure', 'universe', 'variable',
@@ -108,6 +105,4 @@ if __name__ == '__main__':
     files = [(n, parts(p)) for n, p in BASIC] + [(n, [(0, enc(p))]) for n, p in LEVELS] + [(n, parts(p)) for n, p in EXAMPLES]
     assert all(len(lex(p)) < 680 for _, p in LEVELS)
     tot = write_files(files, len(BASIC), len(LEVELS))
-    titems = [(t, enc('%s.lean' % t)) for t in TESTS]
-    write_blob('sbtestdata.c', TEST_BANK, 'tf', titems)
     print('builtin files', [(n, [len(d) for _, d in ps]) for n, ps in files], 'total', tot)

@@ -4,7 +4,7 @@
 #include <gb/gb.h>
 #include <string.h>
 #include "../common.h"
-#include "../data.h"
+#include "data.h"
 #include "../npc.h"
 uint16_t text_len(uint16_t id) NONBANKED;
 uint16_t text_copy(uint16_t id, uint16_t off, char *dst, uint16_t max) NONBANKED;

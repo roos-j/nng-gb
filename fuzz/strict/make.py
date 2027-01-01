@@ -1,5 +1,5 @@
 """An emulator that reports what a real Game Boy would do wrong without a word: make.py DIR copies the installed PyBoy (which has its .py and .pxd files with it) to DIR/pyboy,
-adds the checks and compiles it (Cython 3.3.0, about four minutes). Then PYTHONPATH=DIR python3 gb_....py runs any test with it; what was found is in /tmp/san/PID, and
+adds the checks and compiles it (Cython 3.3.0, about four minutes). Then PYTHONPATH=DIR python3 -m tests.gb_... runs any test with it; what was found is in /tmp/san/PID, and
 report.py puts names to the addresses.
 Kinds: 1, 2 cartridge RAM read or written while it is off, 3 a write to ROM that is no bank register, 4, 5 video memory in mode 3, 6 sprite memory while it is blocked,
 7 a byte of the stack that nobody has written since it was freed (harmless where it is `pop hl; push bc`: that is how SDCC makes room), 8 echo RAM."""

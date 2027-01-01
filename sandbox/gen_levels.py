@@ -1,7 +1,7 @@
 """The worlds of the game as files of the sandbox: every level a theorem with its reference proof (replay.py). Writes sandbox/levels/WORLD.lean; each is
 also a module that the later worlds import (gen_sbenv.py). Fermat's Last Theorem is sorry."""
 import sys, os, re
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, ROOT)
+from tools.paths import ROOT
 OUT = os.path.join(ROOT, 'sandbox', 'levels')
 WORLDS = ['Tutorial', 'Addition', 'Multiplication', 'Power', 'Implication', 'AdvAddition', 'LessOrEqual', 'AdvMultiplication', 'Algorithm', 'Divisibility', 'Prime']
 
@@ -18,7 +18,7 @@ def lean(s):
 
 def traced():
     """per level: (line, goals before, goals after) of its reference proof"""
-    import replay as RP
+    from game import replay as RP
     old = RP.Replay.step
     def step(self, line):
         n, k = len(self.goals), len(self.actions)

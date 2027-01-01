@@ -1,5 +1,5 @@
 """Cases with something changed at random: a word left out, doubled, exchanged for one of another case, two lines exchanged, a line of another case put in.
-python3 fuzz/lean/mutate.py SEED N > cases"""
+python3 -m fuzz.lean.mutate SEED N > cases"""
 import sys, os, random, re
 D = os.path.dirname(os.path.abspath(__file__)); R = random.Random(int(sys.argv[1]))
 C = [c for c in open(D + '/cases.txt').read().strip('\n').split('\n%%\n') if ' := ' in c and len(c) < 400]

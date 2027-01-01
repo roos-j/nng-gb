@@ -1,5 +1,5 @@
 """The page to play the game in a browser: docs/index.html, from template.html, the ROM (gb/nng4.gb) and the emulator binjgb. Everything is in the one file."""
-import sys, os, base64; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); from paths import ROOT, BINJGB
+import sys, os, base64; from tools.paths import ROOT, BINJGB
 W = ROOT + '/web/'; b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode(); text = lambda p: open(p, encoding='utf-8').read()
 face = lambda name, weight, f: f"@font-face{{font-family:'{name}';font-weight:{weight};src:url(data:font/woff2;base64,{b64(W + 'fonts/' + f)}) format('woff2')}}"
 js = text(BINJGB + '/docs/binjgb.js'); assert '</script' not in js

@@ -4,7 +4,7 @@ import math, random
 from art.px import Cv, sprite
 import art.props as P, art.buildings as B
 from art.interiors import THEMES, base
-from bosses import BOSS
+from game.bosses import BOSS
 START = (3, 9)                                                   # the first stop, inside the door
 
 LVL_Y = [[5, 9, 5, 9, 5, 9, 5, 9, 5, 9, 5, 5, 9], [7, 4, 7, 10, 7, 4, 7, 10, 7, 4, 7, 4, 7], [4, 7, 10, 4, 7, 10, 4, 7, 10, 4, 7, 10, 4],

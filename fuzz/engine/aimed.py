@@ -1,8 +1,8 @@
 """States in which a tactic has something to do, for dump.c: a theorem of the library or a hypothesis made up here, an instance of it, and the goal or the hypotheses to match.
 Now and then something is wrong on purpose: another argument, an input left open or out, 1 for succ 0, an "exists" for a ≤."""
 import random, sys, os, contextlib, io
-with contextlib.redirect_stdout(io.StringIO()): import replay as RP, gen
-from eng import tlen, isvar, ismeta, subst
+with contextlib.redirect_stdout(io.StringIO()): from game import replay as RP; from generate import gen
+from game.eng import tlen, isvar, ismeta, subst
 NAMES = [n for n, _ in gen.lem_sorted]; LEM = [list(RP.LEMMAS[n].prop) for n in NAMES]; NV = [len(RP.LEMMAS[n].vars) for n in NAMES]
 EQ, NE, LE, OR, AND, IMP, FALSE, EX, ALL, DVD, LT = 7, 8, 9, 10, 11, 12, 13, 16, 17, 18, 22
 def make(R):

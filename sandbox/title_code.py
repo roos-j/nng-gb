@@ -1,7 +1,7 @@
 """The code that runs up the title screen: every level of the game with its proof (sandbox/levels, from gen_levels.py), one after the other, for a screen of
-20 characters. MyNat is ℕ and succ is S, also in names of more than 15 letters, which would not fit; blocks are indented as little as Lean allows. `python3 sandbox/title_code.py` has the sandbox's Lean prove it all."""
+20 characters. MyNat is ℕ and succ is S, also in names of more than 15 letters, which would not fit; blocks are indented as little as Lean allows. `python3 -m sandbox.title_code` has the sandbox's Lean prove it all."""
 import os, re, sys
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, ROOT)
+from tools.paths import ROOT
 from sandbox.gen_levels import OUT, WORLDS
 W = 20
 ORDER = WORLDS[:5] + ['Algorithm'] + [w for w in WORLDS[5:] if w != 'Algorithm']         # (Advanced Addition needs it)

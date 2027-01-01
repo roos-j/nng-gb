@@ -1,12 +1,12 @@
 """The game's engine against the real Lean: random states, one random tactic each (dump.c), the same command in Lean, and what is left to prove (Dump.lean).
-LEAN=the program python3 fuzz/engine/against_lean.py N SEED [aimed] [-v] (run.sh dump makes the program; aimed: aimed.py makes the states). Prints where the engine does something that Lean refuses, and where both do something else;
+LEAN=the program python3 -m fuzz.engine.against_lean N SEED [aimed] [-v] (run.sh dump makes the program; aimed: aimed.py makes the states). Prints where the engine does something that Lean refuses, and where both do something else;
 what the engine refuses is only counted, by its kind (-v: with examples)."""
 import sys, os, re, json, subprocess
 from collections import Counter, defaultdict
-H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, '..', '..'); sys.path[:0] = [R, H]; os.chdir(R)
+H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, '..', '..'); os.chdir(R)
 import contextlib, io
-with contextlib.redirect_stdout(io.StringIO()): import replay as RP, gen
-from eng import tlen, num_val, isnum, isvar, ismeta
+with contextlib.redirect_stdout(io.StringIO()): from game import replay as RP; from generate import gen
+from game.eng import tlen, num_val, isnum, isvar, ismeta
 T = os.environ.get('TMPDIR', '/tmp') + '/nng_engine_fuzz'; LEAN = os.environ.get('LEAN', 'lean'); N, SEED = sys.argv[1], sys.argv[2]
 NAMES = [n for n, _ in gen.lem_sorted]
 KIND = 'intro cases induction use exact apply apply_at rw rw_at have clear exfalso have_prop by_cases constructor left/right rfl symm contrapose nth_rewrite assumption contradiction obtain intros specialize trivial tauto'.split()
@@ -88,7 +88,7 @@ def command(a, p, arg, s, res):
 def lemma_lean(n):
     L = RP.LEMMAS[n]; e = list(L.prop); return ''.join(f'∀ v{chr(65 + i)} : MyNat, ' for i in range(len(L.vars))) + both(e)[1]
 def main():
-    if 'aimed' in sys.argv: import aimed; out = subprocess.run([T + '/dump'], input=aimed.lines(int(N), int(SEED)), capture_output=True, text=True)
+    if 'aimed' in sys.argv: from fuzz.engine import aimed; out = subprocess.run([T + '/dump'], input=aimed.lines(int(N), int(SEED)), capture_output=True, text=True)
     else: out = subprocess.run([T + '/dump', N, SEED], capture_output=True, text=True); assert not out.returncode, out.stderr[-900:]
     cases = []; src = open(H + '/Dump.lean').read().replace('elab "dump" :', 'elab "dump" :') + 'macro "dump0" : tactic => `(tactic| (dump; sorry))\nset_option linter.all false\nset_option linter.unusedVariables false\n' + ''.join(f'axiom L.{n} : {lemma_lean(n)}\n' for n in NAMES)
     why = out.stderr.splitlines()

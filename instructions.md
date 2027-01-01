@@ -618,3 +618,8 @@ exact wording was not kept; they are summarized.
   - Web page (07:45): the save can be exported on claude.ai, too, where the button was hidden (as a zip archive, other files are not allowed there; Import save takes both). The keys can be changed in the table of controls; the browser remembers them.
 - **2027-01-01 07:57-07:59** — Build 107: every level has a style line on the result screen. A level that asks for nothing in particular has one mark, for a proof without automation (it was counted like that before, but nothing showed it). Scores and coins stay what they were.
   - Beside the build: the trailer ends in the lettering of the game's own title, the scenes glide into each other, and the result screen in it shows the style. Asked for: other lines of the people, to choose from.
+- **2027-01-01 08:40-08:41** — No new build, the ROM is the same byte for byte.
+  - The README is the user's own text now.
+  - The repository is in order: nothing but texts at the top, every Python file in a folder by what it does (`game/`, `generate/`, `tests/`, `tools/`, `art/`, `levels/`), what the generators write for the Game Boy in `gb/generated/`. `AGENTS.md` has the table. Files that nothing used any more are gone.
+  - `.gitignore` has the usual things: build results, caches, archives, the bundle.
+  - Beside it: in the trailer the Count says "Modus ponens...", Herr K. "It is possible. But not now.", Gregor "One morning I woke up...".

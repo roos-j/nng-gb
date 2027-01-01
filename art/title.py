@@ -2,8 +2,7 @@
 import math, sys, warnings; warnings.filterwarnings('ignore')
 import numpy as np
 from PIL import Image
-sys.path.insert(0, 'tools')
-from bbn import render               # the glyph from TeX Live's msbm10.pfb, box-filtered from 16x
+from art.bbn import render               # the glyph from TeX Live's msbm10.pfb, box-filtered from 16x
 import art.island as I
 T = -1                               # see-through
 def blank(w, h): return np.full((h, w), T, np.int8)

@@ -1,6 +1,6 @@
 """The proof engine on the Game Boy against the same C code on this machine: compare.py SEED N. fuzz.c makes N random states and steps (run.sh must have run once), each is
 carried out in the emulator by a call into the ROM, and result and state must be the same. It finds what the compiler for the Game Boy gets wrong."""
-import sys,os,re,subprocess,time; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))))); from paths import ROOT; os.chdir(ROOT)
+import sys,os,re,subprocess,time; from tools.paths import ROOT; os.chdir(ROOT)
 seed=sys.argv[1]; N=sys.argv[2]; T=os.environ.get('TMPDIR','/tmp')+'/nng_engine_fuzz'
 def host():
     s=open(ROOT + '/fuzz/engine/fuzz.c').read()
@@ -34,9 +34,9 @@ def host():
     s=s.replace("bad<12","bad<99999999")
     open(T+'/fz.c','w').write(s)
     G=ROOT + '/gb'; H=ROOT + '/fuzz/engine'
-    subprocess.check_call(f'gcc -funsigned-char -w -I{H} -I{G} -O2 -o {T}/fz {T}/fz.c {G}/engine.c {G}/elab.c {G}/util.c {G}/msgs.c {G}/data.c {T}/shopf.c',shell=True)
+    subprocess.check_call(f'gcc -funsigned-char -w -I{H} -I{G} -I{G}/generated -O2 -o {T}/fz {T}/fz.c {G}/engine.c {G}/elab.c {G}/util.c {G}/msgs.c {G}/generated/data.c {T}/shopf.c',shell=True)
 host()
-from gb_draft import *
+from tests.gb_draft import *
 os.environ['OUT']=T+f'/o{seed}'; subprocess.run([T+'/fz',N,seed],stdout=subprocess.DEVNULL)
 D=open(os.environ['OUT'],'rb').read(); os.unlink(os.environ['OUT']); TTS=14*9+1+97; REC=24+1+3+1+60+SIZE+TTS+2+MAXG*SIZE; print(len(D)/REC)
 gb,P=start(50); m=gb.p.memory; M0=drive2.VW['MM']; VL=M0+1280+(MAP and (1+SIZE+5))+160; rom=open('gb/nng4.gb','rb').read()
@@ -44,7 +44,7 @@ S={}
 for a,n in set(re.findall(r'([0-9A-F]{8})\s+(_[tx]_\w+)',MAP)): S[n]=int(a,16)
 x=S['_x_rw']; i=re.search(re.escape(bytes([0x1e,x>>16,0x21,x&255,x>>8&255,0xcd]))+b'(..)',rom,re.S); BC=i[1][0]|i[1][1]<<8; print('bcall',hex(BC),hex(VL))
 RES=VL+90; BUF=VL+100
-import eng
+from game import eng
 def canon(q):
     nh=q[ML+1+MAXV]; b=ML+2+MAXV; E=lambda e: bytes(e[:tlen(e,0)])
     return (E(q[:ML]),bytes(q[ML+1:ML+1+q[ML]]),tuple((bytes(q[b+(4+ML)*h:b+(4+ML)*h+4]).split(b'\0')[0],E(q[b+(4+ML)*h+4:b+(4+ML)*(h+1)])) for h in range(nh)))

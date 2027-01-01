@@ -30,11 +30,28 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 
 ## Layout
 
+| Folder | What is in it |
+|---|---|
+| `gb/` | the Game Boy program (C, GBDK-2020): `build.sh`, `release.sh`; `gb/sb/` the Lean sandbox; `gb/generated/` what the generators write, never edited by hand |
+| `game/` | the game in Python, the reference for the C code: engine (`eng`, `lean`, `simp`), levels (`nng4full.json`, `replay`), official proofs and pars (`proofs`, `par`), `bosses`, `stars` |
+| `generate/` | what makes `gb/generated/`: `gen.py` (levels and texts), `gen_*.py`, `gfx_maps.py`, and what they start from: `npcs`, `overrides`, `music_notes`, the fonts |
+| `art/` | the pictures |
+| `levels/` | `mk.py` writes our levels into a checkout of NNG4, `src/` has copies of them, `drafts/` what is not in the game yet |
+| `sandbox/` | the Python reference of the sandbox, its library, files, generators and tests |
+| `texts/` | every word of the game, to edit |
+| `tests/` | checks on the emulator: `gb_*.py`, `debug_at.py`, `drive2.py` (the driver); `run_all.sh` runs them all |
+| `fuzz/` | random checks of the engine, the tactics and the sandbox |
+| `tools/` | `paths.py` (where things are), `texts.py` (export and import of `texts/`) |
+| `web/`, `docs/` | the browser version, and the page GitHub shows |
+
+Python files are modules of these folders and run from the top of the repository: `python3 -m tests.gb_house`, `python3 -m generate.gen`. Below they are mostly named without their folder.
+Nothing but the texts of the project lies at the top.
+
 - `gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `gb/build.sh` builds `gb/nng4.gb`. `gb/sb/` is the Lean sandbox.
-- `paths.py` says where the project and its two checkouts are (`ext/nng4`, `ext/binjgb`, not in git; or NNG4 and BINJGB in the environment). No absolute path anywhere. GBDK-2020 is on the PATH.
+- `tools/paths.py` says where the project and its two checkouts are (`ext/nng4`, `ext/binjgb`, not in git; or NNG4 and BINJGB in the environment). No absolute path anywhere. GBDK-2020 is on the PATH.
 - `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
-  NNG4 Lean sources (an NNG4 checkout outside this repo); `newworlds/mk.py` writes our level files into it: Divisibility, Temple of Primes and
-  what is new or changed in the original worlds; `levels_src/` holds copies of them. `drafts/` holds levels that are not in the game yet (Root World). All of them must compile in real Lean 4 with the
+  NNG4 Lean sources (an NNG4 checkout outside this repo); `levels/mk.py` writes our level files into it: Divisibility, Temple of Primes and
+  what is new or changed in the original worlds; `levels/src/` holds copies of them. `levels/drafts/` holds levels that are not in the game yet (Root World). All of them must compile in real Lean 4 with the
   original project. The original's own help texts stay, apart from small additions (`overrides.py`, keys by level number: shift them when levels move).
 - `bosses.py`: the bosses are the levels the original calls so, and our own; only they get the music and the platform. `stars.py`: how hard each level is. The
   trophy stands at the end of every world.
@@ -42,16 +59,16 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   `props.py` (scenery), `buildings.py` (landmarks), `interiors.py` (each world is the inside of its building: theme, walls, furniture; nothing from outdoors),
   `scenes.py` (the 11 worlds as finished pictures),
   `island.py` (the world map: the land, and the clouds that cover it at every stage of the game),
-  `states.py` (hero, map marks). `gfx_maps.py` cuts the pictures into tiles and writes `gb/maps_*.c`, `maptab.c`, `mapgfx.h` and `hero.c`; the ROM loads the tiles line by line while the camera moves (`mg_line`).
+  `states.py` (hero, map marks). `gfx_maps.py` cuts the pictures into tiles and writes `gb/generated/maps_*.c`, `maptab.c`, `mapgfx.h` and `hero.c`; the ROM loads the tiles line by line while the camera moves (`mg_line`).
   Run `gfx_maps.py` first, then `gen_rooms.py` (the house). `fontart.py` is the hand-drawn font: after a change run
   `gen.py`, then `gen_vwf.py` (the proportional font). Also `gen_digits.py` (the score's digits), `gen_medals.py`, `gen_title.py` (the title screen), `gen_music.py` (sound).
 - World map: `gfx_maps.py` makes one map per stage of `island.py` and, for every step between two stages, a script of tile
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
 - `texts/*.txt` hold every word of the game for the user to edit, what comes from the original (lightly edited counts) apart from what was written for this game.
-  `python3 texts.py export` writes them (every release does), `python3 texts.py import FILES` takes edited copies over: level and library texts to `texts/edits.json`,
+  `python3 -m tools.texts export` writes them (every release does), `python3 -m tools.texts import FILES` takes edited copies over: level and library texts to `texts/edits.json`,
   which `gen.py` applies last and which stops the build when the text under an edit has changed; the rest into `npcs.py` and the C files. Read the remarks it prints
-  (lines with `//` in the files) and check the result: proofs must stay playable, lines on the screen fit. `python3 texts.py check`. New C files with words go into its lists.
+  (lines with `//` in the files) and check the result: proofs must stay playable, lines on the screen fit. `python3 -m tools.texts check`. New C files with words go into its lists.
 - Texts: a proof in a text must be playable. `split_rw` (`gen.py`) turns `rw [a, b]` into two steps. A listing of real Lean (`convert.py`) has its lines
   marked (C_CODE) and is always in the small font (`vw_code` in `gb/page.c`): `gb_code.py`.
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
@@ -89,7 +106,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBG (first part up to the hints at 0xA010, 256 bytes for each file; the rest from `away` on at 0xA480, 128 bytes each); older files are converted when they are
   read (`gb/convert.c`: all of them to NGBF, then `lift` to what it is now; tables of old levels and hints in `gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
   Older saves may break: the game is not released yet, so a better save format goes before converting old files.
-- Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `gb/music.c` (longer pieces note by note in `music_notes.py`); `gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
+- Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `gb/generated/music.c` (longer pieces note by note in `music_notes.py`); `gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
   beautiful: tones that are struck and fade, no long notes that just stand there, little above C6; levels have a battle theme that leaves room to think, bosses a dramatic one.
   `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going.
 - Into a level: `sweep()` (`gb/sweep.c`) blackens the screen like a clock's hand while JG_ENTER climbs; the level's song is asked for meanwhile and follows by itself.
@@ -110,10 +127,10 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - The library (`house_list` in `gb/house.c`), also in the level menu: tactics, theorems by world, definitions. What is not equipped is in `away`, `away2`
   of the save (`AWAY_*`), a world's switch apart from the marks of its theorems. `build_rules` and `build_tactics` put it behind the rest, and the choosers show
   it after "More..."; a world's own theorems are always in sight there (`lemma_away`). Only the lists care, never a tactic. The marks have one bit left: `gb_library.py`.
-- Retiring (`retire` in `gb/house.c`, `gb/retire.h` from the end of `gen.py`): when a complete world is left for the first time (`fresh` in the save), theorems
+- Retiring (`retire` in `gb/house.c`, `gb/generated/retire.h` from the end of `gen.py`): when a complete world is left for the first time (`fresh` in the save), theorems
   whose last use was in complete worlds are put away, silently. `BASICS` never retire, nor what the Temple needs. A retired
   theorem is still in "More...", in its own world and in the library. Older files catch up when they are read. Tactics do not retire: `gb_retire.py`.
-- The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
+- The tactic list has rows of variants (`TAC_GROUPS` in `gen.py`, `gb/generated/tacrows.h`): left and right turn them (`turn` in `gb/main.c`), a level that brings a tactic
   begins with it, and the choice stays until the level ends: `gb_rows.py`. In a list of theorems left and right go to the first or last one in sight, then to the end of the list,
   then open "More..."; SELECT tapped turns the direction of `rw` and `simp`, held it opens the help page: `gb_pick.py`. In the list of tactics SELECT opens the help page (`doc_fn`).
 - Drafts (`gb/draft.c`): "Save and leave" keeps the steps of an unfinished proof, one draft per level and file, in bank 1 of the cartridge RAM (all files together; the oldest goes when it
@@ -171,7 +188,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
   the screen is every level with its proof, without a gap and over and over, from Addition World on (Tutorial World comes last): `sandbox/title_code.py` lays `sandbox/levels` out for 20 characters. Run alone, it has the sandbox's
   Lean check the result (real Lean takes it, too). After a change of levels: `gen_levels.py`, then `gen_title.py`. The code moves one pixel in every frame, always. `gb_title.py`
   (with 11500 as its argument: the whole round).
-- The file picker (`gb/files.c`) belongs to it: the same clouds, letters and strips; its pictures are in `gb/filedata.c`, also from `gen_title.py`.
+- The file picker (`gb/files.c`) belongs to it: the same clouds, letters and strips; its pictures are in `gb/generated/filedata.c`, also from `gen_title.py`.
 - Syntax highlighting (`rows()` in `gb/rows.c`, `OPT_PLAIN` switches it off): names, the goal and tactics are black, statements and inputs grey. Two shades (`vw_want` 2) need 240 tiles, so
   the inverse font is gone meanwhile: `flush_b` inverts whole rows by their palette and gives odd letters one of 16 tiles. `scr` still holds what is meant, and the tests read that.
   Everything outside a proof sets `vw_plain` before `vw_begin`. `gb_syntax.py`.
@@ -188,8 +205,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
-- `web/`: the browser version: `template.html`, fonts, licences; `web/build_web.py` puts the ROM and binjgb into `docs/index.html`, which GitHub Pages serves. Run it for every release. `docs/screenshots/` are the README's pictures.
-- `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
+- `web/`: the browser version: `template.html`, fonts, licences; `python3 -m web.build_web` puts the ROM and binjgb into `docs/index.html`, which GitHub Pages serves. Run it for every release. `docs/screenshots/` are the README's pictures.
+- `python3 -m tests.debug_at` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.
   `gb_cheat.py`: cheat mode and its mark, and `rw` forgetting its direction. `gb_record.py DIR [SECONDS]` records every song.
@@ -197,7 +214,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_have.py`: the statement builder with its copying helper, and proofs with quantified statements.
 - `fuzz/engine/run.sh [N] [SEED]`: random quantified statements through every tactic of `engine.c` and `elab.c` on the host; a step must
   be sound in Z/2 and Z/3 and give the same result whatever the bound variables are called.
-- `fuzz/engine/run.sh dump`, then `LEAN=... python3 fuzz/engine/against_lean.py N SEED [aimed] [-v]`: random steps of the engine against the real Lean, goal by goal. After every change of `engine.c` or
+- `fuzz/engine/run.sh dump`, then `LEAN=... python3 -m fuzz.engine.against_lean N SEED [aimed] [-v]`: random steps of the engine against the real Lean, goal by goal. After every change of `engine.c` or
   `elab.c`: no ONLY THE ENGINE, no DIFFERENT (but for contrapose, whose command there only checks that it is sound). `aimed.py` makes states in which the step has something to do.
 - `gb_ends.py`: the screen after a level, and `decide` failing. `gb_results.py`: the same screen for every level and outcome.
 - `gb_glitch.py`: no flashes when the screen changes. `gb_flicker.py`: every scan line of every frame inside a level. `gb_features.py`: what the
@@ -217,9 +234,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - `gb_monkey.py SEED SECONDS`: random buttons in random levels, with checks of the state, the screen and the stack; for a hunt, not in the suite.
 - `gb_stack.py`: how much stack is left (keep 60 bytes or more). `gb_timing.py`: the waits a player sees, in frames;
   `gb_prof.py` shows where one of them goes.
-- `fuzz/`: `python3 fuzz/make_host.py`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num and
+- `fuzz/`: `python3 -m fuzz.make_host`, then `fuzz_norm.py SEED` / `fuzz_ring.py SEED` check norm_num and
   ring (compiled from gb/shop.c for the host) against brute-force evaluation: they must never prove a false goal.
-- `python3 sandbox/tests/run_tests.py`: sandbox reference tests.
+- `python3 -m sandbox.tests.run_tests`: sandbox reference tests.
 - The sandbox against Lean: `fuzz/lean/cases.txt` holds unusual commands. `fuzz/lean/compare.py CASES` runs the reference and the real Lean (LEAN=the program) and prints where they differ;
   `gb_corpus.py [FROM TO] [-v]` runs the Game Boy against the reference (CASES=another file); `fuzz/lean/mutate.py SEED N` makes new cases by changing these at random. A change of the
   sandbox goes into the reference first, then into C. Nothing that Lean refuses may be accepted. What stays different: no `▸`, `subst`, `.ctor`, `| _ =>`, `[1, 2]`, `{ }` blocks,

@@ -1,8 +1,8 @@
 """The sandbox's reference (sandbox/) against the real Lean, case by case; prints where one accepts what the other refuses, and different output.
-python3 fuzz/lean/compare.py CASES (cases.txt, or what mutate.py makes). LEAN: the program, W: a directory for files, IMP: the sandbox file to import.
+python3 -m fuzz.lean.compare CASES (cases.txt, or what mutate.py makes). LEAN: the program, W: a directory for files, IMP: the sandbox file to import.
 What is known and stays: see AGENTS.md. (bash -c 'ulimit -s unlimited; ...')"""
 import sys,os,subprocess,concurrent.futures as C,re,io,contextlib
-sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); sys.setrecursionlimit(20000)
+sys.setrecursionlimit(20000)
 from sandbox.run import session
 import signal,multiprocessing as MP,time
 class TO(BaseException): pass

@@ -1,5 +1,5 @@
 import sys, os
-sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import ROOT
+from tools.paths import ROOT
 sys.setrecursionlimit(20000)
 from sandbox.elab import Session
 LIB = os.path.join(os.path.dirname(__file__), 'lib')

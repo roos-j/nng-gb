@@ -4,24 +4,23 @@
 Python reference (sandbox/*.py): kernel (kernel.py, inductive.py, nested.py, quot.py), elaborator
 (elab.py, commands.py, match.py, meta.py), tactics (tactic.py, rewrite.py, cases.py), aux defs (auxdefs.py),
 equation lemmas (eqns.py), pretty printer, parser (syntax.py), token files (tokens.py).
-Library: sandbox/lib/*.lean. Tests: `python3 sandbox/tests/run_tests.py` (all pass).
+Library: sandbox/lib/*.lean. Tests: `python3 -m sandbox.tests.run_tests` (all pass).
 
 Generators:
-- `python3 sandbox/gen_sbtok.py` -> gb/sb/sbtok.[ch]: the token table from tokens.py. Saved files hold token numbers.
-- `python3 sandbox/gen_levels.py` -> sandbox/levels/*.lean: the game's worlds with the reference proofs.
-- `python3 sandbox/gen_sbenv.py` -> gb/sb/sbenv.[ch], sbd_*.c: the built-in library (Prelude, Logic, Nat,
+- `python3 -m sandbox.gen_sbtok` -> gb/generated/sbtok.[ch]: the token table from tokens.py. Saved files hold token numbers.
+- `python3 -m sandbox.gen_levels` -> sandbox/levels/*.lean: the game's worlds with the reference proofs.
+- `python3 -m sandbox.gen_sbenv` -> gb/generated/sbenv.[ch], sbd_*.c: the built-in library (Prelude, Logic, Nat,
   MyNat, Arith, Game, the worlds) checked by the Python kernel, as ROM nodes/decls (banks 43-49) without the
   proofs of theorems (nobody unfolds them), what is visible after an import (`sb_mod_mask`), and for each
   declaration the axioms it rests on (`sb_decl_ax`, for #print axioms), name->decl table, decl->module table, a ROM name hash table
   (`sb_name_hash`, 1024 slots, same hash as sb_core.c), notations, `N_xxx` defines for well-known names.
-  Delete gb/sb/sbd_*.c before regenerating (the chunk count can change).
-- `python3 sandbox/gen_sbfiles.py` -> gb/sb/sbfiles.c (bank 29: tables and data) and sbfiles_16.c ... (more
+  Delete gb/generated/sbd_*.c before regenerating (the chunk count can change).
+- `python3 -m sandbox.gen_sbfiles` -> gb/generated/sbfiles.c (bank 29: tables and data) and sbfiles_16.c ... (more
   data banks: `DATA_BANKS`): the built-in files of the file manager, each with its ROM bank in `sbf_bank[]`.
   The `Basic/` folder holds the library modules a file can import (Prelude, Logic, Nat, MyNat, Arith;
   long ones lie there in pieces, which the editor changes while one scrolls), followed by the
   Levels folder (`SBF_NLEVELS`), then the examples at the top level: Features (every feature
   once, as short as can be; files/Features.lean) and LittleFermat.
-  gb/sb/sbtestdata.c (bank 40) is for the test ROM only.
 
 ## Arith and LittleFermat
 sandbox/lib/Arith.lean is a small "mathlib", checked offline and stored in ROM like the Prelude: semiring
@@ -41,7 +40,7 @@ Speed rules learned on the way (each costs seconds on the Game Boy):
 - avoid definitional unfolding (rfl on recursive definitions, literals vs succ, `0 < n` as `0+1 ≤ n`):
   state the needed facts as ROM lemmas with the exact shapes (lt_succ_self, zero_lt_succ, ...);
 - give rw lemmas all their arguments, and `show` the beta-reduced goal after `exists`.
-- gb/sb/sbtok.[ch]: the fixed token table (from sandbox/tokens.py).
+- gb/generated/sbtok.[ch]: the fixed token table (from sandbox/tokens.py).
 
 ## C side (gb/sb), banks
 | bank | file | contents |
@@ -98,14 +97,7 @@ Rules learned the hard way:
 - The mode memory is garbage on entry: sb_init/sb_main clear the sandbox state.
 
 ## Tests
-- Kernel: gb/sb/build_test.sh + run_test.py (212/212 built-in decls re-checked).
-- Parser: build_test2.sh + run_test2.py (token files parse like Python).
-- Elaborator: build_test3.sh + run_test3.py (prints per-file end times in frames): files/LittleFermat.lean,
-  tests/*.lean and lib/{Logic,Nat,MyNat}.lean elaborated on
-  the Game Boy: same results as Python except nested inductive types (not supported in C: `Tree` in
-  features.lean) — 0 errors in Logic/Nat/MyNat, the 7 negative cases rejected.
-- Debug helpers: dbgsp.py (stack walk at low SP), dbgring.py (unifier event ring, SB_DEBUG builds),
-  gbdec.py (decode nodes/names from PyBoy memory).
+- `python3 -m sandbox.tests.run_tests`: the reference. `python3 -m tests.gb_sandbox`, `gb_sbtac`, `gb_corpus`, `gb_library`, `gb_folders`: the Game Boy against it.
 
 ## Tactics of the game (build 75)
 - `import Game` (every world does) sets GAME_MODE: rw and use do not try rfl at the end, as in the original.
