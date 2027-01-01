@@ -1,0 +1,4 @@
+# LF on every system: the shell scripts need it, and the generated files stay the same everywhere
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

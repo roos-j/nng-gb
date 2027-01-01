@@ -24,15 +24,17 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 
 ## Builds
 
-- Every ROM handed to the user is a numbered build: run `src/gb/release.sh`. It raises the number in `src/gb/BUILD`, builds,
-  and writes `nng-gb-build-N.gb` at the top of the repo; the title screen shows "build N". Plain `src/gb/build.sh` (for
+- Every ROM handed to the user is a numbered build: run `python3 src/gb/build.py --release`. It raises the number in `src/gb/BUILD`, builds,
+  and writes `nng-gb-build-N.gb` at the top of the repo; the title screen shows "build N". Plain `src/gb/build.py` (for
   testing) keeps the current number. Commit `src/gb/BUILD` with the prompt's commit.
+- `build.py` is the whole build and needs only Python and GBDK-2020 4.3.0 (`GBDK_HOME`, `ext/gbdk`, where `--get-gbdk` puts it, or the PATH); `build.sh` and `release.sh` only call it. It must work on Windows,
+  too: `.github/workflows/build.yml` builds on both systems and compares the ROMs. `BUILDING.md` is the explanation for others: keep it up to date.
 
 ## Layout
 
 | Folder | What is in it |
 |---|---|
-| `src/gb/` | the Game Boy program (C, GBDK-2020): `build.sh`, `release.sh`; `sb/` the Lean sandbox; `generated/` what the generators write, never edited by hand |
+| `src/gb/` | the Game Boy program (C, GBDK-2020): `build.py` (`build.sh`, `release.sh` call it); `sb/` the Lean sandbox; `generated/` what the generators write, never edited by hand |
 | `src/gb/generate/` | what makes `src/gb/generated/`: `gen.py` (levels and texts), `gen_*.py` (`gen_sb*.py` for the sandbox), `gfx_maps.py`, and what they start from: `npcs`, `overrides`, `edits.json`, `music_notes`, the fonts |
 | `src/reference/engine/` | the game's engine in Python, the reference for the C code (`eng`, `lean`, `simp`), levels (`nng4full.json`, `replay`), official proofs and pars (`proofs`, `par`), `bosses`, `stars` |
 | `src/reference/sandbox/` | the Python reference of the sandbox, its library, files and tests, and `gen_levels.py` |
@@ -47,8 +49,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 Python files are modules of these folders and run from the top of the repository: `python3 -m tests.gb_house`, `python3 -m src.gb.generate.gen`. Below they are mostly named without their folder.
 Nothing but the texts of the project and `paths.py` lies at the top.
 
-- `src/gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `src/gb/build.sh` builds `src/gb/nng4.gb`. `src/gb/sb/` is the Lean sandbox.
-- `paths.py` says where the project and its two checkouts are (`ext/nng4`, `ext/binjgb`, not in git; or NNG4 and BINJGB in the environment). No absolute path anywhere. GBDK-2020 is on the PATH.
+- `src/gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `src/gb/build.py` builds `src/gb/nng4.gb`. `src/gb/sb/` is the Lean sandbox.
+- `paths.py` says where the project and its two checkouts are (`ext/nng4`, `ext/binjgb`, not in git; or NNG4 and BINJGB in the environment). No absolute path anywhere. GBDK-2020: see Builds.
 - `gen.py` generates `src/gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
   NNG4 Lean sources (an NNG4 checkout outside this repo); `src/levels/mk.py` writes our level files into it: Divisibility, Temple of Primes and
   what is new or changed in the original worlds; `src/levels/src/` holds copies of them. `src/levels/drafts/` holds levels that are not in the game yet (Root World). All of them must compile in real Lean 4 with the
@@ -73,7 +75,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
   dog's; the talk panel is `src/gb/npc.c`, the dog (Little Fermat) is in `src/gb/rooms.c`. Who they are, their manner and all their lines: `npcs.py`. An entry is
   (name, voice, three hints, special line or None, anecdote or None; Herr K. has sets, of which he says any one line); the anecdote (TALK_DONE) replaces the hints once the world is complete.
   Names are short and not those of real people; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
-- `src/gb/build.sh` compiles only what changed (objects in `src/gb/obj/`, not in git).
+- `src/gb/build.py` compiles only what changed (objects in `src/gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `src/gb/common.c`, `hud_draw` and
   `win_slide` in `src/gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
 - Numbers in an expression: 0 is `T_ZERO`, 1 to 95 one byte, larger ones two (`src/gb/engine.h`; `num_toks`, `num_val` in `eng.py`). Always through `num_val` and `num_put`; code that
@@ -163,7 +165,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
   step's script in `gfx_maps.py`). He and Herr K. turn to the left while they talk to the hero beside them (`LEFT` in `src/art/people.py`). The dog after Addition World and Claude after the Temple stand on the road when the hero
   comes out, speak once and go off along the road (`visitor_here`, `visitor`, on what `retire()` says has just been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
   makes sure of 20). On the first way up to Divisibility World Gregor runs after the hero (`gregor_runs`; `FRESH_GREGOR` in `sv.fresh`: a test that walks there meets him). The reference proof of a level (`replay.run_level`) is the official one (`run_given`) with `repeat` for what is there several times (`par.py`), and its length is par; what a level needs, its style and what retires go by the official one. The first entry into a world (`MET_WORLD` not set, world not complete): its text slides up (`help_rises`): test saves need those bits. What Herr K. and Gregor say by chance: `SAYINGS_K`, `SAYINGS_G` in `npcs.py`, `src/gb/sayings*.c` (generated); one screen each, own words, never a translator's. A new game begins under clouds (`all_clouds`, `clouds_leave` in `src/gb/reveal.c`; the last move of `gfx_maps.py`, `beginning()` in `src/art/island.py`). `gb_visit.py`. Claude is a speech bubble that has come to life, no logo.
-- The sandbox's stack lies over the data of everything linked between `main.c` and `sb_mem.c` (`src/gb/build.sh`). What the sandbox itself uses of the game (`rows.c`, `view.c`) must be linked
+- The sandbox's stack lies over the data of everything linked between `main.c` and `sb_mem.c` (`SOURCES` in `src/gb/build.py`). What the sandbox itself uses of the game (`rows.c`, `view.c`) must be linked
   after that. `gb_sandbox.py` checks all its examples and compares the messages with the Python reference; `gb_folders.py`: the user's folders and files (bank 15).
   What the sandbox is (SELECT on its circle and in the list of files) is one text, `TEXT_SANDBOX` in `gen.py`; inside the sandbox `src/gb/sb/sb_doc.c` shows it, as the game's pager would write over the stack.
   `gb_library.py`: long files of the library lie in the ROM in pieces of up to 226 tokens; the editor holds three of them and changes them near their ends (`ed_window` in `src/gb/sb/sb_ui2.c`), so they look like one file.
@@ -181,7 +183,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - Every screen has a dark title bar and a dark footer (`keys()`): "A:" "B:" "SEL:" "START:" in a string become button
   icons. Windows use the fine double rule (`frame()`).
 - Interrupts: PyBoy's timing never varies, so a race does not show in the ordinary tests. An address that an interrupt reads is only written in `CRITICAL`; `gb_race.py` strikes at exactly
-  these places and at random ones. Bank 0 is almost full; `src/gb/build.sh` says so when it overflows (the ROM would crash at once).
+  these places and at random ones. Bank 0 is almost full; `src/gb/build.py` says so when it overflows (the ROM would crash at once).
 - The title screen: `gen_title.py` makes the data (pictures in `src/art/title.py`), `src/gb/title.c` plays it, `split_on` 2 in `src/gb/common.c` scrolls its four strips. The code that runs up
   the screen is every level with its proof, without a gap and over and over, from Addition World on (Tutorial World comes last): `src/reference/sandbox/title_code.py` lays `src/reference/sandbox/levels` out for 20 characters. Run alone, it has the sandbox's
   Lean check the result (real Lean takes it, too). After a change of levels: `gen_levels.py`, then `gen_title.py`. The code moves one pixel in every frame, always. `gb_title.py`

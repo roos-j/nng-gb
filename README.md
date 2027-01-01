@@ -34,7 +34,17 @@ While the game levels are running on a bespoke engine tailored to requirements o
 
 ## Build
 
-Put [GBDK-2020](https://github.com/gbdk-2020/gbdk-2020) on your PATH and run `src/gb/build.sh` (needs Python 3).
+With Git and Python 3 on Windows, Linux or macOS:
+
+```
+git clone https://github.com/roos-j/nng-gb
+cd nng-gb
+python src/gb/build.py --get-gbdk
+```
+
+(`python3` on Linux and macOS.) This downloads the compiler, [GBDK-2020](https://github.com/gbdk-2020/gbdk-2020), into the folder `ext` and builds the ROM, `src/gb/nng4.gb`.
+
+[BUILDING.md](BUILDING.md) has the options, help with problems, and what the tests, the web page and the trailer need.
 
 ## Use of AI
 

@@ -638,3 +638,7 @@ exact wording was not kept; they are summarized.
 - **2027-01-01 14:09** — Build 108.
   - Cheat mode begins only in the second file, with DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT before the house. A sound plays, and sparkles fly out from the hero. Files that have it already keep it.
   - The sign on the roof of Divisibility World says "a|b" instead of "3|12".
+- **2027-01-01 14:50** — Make the project easy to build on Windows, with more helpful instructions for building it; commit only this work.
+  - `src/gb/build.py` is the whole build, the same on Windows, Linux and macOS, with Python and GBDK-2020 only, which it can download; `build.sh` and `release.sh` call it.
+  - `.gitattributes` keeps LF line endings everywhere. A workflow builds the ROM on Windows and Linux and checks that it is the same.
+  - The README says briefly how to build; `BUILDING.md` has the options, help with problems, and what everything else needs.
