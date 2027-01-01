@@ -64,7 +64,11 @@ extern uint8_t cur_slot;
 #define SLOT_NEW 3              /* from a later version of the game */
 uint8_t slot_read(uint8_t s, Save *out) BANKED;          /* SLOT_* */
 void slot_write(void) BANKED;
-void slot_erase(uint8_t s) BANKED;
+void slot_erase(uint8_t s) BANKED;                       /* nothing of it is left */
+uint8_t slot_opts(void) BANKED;                          /* the settings of the current file (OPT_FILE) */
+void slot_set_opts(void) BANKED;
+void opts_gone(uint8_t s) BANKED;                        /* menu.c: file s is erased. If it was played last, the settings are as they are at first */
+void opts_new(void) BANKED;                              /* the settings of a new game */
 /* of a level of the current file: the coins it has earned, the fewest steps so far (0: not recorded; + BEST_SHOP: only with a shop tactic), the bought hints (bit k: its k-th) */
 enum { LV_COINS, LV_BEST, LV_HINTS };
 uint8_t lv_get(uint8_t what, uint8_t lvl) BANKED;

@@ -156,7 +156,8 @@ Nothing but the texts of the project and `paths.py` lies at the top.
   on the screen (`choose_tactic` in `drive2.py`).
 - Perfect levels and worlds: a black disc of ten pixels. Its middle is the tile `MT_PERFECT`, its edge four sprites (`rims_show` in `src/gb/world.c`, sprites 12-27),
   which every panel, menu and text screen over the maps has to hide.
-- The settings lie at 0xA000 for all files, but the font size is a bit of the file (`AWAY_SMALL`, `opts_file` in `src/gb/menu.c`).
+- Every file has its own settings (`R_OPTS` in `src/gb/saves.c`; the font size is `AWAY_SMALL`). Those of the file played last are at 0xA000, too, for the title and the files (`opts_file` in `src/gb/menu.c`). A new game begins with a clean slate:
+  `slot_erase` clears all of a file (not the sandbox's folders, which belong to the cartridge), and in an erased file a new game must be the same, byte for byte, as in a new cartridge: `gb_clean.py`.
 - The bar of the results screen grows in the vertical blank (`bar_vbl` in `src/gb/common.c`), a pixel in every frame; the number, the steps and the style marks
   are drawn beside it in small pieces (`count_up`, `big_step` in `src/gb/results.c`).
 - The results screen draws into the font's tiles; load the font again afterwards, with the display off.
@@ -206,7 +207,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - `src/gb/view.c` draws formulas as proportional text, `src/gb/common.c` shows them with raster interrupts (`vw_on`). With the small font (`font6.py`,
   lines of 7 pixels; `tile_font` is its companion for everything on the 8 x 8 grid) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` (`src/gb/page.c`) sets whole pages of text with it.
 - START on the world map, in the worlds and in the house: `map_menu` (`src/gb/menu.c`) lays the window over the picture, which does not move, and
-  borrows tiles that the visible part does not use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too; they lie at 0xA000 of the cartridge RAM, for all files.
+  borrows tiles that the visible part does not use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too.
 - Every wait or animation must respect `SKIP` (`pause_for()`, fades, walks, panels, typed texts), and look at it in every step: A during an animation makes it true (`anim()` in place of `wait_vbl_done()`, or `hurry()`) until the next `getkey` or
   `wait_release`. So that press does nothing else: a test waits for the end of an animation before it presses A. START does what A does in lists, menus and texts, except where it has a function of its own; the hints on the screen name A only. `gb_hurry.py`.
 - The shop lists everything: the first batch that is not for sale by name, later ones as ????? (`shop_batch` in `src/gb/shop.c`). A new tactic for sale is announced on the map (`shop_known`). Left and right go as in the lists of theorems.

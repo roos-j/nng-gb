@@ -407,7 +407,7 @@ const Level levels[NLEVELS] = {
   {0, 5, "Adding zero", "", 3, "abc", 0, "", LH4, LG4, 39, 40, 2, 3, 1},
   {0, 6, "Precision rewriting", "", 3, "abc", 0, "", LH5, LG5, 45, 46, 2, 3, 1},
   {0, 7, "add_succ", "succ_eq_add_one", 1, "n", 0, "", LH6, LG6, 50, 51, 5, 4, 2},
-  {0, 8, "2+2=4", "", 0, "", 0, "", LH7, LG7, 61, 62, 2, 7, 2},
+  {0, 8, "2+2=4", "", 0, "", 0, "", LH7, LG7, 61, 62, 2, 6, 2},
   {1, 1, "zero_add", "zero_add", 1, "n", 0, "", LH8, LG8, 67, 68, 6, 6, 2},
   {1, 2, "succ_add", "succ_add", 2, "ab", 0, "", LH9, LG9, 79, 80, 3, 6, 2},
   {1, 3, "add_comm (level boss)", "add_comm", 2, "ab", 0, "", LH10, LG10, 87, 88, 1, 8, 3},

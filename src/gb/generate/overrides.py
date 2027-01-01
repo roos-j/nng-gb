@@ -21,9 +21,13 @@ O = {
  'L2I': [(' Check out the "012" tab under "Theorems" on the right for this and other proofs.', '')],
  'L3I': [(' Type and then hit the space bar to get this arrow.', ' In the lemma list, press SELECT to get this arrow.')],
  'L6I': [(' Switch between the + (addition) and 012 (numerals) tabs under "Theorems" on the right to see which proofs you can rewrite.', '')],
+ # what the buttons do, where something new needs them
+ 'L5I': [('an explicit input.', 'an explicit input.|With the cursor on add_zero, press START to choose its inputs.')],
+ 'L7I': [('then use nth_rewrite 3 [h].', 'then use nth_rewrite 3 [h].|In the list of tactics, ◄ and ► switch between rw and nth_rewrite.')],
+ 'L68I': [('tactic called have.', 'tactic called have.|When building a statement for have, you can press SELECT to copy parts of a statement in the context, to speed up typing.')],
  'L7C': [('|Optional extra: you can run this proof yourself. Switch the game into "Raw code" mode by clicking on the >_ button in the top left. You can now see your proof written as several lines of code. Move your cursor between lines to see the goal state at any point. Now cut and paste your code elsewhere if you want to save it, and paste the above proof in instead. Move your cursor around to investigate. When you\'ve finished, use the >_ menu again to move back into "Typewriter" mode.', ''),
-         # (the proofs that are shown meet par: `repeat` for what is there several times)
-         ('§rw [add_succ]§rw [one_eq_succ_zero]§rw [add_succ, add_zero] -- two rewrites at once§', '§rw [one_eq_succ_zero]§repeat rw [add_succ] -- as often as it works§rw [add_zero]§'),
+         # (the proofs that are shown meet par)
+         ('§rw [one_eq_succ_zero]§rw [add_succ, add_zero] -- two rewrites at once§', '§rw [← succ_eq_add_one] -- change 2 + 1 to succ 2§'),
          ('Click "Home" to go back to the overworld, and select Addition World', 'Go back to the world map and select Addition World')],
  'L8I': [('|(By the way, if you are still in the "Raw code" mode from the last world, you can swap back to "Typewriter" mode by clicking the >_ button in the top right.)', '')],
  'L8H0': [('by typing:', 'with:')],

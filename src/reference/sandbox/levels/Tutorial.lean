@@ -28,8 +28,9 @@ theorem succ_eq_add_one (n : MyNat) : succ n = n + 1 := by
   rfl
 theorem tutorial_8 : (2 : MyNat) + 2 = 4 := by
   nth_rewrite 2 [two_eq_succ_one]
-  rw [one_eq_succ_zero]
-  repeat rw [add_succ]
-  rw [add_zero, ← three_eq_succ_two, ← four_eq_succ_three]
+  rw [add_succ]
+  rw [← succ_eq_add_one]
+  rw [← three_eq_succ_two]
+  rw [← four_eq_succ_three]
   rfl
 end MyNat

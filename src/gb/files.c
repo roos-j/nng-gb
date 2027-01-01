@@ -170,7 +170,7 @@ uint8_t file_select_b(void) BANKED {
         if (k & J_DOWN) { cur = cur < 2 ? cur + 1 : 0; sfx(SFX_MOVE); draw(cur); }
         if (k & J_SELECT) {
             if (!CARD[cur].valid) { sfx(SFX_ERR); continue; }
-            if (confirm_erase(cur)) { slot_erase(cur); CARD[cur].valid = 0; sfx(SFX_UNDO); }
+            if (confirm_erase(cur)) { slot_erase(cur); opts_gone(cur); CARD[cur].valid = 0; sfx(SFX_UNDO); }
             open_picker(cur, 0); wait_release(); continue;
         }
         if (!(k & (J_A | J_START))) continue;
@@ -179,7 +179,7 @@ uint8_t file_select_b(void) BANKED {
         close_picker();
         cur_slot = cur;
         if (CARD[cur].valid) { slot_read(cur, &sv); return cur; }
-        memset(&sv, 0, sizeof(sv));
+        slot_erase(cur); memset(&sv, 0, sizeof(sv)); opts_new();        /* a clean slate */
         name_entry(sv.name);
         sv.revealed = 1; sv.last_world = 255; sv.fresh = ALL_FRESH;
         slot_write();

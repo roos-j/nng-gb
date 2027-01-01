@@ -661,3 +661,7 @@ exact wording was not kept; they are summarized.
   - Afterwards: a hunt for bugs and glitches in the pictures, and a build with what it finds.
 - **2027-01-01 16:55** — The cartridge in the README gets a white margin, so that it takes the same space as the screenshots and the grid is even.
 - **2027-01-01 16:57** — The README's picture of a proof shows a moment with rich mathematics in which nothing is false (strong induction: every number has a prime factor); a real picture of the game.
+- **2027-01-01 17:02** — Build 112, with what the hunt for bugs finds.
+  - A new game begins with a clean slate: erasing a file really clears it, and above all its settings. So every file has its own settings, and a new game the default ones.
+  - Par of 2+2=4, the boss of Tutorial World, is 6.
+  - Three level introductions say which buttons the new thing needs: START for inputs (Precision rewriting), left and right in the list of tactics (2+2=4), SELECT to copy (`have`). The others stay as they are.

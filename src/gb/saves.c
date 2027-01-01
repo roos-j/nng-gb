@@ -3,10 +3,10 @@
    theorem, tactic and item of the shop has its own number for good (saveids.h). What a file has under a number that this build does not know stays as it is.
      0  magic "NGBH"; written last when a file is made
      4  the sum of all bytes from 6 on, brought up to date with every byte that changes
-     6  name, 8    14 spent    16 last world, last level    18 flags (FL_*, R_SMALL, R_SANDBOX)    20 (free)    22 shop, 32 bits
+     6  name, 8    14 spent    16 last world, last level    18 flags (FL_*, R_SMALL, R_SANDBOX)    20 settings, 128 + OPT_*    21 (free)    22 shop, 32 bits
     26  worlds, 32: W_* of each    58 theorems put away, 256 bits    90 tactics put away, 64 bits
     98  scores, 255    353 coins    608 best steps    863 bought hints, 8 bits for each level    1118 end
-   Zero always means: nothing yet. So what is new in the game is new in an old file, too.
+   Zero always means: nothing yet (settings: the file is from before build 112, when they were the same for all files; it gets those that are in force). So what is new in the game is new in an old file, too.
    If the sum is wrong, the game was switched off between two bytes, or something has damaged the file: then what cannot be is put right, and the rest counts.
    Builds 101 to 109 had format NGBG in bank 0 (convert). That file stays where it is until the slot is erased. */
 #include <gb/gb.h>
@@ -14,6 +14,7 @@
 #include "data.h"
 #include "save.h"
 #include "draft.h"
+#include "common.h"
 #include "saveids.h"
 #define VERSION 'H'
 #define R_SIZE 1360
@@ -24,6 +25,7 @@
 #define R_WORLD 16
 #define R_LEVEL 17
 #define R_FLAGS 18
+#define R_OPTS 20
 #define R_SHOP 22
 #define R_WORLDS 26
 #define R_LEMMAS 58
@@ -156,6 +158,7 @@ static uint8_t load(uint8_t s, Save *out) {
         convert();
     }
     check();
+    if (!rec[R_OPTS]) wr(R_OPTS, 0x80 | (opts & OPT_FILE));
     memcpy(out->name, rec + R_NAME, 8);
     for (i = 0; i < NLEVELS; i++) out->done[i] = rec[R_DONE + level_id[i]];
     for (i = 0, m = 1; i < NWORLDS; i++, m <<= 1) {
@@ -203,7 +206,7 @@ void slot_write(void) BANKED {
     uint8_t i, b, made, bits[R_DONE - R_LEMMAS], *d; uint16_t m;
     on(cur_slot);
     made = is_file(rec) == VERSION;
-    if (!made) { rec[0] = 0; memset(rec + 1, 0, R_END - 1); }
+    if (!made) { rec[0] = 0; memset(rec + 1, 0, R_END - 1); wr(R_OPTS, 0x80 | (opts & OPT_FILE)); }
     for (i = 0, b = 1; i < 8; i++) { if (!sv.name[i]) b = 0; wr(R_NAME + i, b ? sv.name[i] : 0); }
     d = rec + R_DONE;
     for (i = 0; i < NLEVELS; i++) { b = level_id[i]; if (d[b] != sv.done[i]) wr(R_DONE + b, sv.done[i]); }
@@ -233,11 +236,15 @@ void slot_write(void) BANKED {
     shop_owned = sv.shop;
 }
 void slot_erase(uint8_t s) BANKED {
-    on(s); rec[0] = 0;
+    on(s); rec[0] = 0; memset(rec + 1, 0, R_SIZE - 1);
     g_file(s); SWITCH_RAM(0); *(uint8_t *)g_main = 0;        /* (or the older file would come back) */
+    memset((uint8_t *)g_main + 1, 0, 255); memset((uint8_t *)g_ext, 0, 128);
     DISABLE_RAM;
     draft_drop(s, 255);
 }
+/* the settings of the current file */
+uint8_t slot_opts(void) BANKED { uint8_t v; on(cur_slot); v = rec[R_OPTS] & OPT_FILE; DISABLE_RAM; return v; }
+void slot_set_opts(void) BANKED { on(cur_slot); wr(R_OPTS, 0x80 | (opts & OPT_FILE)); DISABLE_RAM; }
 static uint16_t place(uint8_t what, uint8_t lvl) { on(cur_slot); return (what == LV_COINS ? R_COINS : what == LV_BEST ? R_BEST : R_HINTS) + level_id[lvl]; }
 uint8_t lv_get(uint8_t what, uint8_t lvl) BANKED { uint8_t v = rec[place(what, lvl)]; DISABLE_RAM; return v; }
 void lv_put(uint8_t what, uint8_t lvl, uint8_t v) BANKED { wr(place(what, lvl), v); DISABLE_RAM; }

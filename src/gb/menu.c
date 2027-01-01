@@ -123,20 +123,35 @@ static uint8_t choose(void) {
     return MENU_RESUME;
 }
 
-/* ------------------------------------------------------------ settings: in the first bytes of the cartridge RAM, for all files; the font size is
-   part of each file (AWAY_SMALL), and before one is chosen the font is the normal one */
+/* ------------------------------------------------------------ settings: every file has its own (slot_opts; the font size is AWAY_SMALL). Those of the file that was played last
+   are also in the first bytes of the cartridge RAM, with its number: they count until a file is chosen, but for the font, which is the normal one */
 #define SET ((uint8_t *)0xA000)
 void opts_load(void) BANKED {
     ENABLE_RAM; SWITCH_RAM(0);
     opts = SET[0] == 'O' && SET[1] == 'P' && SET[2] == (uint8_t)~SET[3] ? SET[2] & ~OPT_SMALL : 0;
     DISABLE_RAM;
 }
-void opts_file(void) BANKED { cheat_on = (sv.flags & FL_CHEAT) != 0; opts &= ~OPT_SMALL; if (is_away(AWAY_SMALL)) opts |= OPT_SMALL; }
-static void opts_save(void) {
-    uint8_t o = opts & ~(OPT_SMALL | OPT_HURRY);
+static void opts_keep(void) {
+    uint8_t o = opts & OPT_FILE;
     ENABLE_RAM; SWITCH_RAM(0);
-    SET[0] = 'O'; SET[1] = 'P'; SET[2] = o; SET[3] = ~o;
+    SET[0] = 'O'; SET[1] = 'P'; SET[2] = o; SET[3] = ~o; SET[4] = cur_slot;
     DISABLE_RAM;
+}
+void opts_file(void) BANKED {
+    cheat_on = (sv.flags & FL_CHEAT) != 0;
+    opts = slot_opts(); opts_keep();
+    if (is_away(AWAY_SMALL)) opts |= OPT_SMALL;
+}
+void opts_new(void) BANKED {
+    uint8_t q = opts & OPT_QUIET;
+    opts = 0;
+    if (q) { music_stop(); music(M_FILES); }
+}
+void opts_gone(uint8_t s) BANKED {
+    uint8_t last;
+    ENABLE_RAM; SWITCH_RAM(0); last = SET[4]; DISABLE_RAM;
+    if (last != s) return;
+    cur_slot = s; opts_new(); opts_keep();
 }
 static void settings(uint8_t song) {
     static const char *const name[4] = {"Music", "Font size", "Animations", "Syntax"};
@@ -165,7 +180,7 @@ static void settings(uint8_t song) {
         if (k & (J_LEFT | J_RIGHT | J_A | J_START)) {
             opts ^= 1 << cur;
             if (cur == 1) { flip_away(AWAY_SMALL); slot_write(); text_mode_b(); }            /* the other font */
-            else opts_save();
+            else { slot_set_opts(); opts_keep(); }
             if (!cur) { music_stop(); music(song); }
             sfx(SFX_OK); dirty = 1;
         }
