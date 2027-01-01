@@ -1,22 +1,16 @@
 # Natural Number Game – GB edition
 
-Lean's [Natural Number Game](https://github.com/leanprover-community/NNG4) for the Game Boy.
-
-[![Title screen](docs/screenshots/title.png)](https://roos-j.github.io/nng-gb/) ![The island](docs/screenshots/island.png)
+Lean's [Natural Number Game](https://github.com/leanprover-community/NNG4) for the Game Boy, with two new worlds and a Lean 4 sandbox.
 
 **[Play in the browser](https://roos-j.github.io/nng-gb/)** · [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest)
 
-The original worlds and more: Divisibility World and the Temple of Primes, which ends with Euclid's theorem.
-
-![Herr K. before the clouds](docs/screenshots/gatekeeper.png) ![The Count says: From falsehood, anything follows. Except good manners.](docs/screenshots/dialogue.png)
-
-Prove theorems, earn coins, and spend them on new tactics.
-
-![Euclid's theorem, almost proved](docs/screenshots/proof.png) ![A perfect score](docs/screenshots/result.png)
-
-In the sandbox you can write Lean 4, checked by a kernel on the Game Boy.
-
-![The sandbox](docs/screenshots/sandbox.png)
+<img src="docs/screenshots/title.png" alt="Title" width="24%">
+<img src="docs/screenshots/island.png" alt="Island" width="24%">
+<img src="docs/screenshots/gatekeeper.png" alt="Herr K." width="24%">
+<img src="docs/screenshots/dialogue.png" alt="The Count" width="24%">
+<img src="docs/screenshots/proof.png" alt="Proof" width="24%">
+<img src="docs/screenshots/result.png" alt="Result" width="24%">
+<img src="docs/screenshots/sandbox.png" alt="Sandbox" width="24%">
 
 ## Controls
 
