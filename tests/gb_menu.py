@@ -1,5 +1,5 @@
 """The menu over the world map, the settings (music, small font, no animations), new tactics in the shop, the shop's list."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests.debug_at import *
 from tests.drive2 import sym
 from PIL import Image

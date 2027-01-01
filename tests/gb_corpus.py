@@ -1,10 +1,10 @@
-"""Unusual commands in the sandbox (fuzz/lean/cases.txt): the Game Boy against the reference in Python. python3 -m tests.gb_corpus [FROM TO] [-v]
-The reference against the real Lean: fuzz/lean/compare.py."""
-import sys, os, re; from tools.paths import ROOT; sys.setrecursionlimit(20000)
+"""Unusual commands in the sandbox (tests/fuzz/lean/cases.txt): the Game Boy against the reference in Python. python3 -m tests.gb_corpus [FROM TO] [-v]
+The reference against the real Lean: tests/fuzz/lean/compare.py."""
+import sys, os, re; from paths import ROOT; sys.setrecursionlimit(20000)
 import signal
 from tests import gb_folders as F, gb_sandbox as SB, gb_sbtac as T
-from sandbox import run
-CASES = open(os.environ.get('CASES', ROOT + '/fuzz/lean/cases.txt')).read().strip('\n').split('\n%%\n')
+from src.reference.sandbox import run
+CASES = open(os.environ.get('CASES', ROOT + '/tests/fuzz/lean/cases.txt')).read().strip('\n').split('\n%%\n')
 HEAD = 'import Nat\n'
 def ref(src):
     signal.signal(signal.SIGALRM, lambda *a: 1 / 0); signal.alarm(60)

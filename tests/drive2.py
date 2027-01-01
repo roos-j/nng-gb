@@ -1,21 +1,21 @@
 """PyBoy driver for the full NNG Game Boy ROM."""
 import json, sys
-from tools.paths import ROOT
+from paths import ROOT
 from pyboy import PyBoy
 GLY = {1: '⊢', 2: '←', 3: '►', 4: '✓', 5: '#', 6: '─', 7: '◄', 8: '↑', 9: '↓', 11: '→', 12: '≠', 13: '≤', 14: '≥',
        15: '∨', 16: '∧', 17: '∃', 18: '∀', 19: 'ℕ', 20: '¬', 21: '↔', 22: '⇒', 23: '×', 24: '∈', 25: '□', 26: '·', 27: '¢', 28: '★', 29: '✔',
        36: 'A:', 38: 'B:', 96: 'S', 92: 'EL:', 126: 'TART:'}        # the button icons
 import re as _re, os as _os
 def sym(name, mapfile=None):
-    m = _re.search(r'([0-9A-F]{8})\s+_' + name[:8] + r'\b', open(mapfile or ROOT + '/gb/nng4.map').read())
+    m = _re.search(r'([0-9A-F]{8})\s+_' + name[:8] + r'\b', open(mapfile or ROOT + '/src/gb/nng4.map').read())
     return int(m.group(1), 16) & 0xFFFF
 try: VW = {k: sym(k) for k in ('vw_on', 'vw_want', 'vw_a', 'vw_n', 'nvl', 'view_scroll', 'MM', 'vw_odd', 'vw_cur', 'split_on')}
 except AttributeError: VW = None
 RES_ON, SCR = sym('res_on'), sym('scr')
 VTEXT = 1280 + (1 + (48 + 1 + 10 + 1 + 10 * 52) + 4 + 1) + 160      # ModeMem: scratch, the proof state, pb, then vlines
 def _glyphs():
-    src = open(ROOT + '/gb/generated/vwf.h').read(); adv = [int(x) for x in _re.search(r'\{(.*)\}', src).group(1).split(',')]
-    n = [int(x) for x in _re.findall(r'\d+', open(ROOT + '/gb/generated/vwf.c').read().split('{', 1)[1][:200000])]
+    src = open(ROOT + '/src/gb/generated/vwf.h').read(); adv = [int(x) for x in _re.search(r'\{(.*)\}', src).group(1).split(',')]
+    n = [int(x) for x in _re.findall(r'\d+', open(ROOT + '/src/gb/generated/vwf.c').read().split('{', 1)[1][:200000])]
     out = []
     for c in range(1, 127):
         if not adv[c]: continue
@@ -26,7 +26,7 @@ def _glyphs():
 GLYPHS = _glyphs()
 MMADDR = 0
 class GB:
-    def __init__(self, rom=ROOT + '/gb/nng4.gb'):
+    def __init__(self, rom=ROOT + '/src/gb/nng4.gb'):
         self.p = PyBoy(rom, window='null', sound_emulated=False)
         self.p.set_emulation_speed(0)
         self.tick(90)
@@ -110,7 +110,7 @@ class GB:
         """the two lines at the bottom of the maps, as the game was given them ('\\t': the rest is flush right)"""
         import re
         global MMADDR
-        if not MMADDR: MMADDR = int(re.search(r'(\w{8})\s+_MM\s', open(ROOT + '/gb/nng4.map').read())[1], 16) + 3560
+        if not MMADDR: MMADDR = int(re.search(r'(\w{8})\s+_MM\s', open(ROOT + '/src/gb/nng4.map').read())[1], 16) + 3560
         m = self.p.memory; out = []
         for k in (0, 48):
             r = [m[MMADDR + k + i] for i in range(48)]; r = r[:r.index(0)] if 0 in r else r
@@ -122,8 +122,8 @@ class GB:
     def shot(self, path): self.p.screen.image.convert('RGB').resize((320, 288), 0).save(path)
 
 # ---------------------------------------------------------------- automated play
-from game import replay as RP
-from game.eng import *
+from src.reference.engine import replay as RP
+from src.reference.engine.eng import *
 GB_TACTICS = ['rfl', 'rw', 'nth_rewrite', 'induction', 'exact', 'apply', 'intro', 'symm', 'cases', 'use',
               'left', 'right', 'tauto', 'have', 'simp', 'simp_add', 'trivial', 'contrapose', 'decide', 'repeat', 'constructor', 'by_cases', 'strong_induction', 'xyzzy', 'specialize']
 HOLE = 95
@@ -163,7 +163,7 @@ def palette(kind, nvars_sorted, bound, hole):
 def goal_state(gb):
     """the statements the copying helper offers: the goal, then the hypotheses, as token lists (read from the game's memory)"""
     import re
-    a = int(re.search(r'(\w{8})\s+_MM\s', open(ROOT + '/gb/nng4.map').read())[1], 16) + 1280 + 1; m = gb.p.memory
+    a = int(re.search(r'(\w{8})\s+_MM\s', open(ROOT + '/src/gb/nng4.map').read())[1], 16) + 1280 + 1; m = gb.p.memory
     ex = lambda p: (lambda b: b[:tlen(b)])([m[p + i] for i in range(48)] + [0] * 48)
     return [ex(a)] + [ex(a + 60 + 52 * i + 4) for i in range(m[a + 59])]
 def pieces(e, i=0, keys=()):
@@ -234,7 +234,7 @@ class Player:
 
     def choose_tactic(self, avail, name, again=False):
         """by what is on the screen: down to the row, then right to the variant"""
-        gb = self.gb; from generate import gen
+        gb = self.gb; from src.gb.generate import gen
         group = [gen.TAC_LABEL(t) for t in next(g for g in gen.TAC_GROUPS if name in g)]; name = gen.TAC_LABEL(name)
         if not again:
             for _ in range(80):                       # repeat may take a while

@@ -1,8 +1,8 @@
 """The statement builder of have / by_cases: every symbol, quantifiers, deleting, the brackets, and proofs with it."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests.debug_at import *
 from tests.drive2 import *
-from game import eng
+from src.reference.engine import eng
 ok = True
 def check(name, c, gb=None):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, flush=True)
@@ -102,7 +102,7 @@ if __name__ == '__main__':
     def light():
         """the part shown light on dark"""
         g = gb.p.memory; k = MM + 0x500 + State + 0; s = ''.join(chr(g[k + i]) if g[k + i] & 128 else '\0' for i in range(g[drive2.sym('pbl')])); return ''.join(drive2.GLY.get(ord(c) & 127, chr(ord(c) & 127)) for c in s if c != '\0')
-    MM = int(__import__('re').search(r'(\w{8})\s+_MM\s', open(ROOT + '/gb/nng4.map').read())[1], 16); State = 1 + 48 + 1 + 10 + 1 + 10 * 52 + 4 + 1
+    MM = int(__import__('re').search(r'(\w{8})\s+_MM\s', open(ROOT + '/src/gb/nng4.map').read())[1], 16); State = 1 + 48 + 1 + 10 + 1 + 10 * 52 + 4 + 1
     for i, ks in pieces(e):
         for k in ks: gb.press(k, 12)
         want = squash(eng.show(e, i) if False else eng.show(e[i:i + tlen(e, i)])); got = squash(light()).strip('()'); par = i

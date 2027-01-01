@@ -1,8 +1,8 @@
 """Who comes and stands on the island: the dog after Addition World, Claude after the Temple (once each), Gregor on the way to Advanced Multiplication:
 in the way with a hint, beside the open road; the map's tiles are back after the talk; the man in the south is not disturbed."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests.gb_retire import *; from tests import gb_retire as RET
-from generate import gen_npcs as G
+from src.gb.generate import gen_npcs as G
 T = G
 def lines_on_screen(gb):
     """the five lines of the panel, from the window's tiles"""
@@ -32,7 +32,7 @@ def hear(gb, who, kind, name, shot=None):
         face = [m[0x8000 + 16 * c:0x8010 + 16 * c] for c in cells]
         if shot and not k: gb.shot(shot)
         gb.press('a', 6)
-    want = [t for r in __import__('art.px', fromlist=['x']).tiles_of(G.P.FACES[who]()) for t in r]
+    want = [t for r in __import__('src.art.px', fromlist=['x']).tiles_of(G.P.FACES[who]()) for t in r]
     check(f'{name}: the words', ok_, seen); check(f'  and the portrait', [list(f) for f in face] == [list(t) for t in want])
 def by_chance(gb, who, extra=()):
     """one of the sayings of Herr K. (0) or Gregor (1), then what comes after it: which one, and the last page is still there. None: something else is on the screen"""
@@ -100,7 +100,7 @@ if __name__ == '__main__':
         if m[0xFF40] & 2 and m[0xFF47] == 0xE4 and m[0xFF4A] == 120 and cy < 130 and 0 <= y < 100: near += 1; lost += not (0 < m[0xFE10] < 160)
     check('nobody disappears while a place is uncovered', near > 30 and lost < 8, (near, lost))
     # a new game: clouds everywhere, they draw back from the house, and he comes out
-    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); gb.tick(90); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); gb.tick(90); m = gb.p.memory
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)

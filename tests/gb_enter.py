@@ -1,12 +1,12 @@
 """How a level begins: after the sweep the title and the context drop in, and no picture on the way is a stray one (the font on black, when the music began and
 the first lines of the picture were missed)."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from pyboy import PyBoy
 from tests.drive2 import GB, sym
-from game import replay as RP
+from src.reference.engine import replay as RP
 N = len(RP.LEVELS); W = [l['world'] for l in RP.LEVELS]; ok = True
 def at_level(w, lv):
-    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     done = [100 if W[i] != w or i < W.index(w) + lv else 0 for i in range(N)]
     for i, b in enumerate([ord(c) for c in 'NGBGENTER'] + [0] * 4 + done + [5 if x else 0 for x in done] + [0xFF, 0x0F, w, max(lv - 1, 0), 0xFF, 0xFF, 0, 0, 0, 0] + [0] * 23): m[0, 0xA010 + i] = b
     for i, b in enumerate((79, 80, 4, 251)): m[0, 0xA000 + i] = b

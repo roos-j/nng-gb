@@ -1,6 +1,6 @@
 """The limits: ten hypotheses, five goals, 64 steps of undo, a log longer than that, more than 255 steps; "have ... := by" and its indented steps;
 the first screen of a level comes in without a wrong picture."""
-import os, sys; from tools.paths import ROOT
+import os, sys; from paths import ROOT
 from tests.debug_at import *
 from tests import drive2; import numpy as np
 ok = True
@@ -14,7 +14,7 @@ def start(i, k=0):
 steps = lambda: int(gb.text()[17].split()[-1])
 idx = lambda s: next(i for i, l in enumerate(RP.LEVELS) if s in l['src']['statement'])
 import re
-src = open('gb/engine.h').read(); C = lambda n: int(re.search(r'#define ' + n + r' (\w+)', src)[1], 0)
+src = open('src/gb/engine.h').read(); C = lambda n: int(re.search(r'#define ' + n + r' (\w+)', src)[1], 0)
 ML, MAXH, MAXG, MAXV, WG = map(C, ('ML', 'MAXH', 'MAXG', 'MAXV', 'WG_ADDR')); SIZE = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
 def state():
     """every goal: target, variables, hypotheses with their names"""
@@ -24,7 +24,7 @@ def state():
         E = lambda e: tuple(e[:tlen(e, 0)])
         out.append((E(q[:ML]), tuple(q[ML + 1:ML + 1 + q[ML]]), tuple((bytes(q[b + (4 + ML) * h:b + (4 + ML) * h + 4]).split(b'\0')[0].decode(), E(q[b + (4 + ML) * h + 4:b + (4 + ML) * (h + 1)])) for h in range(nh))))
     return out
-from game.eng import tlen
+from src.reference.engine.eng import tlen
 def tac(t): gb.tick(20); P.choose_tactic(None, t)
 # ---- ten hypotheses, named up to h10
 start(33); S = [state()]; n0 = len(S[0][0][2])
@@ -61,7 +61,7 @@ check('undo still works', state() == g0 and steps() == 191, (steps(), gb.text())
 for a in RP.run_level(j)[0].actions: P.do(a[:-1], None, a[-1], None); gb.tick(40)
 gb.tick(900); check('and the level can be won', any(x in ' '.join(gb.text()) for x in ('Score', 'SCORE', 'CLEAR', 'Solved', 'steps', 'Try ', 'coins', 'New:')), gb.text()); gb.shot('/tmp/li4.png')
 # ---- the log: what "have h : P := by" opens is indented until it is proved
-j = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == 'Two is prime'); start(j, 7); gb.tick(60); m = gb.p.memory; n = int(re.search(r'([0-9A-F]{8})\s+_proof_st', open('gb/nng4.map').read())[1], 16)
+j = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == 'Two is prime'); start(j, 7); gb.tick(60); m = gb.p.memory; n = int(re.search(r'([0-9A-F]{8})\s+_proof_st', open('src/gb/nng4.map').read())[1], 16)
 log = [(bin(m[14, 0xA031 + 50 * k]).count('1'), bytes(m[14, 0xA000 + 50 * k:0xA030 + 50 * k]).split(b'\0')[0].decode('latin1')) for k in range(m[n])]
 k = next(k for k, (_, t) in enumerate(log) if t.endswith(':= by')); d = log[k][0]
 check('have ... := by, and its proof indented', log[k][1].startswith('have h2 : ') and [x for x, _ in log[k:]] == [d, d + 1, d], log)

@@ -1,12 +1,12 @@
 """Drafts: every level up to its last step, left and entered again: all goals, steps, style and the log are as before, undo goes all the way back, and the proof
 can be finished. Then what is found by exact? and apply?, repeat, simp, clear; restarting; three files; a full bank; damaged memory; steps that do something else now."""
-import os, sys, re; from tools.paths import ROOT
+import os, sys, re; from paths import ROOT
 from tests.debug_at import *
 from tests import drive2; import struct
-from game.eng import tlen
-src = open(ROOT + '/gb/engine.h').read(); C = lambda n: int(re.search(r'#define ' + n + r' (\w+)', src)[1], 0)
+from src.reference.engine.eng import tlen
+src = open(ROOT + '/src/gb/engine.h').read(); C = lambda n: int(re.search(r'#define ' + n + r' (\w+)', src)[1], 0)
 ML, MAXH, MAXG, MAXV, WG = map(C, ('ML', 'MAXH', 'MAXG', 'MAXV', 'WG_ADDR')); SIZE = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
-MAP = open(ROOT + '/gb/nng4.map').read(); sym = lambda n: int(re.search(r'([0-9A-F]{8})\s+_' + n + r'\b', MAP)[1], 16) & 0xFFFF
+MAP = open(ROOT + '/src/gb/nng4.map').read(); sym = lambda n: int(re.search(r'([0-9A-F]{8})\s+_' + n + r'\b', MAP)[1], 16) & 0xFFFF
 MM = drive2.VW['MM'] + 1280; FEAT = MM + 1 + SIZE; STEPS = sym('proof_st'); B = 1            # the bank of the drafts
 def goals(gb):
     m = gb.p.memory; out = []
@@ -111,6 +111,6 @@ if __name__ == '__main__':
     for sl, lv, l in ((1, 98, 50), (0, 5, 60), (2, 7, 40), (0, 6, 30)):
         for j, v in enumerate([l & 255, l >> 8, sl, lv] + [0] * (l - 4)): m[B, k + j] = v
         k += l
-    m[B, 0xA000], m[B, 0xA001], m[B, 0xA004], m[B, 0xA005] = 68, 82, k & 255, (k >> 8) - 0xA0; sig = int(re.search(r'DRAFT_SIG (\w+)u', open('gb/generated/data.h').read())[1], 16); m[B, 0xA002], m[B, 0xA003] = sig & 255, sig >> 8
+    m[B, 0xA000], m[B, 0xA001], m[B, 0xA004], m[B, 0xA005] = 68, 82, k & 255, (k >> 8) - 0xA0; sig = int(re.search(r'DRAFT_SIG (\w+)u', open('src/gb/generated/data.h').read())[1], 16); m[B, 0xA002], m[B, 0xA003] = sig & 255, sig >> 8
     gb.tick(60); gb.press('select', 60); check('erase?', gb.has('Erase file'), gb.text()); gb.press('select', 100); check('  its drafts are gone, the others stay', drafts(gb) == [(1, 98, 50), (2, 7, 40)], drafts(gb))
     print('ALL OK' if ok else 'FAILED')

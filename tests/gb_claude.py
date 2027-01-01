@@ -1,5 +1,5 @@
 """claude on FLT, FLT text, style 0 for shop tactics, the step list."""
-import os, sys; from tools.paths import ROOT
+import os, sys; from paths import ROOT
 from tests.debug_at import *
 ok = True
 def check(name, c, gb):

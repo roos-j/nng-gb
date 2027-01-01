@@ -1,8 +1,8 @@
 """No flashes when the screen changes. Maps and text read the same cells through different halves of the tile memory (LCDC bit 4),
 so a map that is still visible when the mode changes shows as letters, and the other way round. Checked in every frame of
 every change of screen. usage: python3 -m tests.gb_glitch"""
-import sys; from tools.paths import ROOT
-from tests import gb_maps as G; from game import replay as RP
+import sys; from paths import ROOT
+from tests import gb_maps as G; from src.reference.engine import replay as RP
 from tests.debug_at import *
 N = len(RP.LEVELS); ok = True
 def go(gb, name, key, frames=260, hold=6):

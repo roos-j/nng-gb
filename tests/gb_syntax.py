@@ -1,6 +1,6 @@
 """Two shades in the proof: which words are grey, that nothing else on the screen changes with it, the setting, the small font; and the inputs of a term
 are what was chosen, even where they do not fit."""
-import sys, os; from tools.paths import ROOT
+import sys, os; from paths import ROOT
 from tests.debug_at import *
 from tests.drive2 import sym
 import numpy as np

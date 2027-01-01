@@ -1,5 +1,5 @@
 """The screen after a level says everything once; decide fails when it cannot settle the goal."""
-import sys, os; from tools.paths import ROOT
+import sys, os; from paths import ROOT
 from tests.debug_at import *
 ok = True
 def check(name, c, gb):

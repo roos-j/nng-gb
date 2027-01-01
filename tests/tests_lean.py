@@ -1,6 +1,6 @@
 """Things real NNG accepts or rejects, checked against the GB engine (Python spec)."""
-from game import replay as RP, lean as L
-from game.eng import *
+from src.reference.engine import replay as RP, lean as L
+from src.reference.engine.eng import *
 
 def level(key_w, num):
     return [i for i, l in enumerate(RP.LEVELS) if l['wkey'] == key_w and l['num'] == num][0]

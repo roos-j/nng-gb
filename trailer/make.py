@@ -6,8 +6,8 @@ When the game has changed: record.py again, then look at the pictures, as the nu
 import math, subprocess, sys, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-import art.island as I, art.title as AT
-from tools.paths import ROOT, tex_font
+from src.art import island as I, title as AT
+from paths import ROOT, tex_font
 D = ROOT + '/trailer/clips/'; S = np.array([255, 170, 85, 0], np.uint8); BAR = 56; C = {}
 def clip(n):
     if n not in C: C[n] = np.load(f'{D}{n}.npz')['f'].copy()
@@ -20,7 +20,7 @@ def text(s,size,font='cmcsc10',thick=0):
     l,t,r,b=f.getbbox(s); im=Image.new('L',(r-l+16,size*8*3//2),0); ImageDraw.Draw(im).text((8-l,0),s,255,font=f,stroke_width=thick)
     a=np.array(im); h,w=a.shape[0]//8*8,a.shape[1]//8*8; a=a[:h,:w].reshape(h//8,8,w//8,8).mean((1,3))
     return np.digitize(a,(45,105,165))             # 0..3
-# ---- the flight over the island: the game's own clouds (art/island.py), place by place
+# ---- the flight over the island: the game's own clouds (src/art/island.py), place by place
 STG=[None]+[I.closure(w) for w in ((),(1,),(1,2),(1,2,4))]
 def puffs(k,u):
     """the clouds on the way to stage k, u from 0 to 1; stage 1 is the hero's house, from nothing but clouds"""
@@ -55,7 +55,7 @@ def island(t):
     return np.concatenate([side[:,224:256],p,side[:,:32]],1)[cam:cam+180].copy()
 ALLD={}
 title=clip('title'); title[170:,:8,112:]=np.where(title[170:,:8,112:]<0,0,255)
-# ---- the last picture: the board and the letters of the game's title (art/title.py), and four letters more
+# ---- the last picture: the board and the letters of the game's title (src/art/title.py), and four letters more
 AT.CAPS.update({'B':"""###########...
 ..##.....##..
 ..##......##.

@@ -1,7 +1,7 @@
 """Real Lean code in the texts is small and complete with either font size; the lemma builder's "proves" gives quantifiers a free letter; Herr K."""
-import sys, os; from tools.paths import ROOT
+import sys, os; from paths import ROOT
 from tests.debug_at import *
-from generate import gen, font6
+from src.gb.generate import gen, font6
 from tests.drive2 import enter_term
 ok = True
 def check(name, c, x=''):

@@ -1,13 +1,13 @@
 import os
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from pyboy import PyBoy
-from tests import drive2; from game import replay as RP
+from tests import drive2; from src.reference.engine import replay as RP
 from tests.drive2 import GB, Player, GB_TACTICS, cursor_row, nav_to_world
 
-AWAY_SMALL = sum(int(__import__('re').search(rf'#define {n} (\d+)', open(ROOT + '/gb/generated/data.h').read())[1]) for n in ('NLEMMAS', 'NTACTICS', 'NWORLDS'))      # as in gb/save.h
+AWAY_SMALL = sum(int(__import__('re').search(rf'#define {n} (\d+)', open(ROOT + '/src/gb/generated/data.h').read())[1]) for n in ('NLEMMAS', 'NTACTICS', 'NWORLDS'))      # as in src/gb/save.h
 def gb_with_progress(upto):
     gb = GB.__new__(GB)
-    gb.p = PyBoy(__import__('os').environ.get('NNG_ROM',ROOT + '/gb/nng4.gb'), window='null', sound_emulated=False)
+    gb.p = PyBoy(__import__('os').environ.get('NNG_ROM',ROOT + '/src/gb/nng4.gb'), window='null', sound_emulated=False)
     gb.p.set_emulation_speed(0)
     m = gb.p.memory
     w = RP.LEVELS[upto]['world']; k = RP.LEVELS[upto]['wkey'], RP.LEVELS[upto]['num']

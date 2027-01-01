@@ -1,10 +1,10 @@
 """The tactic list: rows of variants, left and right turn them, a level that brings a tactic begins with it, the choice stays until the level ends,
 what is put away comes one by one behind More...; exact? counts like exact."""
-import os, sys; from tools.paths import ROOT
+import os, sys; from paths import ROOT
 os.environ['SHOP'] = '0x3FFF'
 from tests.debug_at import *
 from tests.drive2 import tac_row
-from generate import gen
+from src.gb.generate import gen
 ok = True
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x, flush=True)

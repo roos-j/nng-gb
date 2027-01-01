@@ -1,11 +1,11 @@
 """Random buttons, also two at once, everywhere outside the levels: gb_roam.py game|sb SEED SECONDS (sb: the sandbox). The game must go on asking for the buttons, and the
 stack stays where it belongs (the sandbox has its own, over the mode memory). Not part of the suite."""
-import sys,os,random,time,re; from tools.paths import ROOT; os.chdir(ROOT)
+import sys,os,random,time,re; from paths import ROOT; os.chdir(ROOT)
 kind=sys.argv[1]; seed=int(sys.argv[2]); T=float(sys.argv[3]); R=random.Random(seed); os.environ['SHOP']='0xFFFF'
 from tests.debug_at import *
 from tests import gb_folders as F, drive2
 from PIL import Image
-MAP=open('gb/nng4.map').read(); HEAP=int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b',MAP)[1],16)
+MAP=open('src/gb/nng4.map').read(); HEAP=int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b',MAP)[1],16)
 sy={n:int(a,16) for a,n in re.findall(r'([0-9A-F]{8})\s+(_\w+)',MAP)}
 t0=time.time(); bugs=0; runs=0; bursts=0; seen=set(); low=0xFFFF
 while time.time()-t0<T:

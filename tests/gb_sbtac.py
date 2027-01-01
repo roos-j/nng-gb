@@ -1,9 +1,9 @@
 """The sandbox's tactics on the Game Boy against the reference in Python: a file of small proofs, good and bad ones; the same ones must fail. Then "Check theorem",
 which believes what stands before the cursor, and a level's file, changed and saved."""
-import sys, re; from tools.paths import ROOT
+import sys, re; from paths import ROOT
 from tests import gb_folders as F, gb_sandbox as SB
 from tests.gb_folders import check
-from sandbox import gen_sbfiles as SF, run, syntax as S, tokens as TK
+from src.gb.generate import gen_sbfiles as SF; from src.reference.sandbox import run, syntax as S, tokens as TK
 SRC = '''import AdvMultiplication
 open MyNat
 example (p q : Prop) (h : p → q) : ¬q → ¬p := by

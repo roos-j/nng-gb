@@ -1,8 +1,8 @@
-"""Every example of the sandbox is checked on the Game Boy: no error, and the same messages as from the reference in Python (sandbox/run.py).
+"""Every example of the sandbox is checked on the Game Boy: no error, and the same messages as from the reference in Python (src/reference/sandbox/run.py).
 gb_sandbox.py NAME...: only these. The worlds of the folder Levels take some minutes each: gb_sandbox.py Levels, or their names."""
-import sys, re; from tools.paths import ROOT
+import sys, re; from paths import ROOT
 from tests import gb_folders as F
-from sandbox import gen_sbfiles as SF, run
+from src.gb.generate import gen_sbfiles as SF; from src.reference.sandbox import run
 def messages(gb):
     """the log in cartridge RAM (sb_out.c): kind, text"""
     m = gb.p.memory; a = 0xB714; out = []

@@ -1,14 +1,14 @@
-"""Maps: what the Game Boy shows while walking (and running) is compared pixel by pixel with the pictures in art/scenes.py and
-art/island.py, apart from the hero and the middles of the discs. That checks the tile streaming and the geometry; on the
+"""Maps: what the Game Boy shows while walking (and running) is compared pixel by pixel with the pictures in src/art/scenes.py and
+src/art/island.py, apart from the hero and the middles of the discs. That checks the tile streaming and the geometry; on the
 world map also every step by which the clouds draw back. usage: python3 -m tests.gb_maps [world 0-10 | island | steps ...]"""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests.debug_at import *
 import numpy as np
-import art.scenes as S, art.island as I, random
+from src.art import scenes as S, island as I; import random
 N = len(RP.LEVELS); ok = True
 def boot(done, last_world=255, revealed=0xFFF, wait=300, met=15):
     gb = GB.__new__(GB)
-    gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [revealed & 255, revealed >> 8, last_world, 0, 0xFF, met | 0x80, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA000 + 16 + i] = b

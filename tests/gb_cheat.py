@@ -1,5 +1,5 @@
 """Cheat mode: DOWN DOWN LEFT LEFT before the house, then arrows that lead nowhere win levels and worlds; the mark in the corner. And rw forgets the reversed direction with the level."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests.debug_at import *
 from pyboy import PyBoy
 import re, numpy as np
@@ -9,7 +9,7 @@ def check(name, c, gb):
     if not c: ok = False; print('\n'.join(gb.text())); print(gb.hud())
 N = len(RP.LEVELS); w0 = [l for l in RP.LEVELS if l['world'] == 0]
 def boot(slot):
-    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); gb.tick(90)
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); gb.tick(90)
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
@@ -33,7 +33,7 @@ def leave_text(gb):
         if gb.p.memory[0xFF40] & 0x20: break
         gb.press('b', 200)
     gb.tick(300)
-MAP = open(ROOT + '/gb/nng4.map').read(); adr = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16) & 0xFFFF
+MAP = open(ROOT + '/src/gb/nng4.map').read(); adr = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16) & 0xFFFF
 def on(gb): return gb.p.memory[adr('_cheat_on')]
 gb = boot(0); check('three empty files: none is made any more', sum('New game' in l for l in gb.text()) == 3, gb)
 gb = new_game(1); check('a new game', gb.hud()[0].startswith('Home of') and not on(gb), gb)
@@ -72,7 +72,7 @@ for b in ('left', 'up', 'up', 'up'):
 gb.press('left', 100); gb.tick(900); still(gb); check('LEFT at Addition World', world(gb, 1) == [100] * len(world(gb, 1)), gb)
 # ---- it stays: the same cartridge again
 gb.tick(60); sav = [gb.p.memory[0, 0xA000 + k] for k in range(0x600)]
-gb2 = GB.__new__(GB); gb2.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb2.p.set_emulation_speed(0)
+gb2 = GB.__new__(GB); gb2.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb2.p.set_emulation_speed(0)
 for k, v in enumerate(sav): gb2.p.memory[0, 0xA000 + k] = v
 gb = gb2; gb.tick(90)
 for _ in range(10):
@@ -81,7 +81,7 @@ for _ in range(10):
 gb.tick(60); gb.press('down', 20); gb.press('a', 600); check('it belongs to the file for good', on(gb) and dot(gb), gb)
 # ---- every world has an arrow that leads nowhere; Fermat's Last Theorem comes when all the rest of Power World is perfect, and then the credits
 def at_world(w):
-    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     d = [ord(c) for c in 'NGBGTRY'] + [0] * 6 + [50] * N + [5] * N + [0xFF, 0x0F, w, 0, 0xFF, 0xFF if w != 3 else 0x7F]
     F = [i for i, l in enumerate(RP.LEVELS) if l['world'] == 3][-1]
     if w == 3: d[13 + F] = 0
@@ -112,7 +112,7 @@ gb = gb_with_progress(3); drive2.CUR_WORLD[0] = 0; goto_level(gb, 3); gb.tick(60
 lv = [i for i in range(N) if 'rw' in gb_avail(i)][1]
 gb = gb_with_progress(lv); drive2.CUR_WORLD[0] = RP.LEVELS[lv]['world']; goto_level(gb, lv)
 while not gb.has('A:tactic'): gb.press('a', 60)
-REV = int(re.search(r'([0-9A-F]{8})\s+_rw_rev\b', open(ROOT + '/gb/nng4.map').read())[1], 16) & 0xFFFF
+REV = int(re.search(r'([0-9A-F]{8})\s+_rw_rev\b', open(ROOT + '/src/gb/nng4.map').read())[1], 16) & 0xFFFF
 gb.p.memory[REV] = 1; gb.press('b', 30); check('rw stays reversed within a level', gb.p.memory[REV] == 1, gb)
 gb.press('start', 30); [gb.press('down', 12) for _ in range(3)]; gb.press('a', 300); gb.press('a', 400)
 while not gb.has('A:tactic'): gb.press('a', 60)

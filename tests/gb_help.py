@@ -1,7 +1,7 @@
 """Help inside the levels: told by the person of the world, complete, and hints bought in a talk. usage: python3 -m tests.gb_help [level ...]"""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests.debug_at import *
-from generate import npcs, gen
+from src.gb.generate import npcs, gen
 from PIL import Image
 ok = True; ims = []
 def check(name, c, gb=None):

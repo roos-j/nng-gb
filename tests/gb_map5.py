@@ -1,12 +1,12 @@
 """World map: shop building, automatic unlocking, perfect marks; claude in the shop."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from pyboy import PyBoy
-from game import replay as RP
+from src.reference.engine import replay as RP
 from tests.drive2 import GB
 
 def boot(done, shop=0, last_world=255, spent=0):
     gb = GB.__new__(GB)
-    gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     N = len(RP.LEVELS)
     data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0xFF, 0x8F, spent & 255, spent >> 8, shop] + [0] * 24

@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 env:
   GBDK: 4.3.0
-  NNG4_COMMIT: e32d568da864ea82931023609f6f9fff833e7db5        # the levels in game/nng4full.json come from this one
+  NNG4_COMMIT: e32d568da864ea82931023609f6f9fff833e7db5        # the levels in src/reference/engine/nng4full.json come from this one
 jobs:
   website:
     runs-on: ubuntu-24.04
@@ -28,7 +28,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: trailer/nng-gb-trailer.mp4
-          key: trailer-${{ hashFiles('.github/workflows/pages.yml', 'trailer/*.py', 'gb/**', 'art/**', 'game/**', 'generate/**', 'levels/**', 'sandbox/**', 'tests/*.py', 'tools/*.py') }}
+          key: trailer-${{ hashFiles('.github/workflows/pages.yml', 'trailer/*.py', 'src/**', 'tests/*.py', 'paths.py') }}
       - if: steps.film.outputs.cache-hit != 'true'
         uses: actions/setup-python@v5
         with:
@@ -44,10 +44,10 @@ jobs:
           git init -q ext/nng4
           git -C ext/nng4 fetch -q --depth 1 https://github.com/leanprover-community/NNG4.git "$NNG4_COMMIT"
           git -C ext/nng4 checkout -q FETCH_HEAD
-          python3 -m levels.mk
+          python3 -m src.levels.mk
       - name: Build the game
         if: steps.film.outputs.cache-hit != 'true'
-        run: sh gb/build.sh
+        run: sh src/gb/build.sh
       - name: Make the trailer
         if: steps.film.outputs.cache-hit != 'true'
         run: |

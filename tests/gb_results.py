@@ -1,14 +1,14 @@
 """The screen after a level, for every level and several outcomes (level_result is called with other arguments than the game gives): score, coins, what
 the lines at the bottom say, no cell without a tile, the new theorem and tactics, and what a skip leaves out. gb_results.py [shots]: pictures in /tmp/res_*.png"""
-import sys, os, re; from tools.paths import ROOT
+import sys, os, re; from paths import ROOT
 from tests.debug_at import *
-D = open(ROOT + '/gb/generated/data9.c').read(); LS = [(int(a), [int(x) for x in b.split(',')], int(c)) for a, b, c in re.findall(r'\{(\d+)UL,\{([\d,]*)\},(\d+)\}', D[D.index('lstyle['):])]
+D = open(ROOT + '/src/gb/generated/data9.c').read(); LS = [(int(a), [int(x) for x in b.split(',')], int(c)) for a, b, c in re.findall(r'\{(\d+)UL,\{([\d,]*)\},(\d+)\}', D[D.index('lstyle['):])]
 from tests.check_coins import diff
-A = open(ROOT + '/gb/generated/data.c').read(); A = A[A.index('const Level levels'):].split('\n')[1:104]; PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A]
-MAP = open(ROOT + '/gb/nng4.map').read(); f = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16)
+A = open(ROOT + '/src/gb/generated/data.c').read(); A = A[A.index('const Level levels'):].split('\n')[1:104]; PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A]
+MAP = open(ROOT + '/src/gb/nng4.map').read(); f = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16)
 FEAT, ENTRY, MMA, SV = f('_last_fea') & 0xFFFF, f('_level_re'), f('_MM') & 0xFFFF, f('_sv') & 0xFFFF
 F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999; most = 0
-from generate import gen; RING, CLAUDE = (gen.GB_TACTICS.index(t) for t in ('ring', 'claude'))
+from src.gb.generate import gen; RING, CLAUDE = (gen.GB_TACTICS.index(t) for t in ('ring', 'claude'))
 def expect(i, steps, miss, shop, was):
     style = LS[i][0]; n = bin(style).count('1'); k = n - bin(miss).count('1')
     if not n: n = k = 1                # a level that asks for nothing: one mark, for a proof without automation
@@ -40,7 +40,7 @@ def check(name, c, gb):
     global ok
     if not c: ok = False; print('FAIL', name); print('\n'.join(gb.text()))
 def boot(o=4):
-    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     data = [ord(c) for c in 'NGBGTRY'] + [0] * 6 + [50] * 103 + [5] * 103 + [0xFF, 0x0F, 0, 0, 0xFF, 0x7F]
     for i, b in enumerate(data + [0] * (256 - len(data))): m[0, 0xA110 + i] = b
     for i, b in enumerate((79, 80, o, 255 - o)): m[0, 0xA000 + i] = b

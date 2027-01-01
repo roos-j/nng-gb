@@ -1,8 +1,8 @@
 """specialize, clear (free of charge, also undone), simp_all, repeat rw, intros, not P as it is shown and copied, and assumption with quantifiers."""
-import os, sys, re; from tools.paths import ROOT
+import os, sys, re; from paths import ROOT
 os.environ['SHOP'] = '0x7FFF'
 from tests.debug_at import *
-from tests import drive2; from generate import gen
+from tests import drive2; from src.gb.generate import gen
 ok = True
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x, flush=True)

@@ -1,7 +1,7 @@
 """The library's long files in the sandbox's editor: every one is one file there, and scrolling through it, down and up, shows each line once and without a jump, though only three pieces are loaded at a time."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests import gb_folders as F
-from sandbox import gen_sbfiles as SF
+from src.gb.generate import gen_sbfiles as SF
 check = F.check; T = []
 def body(gb): return gb.text()[1:16]
 squeeze = lambda rows: ''.join(''.join(r.split()) for r in rows).replace('_', '')

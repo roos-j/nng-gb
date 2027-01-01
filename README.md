@@ -48,7 +48,7 @@ The ROM needs an emulator, or can be flashed to an MBC5 cartridge with 128 KB RA
 
 ## Build
 
-Put [GBDK-2020](https://github.com/gbdk-2020/gbdk-2020) on your PATH and run `gb/build.sh` (needs Python 3).
+Put [GBDK-2020](https://github.com/gbdk-2020/gbdk-2020) on your PATH and run `src/gb/build.sh` (needs Python 3).
 
 ## Credits
 

@@ -625,3 +625,7 @@ exact wording was not kept; they are summarized.
   - Beside it: in the trailer the Count says "Modus ponens...", Herr K. "It is possible. But not now.", Gregor "One morning I woke up...".
 - **2027-01-01 09:14-09:15** — The trailer comes into the repository as scripts (`trailer/`), the mp4 does not, nor is it part of a release: a GitHub workflow films it and puts it on the website. The README links to it there.
 - **2027-01-01 09:38** — The folder `texts/` goes, as the game is not built from its text files. (`edits.json`, which the game does need, is now in `generate/`; `tools/texts.py` can still write the files, outside of git.)
+- **2027-01-01 09:38-09:49** — Fewer folders at the top:
+  - The source of the game is in `src/`: `gb/` with the generators in it, `reference/` (the Python twins: `engine/`, which was `game/`, and `sandbox/`), `levels/`, `art/`. `fuzz/` is in `tests/`.
+  - `web/` and `trailer/` stay at the top. `paths.py` is a file at the top, `tools/` and `texts.py` are gone.
+  - Commit it according to the conventions.

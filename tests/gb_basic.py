@@ -1,5 +1,5 @@
 """assumption, contradiction, obtain: on real levels, and the rule that only automation costs the bonus."""
-import sys, os; from tools.paths import ROOT
+import sys, os; from paths import ROOT
 from tests.debug_at import *
 from tests.gb_have import *
 from tests.gb_have import n

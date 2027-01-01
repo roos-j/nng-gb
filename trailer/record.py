@@ -2,14 +2,14 @@
 import io, os, re, sys
 import numpy as np
 from pyboy import PyBoy
-from tools.paths import ROOT
+from paths import ROOT
 from tests.drive2 import GB, GB_TACTICS, Player
 from tests.gb_retire import FLT, N, W, upto, win_here
 from tests.gb_visit import panel
 from tests import gb_folders as F
-from game import replay as RP
-from generate import gen_music
-ROM = ROOT + '/gb/nng4.gb'; MAP = open(ROOT + '/gb/nng4.map').read(); D = ROOT + '/trailer/clips/'
+from src.reference.engine import replay as RP
+from src.gb.generate import gen_music
+ROM = ROOT + '/src/gb/nng4.gb'; MAP = open(ROOT + '/src/gb/nng4.map').read(); D = ROOT + '/trailer/clips/'
 sym = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16) & 0xFFFF
 class Rec(GB):
     """a game of somebody who has done these levels; on: every picture is kept. opts: bit 2 is "no animations" """

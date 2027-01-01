@@ -1,5 +1,5 @@
 """Which automation costs the style marks, where, and what the results say about it."""
-import sys, os; from tools.paths import ROOT
+import sys, os; from paths import ROOT
 os.environ['SHOP'] = '0x7FFF'
 from tests.debug_at import *
 import re

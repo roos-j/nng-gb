@@ -1,5 +1,5 @@
 """Hints for coins, the file card, medals, the rooms of the house, level statistics, best steps, the two-part save."""
-import os, sys; from tools.paths import ROOT
+import os, sys; from paths import ROOT
 from tests.debug_at import *
 ok = True
 def check(name, c, gb):
@@ -7,7 +7,7 @@ def check(name, c, gb):
     print(('PASS ' if c else 'FAIL ') + name)
     if not c: ok = False; print('\n'.join(gb.text())); print(gb.hud())
 N = len(RP.LEVELS)
-NH = int(__import__('re').search(r'NHINTS (\d+)', open(ROOT + '/gb/generated/data.h').read()).group(1))
+NH = int(__import__('re').search(r'NHINTS (\d+)', open(ROOT + '/src/gb/generated/data.h').read()).group(1))
 MAIN, EXT = 0xA010, 0xA486; HB = (NH + 7) // 8; HM = MAIN + 13 + 2 * N + 10
 def spent(gb): m = gb.p.memory; o = MAIN + 13 + 2 * N + 6; return m[0, o] + 256 * m[0, o + 1]
 def bits(gb): return sum(bin(gb.p.memory[0, HM + k]).count('1') for k in range(HB))
@@ -32,7 +32,7 @@ check('the second hint in a level is 10 coins', gb.has('10 coins') or gb.has('10
 
 def boot(done, coins=5, magic='NGBG'):
     gb = GB.__new__(GB)
-    gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     data = [ord(c) for c in magic] + [ord(c) for c in 'ABCDEFGH'] + [0] + done + [coins] * N + [0xFF, 0x0F, 255, 0, 0xFE, 0x0F, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, MAIN + i] = b
@@ -55,7 +55,7 @@ while not gb.has('A:tactic'): gb.press('b', 60)
 check('...and back in the level', spent(gb) == 8, gb)
 # ---- later they cost something
 _i = [k for k, l in enumerate(RP.LEVELS) if l['world'] == 1][0]; drive2.CUR_WORLD[0] = 1; gb = gb_with_progress(_i); goto_level(gb, _i); _m = gb.p.memory
-_sp = (int(__import__('re').search(r'([0-9A-F]{8})\s+_sv\b', open(ROOT + '/gb/nng4.map').read())[1], 16) & 0xFFFF) + 13 + 2 * N + 6; _c = sum(_m[_sp - 6 - N + k] for k in range(N)) - 2; _m[_sp], _m[_sp + 1] = _c & 255, _c >> 8
+_sp = (int(__import__('re').search(r'([0-9A-F]{8})\s+_sv\b', open(ROOT + '/src/gb/nng4.map').read())[1], 16) & 0xFFFF) + 13 + 2 * N + 6; _c = sum(_m[_sp - 6 - N + k] for k in range(N)) - 2; _m[_sp], _m[_sp + 1] = _c & 255, _c >> 8
 gb.press('select', 60); gb.press('select', 300)
 for _ in range(4):
     if gb.has('A:buy'): break

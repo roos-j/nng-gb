@@ -1,15 +1,15 @@
 # the builds
-gb/obj/
-gb/*.gb
-gb/*.map
-gb/*.noi
-gb/*.sym
-gb/*.lst
-gb/*.cdb
-gb/*.rel
-gb/*.asm
-gb/*.o
-gb/*.ihx
+src/gb/obj/
+src/gb/*.gb
+src/gb/*.map
+src/gb/*.noi
+src/gb/*.sym
+src/gb/*.lst
+src/gb/*.cdb
+src/gb/*.rel
+src/gb/*.asm
+src/gb/*.o
+src/gb/*.ihx
 nng-gb-build-*.gb
 *.sav
 *.ss[0-9]
@@ -21,7 +21,7 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# checkouts of other projects (tools/paths.py)
+# checkouts of other projects (paths.py)
 ext/
 
 # what the tests and the trailer write (the film is made for the website by .github/workflows/pages.yml)
@@ -36,9 +36,6 @@ _site/
 *.mp4
 *.wav
 *.log
-
-# the words of the game, written by tools/texts.py when they are to be edited
-/texts/
 
 # notes that stay local
 raw.md

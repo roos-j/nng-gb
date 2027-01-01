@@ -1,5 +1,5 @@
 """Full style only for those who follow the level's instructions; error messages fit; the results appear line by line."""
-import sys, os, re, copy; from tools.paths import ROOT
+import sys, os, re, copy; from paths import ROOT
 from tests.debug_at import *
 ok = True
 def check(name, c, gb=None):
@@ -17,7 +17,7 @@ S = lambda gb: next((r.split('Style')[1].split()[0].strip('│|') for r in gb.te
 for t in ('rewriting backwards', 'Precision rewriting', 'succ_add', 'add_assoc (associativity of addition)', 'add_mul', 'Arguing backwards', 'add_left_cancel',
           'mul_left_ne_zero', 'add_left_comm', 'decide again', 'dvd_fact'):
     gb = play(idx(t)); gb.tick(1200); check(f'{t}: the usual proof is perfect', gb.has('PERFECT'), gb)
-MM = int(re.search(r'([0-9A-F]{8})\s+_MM\b', open(ROOT + '/gb/nng4.map').read())[1], 16) & 0xFFFF
+MM = int(re.search(r'([0-9A-F]{8})\s+_MM\b', open(ROOT + '/src/gb/nng4.map').read())[1], 16) & 0xFFFF
 def tip(gb, what):
     """the lines at the bottom, as they are kept in memory (LINE in results.c): the screen's copy has only twenty columns"""
     gb.tick(900); t = ' '.join(bytes(gb.p.memory[MM + 968 + 40 * k + z] for z in range(40)).split(b'\0')[0].decode('latin1').replace('\x02', '←') for k in range(3))
@@ -32,7 +32,7 @@ def half(a):          # two = succ 1 forwards, succ 0 = 1 backwards
 gb = play(idx('rewriting backwards'), half); check('one rewrite forwards', tip(gb, 'only rw with'), gb)
 gb = play(idx('Arguing backwards'), lambda a: list(RP.run_level(idx('Arguing backwards') - 1)[0].actions)); check('changing h instead of the goal', tip(gb, 'leave h as it is'), gb)
 # ---- messages
-msgs = [m.encode().decode('unicode_escape') for f, p in (('gb/msgs.c', r'const char M\d+\[\] = "(.*?)";'), ('gb/shop.c', r'fail\("(.*?)"\)')) for m in re.findall(p, open(ROOT + '/' + f).read())]
+msgs = [m.encode().decode('unicode_escape') for f, p in (('src/gb/msgs.c', r'const char M\d+\[\] = "(.*?)";'), ('src/gb/shop.c', r'fail\("(.*?)"\)')) for m in re.findall(p, open(ROOT + '/' + f).read())]
 check(f'{len(msgs)} error messages of one line', len(msgs) > 40 and max(map(len, msgs)) <= 20)
 # ---- the results, line by line
 def seen(gb, frames, press=None):

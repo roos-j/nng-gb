@@ -1,7 +1,7 @@
 """Stack depth: the free memory below the stack is painted, then demanding levels, tactics and screens are run."""
-import os, re, sys; from tools.paths import ROOT
+import os, re, sys; from paths import ROOT
 from tests.debug_at import *
-HEAP = int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b', open(ROOT + '/gb/nng4.map').read()).group(1), 16)
+HEAP = int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b', open(ROOT + '/src/gb/nng4.map').read()).group(1), 16)
 worst = 0xE000
 def paint(gb):
     sp = gb.p.register_file.SP

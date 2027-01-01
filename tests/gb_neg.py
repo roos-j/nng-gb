@@ -1,7 +1,7 @@
 """GB-side checks that term tactics follow Lean (NNG) semantics."""
-import sys; from tools.paths import ROOT
+import sys; from paths import ROOT
 from tests.debug_at import *
-from game.eng import NUM0
+from src.reference.engine.eng import NUM0
 
 def setup(idx, nact):
     gb = gb_with_progress(idx); goto_level(gb, idx)

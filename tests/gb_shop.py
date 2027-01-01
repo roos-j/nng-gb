@@ -1,5 +1,5 @@
 """GB-side checks of the shop tactics and the shop itself."""
-import os, sys; from tools.paths import ROOT
+import os, sys; from paths import ROOT
 os.environ['SHOP'] = '0x3F'
 from tests.debug_at import *
 
