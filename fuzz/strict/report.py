@@ -1,6 +1,7 @@
 """Names for the addresses in /tmp/san (see make.py)."""
+import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))))); from paths import ROOT
 import re,glob,collections
-s=open('/home/claude/nng2/gb/nng4.map').read(); T={}
+s=open(ROOT + '/gb/nng4.map').read(); T={}
 for a,n in set(re.findall(r'([0-9A-F]{8})\s+(\w[\w.]*)',s)):
     v=int(a,16); b,ad=v>>16,v&0xFFFF
     if ad<0x8000 and not n.startswith(('l__','s__')): T.setdefault(b if ad>=0x4000 else 0,[]).append((ad,n))

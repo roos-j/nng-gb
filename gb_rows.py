@@ -1,6 +1,6 @@
 """The tactic list: rows of variants, left and right turn them, a level that brings a tactic begins with it, the choice stays until the level ends,
 what is put away comes one by one behind More...; exact? counts like exact."""
-import os, sys; sys.path.insert(0, '/home/claude/nng2')
+import os, sys; from paths import ROOT
 os.environ['SHOP'] = '0x3FFF'
 from debug_at import *
 from drive2 import tac_row

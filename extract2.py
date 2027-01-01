@@ -1,7 +1,8 @@
 """Full extraction: per-level texts, hints with positions, docs."""
+from paths import NNG4, ROOT
 import re, json, os, glob, sys
-BASE = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/ext/nng4/src/Game'         # (texts.py reads the untouched original with it)
-OUT = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/nng2/nng4full.json'
+BASE = sys.argv[1] if len(sys.argv) > 1 else NNG4 + '/Game'         # (texts.py reads the untouched original with it)
+OUT = sys.argv[2] if len(sys.argv) > 2 else ROOT + '/nng4full.json'
 WORLDS = ['Tutorial','Addition','Multiplication','Power','Implication','AdvAddition','LessOrEqual','AdvMultiplication','Algorithm','Divisibility','Prime']
 def strlit(s, i):
     j = i+1; out=''

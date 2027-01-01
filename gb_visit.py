@@ -1,6 +1,6 @@
 """Who comes and stands on the island: the dog after Addition World, Claude after the Temple (once each), Gregor on the way to Advanced Multiplication:
 in the way with a hint, beside the open road; the map's tiles are back after the talk; the man in the south is not disturbed."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from gb_retire import *
 import gen_npcs as G
 T = G
@@ -100,7 +100,7 @@ if __name__ == '__main__':
         if m[0xFF40] & 2 and m[0xFF47] == 0xE4 and m[0xFF4A] == 120 and cy < 130 and 0 <= y < 100: near += 1; lost += not (0 < m[0xFE10] < 160)
     check('nobody disappears while a place is uncovered', near > 30 and lost < 8, (near, lost))
     # a new game: clouds everywhere, they draw back from the house, and he comes out
-    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); gb.tick(90); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); gb.tick(90); m = gb.p.memory
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)

@@ -1,7 +1,7 @@
 """No flashes when the screen changes. Maps and text read the same cells through different halves of the tile memory (LCDC bit 4),
 so a map that is still visible when the mode changes shows as letters, and the other way round. Checked in every frame of
 every change of screen. usage: gb_glitch.py"""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 import gb_maps as G, replay as RP
 from debug_at import *
 N = len(RP.LEVELS); ok = True

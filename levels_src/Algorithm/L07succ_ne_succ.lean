@@ -1,3 +1,4 @@
+-- From NNG4 (Apache 2.0), modified for nng-gb.
 import Game.Levels.Algorithm.L06is_zero
 
 World "Algorithm"

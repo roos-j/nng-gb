@@ -1,5 +1,5 @@
 """GB-side checks that term tactics follow Lean (NNG) semantics."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from debug_at import *
 from eng import NUM0
 
@@ -56,7 +56,7 @@ for k in (2, 2, 1): gb.press('start', 60); move(gb, 1 if k == 1 else 0, k); gb.p
 check('succ_inj _ _ h from the list', gb.has('succ_inj _ _ h'), gb)
 gb.press('a', 30); gb.tick(200)
 check('  solves the level', gb.has('LEVEL CLEAR'), gb)
-gb.tick(400); gb.shot('/home/claude/nng2/shots/coin_tip.png')
+gb.tick(400); gb.shot(ROOT + '/shots/coin_tip.png')
 print('ALL OK' if ok else 'SOME FAILED')
 
 # repeat rw [add_zero] in Tutorial 6

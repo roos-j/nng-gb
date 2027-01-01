@@ -597,3 +597,11 @@ exact wording was not kept; they are summarized.
   - Build 104: some ten tactics were still missing in Features (exists, intros, show, change, revert, case, try, first, trivial, rewrite); now each has its place, and the file is no longer than before.
 - **2026-12-31 15:09** — Minigames, test ROM 1 (`minigames/`, apart from the game): all eight ideas from the brainstorm are playable, each with one of the people as host: Rewrite Rush, Tauto or not?, Prime Sieve, Euclid's Tiles, Nim with Gregor, Successor Stack, Fetch!, Domino Induction. A menu, rules, best scores, pause. No coins yet.
 - **2026-12-31 16:56** — Minigames: a web page of their own to play them in the browser (`minigames/build_web.py` puts the ROM and its texts into the main game's page); best scores are kept in the browser, apart from the main game's saves.
+- **2027-01-01 04:30-05:33** — Build 105: made ready for a public release.
+  - Title "Natural Number Game – GB edition". A short `README.md` with five pictures, `THIRD_PARTY.md`, and a line in the level files that come from the original. Apache 2.0 wants the changes named: README and web page do.
+  - Web version in `docs/index.html` (`web/build_web.py`), for GitHub Pages: short text, its fonts built in, nothing loaded from elsewhere, no words on the console but the buttons', "Export save" and "Import save", no save made in advance.
+  - No absolute paths: `paths.py`; GBDK-2020 is taken from the PATH.
+  - The log of prompts stays out of the repository (`raw.md`, ignored). This file stays in it. Some passages in the history are blacked out.
+  - The minigames are shelved and kept outside of the repository.
+  - Repaired: when a level began, the font on black could flash for one picture, in most worlds. The music's first notes took so long that the first lines of the picture were missed; the picture comes first now (`gb_enter.py`).
+  - Beside the build: a trailer of 20 seconds, made of the game's own pictures and music.

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")"
-LCC=/home/claude/tools/gbdk/bin/lcc
+LCC=$(command -v lcc) || { echo "GBDK-2020 must be on the PATH (its bin folder, with lcc)"; exit 1; }
 TEXTS="$(ls text[0-9]*.c) textidx.c hintdata.c data9.c"
 rm -f nng4.gb
 BUILD_NO=$(cat BUILD)   # the number of the build being released; release.sh raises it
@@ -20,7 +20,7 @@ for f in $SRC; do
 done
 echo $TODO | tr ' ' '\n' | grep . | xargs -P 2 -I{} sh -c 'x={}; '$LCC' -DBUILD_NO='$BUILD_NO' -c -o ${x#*:} ${x%%:*}' || { echo "COMPILE FAILED"; exit 1; }
 $LCC -DBUILD_NO=$BUILD_NO -Wa-l -Wm-yt0x1B -Wm-ya16 -Wm-yo64 -Wm-yn"NNG4 GB" -Wl-m -o nng4.gb $OBJS
-/home/claude/tools/gbdk/bin/romusage nng4.gb -g 2>/dev/null | head -14 || true
+romusage nng4.gb -g 2>/dev/null | head -14 || true
 # fail loudly if any banked code/data area overflows its 16 KB bank (romusage does not always catch it)
 python3 -c "
 import re,sys

@@ -1,3 +1,4 @@
+-- From NNG4 (Apache 2.0), modified for nng-gb.
 import Game.Levels.AdvAddition.L05add_right_eq_zero
 
 World "AdvAddition"

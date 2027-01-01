@@ -9,8 +9,9 @@
 What comes from the original Natural Number Game and what was written for this one is told apart by comparing with the untouched
 original (the last commit of the source tree). Where a change goes: the texts and documents of the levels to texts/edits.json, which gen.py
 applies last; the people's words into npcs.py and gb/npc.c; the screens' into the string literals of the C files."""
+from paths import NNG4, ROOT
 import sys, os, re, ast, json, glob, subprocess, tempfile, difflib
-ROOT = '/home/claude/nng2/'; TREE = '/home/claude/ext/nng4/src'
+ROOT = ROOT + '/'; TREE = NNG4
 os.chdir(ROOT)
 import gen as G
 

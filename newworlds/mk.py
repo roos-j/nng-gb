@@ -1,6 +1,7 @@
 """Writes Divisibility World and Prime World in NNG4 level format."""
+import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import NNG4
 import os, re
-BASE = '/home/claude/ext/nng4/src/Game/Levels'
+BASE = NNG4 + '/Game/Levels'
 
 def esc(t): return re.sub(r'(?<!\\)"', r'\\"', t)
 def level(world, n, fname, title, tab, docs, intro, stmt, proof, concl, prev, extra=''):

@@ -1,10 +1,10 @@
 """norm_num on injected goals: compare the GB result with the expected expression."""
-import os, re, sys; sys.path.insert(0, '/home/claude/nng2')
+import os, re, sys; from paths import ROOT
 os.environ['SHOP'] = '0x3F'
 from debug_at import *
 from eng import parse_prop, show
 
-MM = int(re.search(r'([0-9A-F]{8})\s+_MM\b', open('/home/claude/nng2/gb/nng4.map').read()).group(1), 16)
+MM = int(re.search(r'([0-9A-F]{8})\s+_MM\b', open(ROOT + '/gb/nng4.map').read()).group(1), 16)
 ML, MAXV, MAXH = 48, 10, 10
 GOAL = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
 ST = MM + 1280

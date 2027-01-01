@@ -1,6 +1,6 @@
 """No garbage inside a level: cells of the proportional text (numbers 0-119 in a row) must never be seen through the font, nor letters
 through the bitmap. Every scan line of every frame is compared with what the wrong half of the tile memory would show."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 import numpy as np
 from debug_at import *
 ok = True

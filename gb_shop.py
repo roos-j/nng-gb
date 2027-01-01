@@ -1,5 +1,5 @@
 """GB-side checks of the shop tactics and the shop itself."""
-import os, sys; sys.path.insert(0, '/home/claude/nng2')
+import os, sys; from paths import ROOT
 os.environ['SHOP'] = '0x3F'
 from debug_at import *
 
@@ -33,7 +33,7 @@ run(gb, P, avail, 'ring')
 check('ring proves add_sq', gb.has('LEVEL CLEAR'), gb)
 gb.tick(300)
 check('no PERFECT / bonus with a shop tactic', not gb.has('PERFECT') and gb.has('Try without '), gb)
-gb.shot('/home/claude/nng2/shots/shop_clear.png')
+gb.shot(ROOT + '/shots/shop_clear.png')
 
 gb, P, avail, Rf = setup(27, 0)
 run(gb, P, avail, 'ring')
@@ -63,7 +63,7 @@ for _ in range(30):
 gb.press('up', 12); gb.press('a', 12); gb.tick(100)
 for _ in range(10): gb.press('up', 8)
 check('norm_num at h4: ¬ n ≤ p becomes p + 1 ≤ n', ':p+1≤n' in screen(gb), gb)
-gb.shot('/home/claude/nng2/shots/shop_pushneg.png')
+gb.shot(ROOT + '/shots/shop_pushneg.png')
 
 gb, P, avail, Rf = setup(34, 0)
 t0 = gb.p.frame_count if hasattr(gb.p, 'frame_count') else 0
@@ -76,7 +76,7 @@ check('apply? shows what it finds and the goal after it', gb.has('Try apply') an
 gb.press('b', 40); check('  B: nothing has happened', gb.has('A:tactic') and gb.has('⊢ y=') and gb.text()[17].split()[-1] == '0', gb)
 run(gb, P, avail, 'apply?', wait=400); gb.press('a', 60); check('  A: it is applied', gb.has('A:tactic') and gb.has('⊢ x=7') and gb.text()[17].split()[-1] == '1', gb)
 gb.press('b', 60); check('  and can be undone', gb.has('⊢ y='), gb)
-gb.shot('/home/claude/nng2/shots/shop_applyq.png')
+gb.shot(ROOT + '/shots/shop_applyq.png')
 
 gb, P, avail, Rf = setup(35, 2)
 run(gb, P, avail, 'exact?', wait=10)

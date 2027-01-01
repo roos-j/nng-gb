@@ -1,10 +1,11 @@
 """Build the game database from NNG4 and replay every official solution through the GB engine.
 Produces GB input actions and hint anchor states."""
+from paths import NNG4, ROOT
 import json, re, sys
 from eng import *
 import lean as L, simp as SM
 
-SRC = json.load(open('/home/claude/nng2/nng4full.json'))
+SRC = json.load(open(ROOT + '/nng4full.json'))
 WORLDS = SRC['worlds']
 
 AXIOMS = {
@@ -501,7 +502,7 @@ def run_source(idx, verbose=False):
     R = Replay(idx)
     raw = l['src']['items']
     # recover indentation from source file to find Branch blocks
-    src = open(f"/home/claude/ext/nng4/src/Game/Levels/{l['wkey']}/{l['src']['file']}.lean").read()
+    src = open(f"{NNG4}/Game/Levels/{l['wkey']}/{l['src']['file']}.lean").read()
     hints = []   # (state snapshot, hidden, text)
     i = 0
     seq = raw

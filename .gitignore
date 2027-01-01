@@ -18,7 +18,5 @@ Natural Number Game NNG4.gb
 web/index.html
 nng-gb-build-*.gb
 gb/obj/
-minigames/build/
-minigames/*.gb
-nng-gb-minigames-*.gb
 raw.md
+ext/

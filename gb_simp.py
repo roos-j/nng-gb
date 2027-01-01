@@ -1,12 +1,12 @@
 """simp on the Game Boy: typical uses and the longest one (Algorithm World 3) give what simp.py says, and quickly; the list where the theorems are
 chosen; hypotheses, backwards, at a hypothesis. (simp.py against simp.c and against real Lean: fuzz/fuzz_simp.py.)"""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 import re
 from debug_at import *
 import simp as SM, eng
 from eng import *
 from drive2 import goal_state
-MAPT = open('/home/claude/nng2/gb/nng4.map').read(); E = lambda k, *a: [k] + sum(a, [])
+MAPT = open(ROOT + '/gb/nng4.map').read(); E = lambda k, *a: [k] + sum(a, [])
 v = lambda c: [ord(c)]; n = lambda k: num_toks(k)
 A, B, C = v('a'), v('b'), v('c'); add = lambda *x: x[0] if len(x) == 1 else E(ADD, add(*x[:-1]), x[-1]); mul = lambda *x: x[0] if len(x) == 1 else E(MUL, mul(*x[:-1]), x[-1])
 AC, MC = ['add_assoc', 'add_left_comm', 'add_comm'], ['mul_comm']

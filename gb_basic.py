@@ -1,5 +1,5 @@
 """assumption, contradiction, obtain: on real levels, and the rule that only automation costs the bonus."""
-import sys, os; sys.path.insert(0, '/home/claude/nng2')
+import sys, os; from paths import ROOT
 from debug_at import *
 from gb_have import *
 from gb_have import n

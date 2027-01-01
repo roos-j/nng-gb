@@ -1,5 +1,5 @@
 """specialize, clear (free of charge, also undone), simp_all, repeat rw, intros, not P as it is shown and copied, and assumption with quantifiers."""
-import os, sys, re; sys.path.insert(0, '/home/claude/nng2')
+import os, sys, re; from paths import ROOT
 os.environ['SHOP'] = '0x7FFF'
 from debug_at import *
 import drive2, gen

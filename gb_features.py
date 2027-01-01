@@ -1,6 +1,6 @@
 """Build 52: rw grows with the Tutorial, generalizing comes with its level, A runs and START adds inputs, rwa, the two windows of
 the proof view, coming in by the door, running."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from debug_at import *
 from PIL import Image
 import gb_maps as G

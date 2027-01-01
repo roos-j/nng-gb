@@ -1,5 +1,5 @@
 """Help inside the levels: told by the person of the world, complete, and hints bought in a talk. usage: gb_help.py [level ...]"""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from debug_at import *
 import npcs, gen
 from PIL import Image

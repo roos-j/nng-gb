@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Generate Game Boy data (levels, lemmas, tactics, texts in ROM banks, font) from NNG4 + replay."""
 import json, re, sys, zlib
-sys.path.insert(0, '/home/claude/nng2')
+from paths import ROOT, NNG4
 from eng import *
 import replay as RP
 from convert import convert
 from overrides import O
 
-OUT = '/home/claude/nng2/gb/'
+OUT = ROOT + '/gb/'
 SRC = RP.SRC
 LEVELS = RP.LEVELS
 WORLDS = RP.WORLDS
@@ -74,7 +74,7 @@ def split_rw(s):
     return re.sub(r'((?:repeat )?)rw \[([^\]]*)\]( at(?: (?:h\w*(?= ⊢)|h\w*|⊢))+)?', sub, s)
 
 # what the user changed in the text files (texts.py): key -> what it was, what it is now. The last word on every text
-EDITS = json.load(open('/home/claude/nng2/texts/edits.json'))
+EDITS = json.load(open(ROOT + '/texts/edits.json'))
 TEXT_LOG = {}       # key -> (as made here, as it goes into the game), in the game's order
 def final(key, s):
     if key in EDITS and EDITS[key]['old'] != s: raise SystemExit(f'the text under an edit has changed: {key} (texts/edits.json)')
@@ -90,7 +90,7 @@ def shaded(key, md, text):
 def T(key, md):
     return add_text(shaded(key, md, final(key, gbify(split_rw(apply_over(key, convert(md))) if key != 'D:TacticDoc:rw' else apply_over(key, convert(md))))))
 
-g = open('/home/claude/ext/nng4/src/Game.lean').read()
+g = open(NNG4 + '/Game.lean').read()
 m = re.search(r'^Introduction\s*\n?\s*"(.*?)"\s*\n\s*Info', g, re.S | re.M)
 TEXT_GAME = T('GAME', m.group(1).replace('\\"', '"'))
 
@@ -694,8 +694,8 @@ with open(OUT + 'font.c', 'w') as f:
         return out
     f.write('const uint8_t border_tiles[128] = {\n' + ''.join(','.join(map(str, enc2(g))) + ',\n' for g in border) + '};\n')
 
-json.dump({str(i): [STYLE[i], KEYLEM[i]] for i in STYLE}, open('/home/claude/nng2/style.json', 'w'))
-json.dump({str(k): v for k, v in SOLUTIONS.items()}, open('/home/claude/nng2/solutions.json', 'w'))
+json.dump({str(i): [STYLE[i], KEYLEM[i]] for i in STYLE}, open(ROOT + '/style.json', 'w'))
+json.dump({str(k): v for k, v in SOLUTIONS.items()}, open(ROOT + '/solutions.json', 'w'))
 print('texts', len(TEXTS), 'bytes', sum(len(t) for t in TEXTS), 'banks', len(banks), 'hints', len(hint_rows),
       'anchors', len(anchors), 'lemmas', len(lem_sorted), 'rombanks needed', NBANKS_USED)
 open(OUT + 'nbanks.txt', 'w').write(str(NBANKS_USED))

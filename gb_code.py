@@ -1,5 +1,5 @@
 """Real Lean code in the texts is small and complete with either font size; the lemma builder's "proves" gives quantifiers a free letter; Herr K."""
-import sys, os; sys.path.insert(0, '/home/claude/nng2')
+import sys, os; from paths import ROOT
 from debug_at import *
 import gen, font6
 from drive2 import enter_term

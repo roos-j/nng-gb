@@ -1,6 +1,6 @@
 """Random buttons in random levels: gb_monkey.py SEED SECONDS. After each burst: the state is well formed, the menu looks as it always does, the screen is the
 same after it, a draft brings it back, and the stack had 50 bytes left. Not part of the suite. OPTS 2 in debug_at.py is the small font."""
-import sys,os,random,time; sys.path.insert(0,'/home/claude/nng2')
+import sys,os,random,time; from paths import ROOT
 seed=int(sys.argv[1]); T=float(sys.argv[2]); R=random.Random(seed)
 import numpy as np, re
 from PIL import Image

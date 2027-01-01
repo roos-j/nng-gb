@@ -1,15 +1,15 @@
 """Files of older versions load: NGB3 (98 levels), NGB4, NGB5 and NGB7 (97 levels, "constructor" for sale) and NGB8 (102 levels; done 1 or 2) into NGBD; NGBA and NGBB (102 levels, one of them gone):
 scores, new coins, new prices."""
-import sys, re; sys.path.insert(0, '/home/claude/nng2')
+import sys, re; from paths import ROOT
 from pyboy import PyBoy
 from drive2 import GB
 import replay as RP
 from check_coins import diff as STAR, shop as PRICE, d as D
-src = open('/home/claude/nng2/gb/oldsave.h').read(); arr = lambda n: [int(x) for x in re.search(n + r'\[.*?\] = \{(.*?)\}', src)[1].split(',')]
+src = open(ROOT + '/gb/oldsave.h').read(); arr = lambda n: [int(x) for x in re.search(n + r'\[.*?\] = \{(.*?)\}', src)[1].split(',')]
 LV, HT, FIRST = arr('old_level'), arr('old_hint'), arr('old_first'); N, NH = 101, len(HT); FLT = 31; ok = True
 NEWHINTS = 177
 # all of them become NGBF (101 levels, 177 hints, 93 theorems) and then what files are now. Here what is read is brought back to NGBF: down()
-SRC = open('/home/claude/nng2/gb/convert.c').read(); HU = [int(x) for x in re.search(r'hint_up\[.*?\] = \{(.*?)\}', SRC)[1].split(',')]; NN = len(RP.LEVELS)
+SRC = open(ROOT + '/gb/convert.c').read(); HU = [int(x) for x in re.search(r'hint_up\[.*?\] = \{(.*?)\}', SRC)[1].split(',')]; NN = len(RP.LEVELS)
 UP = lambda i: i if i < 94 else i + 1 if i < 100 else 102
 HUP = lambda h: h if h < 138 else HU[h - 138]
 MUP = lambda k: 0 if not k else k + 1 if k < 6 else k + 2
@@ -25,7 +25,7 @@ def down(gb, slot=0):
     if w[2] == 10: w[3] = next(k for k in range(7) if UP(94 + k) - 94 == w[3])
     assert e[5] & 4, 'the Temple has something to do again'; e[5] &= ~4 if TEMPLE_DONE[0] else 255
     return r[:13] + [done[i] for i in F] + [coins[i] for i in F] + w + bits(hf, 23) + b[:4] + e[4:6], [best[i] for i in F] + b[4:]
-NHN = int(re.search(r'NHINTS (\d+)', open('/home/claude/nng2/gb/data.h').read())[1]); TEMPLE_DONE = [False]
+NHN = int(re.search(r'NHINTS (\d+)', open(ROOT + '/gb/data.h').read())[1]); TEMPLE_DONE = [False]
 # NGB8 to NGBB had 102 levels; what is gone is None. For NGBB: see INV
 NB = 102
 move = lambda v: v[:72] + v[73:]                          # up to NGBA: 71 mul_left_cancel, 72 (gone), 73 mul_right_eq_self
@@ -38,7 +38,7 @@ import gen; NEED = [gen.RETIRE[n] for n, _ in gen.lem_sorted if n not in ('not_p
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
 def run(ver, done, coins, spent, shop, hints=(), best=None, world=255, level=0):
-    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     data = [ord(c) for c in f'NGB{ver}OLD'] + [0] * 6 + done + coins + [0xFF, 0x0F, world, level, 0xFF, 0x07, spent & 255, spent >> 8] + ([shop & 255, shop >> 8] if ver > 3 else [])
     EXT = (NH + 7) // 8 + 97
     for slot in (0, 1):                 # the second one stays as it is while the first is written
@@ -60,7 +60,7 @@ def run(ver, done, coins, spent, shop, hints=(), best=None, world=255, level=0):
     sp = r[o + 6] + 256 * r[o + 7]
     return dict(magic=bytes(r[:4]), done=r[13:13 + N], coins=r[13 + N:o], world=r[o + 2], level=r[o + 3], spent=sp - 65536 * (sp > 32767), shop=r[o + 8] + 256 * r[o + 9],
                 hints=[h for h in range(NEWHINTS) if r[o + 10 + (h >> 3)] >> (h & 7) & 1], best=e[:N])
-PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in (lambda a: a[a.index('const Level levels'):].split('\n')[1:104])(open('/home/claude/nng2/gb/data.c').read())]; OLD = arr('old_diff')
+PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in (lambda a: a[a.index('const Level levels'):].split('\n')[1:104])(open(ROOT + '/gb/data.c').read())]; OLD = arr('old_diff')
 PAR = [PAR[UP(i)] for i in range(N)]; STAR = [STAR[UP(i)] for i in range(N)]
 def score(i, d, c): return 0 if not d else 100 if d == 2 else max(1, min(99, c * 10 // OLD[i]))
 def worth(i, d, c, b):
@@ -90,7 +90,7 @@ for ver, sh, sp in ((4, shop & 255, 0), (5, shop & 255, 1099), (7, shop, 1139)):
 # NGB8: the same places, only the values are new
 PB = PAR[:72] + [10] + PAR[72:]; d = [1 + (i % 2) for i in range(NB)]; c = [1 + i % 50 for i in range(NB)]; b = [max(1, PB[i] - i % 3) for i in range(NB)]; b[7] |= 0x80; m_ = 0x07FF | 0x3000
 def run8():
-    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     data = [ord(ch) for ch in 'NGB8OLD'] + [0] * 6 + d + c + [0xFF, 0x0F, 255, 0, m_ & 255, m_ >> 8, 9, 1, 0x05, 0x02] + [0x81] + [0] * 22
     for i, v in enumerate(data): m[0, 0xA010 + i] = v
     for i, v in enumerate(b): m[0, 0xA310 + i] = v
@@ -106,7 +106,7 @@ check('NGB8: scores, coins, best steps', x['magic'] == b'NGBG' and x['done'] == 
 check('  spent', x['spent'] == min(sum(want) + 30, spent_of(NS(0x205), [0, 7], 1)), x['spent'])
 # NGBA and NGBB: the last levels of Advanced Multiplication World, hints, the library's marks
 def run10(ver, level, hints, away, spent=100):
-    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     bits = lambda bs, n: [sum(1 << (b & 7) for b in bs if b >> 3 == k) for k in range(n)]
     mv, ht, mk, lost = (move, HTA, MA, 72) if ver == 'A' else (moveb, HTB, MB, 73)
     d = list(range(1, 80)) + [100] * 23; d[85] = d[95] = d[2] = 0; c = [k % 50 for k in range(NB)]; b = [k + 1 for k in range(NB)]; ab = bits(away, 18)
@@ -134,7 +134,7 @@ def run10(ver, level, hints, away, spent=100):
 for ver, H, W in (('A', [0, 97, 98, 101, 102, 105, 106, 115, 116, 118, 182], [3, 25, 26, 32, 93, 94, 128, 139, 140]), ('B', [97, 98, 99, 100, 103, 104, 107, 108, 180], [26, 28, 29, 31, 32, 33, 127, 140])):
     for lv in (7, 8, 9, 10): run10(ver, lv, H if lv % 2 else H[::2], W if lv < 9 else [27], 100 if lv < 10 else 7)
 # ---- NGBF itself: everything it can hold comes over
-gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
 import random; R = random.Random(5); d = [R.choice([0, 50, 100]) for _ in range(101)]; c = [R.randrange(30) for _ in range(101)]; b = [R.randrange(1, 90) for _ in range(101)]
 hb = [R.randrange(256) for _ in range(22)] + [1]; ab = [R.randrange(256) for _ in range(18)]; ab[17] &= 0x7F                       # (the large font)
 data = [ord(x) for x in 'NGBFOLD'] + [0] * 5 + [0x15] + d + c + [0xFF, 0x0F, 10, 6, 0xFF, 0x7F, 200, 1, 5, 2] + hb + ab[:4] + [0, 0xF8]

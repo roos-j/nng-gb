@@ -1,6 +1,6 @@
 """The people of the worlds and the dog: every page they say, read off the screen; nobody in the house ever
 moves diagonally, and the dog's coins."""
-import sys, os, random; sys.path.insert(0, '/home/claude/nng2')
+import sys, os, random; from paths import ROOT
 import gb_maps as G, gen_npcs as T
 from gb_maps import *
 from gen import enc
@@ -9,7 +9,7 @@ def check(name, c, info=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else info, flush=True)
 FLT = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
 def start(ws, last=255, met=0, flt=None):
-    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'NPC'] + [0] * 6 + [int(l['world'] in ws if flt is None or i != FLT else flt) for i, l in enumerate(RP.LEVELS)] + [5] * N + [0xFF, 0x0F, last, 0, met & 255, met >> 8 | (0x80 if last == 3 else 0), 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): gb.p.memory[0, 0xA010 + i] = b
     gb.tick(90)
@@ -82,7 +82,7 @@ def wallet(gb): return int(gb.hud()[1].split('\t')[0].split()[1])
 PRICE = int(T.PRICE)
 spent = lambda gb: gb.p.memory[0, 0xA010 + 13 + 2 * N + 6] | gb.p.memory[0, 0xA010 + 13 + 2 * N + 7] << 8      # (in front of him the bottom line has no coins)
 def at_crossing(ws, coins=5, revealed=0x7FF, spent=0):
-    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'NPC'] + [0] * 6 + [1 if l['world'] in ws and l['title'] != "Fermat's Last Theorem" else 0 for l in RP.LEVELS] + [coins] * N + [revealed & 255, revealed >> 8, 255, 0, 0, 0, spent & 255, spent >> 8, 0] + [0] * 24
     for i, b in enumerate(data): gb.p.memory[0, 0xA010 + i] = b
     gb.tick(90)

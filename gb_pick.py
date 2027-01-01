@@ -1,6 +1,6 @@
 """SELECT on a tactic: its help page; numbers from 10 on, digit by digit; the name of a new fact in the steps. The lemma list on the screen: left and right are quick ways through it, SELECT turns the arrow, SELECT held
 opens the help page."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from debug_at import *
 ok = True
 def check(name, c, x=''):

@@ -1,5 +1,5 @@
 """The screen after a level says everything once; decide fails when it cannot settle the goal."""
-import sys, os; sys.path.insert(0, '/home/claude/nng2')
+import sys, os; from paths import ROOT
 from debug_at import *
 ok = True
 def check(name, c, gb):

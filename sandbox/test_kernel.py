@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import ROOT
 from sandbox.expr import *
 from sandbox import level as L
 from sandbox.kernel import Env, TypeChecker, KernelError

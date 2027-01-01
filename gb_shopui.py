@@ -1,11 +1,11 @@
 """The shop: Alfons, locks, buying, saving."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from pyboy import PyBoy
 import replay as RP
 from drive2 import GB
 
 gb = GB.__new__(GB)
-gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
 m = gb.p.memory
 N = len(RP.LEVELS)
 done = [0 if l['world'] in (4, 10) else 1 for l in RP.LEVELS]          # Implication not finished, nor the Temple
@@ -23,7 +23,7 @@ def check(name, c):
     print(('PASS ' if c else 'FAIL ') + name)
     if not c: ok = False; print('\n'.join(gb.text()))
 import gen_npcs as T, re
-LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open('/home/claude/nng2/gb/npc.c').read(), re.S)[1], re.M)
+LINES = re.findall(r'^    "(.*?)",?$', re.search(r'kline\[\] = \{(.*?)\};', open(ROOT + '/gb/npc.c').read(), re.S)[1], re.M)
 from check_coins import diff, flt, earn, cost, shop as PRICE
 NT = 16; OWNED, SOLD, TEASE, SECRET = 3, 4, 4 + NT, 4 + 2 * NT
 assert len(LINES) == 5 + 2 * NT
@@ -77,7 +77,7 @@ gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 11)
 check('paid', gb.has(str(5 * N - PRICE[11])) and not gb.has('A:buy') and not gb.has('Yours'))
 gb.press('a', 20); says('asked about what is his', OWNED); check('  and nothing happens', gb.has(str(5 * N - PRICE[11])))
 to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(5 * N - PRICE[11] - PRICE[9])))
-SV = int(re.search(r'([0-9A-F]{8})\s+_sv\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF; SP = SV + 13 + 2 * N + 6; m[SP], m[SP + 1] = 164, 1
+SV = int(re.search(r'([0-9A-F]{8})\s+_sv\b', open(ROOT + '/gb/nng4.map').read())[1], 16) & 0xFFFF; SP = SV + 13 + 2 * N + 6; m[SP], m[SP + 1] = 164, 1
 to(3); gb.press('a', 200); gb.press('a', 100); check('ring (150) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL')); m[SP], m[SP + 1] = PRICE[11] + PRICE[9], 0
 off = 0xA000 + 16 + 13 + 2 * N + 8
 check('saved: both shop bytes and spent', m[0, off] == 0 and m[0, off + 1] == 0x0A and m[0, off - 2] + 256 * m[0, off - 1] == PRICE[11] + PRICE[9] and m[0, 0xA013] == ord('G'))
@@ -85,7 +85,7 @@ gb.press('b', 250); check('out on the map', 'Tactic shop' in gb.hud()[0])
 gb.press('a', 160); says('second visit', 1)
 gb.shot('/tmp/allist.png')
 # everything: perfect proofs of all levels but Fermat pay for the whole shop, the sandbox and all hints, claude last
-gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
 bonus = [0] * N; need = cost - earn          # so many coins from steps under par
 for i in range(N):
     if i != flt and need > 0: bonus[i] = min(need, 5 * 4); need -= bonus[i]

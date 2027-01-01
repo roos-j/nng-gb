@@ -1,5 +1,6 @@
+from paths import NNG4, ROOT
 import re, json, os, sys
-BASE = '/home/claude/ext/nng4/src/Game/Levels'
+BASE = NNG4 + '/Game/Levels'
 WORLDS = ['Tutorial','Addition','Multiplication','Power','Implication','AdvAddition','LessOrEqual','AdvMultiplication','Algorithm']
 def strlit(s, i):
     # s[i] == '"'; return (string, end)
@@ -41,7 +42,7 @@ for w in WORLDS:
     lv = [parse(f'{BASE}/{w}/{f}.lean') for f in imps]
     lv.sort(key=lambda x: x['level'])
     out.append({'world': w, 'title': wt, 'intro': wi, 'levels': lv})
-json.dump(out, open('/home/claude/nng2/nng4.json','w'), indent=1)
+json.dump(out, open(ROOT + '/nng4.json','w'), indent=1)
 for w in out:
     print('##', w['world'], w['title'], len(w['levels']))
     for l in w['levels']:

@@ -1,3 +1,4 @@
+-- From NNG4 (Apache 2.0), modified for nng-gb.
 import Game.Levels.AdvAddition.L01add_right_cancel
 import Game.Levels.AdvAddition.L02add_left_cancel
 import Game.Levels.AdvAddition.L03add_left_eq_self

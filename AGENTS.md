@@ -31,7 +31,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 ## Layout
 
 - `gb/` Game Boy sources (GBDK-2020, MBC5 1 MB). `gb/build.sh` builds `gb/nng4.gb`. `gb/sb/` is the Lean sandbox.
-- `minigames/` a test ROM of its own with eight minigames (not part of the game): `build.sh` runs `gen.py` (goals, statements, pictures) and builds `minigames.gb`; `test.py [folder]` plays all of them.
+- `paths.py` says where the project and its two checkouts are (`ext/nng4`, `ext/binjgb`, not in git; or NNG4 and BINJGB in the environment). No absolute path anywhere. GBDK-2020 is on the PATH.
 - `gen.py` generates `gb/data.*`, texts, hints and style tables from the extracted game; `extract2.py` reads the
   NNG4 Lean sources (an NNG4 checkout outside this repo); `newworlds/mk.py` writes our level files into it: Divisibility, Temple of Primes and
   what is new or changed in the original worlds; `levels_src/` holds copies of them. `drafts/` holds levels that are not in the game yet (Root World). All of them must compile in real Lean 4 with the
@@ -57,7 +57,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - People: `gen_npcs.py` holds each world's inhabitant (name, voice, what they say) and `art/people.py` their pictures and the
   dog's; the talk panel is `gb/npc.c`, the dog (Little Fermat) is in `gb/rooms.c`. Who they are, their manner and all their lines: `npcs.py`. An entry is
   (name, voice, three hints, special line or None, anecdote or None; Herr K. has sets, of which he says any one line); the anecdote (TALK_DONE) replaces the hints once the world is complete.
-  Names are short and not those of real people*****************************************; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
+  Names are short and not those of real people; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
 - `gb/build.sh` compiles only what changed (objects in `gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `gb/common.c`, `hud_draw` and
   `win_slide` in `gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
@@ -188,10 +188,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 - A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
-- `web/`: browser player template; `web/build_web.py` embeds the ROM into `index.html`.
-
-## Tests
-
+- `web/`: the browser version: `template.html`, fonts, licences; `web/build_web.py` puts the ROM and binjgb into `docs/index.html`, which GitHub Pages serves. Run it for every release. `docs/screenshots/` are the README's pictures.
 - `python3 debug_at.py` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.

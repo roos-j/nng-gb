@@ -1,5 +1,5 @@
 """The sandbox's file manager: folders of the user's own, moving, renaming, deleting, and the files of builds up to 73 (no folders) taken over."""
-import sys, os; sys.path.insert(0, '/home/claude/nng2')
+import sys, os; from paths import ROOT
 from gb_maps import *
 from sandbox import gen_sbfiles as SF
 ok = True
@@ -20,7 +20,7 @@ def as_before(data):
     return bytes(out) + bytes(data[i:])
 def sandbox(files=(), magic='F'):
     """the file manager; files: (name, bytes) as an old build left them"""
-    gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', '/home/claude/nng2/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', ROOT + '/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'SB\0'] + [0] * 6 + [1] * N + [5] * N + [0xFF, 0x0F, 255, 0, 0xFF, 0x7F, 0, 0, 0] + [0] * 24
     for i, b in enumerate(data): m[0, 0xA010 + i] = b
     if files and magic in 'GH':                           # as build 74 left them, and as this one does

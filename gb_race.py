@@ -2,9 +2,9 @@
 1. between the two halves of an address that the interrupts read (title_tab, vw_next), in every place that writes one, and when the kind of raster table changes
 2. between reading bar_at and writing bar_end (results.c)
 3. at random places while levels are entered and played: seconds as the argument, default 60. NNG_ROM: another ROM (with the same map file)"""
-import sys, os, io, random, time; sys.path.insert(0, '/home/claude/nng2')
+import sys, os, io, random, time; from paths import ROOT
 from debug_at import *
-ROM = os.environ.get('NNG_ROM', '/home/claude/nng2/gb/nng4.gb'); MAP = '/home/claude/nng2/gb/nng4.map'; d = open(ROM, 'rb').read(); ok = True
+ROM = os.environ.get('NNG_ROM', ROOT + '/gb/nng4.gb'); MAP = ROOT + '/gb/nng4.map'; d = open(ROM, 'rb').read(); ok = True
 S = {n: drive2.sym(n) for n in ('title_ta', 'vw_next', 'split_on', 'bar_at', 'bar_end', 'sys_time', 'snd_lock')}
 lohi = lambda a: bytes([a & 255, a >> 8])
 def find(p): return [(i >> 14, (0x4000 if i >> 14 else 0) + (i & 0x3FFF)) for i in range(len(d)) if d.startswith(p, i)]

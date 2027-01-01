@@ -1,12 +1,12 @@
 """Drafts: every level up to its last step, left and entered again: all goals, steps, style and the log are as before, undo goes all the way back, and the proof
 can be finished. Then what is found by exact? and apply?, repeat, simp, clear; restarting; three files; a full bank; damaged memory; steps that do something else now."""
-import os, sys, re; sys.path.insert(0, '/home/claude/nng2')
+import os, sys, re; from paths import ROOT
 from debug_at import *
 import drive2, struct
 from eng import tlen
-src = open('/home/claude/nng2/gb/engine.h').read(); C = lambda n: int(re.search(r'#define ' + n + r' (\w+)', src)[1], 0)
+src = open(ROOT + '/gb/engine.h').read(); C = lambda n: int(re.search(r'#define ' + n + r' (\w+)', src)[1], 0)
 ML, MAXH, MAXG, MAXV, WG = map(C, ('ML', 'MAXH', 'MAXG', 'MAXV', 'WG_ADDR')); SIZE = ML + 1 + MAXV + 1 + MAXH * (4 + ML)
-MAP = open('/home/claude/nng2/gb/nng4.map').read(); sym = lambda n: int(re.search(r'([0-9A-F]{8})\s+_' + n + r'\b', MAP)[1], 16) & 0xFFFF
+MAP = open(ROOT + '/gb/nng4.map').read(); sym = lambda n: int(re.search(r'([0-9A-F]{8})\s+_' + n + r'\b', MAP)[1], 16) & 0xFFFF
 MM = drive2.VW['MM'] + 1280; FEAT = MM + 1 + SIZE; STEPS = sym('proof_st'); B = 1            # the bank of the drafts
 def goals(gb):
     m = gb.p.memory; out = []

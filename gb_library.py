@@ -1,5 +1,5 @@
 """The library's long files in the sandbox's editor: every one is one file there, and scrolling through it, down and up, shows each line once and without a jump, though only three pieces are loaded at a time."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 import gb_folders as F
 from sandbox import gen_sbfiles as SF
 check = F.check; T = []

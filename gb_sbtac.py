@@ -1,6 +1,6 @@
 """The sandbox's tactics on the Game Boy against the reference in Python: a file of small proofs, good and bad ones; the same ones must fail. Then "Check theorem",
 which believes what stands before the cursor, and a level's file, changed and saved."""
-import sys, re; sys.path.insert(0, '/home/claude/nng2')
+import sys, re; from paths import ROOT
 import gb_folders as F, gb_sandbox as SB
 from gb_folders import check
 from sandbox import gen_sbfiles as SF, run, syntax as S, tokens as TK

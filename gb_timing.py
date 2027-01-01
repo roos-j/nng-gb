@@ -1,9 +1,9 @@
 """Player-facing waits, in frames (60 per second). usage: gb_timing.py [rom map]"""
-import re, sys; sys.path.insert(0, '/home/claude/nng2')
+import re, sys; from paths import ROOT
 from pyboy import PyBoy
 import replay as RP, drive2
 from drive2 import GB
-ROM, MAP = (sys.argv[1:3] + ['/home/claude/nng2/gb/nng4.gb', '/home/claude/nng2/gb/nng4.map'][len(sys.argv[1:3]):])
+ROM, MAP = (sys.argv[1:3] + [ROOT + '/gb/nng4.gb', ROOT + '/gb/nng4.map'][len(sys.argv[1:3]):])
 SPLIT = int(re.search(r'([0-9A-F]{8})\s+_split_on\b', open(MAP).read()).group(1), 16)
 N = len(RP.LEVELS)
 def boot(done, last_world=255, last_level=0):

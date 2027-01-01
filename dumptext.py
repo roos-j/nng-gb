@@ -1,11 +1,11 @@
 import json, sys, re
-sys.path.insert(0, '/home/claude/nng2')
+from paths import ROOT, NNG4
 from convert import convert
 from replay import LEVELS, WORLDS, run_level
-SRC = json.load(open('/home/claude/nng2/nng4full.json'))
+SRC = json.load(open(ROOT + '/nng4full.json'))
 def texts():
     out = {}
-    g = open('/home/claude/ext/nng4/src/Game.lean').read()
+    g = open(NNG4 + '/Game.lean').read()
     m = re.search(r'^Introduction\s*\n?\s*"(.*?)"\s*\n\s*Info', g, re.S | re.M)
     out['GAME'] = convert(m.group(1).replace('\\"', '"'))
     for wi, w in enumerate(SRC['worlds']):

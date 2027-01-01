@@ -1,9 +1,9 @@
 """The proof engine on the Game Boy against the same C code on this machine: compare.py SEED N. fuzz.c makes N random states and steps (run.sh must have run once), each is
 carried out in the emulator by a call into the ROM, and result and state must be the same. It finds what the compiler for the Game Boy gets wrong."""
-import sys,os,re,subprocess,time; sys.path.insert(0,'/home/claude/nng2'); os.chdir('/home/claude/nng2')
+import sys,os,re,subprocess,time; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))))); from paths import ROOT; os.chdir(ROOT)
 seed=sys.argv[1]; N=sys.argv[2]; T=os.environ.get('TMPDIR','/tmp')+'/nng_engine_fuzz'
 def host():
-    s=open('/home/claude/nng2/fuzz/engine/fuzz.c').read()
+    s=open(ROOT + '/fuzz/engine/fuzz.c').read()
     i=s.index('static int act('); j=s.index('int main(',i); a=s[i:j]
     def w(m):
         # balanced args
@@ -33,7 +33,7 @@ def host():
     s=s.replace("int r=act(a,seed); State s1=st;","""fn_[0]=0; int r=act(a,seed); State s1=st; if(fn_[0]&&fn_[0]){ static FILE*O; if(!O)O=fopen(getenv("OUT"),"wb"); fwrite(fn_,24,1,O);fputc(an_,O);fwrite(av_,3,1,O);fputc(am_,O);fwrite(ab_,60,1,O);fwrite(&s0.g[0],sizeof(Goal),1,O);fwrite(&t0,sizeof(TermTree),1,O);fputc(r,O);fputc(s1.ng,O);fwrite(&s1.g[0],sizeof(Goal),MAXG,O);} """)
     s=s.replace("bad<12","bad<99999999")
     open(T+'/fz.c','w').write(s)
-    G='/home/claude/nng2/gb'; H='/home/claude/nng2/fuzz/engine'
+    G=ROOT + '/gb'; H=ROOT + '/fuzz/engine'
     subprocess.check_call(f'gcc -funsigned-char -w -I{H} -I{G} -O2 -o {T}/fz {T}/fz.c {G}/engine.c {G}/elab.c {G}/util.c {G}/msgs.c {G}/data.c {T}/shopf.c',shell=True)
 host()
 from gb_draft import *

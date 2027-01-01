@@ -1,6 +1,6 @@
 """Sandbox regression: positive files must have no errors; negative.lean must reject each declaration."""
 import sys, os
-sys.path.insert(0, '/home/claude/nng2'); sys.setrecursionlimit(20000)
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))))); from paths import ROOT; sys.setrecursionlimit(20000)
 from sandbox.run import session
 here = os.path.dirname(os.path.abspath(__file__))
 ok = True

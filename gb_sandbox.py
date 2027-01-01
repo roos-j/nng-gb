@@ -1,6 +1,6 @@
 """Every example of the sandbox is checked on the Game Boy: no error, and the same messages as from the reference in Python (sandbox/run.py).
 gb_sandbox.py NAME...: only these. The worlds of the folder Levels take some minutes each: gb_sandbox.py Levels, or their names."""
-import sys, re; sys.path.insert(0, '/home/claude/nng2')
+import sys, re; from paths import ROOT
 import gb_folders as F
 from sandbox import gen_sbfiles as SF, run
 def messages(gb):

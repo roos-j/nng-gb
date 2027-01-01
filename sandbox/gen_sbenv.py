@@ -3,7 +3,7 @@
 Node format (8 bytes): byte0 = tag | binfo<<5 | small<<7, byte1 = lbr | hasfv<<7, then a, b, c (uint16 LE).
 ROM node ids are 0x8000 | index; 0xFFFF is the empty list."""
 import sys, os, struct
-sys.path.insert(0, '/home/claude/nng2'); sys.setrecursionlimit(20000)
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import ROOT; sys.setrecursionlimit(20000)
 from sandbox.run import session
 from sandbox import expr as E, level as L
 
@@ -229,7 +229,7 @@ if __name__ == '__main__':
         MODULE_ENDS.append(len(s.env.decls))
     errs = [m for m in s.messages if m[0] == 'error']
     assert not errs, errs
-    out = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/nng2/gb/sb'
+    out = sys.argv[1] if len(sys.argv) > 1 else ROOT + '/gb/sb'
     os.makedirs(out, exist_ok=True)
     ex, info, files = export(s.env, os.path.join(out, 'sbenv.c'), os.path.join(out, 'sbenv.h'), s)
     print('nodes', len(ex.nodes), 'names', len(ex.names), 'decls', len(s.env.decls), 'banks', [(f[0], f[1], len(f[2])) for f in files])

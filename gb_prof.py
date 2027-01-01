@@ -1,5 +1,5 @@
 """Timeline of a wait: the frame (and cycle) at which chosen functions are entered. gb_prof.py boot|world|level|play"""
-import sys, re; sys.path.insert(0,'/home/claude/nng2')
+import sys, re; from paths import ROOT
 what = sys.argv[1]; sys.argv = sys.argv[:1]
 import gb_timing as G
 syms = {}

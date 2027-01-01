@@ -1,7 +1,7 @@
 """Built-in sandbox files (token streams) for the Game Boy ROM: the library modules plus examples.
 Also writes the test-ROM data (gb/sb/sbtestdata.c) with the regression files."""
 import sys, os
-sys.path.insert(0, '/home/claude/nng2')
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))); from paths import ROOT
 from sandbox import syntax as S, tokens as TK
 
 HERE = os.path.dirname(os.path.abspath(__file__))

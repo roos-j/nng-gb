@@ -1,3 +1,4 @@
+-- From NNG4 (Apache 2.0), modified for nng-gb.
 
 import Game.Levels.LessOrEqual.L01le_refl
 import Game.Levels.LessOrEqual.L02zero_le

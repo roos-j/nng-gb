@@ -1,5 +1,5 @@
 """The title screen, frame by frame against the picture that gen_title.py's data describe: every strip in its place, no frame dropped, whatever the music does."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 import numpy as np
 from debug_at import *
 import gen_title as G
@@ -22,7 +22,7 @@ def want(t):
                 v = spr[c // 2][r, q]
                 if v and 0 <= Y - 16 + r < 144 and 0 <= X - 8 + q < 160: p[Y - 16 + r, X - 8 + q] = (0, 0, 2, 3)[v]
     return p
-gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
 def frame(): gb.p.tick(1, True); return 3 - np.digitize(gb.p.screen.ndarray[:, :, 0], [42, 127, 212])
 for _ in range(400):
     a = frame()
@@ -33,7 +33,7 @@ for t in range(1, N):
     if d.any(): bad.append((t, int(d.sum()), int(np.where(d.any(1))[0][0]), int(np.where(d.any(1))[0][-1])))
 check(f'{N} frames as they should be', not bad, (len(bad), bad[:8]))
 # START during the film: on to the finished title; the next one goes on
-g2 = GB.__new__(GB); g2.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); g2.p.set_emulation_speed(0); g0, gb = gb, g2
+g2 = GB.__new__(GB); g2.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); g2.p.set_emulation_speed(0); g0, gb = gb, g2
 for _ in range(400):
     a = frame()
     if (a != want(0)).mean() < .01: break

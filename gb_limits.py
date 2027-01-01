@@ -1,6 +1,6 @@
 """The limits: ten hypotheses, five goals, 64 steps of undo, a log longer than that, more than 255 steps; "have ... := by" and its indented steps;
 the first screen of a level comes in without a wrong picture."""
-import os, sys; sys.path.insert(0, '/home/claude/nng2')
+import os, sys; from paths import ROOT
 from debug_at import *
 import drive2, numpy as np
 ok = True

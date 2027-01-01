@@ -68,11 +68,13 @@ void wait_release(void) { while (joy_now) wait_vbl_done(); joy_new = 0; }
 void snd_tick(void); void p_music(uint8_t id); void p_jingle(uint8_t id); void p_sfx(uint8_t id); void p_init(void); uint8_t p_busy(void);
 uint16_t talk_pitch;
 volatile uint8_t snd_lock;             /* the player is at work */
+extern volatile uint8_t split_on; static void vbl_split(void);
 static void snd_isr(void) {
     {
         uint8_t k = joypad();
         joy_new |= k & ~joy_now; joy_now = k;
     }
+    if (split_on == 3) vbl_split();      /* a level begins, and its music: the tick takes so long that the picture's first lines would be over */
     /* SWITCH_ROM writes _current_bank before the MBC, so restoring it here is always right */
     if (snd_lock) return;
     snd_lock = 1;
@@ -172,10 +174,11 @@ static void vbl_split(void) {
         tp += 2; LYC_REG = tp[0];
     } else vw_cur = 0;
 }
+static void vbl_late(void) { if (split_on != 3) vbl_split(); }
 void split_init(void) {
     CRITICAL {
         LYC_REG = 119; STAT_REG = 0x40;
-        add_LCD(lcd_isr); add_VBL(vbl_split);
+        add_LCD(lcd_isr); add_VBL(vbl_late);
     }
     set_interrupts(VBL_IFLAG | LCD_IFLAG);
 }

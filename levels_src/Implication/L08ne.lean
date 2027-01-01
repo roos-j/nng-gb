@@ -1,3 +1,4 @@
+-- From NNG4 (Apache 2.0), modified for nng-gb.
 import Game.Levels.Implication.L07intro2
 
 World "Implication"

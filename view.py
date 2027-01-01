@@ -1,5 +1,6 @@
+from paths import ROOT
 import json, sys
-d = json.load(open('/home/claude/nng2/nng4full.json'))
+d = json.load(open(ROOT + '/nng4full.json'))
 w = [x for x in d['worlds'] if x['world'] == sys.argv[1]][0]
 lv = sys.argv[2:] 
 if not lv: print('WORLD INTRO:', w['intro'])

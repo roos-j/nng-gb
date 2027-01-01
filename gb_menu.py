@@ -1,5 +1,5 @@
 """The menu over the world map, the settings (music, small font, no animations), new tactics in the shop, the shop's list."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from debug_at import *
 from drive2 import sym
 from PIL import Image

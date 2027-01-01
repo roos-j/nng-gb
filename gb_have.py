@@ -1,5 +1,5 @@
 """The statement builder of have / by_cases: every symbol, quantifiers, deleting, the brackets, and proofs with it."""
-import sys; sys.path.insert(0, '/home/claude/nng2')
+import sys; from paths import ROOT
 from debug_at import *
 from drive2 import *
 import eng
@@ -102,7 +102,7 @@ if __name__ == '__main__':
     def light():
         """the part shown light on dark"""
         g = gb.p.memory; k = MM + 0x500 + State + 0; s = ''.join(chr(g[k + i]) if g[k + i] & 128 else '\0' for i in range(g[drive2.sym('pbl')])); return ''.join(drive2.GLY.get(ord(c) & 127, chr(ord(c) & 127)) for c in s if c != '\0')
-    MM = int(__import__('re').search(r'(\w{8})\s+_MM\s', open('/home/claude/nng2/gb/nng4.map').read())[1], 16); State = 1 + 48 + 1 + 10 + 1 + 10 * 52 + 4 + 1
+    MM = int(__import__('re').search(r'(\w{8})\s+_MM\s', open(ROOT + '/gb/nng4.map').read())[1], 16); State = 1 + 48 + 1 + 10 + 1 + 10 * 52 + 4 + 1
     for i, ks in pieces(e):
         for k in ks: gb.press(k, 12)
         want = squash(eng.show(e, i) if False else eng.show(e[i:i + tlen(e, i)])); got = squash(light()).strip('()'); par = i

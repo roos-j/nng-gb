@@ -1,7 +1,7 @@
 """Stack depth: the free memory below the stack is painted, then demanding levels, tactics and screens are run."""
-import os, re, sys; sys.path.insert(0, '/home/claude/nng2')
+import os, re, sys; from paths import ROOT
 from debug_at import *
-HEAP = int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b', open('/home/claude/nng2/gb/nng4.map').read()).group(1), 16)
+HEAP = int(re.search(r'([0-9A-F]{8})\s+s__HEAP\b', open(ROOT + '/gb/nng4.map').read()).group(1), 16)
 worst = 0xE000
 def paint(gb):
     sp = gb.p.register_file.SP
@@ -45,4 +45,4 @@ for nm, t in (('17 times not', chain(NOT, 17, [EQ, ord('a'), ZERO])), ('and/or n
         if tac == 'norm_num': gb.press('a', 200)
         assert gb.has('A:tactic') or gb.has('LEVEL CLEAR'), gb.text()
         note(gb, f'{nm}: {tac}')
-print('ALL OK' if worst - HEAP > 60 else 'SOME FAILED: less than 60 bytes left')
+print('ALL OK' if worst - HEAP >= 60 else 'SOME FAILED: less than 60 bytes left')

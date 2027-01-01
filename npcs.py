@@ -1,8 +1,9 @@
 """The people of the game: who they are and what they say. gen_npcs.py turns this into gb/npcdata.c and gb/npclines.c.
 Each has a voice of their own, in whole sentences. They hint and do not lecture, and never repeat what the level says; what they
 teach must stay correct."""
+from paths import ROOT
 import re
-_sv = open('/home/claude/nng2/gb/save.h').read()
+_sv = open(ROOT + '/gb/save.h').read()
 SANDBOX = re.search(r'#define SB_PRICE (\d+)', _sv)[1]
 HINT = '##'          # the price depends on how many hints one has bought in the level: npc_offer() puts it in
 # name; pitch of the voice; three talks about the world (a list: several pages); a special talk or None; once the world is complete

@@ -1,5 +1,5 @@
 """Let's-go pose, per-coin countdown, world themes and boss music, walking through bends on the world map."""
-import os, sys; sys.path.insert(0, '/home/claude/nng2')
+import os, sys; from paths import ROOT
 from debug_at import *
 from pyboy import PyBoy
 ok = True
@@ -13,7 +13,7 @@ def check(name, c, gb=None):
 def tiles(gb, n0, n):
     return [gb.p.memory[0x8000 + n0 * 16 + i] for i in range(n * 16)]
 import re
-_map = open('/home/claude/nng2/gb/nng4.map').read()
+_map = open(ROOT + '/gb/nng4.map').read()
 NOW, SG = (int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', _map).group(1), 16) & 0xFFFF for n in ('_song_now', '_sg'))
 SONGS = int(re.search(r'([0-9A-F]{8})\s+_songs\b', _map).group(1), 16) & 0xFFFF
 import gen_music
@@ -26,7 +26,7 @@ def song(gb):
 # ---- world map: walk through the bend after Addition (j1 has one way on until Implication shows)
 def boot(done, last_world=255):
     gb = GB.__new__(GB)
-    gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
+    gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     m = gb.p.memory
     N = len(RP.LEVELS)
     data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'MAP'] + [0] * 6 + done + [5] * N + [0xFF, 0x0F, last_world, 0, 0xFF, 0x8F, 0, 0, 0] + [0] * 24
@@ -51,7 +51,7 @@ g2 = boot(done2, last_world=6)
 check('starts at Inequality', 'Inequality' in g2.hud()[0], g2)
 g2.press('right', 400); check('stops beside Gregor', g2.hud()[0] == 'Gregor', g2); g2.press('right', 400)
 check('walks on to Adv. Multiplication', 'Multiplication' in g2.hud()[0], g2)
-o = int(__import__('re').search(r'([0-9A-F]{8})\s+_sv\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) + 13 + 2 * len(done2) + 10 + 23 + 5; g2.p.memory[o] |= 0x80      # (Gregor has run after him already: gb_visit.py)
+o = int(__import__('re').search(r'([0-9A-F]{8})\s+_sv\b', open(ROOT + '/gb/nng4.map').read())[1], 16) + 13 + 2 * len(done2) + 10 + 23 + 5; g2.p.memory[o] |= 0x80      # (Gregor has run after him already: gb_visit.py)
 g2.press('right', 700)
 check('...and on through the bend to Divisibility', 'Divisibility' in g2.hud()[0], g2)
 gb = boot(done, last_world=2)
@@ -66,7 +66,7 @@ walk = tiles(gb, 0, 4)
 gb.press('a', 8)
 pose = tiles(gb, 0, 4); check('  the music climbs up to it', song(gb).startswith('jingle'), gb)
 check("let's go pose shown", pose != walk, gb)
-gb.shot('/home/claude/nng2/shots/lets_go.png')
+gb.shot(ROOT + '/shots/lets_go.png')
 gb.tick(300); check('in a level: the battle', song(gb) == 'battle', gb); gb.press('select', 60); check('  also while reading the help', song(gb) == 'battle', gb); gb.press('b', 60)
 # ---- every room has a tune
 gb = boot([1 if l['world'] == 0 else 0 for l in RP.LEVELS])
@@ -107,7 +107,7 @@ pairs = [tuple(int(x) for x in n.rstrip('?¢').rstrip().replace(' ', '').split('
 check('each step moves one coin across', all(a + b == pairs[0][0] + pairs[0][1] for a, b in pairs) and
       all(p2[1] == p1[1] - 1 for p1, p2 in zip(pairs, pairs[1:])), gb)
 check('"+ 0" disappears at the end', '+' not in nums[-1], gb)
-gb.shot('/home/claude/nng2/shots/coins_countdown.png')
+gb.shot(ROOT + '/shots/coins_countdown.png')
 gb.tick(200); check('the victory theme with the results', song(gb) == 'victory', gb)
 gb.press('a', 200); check("the world's tune afterwards", song(gb) == 'addition', gb)
 print('ALL OK' if ok else 'SOME FAILED')

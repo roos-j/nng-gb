@@ -1,3 +1,4 @@
+-- From NNG4 (Apache 2.0), modified for nng-gb.
 import Game.Metadata
 import Game.MyNat.Addition
 import Game.Levels.Tutorial.L07add_succ

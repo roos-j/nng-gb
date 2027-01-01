@@ -1,6 +1,6 @@
 """What no later world needs is put away when a complete world is left for the first time: silently, once, not for worlds that were complete before
 (older files catch up when they are read). Ring is for sale when Power World is left, Fermat's Last Theorem or not."""
-import sys, re; sys.path.insert(0, '/home/claude/nng2')
+import sys, re; from paths import ROOT
 from pyboy import PyBoy
 from drive2 import GB, sym
 import replay as RP, gen
@@ -8,12 +8,12 @@ N = len(RP.LEVELS); W = [l['world'] for l in RP.LEVELS]; FLT = 31; ok = True
 names = [n for n, _ in gen.lem_sorted]; TACS = gen.GB_TACTICS + gen.SHOP_TACTICS
 def win_here(gb):
     """on a level's circle: cheat mode for a moment, and UP wins it"""
-    a = int(re.search(r'([0-9A-F]{8})\s+_cheat_on\b', open('/home/claude/nng2/gb/nng4.map').read())[1], 16) & 0xFFFF
+    a = int(re.search(r'([0-9A-F]{8})\s+_cheat_on\b', open(ROOT + '/gb/nng4.map').read())[1], 16) & 0xFFFF
     gb.p.memory[a] = 1; gb.press('up', 10); gb.p.memory[a] = 0
 def check(name, c, x=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else x)
 def boot(done, world, level, fresh=0x7FF, shop=0, away=(), ver='G'):
-    gb = GB.__new__(GB); gb.p = PyBoy('/home/claude/nng2/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
+    gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     d = [100 if i in done else 0 for i in range(N)]; bits = [sum(1 << (b & 7) for b in away if b >> 3 == k) for k in range(19)]
     rev = sum(1 << w for w in range(11) if all(i in done or i == FLT for i in range(N) if W[i] in RP.PREREQ[w])) | 1
     data = [ord(c) for c in f'NGB{ver}CHEAT'] + [0] * 4 + d + [5 if x else 0 for x in d] + [rev & 255, rev >> 8, world, level, 0xFF, 0x7F, 0, 0, shop & 255, shop >> 8] + [0] * 23
