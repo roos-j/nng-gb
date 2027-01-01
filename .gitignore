@@ -21,3 +21,4 @@ gb/obj/
 minigames/build/
 minigames/*.gb
 nng-gb-minigames-*.gb
+raw.md

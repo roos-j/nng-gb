@@ -7,8 +7,8 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 
 1. **One commit per prompt.** Every prompt that changes project files gets exactly one commit, made when the
    work for that prompt is done. Prompts that change no files (brainstorms, questions, explanations) get no commit.
-2. **The commit carries the prompt record.** Each commit appends the prompt to `PROMPTS.md` (time in US Eastern,
-   the prompt text) together with the changes made for it.
+2. **Keep the prompt record.** Append each prompt that changes project files to `raw.md` (time in US Eastern, the prompt
+   text). That file stays local: it is in `.gitignore` and never goes into the repository.
 3. **Record instructions.** Every instruction the user gives, past and future, goes into `instructions.md`,
    in your own words, with its date and time in US Eastern time. Add new ones in the same commit as the prompt.
 4. **Commit conventions** (every commit):
