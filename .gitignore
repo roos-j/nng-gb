@@ -37,6 +37,9 @@ _site/
 *.wav
 *.log
 
+# the words of the game, written by tools/texts.py when they are to be edited
+/texts/
+
 # notes that stay local
 raw.md
 

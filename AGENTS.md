@@ -38,10 +38,9 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 | `art/` | the pictures |
 | `levels/` | `mk.py` writes our levels into a checkout of NNG4, `src/` has copies of them, `drafts/` what is not in the game yet |
 | `sandbox/` | the Python reference of the sandbox, its library, files, generators and tests |
-| `texts/` | every word of the game, to edit |
 | `tests/` | checks on the emulator: `gb_*.py`, `debug_at.py`, `drive2.py` (the driver); `run_all.sh` runs them all |
 | `fuzz/` | random checks of the engine, the tactics and the sandbox |
-| `tools/` | `paths.py` (where things are), `texts.py` (export and import of `texts/`) |
+| `tools/` | `paths.py` (where things are), `texts.py` (writes every word of the game to text files for editing, and takes them back) |
 | `web/`, `docs/` | the browser version, and the page GitHub shows |
 | `trailer/` | the film: `record.py` films the scenes on the emulator, `make.py` puts them together. The mp4 is never in git: `.github/workflows/pages.yml` makes it and puts it on the website with `docs/` |
 
@@ -66,8 +65,8 @@ Nothing but the texts of the project lies at the top.
 - World map: `gfx_maps.py` makes one map per stage of `island.py` and, for every step between two stages, a script of tile
   loads and cell changes that plays the clouds' retreat (`gb/reveal.c`). `sv.revealed` holds what is uncovered; the
   places, roads and stages in `wm_build`/`find_stage` (`gb/world.c`) and in `island.py` must agree.
-- `texts/*.txt` hold every word of the game for the user to edit, what comes from the original (lightly edited counts) apart from what was written for this game.
-  `python3 -m tools.texts export` writes them (every release does), `python3 -m tools.texts import FILES` takes edited copies over: level and library texts to `texts/edits.json`,
+- `texts/*.txt` (not in git, made on request) hold every word of the game for the user to edit, what comes from the original (lightly edited counts) apart from what was written for this game.
+  `python3 -m tools.texts export` writes them, `python3 -m tools.texts import FILES` takes edited copies over: level and library texts to `generate/edits.json`,
   which `gen.py` applies last and which stops the build when the text under an edit has changed; the rest into `npcs.py` and the C files. Read the remarks it prints
   (lines with `//` in the files) and check the result: proofs must stay playable, lines on the screen fit. `python3 -m tools.texts check`. New C files with words go into its lists.
 - Texts: a proof in a text must be playable. `split_rw` (`gen.py`) turns `rw [a, b]` into two steps. A listing of real Lean (`convert.py`) has its lines

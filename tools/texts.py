@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """All words of the game as text files that a person can edit, and the way back.
 
-  python3 -m tools.texts export            writes texts/*.txt from the game as it is
+  python3 -m tools.texts export            writes texts/*.txt from the game as it is (the folder is not in git: make it when it is needed)
   python3 -m tools.texts import FILE...    takes edited copies over (any of them; the name does not matter), prints what changed,
                                      what it could not do and the remarks in the files, then exports again
   python3 -m tools.texts check             export and import must agree, and the files must be up to date
 
 What comes from the original Natural Number Game and what was written for this one is told apart by comparing with the untouched
-original (the last commit of the source tree). Where a change goes: the texts and documents of the levels to texts/edits.json, which gen.py
+original (the last commit of the source tree). Where a change goes: the texts and documents of the levels to generate/edits.json, which gen.py
 applies last; the people's words into npcs.py and gb/npc.c; the screens' into the string literals of the C files."""
 from tools.paths import NNG4, ROOT
 import sys, os, re, ast, json, glob, subprocess, tempfile, difflib
@@ -230,7 +230,7 @@ def build(): return 'build ' + open('gb/BUILD').read().strip()
 def write():
     global G_NAME
     G_NAME = {n.split('.')[0]: t for n, t, _, _ in people() if n.endswith('.name')}
-    body, val = entries()
+    body, val = entries(); os.makedirs('texts', exist_ok=True)
     for f in FILES:
         what, by = WHAT[f]; how = HOW_LINE if f in (GS, GB) else HOW_TALK if f == GP else HOW_TEXT
         h = [f'// {what}', f'// {by[0].upper() + by[1:]}.', f'// {open_build()}, {len(val[f])} texts', '//'] + ['// ' + l for l in how.split('\n')]
@@ -257,8 +257,8 @@ def replace_in(path, spans):
     for a, b, new in sorted(spans, reverse=True): s = s[:a] + new + s[b:]
     open(path, 'w').write(s)
 def take(paths):
-    val = write_quiet(); names = {name_of(k): k for k in G.TEXT_LOG}; own = {l for f in FILES for l in open(f'texts/{f}.txt').read().split('\n') if l.startswith('//')}; n = 0
-    edits = json.load(open('texts/edits.json')); py, npc, lit = [], [], {GS: {}, GB: {}}
+    val = write_quiet(); names = {name_of(k): k for k in G.TEXT_LOG}; own = {l for f in FILES if os.path.exists(f'texts/{f}.txt') for l in open(f'texts/{f}.txt').read().split('\n') if l.startswith('//')}; n = 0
+    edits = json.load(open('generate/edits.json')); py, npc, lit = [], [], {GS: {}, GB: {}}
     src = open('generate/npcs.py').read(); starts = [0]
     for l in src.split('\n'): starts.append(starts[-1] + len(l.encode()) + 1)
     talk = {a: d for a, _, _, d in people()}; shop = dict(zip(['alfons.' + k for k in SHOP], shop_lines()))
@@ -290,7 +290,7 @@ def take(paths):
                 line = s[s.rfind('\n', 0, a) + 1:s.find('\n', b)]
                 if re.search(r'memcpy|PRESS START|LEVEL CLEAR', line): print(f'  ! look at gb/{c}, its length or place is fixed: {line.strip()[:120]}')
             replace_in('gb/' + c, sp + (npc if c == 'npc.c' else []))
-    json.dump(edits, open('texts/edits.json', 'w'), ensure_ascii=False, indent=1); open('texts/edits.json', 'a').write('\n')
+    json.dump(edits, open('generate/edits.json', 'w'), ensure_ascii=False, indent=1); open('generate/edits.json', 'a').write('\n')
     print(n, 'texts changed. Now: python3 -m generate.gen, python3 -m generate.gen_npcs, sh gb/build.sh, python3 -m tools.texts export')
 def write_quiet():
     global G_NAME

@@ -624,3 +624,4 @@ exact wording was not kept; they are summarized.
   - `.gitignore` has the usual things: build results, caches, archives, the bundle.
   - Beside it: in the trailer the Count says "Modus ponens...", Herr K. "It is possible. But not now.", Gregor "One morning I woke up...".
 - **2027-01-01 09:14-09:15** — The trailer comes into the repository as scripts (`trailer/`), the mp4 does not, nor is it part of a release: a GitHub workflow films it and puts it on the website. The README links to it there.
+- **2027-01-01 09:38** — The folder `texts/` goes, as the game is not built from its text files. (`edits.json`, which the game does need, is now in `generate/`; `tools/texts.py` can still write the files, outside of git.)

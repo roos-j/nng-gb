@@ -1,6 +1,6 @@
 """Syntax highlighting of the code in the texts: bit 7 of a letter says that it is grey (gb/main.c, view.c show it so, unless the settings say no).
 Black are the tactics and the names before a colon; grey is the rest of the code, as in the proof view. What is code? What the original markdown has in
-backticks or in a listing; the marks are carried over to the final text, which may have been reworded (overrides.py, split_rw, texts/edits.json),
+backticks or in a listing; the marks are carried over to the final text, which may have been reworded (overrides.py, split_rw, edits.json),
 and whatever is unmistakable (rw [...], names with an underscore)."""
 import difflib, re
 from generate.convert import convert

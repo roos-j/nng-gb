@@ -74,10 +74,10 @@ def split_rw(s):
     return re.sub(r'((?:repeat )?)rw \[([^\]]*)\]( at(?: (?:h\w*(?= ⊢)|h\w*|⊢))+)?', sub, s)
 
 # what the user changed in the text files (texts.py): key -> what it was, what it is now. The last word on every text
-EDITS = json.load(open(ROOT + '/texts/edits.json'))
+EDITS = json.load(open(ROOT + '/generate/edits.json'))
 TEXT_LOG = {}       # key -> (as made here, as it goes into the game), in the game's order
 def final(key, s):
-    if key in EDITS and EDITS[key]['old'] != s: raise SystemExit(f'the text under an edit has changed: {key} (texts/edits.json)')
+    if key in EDITS and EDITS[key]['old'] != s: raise SystemExit(f'the text under an edit has changed: {key} (generate/edits.json)')
     TEXT_LOG[key] = (s, EDITS[key]['new'] if key in EDITS else s)
     return TEXT_LOG[key][1]
 from generate import shade

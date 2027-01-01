@@ -28,7 +28,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: trailer/nng-gb-trailer.mp4
-          key: trailer-${{ hashFiles('.github/workflows/pages.yml', 'trailer/*.py', 'gb/**', 'art/**', 'game/**', 'generate/**', 'levels/**', 'sandbox/**', 'texts/edits.json', 'tests/*.py', 'tools/*.py') }}
+          key: trailer-${{ hashFiles('.github/workflows/pages.yml', 'trailer/*.py', 'gb/**', 'art/**', 'game/**', 'generate/**', 'levels/**', 'sandbox/**', 'tests/*.py', 'tools/*.py') }}
       - if: steps.film.outputs.cache-hit != 'true'
         uses: actions/setup-python@v5
         with:
