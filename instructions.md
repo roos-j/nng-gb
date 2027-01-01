@@ -630,3 +630,6 @@ exact wording was not kept; they are summarized.
   - `web/` and `trailer/` stay at the top. `paths.py` is a file at the top, `tools/` and `texts.py` are gone.
   - Commit it according to the conventions.
 - **2027-01-01 13:32** — A trivial change, to try out pushing to GitHub from here (this entry).
+- **2027-01-01 13:50** — The trailer has a page of its own on the website (`trailer.html`: a player, a button to the game), and the README links to it.
+  - README in this order: title, one sentence, links, screenshots (with a proper heading), then the description as "Features". The section on the controls is gone.
+  - A section "Use of AI": the models the project was made with, and that `instructions.md` has detailed notes on most of the development, though some work was done without being recorded there.

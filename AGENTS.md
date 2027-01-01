@@ -203,7 +203,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `src/reference/sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
-- `web/`: the browser version: `template.html`, fonts, licences; `python3 -m web.build_web` puts the ROM and binjgb into `docs/index.html`, which the workflow puts on GitHub Pages. Run it for every release. `docs/screenshots/` are the README's pictures.
+- `web/`: the browser version: `template.html`, fonts, licences; `python3 -m web.build_web` puts the ROM and binjgb into `docs/index.html`, which the workflow puts on GitHub Pages. Run it for every release. It also makes `docs/trailer.html`, the trailer's page, from `trailer.html` (its still: `python3 -m trailer.make stills`). `docs/screenshots/` are the README's pictures.
 - `python3 -m tests.debug_at` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.

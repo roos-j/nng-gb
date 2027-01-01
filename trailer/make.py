@@ -1,5 +1,6 @@
 """The trailer: nng-gb-trailer.mp4 (1920 x 1080, 60 pictures per second, 31 seconds) from what record.py has filmed.
 python3 -m trailer.make          the film (needs ffmpeg and a TeX with the AMS fonts)
+python3 -m trailer.make stills   the still of the trailer's page (docs/poster.png) and the one in the README
 python3 -m trailer.make N ...    only these pictures, side by side in trailer/clips/pictures.png
 Everything is drawn in 320 x 180 pixels in the four greys of the game. The music is the title's, 32 bars of 56 pictures; the scenes begin with a bar or half a bar.
 When the game has changed: record.py again, then look at the pictures, as the numbers below say where in a recording a scene begins."""
@@ -178,7 +179,15 @@ def sound():
     SR = 44100; L = TOT * SR // 60; z = np.load(D + 'music.npz'); x = z['s'].astype(float); tl = z['tl']; x = np.interp(np.linspace(0, tl[TOT], L), np.arange(len(x)), x)
     x = x - np.convolve(x, np.ones(1470) / 1470, 'same'); a = 32 * BAR * SR // 60; x[a:] *= np.linspace(1, 0, L - a) ** 1.5; x[:60] *= np.linspace(0, 1, 60); x *= .9 * 32767 / np.abs(x).max()
     with wave.open(D + 'music.wav', 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(x.astype('<i2').tobytes())
+def stills():
+    a = draw(436); grey = lambda im: im.quantize(4) if im.mode == 'L' else im
+    grey(Image.fromarray(a).resize((1280, 720), 0)).save(ROOT + '/docs/poster.png', optimize=True)
+    b = np.zeros((146, 162), np.uint8); c = a[14:158, 110:270].copy(); x, y = 60, 84                # as large as the game's screen, with a button to play
+    c[y:y + 32, x:x + 42] = 0; c[y + 1:y + 31, x + 1:x + 41] = 255; c[y + 2:y + 30, x + 2:x + 40] = 0
+    for i in range(18): c[y + 7 + i // 2:y + 25 - i // 2, x + 13 + i] = 255
+    b[1:145, 1:161] = c; grey(Image.fromarray(b).resize((324, 292), 0)).save(ROOT + '/docs/screenshots/trailer.png', optimize=True)
 if __name__ == '__main__':
+    if sys.argv[1:] == ['stills']: stills(); sys.exit()
     ns = [int(x) for x in sys.argv[1:]]
     if ns:
         im = Image.new('L', (6 * 324, -(-len(ns) // 6) * 184), 128)

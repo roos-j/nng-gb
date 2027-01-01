@@ -1,4 +1,4 @@
-# The website: what is in docs/, and the trailer, which is filmed here on the emulator and is not in the repository.
+# The website: what is in docs/, and the film for its trailer.html, which is made here on the emulator and is not in the repository.
 # Needs Settings > Pages > Source: GitHub Actions. The trailer is only made again when something it depends on has changed (about ten minutes).
 name: Website
 on:
