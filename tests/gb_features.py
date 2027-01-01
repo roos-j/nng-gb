@@ -1,7 +1,7 @@
 """Build 52: rw grows with the Tutorial, generalizing comes with its level, A runs and START adds inputs, rwa, the two windows of
 the proof view, coming in by the door, running."""
 import sys; from paths import ROOT
-from tests.debug_at import *
+from tests.debug_at import *; from tests.drive2 import sym
 from PIL import Image
 from tests import gb_maps as G
 ok = True; N = len(RP.LEVELS); shots = []
@@ -20,7 +20,7 @@ def at_level(i, others=0):
     check(f'  into world {w} by the door', 'A:talk' in gb.hud()[1], gb)
     walk_to(gb, i - f + 1); gb.press('a', 40)
     for _ in range(20):
-        if gb.has('A:tactic'): break
+        if gb.has('A:tactic') and gb.p.memory[sym('split_on')] != 3: break          # (A during the animation would only end it)
         gb.tick(20)
     return gb
 def tac(gb, name):
@@ -31,8 +31,10 @@ def tac(gb, name):
     gb.press('a', 30)
 gb = at_level(1); tac(gb, 'rw'); t = gb.text()
 check('rw at first: no arrow, no inputs', gb.has('A:run') and not gb.has('START:inputs') and '[' not in t[0] and not gb.has(':←'), gb)
-gb.press('left', 10); gb.press('start', 10); check('  the pad and START do nothing', gb.has('A:run') and '←' not in gb.text()[0], gb)
-gb.press('a', 30); check('  A runs it, without asking where', gb.has('A:tactic') and any('7' in r and '⊢' in r for r in gb.text()), gb)
+gb.press('left', 10); check('  the pad does nothing', gb.has('A:run') and '←' not in gb.text()[0], gb)
+ran = lambda gb: gb.has('A:tactic') and any('7' in r and '⊢' in r for r in gb.text())
+gb.press('a', 30); check('  A runs it, without asking where', ran(gb), gb)
+gb = at_level(1); gb.press('a', 24); gb.press('down', 8); gb.press('start', 30); check('START chooses in the list of tactics, too', gb.has('A:run'), gb); gb.press('start', 30); check('  and runs it', ran(gb), gb)
 gb = at_level(3); tac(gb, 'rw'); check('rewriting backwards brings the arrow', gb.has(':←') and not gb.has('START:inputs'), gb)
 gb = at_level(5); tac(gb, 'rw')
 for _ in range(20):

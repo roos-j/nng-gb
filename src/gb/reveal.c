@@ -44,7 +44,7 @@ static void part(uint8_t pics) {         /* so many pictures */
         }
         if (end) {
             if (!SKIP) sfx(SFX_WIND);
-            while (!SKIP && (uint8_t)((uint8_t)sys_time - t0) < STEP_FRAMES) wait_vbl_done();
+            while (!SKIP && (uint8_t)((uint8_t)sys_time - t0) < STEP_FRAMES) anim();
             t0 = (uint8_t)sys_time;
             pics--;
         }
@@ -85,42 +85,44 @@ void cheat_key(uint8_t k) BANKED {
     if (!(k & (J_DOWN | J_LEFT))) { n = 0; return; }
     last = last << 1 | (k == J_DOWN); if (n < 8) n++;
     if (n < 8 || last != 0xCA || cur_slot != 1) return;
-    n = 0; cheat_on = 1; sv.fresh |= FRESH_CHEAT; slot_write(); mark_set(MARK_MAP, 0);
+    n = 0; cheat_on = 1; sv.flags |= FL_CHEAT; slot_write(); mark_set(MARK_MAP, 0);
     for (k = 0; k < 2 && !SKIP; k++) {
         sfx(k ? SFX_BLING : SFX_MAGIC);
-        for (n = 0; n < 28; n++) { sparkles(28, shadow_OAM[0].x, shadow_OAM[0].y - 8, n); wait_vbl_done(); }
+        for (n = 0; n < 28; n++) { if (SKIP) n = 27; sparkles(28, shadow_OAM[0].x, shadow_OAM[0].y - 8, n); anim(); }
     }
-    if (SKIP) sfx(SFX_MAGIC);
+    if (!k) sfx(SFX_MAGIC);
     n = 0;
 }
 static void centre(uint8_t *row, const char *s) {
     uint8_t n = strlen(s), x = n < 20 ? (uint8_t)(20 - n) >> 1 : 0;
     while (*s && x < 20) row[x++] = *s++;
 }
-/* o: a world, 0 the shop, 11 the sandbox, 12: many places at once (an old file), 13: more tactics in the shop; (sx, sy): the disc on the screen */
+#define MANY (OWN_SB + 1)
+#define TACTICS (OWN_SB + 2)
+/* o: a world, 0 the shop, OWN_SB the sandbox, MANY: many places at once (an old file), TACTICS: more of them in the shop; (sx, sy): the disc on the screen */
 void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED {
     uint8_t buf[PANEL_ROWS * 20], i;
     char t[48];
     music_stop();
     memset(buf, ' ', sizeof(buf)); memset(buf, MT_BORDER, 20);
-    centre(buf + 40, ptitle[!o ? 0 : o < 11 ? 1 : o - 9]);
-    if (o == 12) strcpy(t, "New places are open");
-    else if (o == 13) strcpy(t, "available");
+    centre(buf + 40, ptitle[!o ? 0 : o < OWN_SB ? 1 : o - OWN_SB + 2]);
+    if (o == MANY) strcpy(t, "New places are open");
+    else if (o == TACTICS) strcpy(t, "available");
     else if (!o) strcpy(t, "Tactic shop");
-    else if (o == 11) strcpy(t, "The Lean sandbox");
+    else if (o == OWN_SB) strcpy(t, "The Lean sandbox");
     else { strcpy(t, worlds[o].name); if (strlen(t) > 20) { strcpy(t, worlds[o].mname); strcat(t, " World"); } }
     centre(buf + 80, t);
     if (!o) strcpy(t, "Tactics for coins");
-    else if (o == 11) strcpy(t, "Prove what you like");
-    else if (o == 12) strcpy(t, "on the map.");
-    else if (o == 13) strcpy(t, "for purchase");
+    else if (o == OWN_SB) strcpy(t, "Prove what you like");
+    else if (o == MANY) strcpy(t, "on the map.");
+    else if (o == TACTICS) strcpy(t, "for purchase");
     else t[0] = 0;
-    centre(buf + (o == 12 ? 100 : 120), t);
+    centre(buf + (o == MANY ? 100 : 120), t);
     sfx(SFX_MAGIC);
-    if (o != 12 && !SKIP) for (i = 0; i < 28; i++) { sparkles(4, sx, sy, i); wait_vbl_done(); }      /* once */
+    if (o != MANY && !SKIP) for (i = 0; i < 28; i++) { if (SKIP) i = 27; sparkles(4, sx, sy, i); anim(); }      /* once */
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
     if (shadow_OAM[2].y > WIN_TOP + 8) for (i = 0; i < 4; i++) move_sprite(i, 0, 0);     /* the hero would stand on the text */
-    jingle(o == 11 ? JG_MEDAL : o && o != 13 ? JG_WORLD : JG_UNLOCK);
+    jingle(o == OWN_SB ? JG_MEDAL : o && o != TACTICS ? JG_WORLD : JG_UNLOCK);
     win_slide(1);
     /* stays until a button is pressed (not at once: one may still be down), or for five seconds */
     {

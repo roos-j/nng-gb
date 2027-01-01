@@ -380,7 +380,7 @@ static void next_line(uint8_t row) {
 }
 void credits(void) BANKED {
     uint8_t i, k, cells[32], left = 0, half = 0, beat = 0, len = BEAT, due = 0, quick = 0, fast = 0;
-    sv.met |= MET_FINALE; slot_write();
+    sv.flags |= FL_FINALE; slot_write();
     split_set(0);
     lcd_off();
     memset(shadow_OAM, 0, 160);

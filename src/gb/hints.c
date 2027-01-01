@@ -13,7 +13,8 @@ uint16_t blob_copy(uint16_t id, uint8_t *dst, uint16_t max);
 void hint_get(uint16_t i, Hint *out) BANKED;
 extern uint8_t cur_level;
 #define ABUF (MM.p.abuf)
-static uint8_t hint_match[24], nhm;
+static uint8_t hint_match[8], nhm;      /* those that fit: the how manieth of the level */
+static uint16_t hint_first;              /* the number of the level's first one */
 
 static uint8_t anchor_matches(uint16_t aid) {
     Goal *g = &st.g[0];
@@ -35,15 +36,16 @@ static uint8_t anchor_matches(uint16_t aid) {
 static void compute_hints(void) {
     const Level *lv = &levels[cur_level];
     Hint h;
-    nhm = 0;
+    nhm = 0; hint_first = 0;
+    for (const Level *l = levels; l != lv; l++) hint_first += l->nhint;
     if (!st.ng) return;
     for (uint8_t pass = 0; pass < 2; pass++)
-        for (uint8_t i = 0; i < lv->nhint && nhm < 24; i++) {
-            hint_get(lv->hint0 + i, &h);
-            if (h.hidden == pass && anchor_matches(h.anchor)) hint_match[nhm++] = lv->hint0 + i;
+        for (uint8_t i = 0; i < lv->nhint && nhm < 8; i++) {
+            hint_get(hint_first + i, &h);
+            if (h.hidden == pass && anchor_matches(h.anchor)) hint_match[nhm++] = i;
         }
 }
-#define OWNED(i) ((sv.hints[(i) >> 3] >> ((i) & 7)) & 1)
+static uint8_t owned(uint8_t i) { uint8_t b = lv_get(LV_HINTS, cur_level); while (i--) b >>= 1; return b & 1; }       /* (lv_get(...) >> i is compiled wrongly: SDCC loses the value) */
 /* "Hint 1 of 2" */
 static void hint_title(char *b, uint8_t k, uint8_t hidden) {
     uint8_t n;
@@ -54,15 +56,14 @@ static void hint_title(char *b, uint8_t k, uint8_t hidden) {
 /* the person of the world offers the hint; 1 once it is paid */
 static uint8_t buy(uint8_t i, const char *title) {
     char b[120];
-    const Level *lv = &levels[cur_level];
-    uint8_t w = lv->world, n, price = HINT_PRICE;
-    for (n = 0; n < lv->nhint; n++) if (OWNED(lv->hint0 + n)) price = 2 * HINT_PRICE;   /* every further one in a level */
+    uint8_t w = levels[cur_level].world, price = HINT_PRICE, had = lv_get(LV_HINTS, cur_level);
+    if (had) price = 2 * HINT_PRICE;   /* every further one in a level */
     cls(); header(title);
     putc_at(15, 0, C_COIN | INV); put_num(16, 0, wallet_of(&sv), INV);
     npc_offer(b, w, price);
     if (!person_say(w, 2, b, w ? price : FREE)) return 0;            /* (in the Tutorial they are free) */
     if (w) sv.spent += price;
-    sv.hints[i >> 3] |= 1 << (i & 7);
+    had |= 1 << i; lv_put(LV_HINTS, cur_level, had);
     slot_write();
     sfx(w ? SFX_COIN : SFX_MOVE);
     return 1;
@@ -77,9 +78,9 @@ void show_hints(void) BANKED {
     uint16_t c, d;
     for (k = 0; k < nhm; k++) {
         i = hint_match[k];
-        hint_get(i, &h);
+        hint_get(hint_first + i, &h);
         hint_title(title, k, h.hidden);
-        sold = !OWNED(i);
+        sold = !owned(i);
         if (sold && !buy(i, title)) return;
         for (n = strlen(title); n < 14; ) title[n++] = ' ';              /* the coins stay in sight, where they were */
         title[n++] = C_COIN;

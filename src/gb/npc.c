@@ -49,14 +49,13 @@ void hud_draw(void) BANKED {
     set_win_tiles(0, 0, 20, 3, buf);
 }
 /* the panel over the map: up from the bottom lines (1) or back down (0) */
-static void win_y(uint8_t y) { wait_vbl_done(); CRITICAL { WY_REG = y; LYC_REG = y - 1; } }
+static void win_y(uint8_t y) { anim(); CRITICAL { WY_REG = y; LYC_REG = y - 1; } }
 void win_slide(uint8_t up) BANKED {
     uint8_t y, i;
     /* the edges of black discs (world.c) would show through the panel: they wait below the screen */
     if (up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > WIN_TOP + 8) shadow_OAM[i].y += 100;
-    if (SKIP) win_y(up ? WIN_TOP : 120);
-    else if (up) { for (y = 118; y > WIN_TOP; y -= 4) win_y(y); win_y(WIN_TOP); }
-    else { for (y = WIN_TOP; y < 120; y += 4) win_y(y); win_y(120); }
+    if (up) { for (y = 118; y > WIN_TOP && !SKIP; y -= 4) win_y(y); win_y(WIN_TOP); }
+    else { for (y = WIN_TOP; y < 120 && !SKIP; y += 4) win_y(y); win_y(120); }
     if (!up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > 180) shadow_OAM[i].y -= 100;
 }
 
@@ -66,7 +65,7 @@ void help_rises(void) BANKED {
     memset(b, MT_BORDER, 20);
     fill_win_rect(0, 1, 20, 17, ' '); set_win_tiles(0, 0, 20, 1, b);
     sfx(SFX_PAGE);
-    for (y = 116; y > 2; y -= 6) { for (i = 0; i < 40; i++) if (shadow_OAM[i].y > y + 8) shadow_OAM[i].y = 0; win_y(y); }
+    for (y = 116; y > 2 && !SKIP; y -= 6) { for (i = 0; i < 40; i++) if (shadow_OAM[i].y > y + 8) shadow_OAM[i].y = 0; win_y(y); }
 }
 
 static void bob(uint8_t f) { for (uint8_t k = 0; k < 4; k++) set_sprite_tile(4 + k, !f ? NPC_SLOT + k : talk_tight ? talk_slot[16 + k] : NPC_SLOT + 4 + k); }
@@ -99,7 +98,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
         for (; d; d /= 10) if (c >= d || d == 1) *q++ = '0' + c / d % 10;
     }
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
-    sfx(SFX_PAGE);
+    sfx(SFX_PAGE); calm();
     win_slide(1);
     if (talk_tight) {
         for (i = 0; i < 20; i++) {
@@ -112,6 +111,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     while (1) {
         /* a page, letter by letter; a button shows the rest of it at once */
         uint8_t fast = SKIP;
+        calm();
         fill_win_rect(5, 2, 15, 6, ' ');
         for (x = 5, y = 2; *p && *p != 255; p++) {
             if (*p == 254) { x = 5; y++; continue; }
@@ -121,7 +121,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
             for (i = *p == '.' || *p == '?' ? 6 : 1; i && !fast; i--) {
                 uint8_t k;
                 wait_vbl_done();
-                k = pressed(); if (k & J_B) skip = 1; if (k & (J_A | J_B)) fast = 1;
+                k = pressed(); if (k & J_B) skip = 1; if (k & (J_A | J_START | J_B)) fast = 1;
             }
             bob((++t >> 2) & 1);
         }
@@ -136,13 +136,14 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
         }
         while (1) {
             wait_vbl_done(); t++; bob((t >> 5) & 1); i = pressed();
-            if ((i & J_A) && !MORE && ask && wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); continue; }
-            if (i & (J_A | J_B)) break;
+            if ((i & (J_A | J_START)) && !MORE && ask && wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); continue; }
+            if (i & (J_A | J_START | J_B)) break;
         }
         sfx(SFX_MOVE);
         if ((i & J_B) || !MORE) break;
         p++;
     }
+    calm();
     if (talk_tight) fill_win_rect(0, 2, 4, 4, ' '); else win_slide(0);
     wait_release();
     return !(i & J_B) && !MORE;
@@ -234,7 +235,7 @@ uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) B
                 if (fast) continue;
                 if (!(t++ & 1)) { talk_pitch = npcs[who].pitch + ((p[-1] & 7) << 3); sfx(SFX_TALK); }
                 wait_vbl_done();
-                if (pressed() & (J_A | J_B)) fast = 1;
+                if (pressed() & (J_A | J_START | J_B)) fast = 1;
             }
             if (*p == ' ') { p++; x++; }
             if (q && !*p) { p = q; q = 0; }
@@ -242,8 +243,8 @@ uint8_t person_say(uint8_t who, uint8_t row, const char *text, uint16_t price) B
         keys(17, *p ? "A:next" : price == FREE ? "A:yes  B:no" : price ? "A:buy  B:no" : "A:ok"); flush();
         while (1) {
             wait_vbl_done(); k = pressed();
-            if ((k & J_A) && !*p && price && price != FREE && wallet_of(&sv) < price) { sfx(SFX_ERR); continue; }
-            if (k & (J_A | J_B)) break;
+            if ((k & (J_A | J_START)) && !*p && price && price != FREE && wallet_of(&sv) < price) { sfx(SFX_ERR); continue; }
+            if (k & (J_A | J_START | J_B)) break;
         }
         sfx(SFX_MOVE);
         if (!*p || (k & J_B)) break;

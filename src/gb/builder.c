@@ -321,7 +321,7 @@ pick:
         if ((k & J_DOWN) && which + 1 < n) { which++; dirty = 1; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
         if (k & J_SELECT) { cp_help(); dirty = 1; }
-        if (k & J_A) { sfx(SFX_MOVE); break; }
+        if (k & (J_A | J_START)) { sfx(SFX_MOVE); break; }
     }
     e = src(which); at = deep = 0; msg[0] = 0; dirty = 1;
     while (1) {
@@ -340,7 +340,7 @@ pick:
         if (i != at) { at = i; if (i > deep || i + tlen(e + i) <= deep) deep = i; dirty = 1; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); goto pick; }
         if (k & J_SELECT) { cp_help(); dirty = 1; }
-        if (k & J_A) {
+        if (k & (J_A | J_START)) {
             uint8_t l = tlen(e + at);
             if (is_term_head(e[at]) == (stmt != 0)) strcpy(msg, stmt ? "That is a number." : "That is a statement.");
             else if ((i = cp_bound(e, at)) != 0) { strcpy(msg, "_ belongs to its _."); msg[0] = e[i]; msg[17] = e[i - 1] == T_EX ? C_EX : C_ALL; }
@@ -413,8 +413,8 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
             if ((k & J_RIGHT) && dial < 3) dial++;
             if ((k & J_LEFT) && dial > 1) dial--;
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) { sfx(SFX_MOVE); dirty = 2; }
-            if (k & J_A) tb_number(dig);
-            if (k & (J_A | J_B)) { dial = 0; built = 0; dirty = 2; sfx(SFX_MOVE); }
+            if (k & (J_A | J_START)) tb_number(dig);
+            if (k & (J_A | J_START | J_B)) { dial = 0; built = 0; dirty = 2; sfx(SFX_MOVE); }
             continue;
         }
         if (k & (J_LEFT | J_RIGHT | J_UP | J_DOWN)) {
@@ -426,7 +426,7 @@ uint8_t term_builder(uint8_t what, uint8_t *out) BANKED {
             cur[stmt] = c;
             sfx(SFX_MOVE); dirty = 1;
         }
-        if (k & J_A) {
+        if (k & (J_A | J_START)) {
             uint8_t t = pal[cur[stmt]], v = 0;
             if (t == T_DIAL && n + 4 < ML) { dial = 2; dig[0] = dig[2] = 0; dig[1] = 1; sfx(SFX_MOVE); dirty = 2; wait_release(); continue; }
             uint8_t ok = ngap < MAXGAPS && n + 4 < ML;     /* (closing the gaps never makes it longer than that) */

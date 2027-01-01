@@ -16,7 +16,7 @@ def pages(codes):
         elif c == T.NL: out[-1].append([])
         else: out[-1][-1].append(c)
     return [p + [[]] * (5 - len(p)) for p in out]
-SV = sym('sv'); MET = SV + 13 + 2 * N + 4
+from tests.saves import Rec, Sv, DOG, FINALE, GREGOR, SB
 def panel(gb):
     m = gb.p.memory; return [''.join(chr(c) if 32 <= c < 127 else '?' for c in m[0x9C00 + 32 * y + 5:0x9C00 + 32 * y + 20]).rstrip() for y in range(2, 7)]
 def up(gb): return gb.p.memory[0xFF4A] == 80
@@ -43,10 +43,10 @@ def by_chance(gb, who, extra=()):
         if len(k) == 1 and len(want[k[0]]) == len(seen): return k[0]
         gb.press('a', 4)
 def picture(gb): m = gb.p.memory; return [bytes(m[0x8000 + 16 * c:0x8010 + 16 * c]) for y in range(0, 32) for c in [m[0x9800 + 32 * y + x] for x in range(32)]] if 0 else gb.p.screen.ndarray[:118, :, 0].copy()
-def win(w, ws, met=0x6F):
+def win(w, ws, no=DOG | FINALE):
     """the last level of world w by cheat mode, then the medal"""
     L = max(i for i in range(N) if W[i] == w and i != FLT); f = W.index(w)
-    gb = boot(upto(ws + [w]) - {L}, w, L - f, 0x7FF & ~sum(1 << x for x in ws)); gb.p.memory[MET + 1] &= met
+    gb = boot(upto(ws + [w]) - {L}, w, L - f, 0x7FF & ~sum(1 << x for x in ws)); Sv(gb).flags &= ~no
     gb.press('a', 500)
     for _ in range(L - f + 3):
         if gb.hud()[0].startswith(f'{L - f + 1} '): break
@@ -60,7 +60,7 @@ def win(w, ws, met=0x6F):
 if __name__ == '__main__':
     import numpy as np
     gb = win(1, [0]); hear(gb, 15, 0, 'the dog after Addition World', '/tmp/v_dog.png'); gb.tick(900); check('  then the map goes on', gb.hud()[1].endswith('%') and not up(gb), gb.hud())
-    gb = win(1, [0], 0x7F); gb.tick(120); check('  not if he has given his coins already', not up(gb) or 'Little' not in panel(gb)[0], panel(gb))
+    gb = win(1, [0], FINALE); gb.tick(120); check('  not if he has given his coins already', not up(gb) or 'Little' not in panel(gb)[0], panel(gb))
     gb = win(10, [0, 1, 2, 4, 3, 5, 6, 7, 8, 9])
     m = gb.p.memory; opts = sym('opts'); saved = m[opts]
     m[opts] = saved & ~4  # enable animations for the departure
@@ -83,7 +83,7 @@ if __name__ == '__main__':
         gb.tick(120); check('  still there', gb.hud() == ['Gregor', '\tA:talk'], gb.hud()); gb.press('left', 60)
         b = picture(gb); check("  the map's tiles are back", 'Inequality' in gb.hud()[0] and (a != b).mean() < .012, (a != b).mean())
     # beside the open road
-    gb = boot(upto([0, 1, 2, 3, 4, 5, 6]), 6, 0, 0); gb.p.memory[MET + 1] &= 0xDF; gb.tick(200)
+    gb = boot(upto([0, 1, 2, 3, 4, 5, 6]), 6, 0, 0); Sv(gb).flags &= ~SB; gb.tick(200)
     gb.press('right', 90); check('the road is open: he stands beside it', gb.hud() == ['Gregor', '\tA:talk'], gb.hud()); gb.shot('/tmp/v_open.png'); a = picture(gb)
     ks = []
     for k in range(12): gb.tick(150 + 7 * k); gb.press('a', 6); ks.append(by_chance(gb, 1)); gb.press('a', 6)
@@ -102,7 +102,7 @@ if __name__ == '__main__':
     for skip in (4, 0):
         gb = boot(upto(range(8)), 7, 0, 0); m = gb.p.memory; m[sym('opts')] = skip; gb.tick(200); check('at the laboratory', 'Advanced Mult' in gb.hud()[0], gb.hud())
         gb.press('right', 6); hear(gb, 13, 6, 'Gregor runs after the hero', f'/tmp/v_runs{skip}.png'); gb.tick(500)
-        check('  then on to Divisibility World', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud()); check('  it is saved', m[0, 0xA500 + 5] & 0x80, '')
+        check('  then on to Divisibility World', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud()); check('  it is saved', Rec(gb, 1).flags & GREGOR, '')
         gb.press('right', 400); check('  back without him', 'Advanced Mult' in gb.hud()[0] and not up(gb), gb.hud()); gb.shot(f'/tmp/v_back{skip}.png')
         gb.press('right', 400); check('  and only once', 'Divisibility' in gb.hud()[0] and not up(gb), gb.hud())
         gb.press('right', 400); gb.press('left', 300); check('  he is at his place', gb.hud()[0] == 'Gregor', gb.hud())

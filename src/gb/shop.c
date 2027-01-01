@@ -1,5 +1,5 @@
 #pragma bank 14
-/* Save files, the tactic shop in the house, and the shop tactics
+/* The tactic shop in the house, and the shop tactics
    (exfalso, norm_num, ring). exact? and apply? live in main.c. */
 #include <gb/gb.h>
 #include <string.h>
@@ -12,20 +12,7 @@
 #include "view.h"
 
 
-/* ------------------------------------------------------------ save files */
 #define SRAM ((uint8_t *)0xA000)
-Save sv;
-uint8_t cur_slot;
-static uint8_t *slot_addr(uint8_t s) { return SRAM + 16 + (uint16_t)s * 256; }
-static uint8_t *slot_ext(uint8_t s) { return SRAM + EXT_AT + (uint16_t)s * 128; }
-typedef char save_fits[SAVE_MAIN <= 256 && SAVE_EXT <= 128 ? 1 : -1];
-uint16_t wallet_of(const Save *s) BANKED {
-    int16_t c = (s->met & MET_DOG ? DOG_COINS : 0) + START_COINS;
-    for (uint8_t i = 0; i < NLEVELS; i++) c += s->coins[i];
-    c -= s->spent;                    /* (spent may be below zero after a conversion) */
-    return c > 0 ? c : 0;
-}
-
 /* worlds (by index): 0 Tutorial 1 Addition 2 Multiplication 3 Power 4 Implication 5 Adv. Addition
    6 Inequality 7 Adv. Multiplication 8 Algorithm. A tactic is for sale once the worlds whose lessons
    it would make trivial are complete. */
@@ -56,33 +43,6 @@ static const uint16_t shop_needs[NITEMS] = {      /* (what a world of the list b
     0x144,      /* Simp pack 1: Multiplication, Inequality, Algorithm */
     0x300,      /* Simp pack 2: Algorithm, Divisibility */
 };
-
-uint8_t slot_read(uint8_t s, Save *out) BANKED {
-    uint8_t *r, ok = 1;
-    ENABLE_RAM; SWITCH_RAM(0);
-    r = slot_addr(s);
-    memset(out, 0, sizeof(Save));
-    if (r[0] != 'N' || r[1] != 'G' || r[2] != 'B' || r[3] < '2' || (r[3] > '9' && r[3] < 'A') || r[3] > SAVE_VERSION) ok = 0;
-    else if (r[3] == SAVE_VERSION) { memcpy(out, r, SAVE_MAIN); memcpy(out->away, slot_ext(s), SAVE_EXT); }
-    else convert(s, out);
-    DISABLE_RAM;
-    out->magic[3] = SAVE_VERSION;
-    if (ok && out == &sv) shop_owned = SHOP_BITS(&sv);
-    return ok;
-}
-void slot_write_to(uint8_t s, const Save *in) BANKED {
-    ENABLE_RAM; SWITCH_RAM(0);
-    memcpy(slot_ext(s), in->away, SAVE_EXT);          /* first: the main part's version byte makes it count */
-    memcpy(slot_addr(s), in, SAVE_MAIN);
-    DISABLE_RAM;
-}
-void slot_write(void) BANKED { slot_write_to(cur_slot, &sv); shop_owned = SHOP_BITS(&sv); }
-void slot_erase(uint8_t s) BANKED {
-    ENABLE_RAM; SWITCH_RAM(0);
-    memset(slot_addr(s), 0, SAVE_MAIN);
-    DISABLE_RAM;
-    draft_drop(s, 255);
-}
 
 /* ------------------------------------------------------------ the shop */
 static const char *const shop_blurb[NITEMS] = {
@@ -164,8 +124,8 @@ uint8_t shop_screen(void) BANKED {
             k = shop_order[cur];
             if (greet) {
                 greet = 0; flush();
-                keeper_say(shop_owned == (uint16_t)(0xFFFFU >> (16 - NITEMS)) ? KS_ALL : sv.met & MET_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
-                if (!(sv.met & MET_ALFONS)) { sv.met |= MET_ALFONS; slot_write(); }
+                keeper_say(shop_owned == (uint16_t)(0xFFFFU >> (16 - NITEMS)) ? KS_ALL : sv.flags & FL_ALFONS ? KS_AGAIN : KS_FIRST, 0, 0);
+                if (!(sv.flags & FL_ALFONS)) { sv.flags |= FL_ALFONS; slot_write(); }
                 continue;
             }
             if (shop_lock(k) != 255 && !OWNED(k)) {               /* not for sale yet: only its name is known */
@@ -183,7 +143,7 @@ uint8_t shop_screen(void) BANKED {
         if (k & J_UP) { cur = cur ? cur - 1 : NITEMS - 1; sfx(SFX_MOVE); }
         if (k & J_DOWN) { cur = cur + 1 < NITEMS ? cur + 1 : 0; sfx(SFX_MOVE); }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
-        if (k & (J_SELECT | J_A)) {
+        if (k & (J_SELECT | J_A | J_START)) {
             uint8_t t = shop_order[cur], own = OWNED(t), lk = !own && shop_lock(t) != 255;
             if (k & J_SELECT) {
                 static char back[8];
@@ -205,7 +165,7 @@ uint8_t shop_screen(void) BANKED {
                 strcpy(sbuf2 + i, " coins. Do you want it?");
                 if (deal ? keeper_say(left ? KS_DEAL : KS_GIFT, 0, price = left ? left : FREE) : keeper_say(0, sbuf2, price)) {
                     if (price != FREE) sv.spent += price;
-                    if (t < 8) sv.shop |= 1 << t; else sv.shop2 |= 1 << (t - 8);
+                    sv.shop |= 1U << t;
                     slot_write();
                     put(15, 0, "     ", INV); put_num(15, 0, shop_wallet(), INV);
                     put(15, 2 + cur - top, "   \x04", INV);
@@ -226,7 +186,7 @@ static uint8_t fail(const char *m) { strcpy(ebuf, m); err_msg = ebuf; return E_F
    They are a ring of goals: a snapshot takes as many as were open. What a snapshot has besides its goals is in bank 14, behind the log */
 #define UNDO_N 64
 #define PER_BANK 14
-#define UGOALS (12 * PER_BANK)
+#define UGOALS (11 * PER_BANK)
 typedef struct { uint8_t ng, at, blame; uint32_t feat; } Snap;
 #define SNAPS ((Snap *)(SLOG + (uint16_t)SL_N * SL_S))
 typedef char snaps_fit[(uint16_t)SL_N * SL_S + UNDO_N * sizeof(Snap) <= 0x2000 ? 1 : -1];
@@ -236,7 +196,8 @@ static uint8_t undo_top, undo_cnt, ug_top, ug_used;
 
 static Goal *undo_goal(uint8_t i) {
     if (i >= UGOALS) i -= UGOALS;
-    SWITCH_RAM(2 + i / PER_BANK);
+    uint8_t b = 2 + i / PER_BANK;
+    SWITCH_RAM(b < SAVES_BANK ? b : b + 1);
     return (Goal *)SRAM + i % PER_BANK;
 }
 static Snap *snap(uint8_t i) { SWITCH_RAM(LOG_BANK); return SNAPS + i % UNDO_N; }
@@ -832,7 +793,7 @@ void lm_hud_b(uint8_t lm_world, uint8_t k) BANKED {
     }
     if (sv.done[li]) {
         /* the score; 100 with a little plus: perfect and under par (paid more than the stars are worth) */
-        uint8_t full = sv.done[li] == PERFECT, plus = full && sv.coins[li] > 10 * n && (sv.best[li] & ~BEST_SHOP) < levels[li].par;
+        uint8_t full = sv.done[li] == PERFECT, plus = full && lv_get(LV_COINS, li) > 10 * n && (lv_get(LV_BEST, li) & ~BEST_SHOP) < levels[li].par;
         if (n < (plus ? 4 : full ? 5 : 6)) b[n++] = ' ';                   /* (20 characters are just enough without it) */
         else if (plus && n > 4) t = "\tA:playSEL:info";
         n += num2(b + n, sv.done[li]);

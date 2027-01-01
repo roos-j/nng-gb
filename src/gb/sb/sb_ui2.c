@@ -154,7 +154,7 @@ static uint8_t list_menu(const char *head, uint8_t n, ItemFn item, uint8_t sel, 
         if (k & J_DOWN) { sel = sel + 1 < n ? sel + 1 : 0; sfx(SFX_MOVE); }
         if (k & (J_LEFT | J_RIGHT)) sel = skip(k, sel, top, 13, n);
         lm_select = 0;
-        if (k & J_A) { sfx(SFX_OK); wait_release(); return sel; }
+        if (k & (item == file_item ? J_A : J_A | J_START)) { sfx(SFX_OK); wait_release(); return sel; }
         if ((k & J_SELECT) && item == file_item) { sfx(SFX_OK); sandbox_doc(); }
         if ((k & J_START) && item == file_item) { lm_select = 1; wait_release(); return sel; }
         if (k & J_B) { sfx(SFX_BACK); wait_release(); return 255; }
@@ -167,7 +167,7 @@ static uint8_t confirm(const char *q) {
     ui_help("A:yes  B:no");
     flush();
     wait_release();
-    for (;;) { k = getkey(); if (k & J_A) { wait_release(); return 1; } if (k & J_B) { wait_release(); return 0; } }
+    for (;;) { k = getkey(); if (k & (J_A | J_START)) { wait_release(); return 1; } if (k & J_B) { wait_release(); return 0; } }
 }
 static void wait_key(void) { wait_release(); while (!(getkey() & (J_A | J_B | J_START))) {} wait_release(); }
 
@@ -398,7 +398,7 @@ static uint8_t entry_dialog(char *out, uint8_t nums, uint8_t term) {
             if (ncand && (k & (J_LEFT | J_RIGHT))) sel = skip(k, sel, sel > 5 ? sel - 5 : 0, 11, ncand);
             if (k & J_UP) { if (ncand) sel = sel ? sel - 1 : ncand - 1; sfx(SFX_MOVE); }
             if (k & J_DOWN) { if (ncand) sel = sel + 1 < ncand ? sel + 1 : 0; sfx(SFX_MOVE); }
-            if ((k & J_A) && ncand) { cand_get(sel, out); sfx(SFX_OK); wait_release(); return 1; }
+            if ((k & (J_A | J_START)) && ncand) { cand_get(sel, out); sfx(SFX_OK); wait_release(); return 1; }
             if (k & J_B) { sfx(SFX_BACK); wait_release(); return 0; }
         } else {
             uint8_t rows = nums ? 1 : 7;

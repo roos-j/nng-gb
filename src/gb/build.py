@@ -18,7 +18,7 @@ ARCHIVES = {    # system: file, SHA-256
 # stack of the sandbox (sb_enter.c). What the sandbox uses itself (rows.c, view.c: flush) comes after that. sbd_*.c come before the code that shares their banks: the nodes
 # are read from the beginning of a bank
 SOURCES = '''
-start.c common.c player.c text.c util.c msgs.c generated/data.c generated/font.c main.c builder.c engine.c elab.c draft.c simp.c house.c screens.c shop.c convert.c results.c
+start.c common.c player.c text.c util.c msgs.c generated/data.c generated/font.c main.c builder.c engine.c elab.c draft.c simp.c house.c screens.c shop.c saves.c results.c
 generated/digits.c world.c worldtab.c generated/maptab.c reveal.c generated/movetab.c npc.c generated/npcdata.c generated/npclines.c generated/sayings.c generated/sayings2.c
 generated/dogdata.c generated/hero.c generated/maps_[0-9]*.c generated/music.c files.c gfxload.c title.c sweep.c generated/titledata.c generated/titlecode.c generated/filedata.c
 page.c hints.c generated/vwf.c generated/vwf6.c menu.c rooms.c finale.c generated/finaledata.c generated/finalefont.c generated/finaletext.c generated/roomdata.c

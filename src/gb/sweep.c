@@ -56,14 +56,15 @@ static void cell(uint16_t i) {
 }
 void sweep(uint8_t boss) BANKED {
     uint16_t i = 0, end = boss ? N / 2 : N;
-    uint8_t n = boss ? 8 : 16, k, all = 0;       /* cells in a frame, in quarters */
+    uint8_t n = boss ? 8 : 16, k, all;       /* cells in a frame, in quarters */
     cx = map_scx >> 3; cy = map_scy >> 3; fx = map_scx & 7; fy = map_scy & 7;
     if (boss) for (k = 0; k < 4; k++) { BGP_REG = k & 1 ? 0xE4 : 0x1B; pause_for(4); }
+    all = SKIP;
     find_black();
-    while (i < end) {
+    while (i < end && !all) {
         for (k = n >> 2; k && i < end; k--, i++) { cell(i); if (boss) cell(i + N / 2); }
         if (!(i & 1) || boss) n++;
-        if (!all) { if (getkey()) all = 1; }                  /* a button: at once */
+        if (getkey()) { all = 1; opts |= OPT_HURRY; }         /* a button: black at once, and so does the level appear */
     }
     wait_vbl_done();
     BGP_REG = 0xFF; HIDE_SPRITES;

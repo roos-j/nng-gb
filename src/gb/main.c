@@ -90,7 +90,7 @@ static uint8_t text_pages(uint16_t id, const char *title, const char *footer, ui
         while (1) {
             uint8_t k = getkey();
             if (k & (J_A | J_START | J_DOWN)) {
-                if (!more) { if (k & J_DOWN) continue; return k & J_A ? 2 : 0; }
+                if (!more) { if (k & J_DOWN) continue; return 2; }
                 sfx(SFX_PAGE); break;
             }
             if ((k & J_UP) && np) { sfx(SFX_PAGE); off = prev[--np]; goto again; }
@@ -190,7 +190,7 @@ uint8_t choose_bottom(const char *title, uint8_t n, item_fn fn, uint8_t start) {
         if (side_fn && (k & (J_LEFT | J_RIGHT))) { side_fn(cur, k & J_LEFT); sfx(SFX_MOVE); dirty = 1; }
         if (doc_fn && (k & J_SELECT)) { doc_fn(cur); dirty = 2; }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
-        if (k & J_A) { sfx(SFX_MOVE); return cur; }
+        if (k & (J_A | J_START)) { sfx(SFX_MOVE); return cur; }
     }
 }
 
@@ -407,8 +407,8 @@ uint8_t choose_rule(const char *verb, uint8_t flags, uint8_t *rev, uint8_t with_
             dirty = 1;
         }
         if (k & J_B) { sfx(SFX_MOVE); return 255; }
-        if (k & J_A) { sfx(SFX_MOVE); return (with_hole && rw_cur == 0) ? 254 : rw_cur - with_hole; }
-        if ((k & J_START) && !with_hole) { if (args) { sfx(SFX_MOVE); return 0x80 | rw_cur; } sfx(SFX_ERR); }
+        if ((k & J_START) && args && !with_hole) { sfx(SFX_MOVE); return 0x80 | rw_cur; }
+        if (k & (J_A | J_START)) { sfx(SFX_MOVE); return (with_hole && rw_cur == 0) ? 254 : rw_cur - with_hole; }
     }
 }
 
@@ -956,7 +956,7 @@ static void help_screen(uint8_t map) {      /* map: from outside */
         sel = 0;
         while (1) {
             uint8_t k = getkey();
-            if (k & (J_A | J_B)) { sfx(SFX_BACK); break; }
+            if (k & (J_A | J_START | J_B)) { sfx(SFX_BACK); break; }
             if ((k & J_SELECT) && any) { sel = 1; break; }
         }
         face_hide();

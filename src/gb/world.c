@@ -275,7 +275,7 @@ static void stroll(uint8_t d, uint8_t n) {
         if (SKIP) { if (n & 7) continue; cam_to(hx, hy); if (!n) hero_show(); continue; }
         if (!(n & 7)) hanim ^= 1;
         if (!(n & 15)) sfx(SFX_STEP);
-        cam_to(hx, hy); hero_show(); wait_vbl_done();
+        cam_to(hx, hy); hero_show(); anim();
     }
 }
 static void stand(void) { hdir = 0; hanim = 0; hflip = 0; hero_show(); }
@@ -300,7 +300,7 @@ static void walk_edge(const Edge *e, uint8_t forward) {
                 if (!(k & (J_UP | J_DOWN | J_LEFT | J_RIGHT))) up = 1; else if (up) fast = 1;
             }
             cam_to(hx, hy); hero_show();
-            wait_vbl_done();
+            anim();
         }
     }
     cam_to(hx, hy);
@@ -342,7 +342,7 @@ static void pan_to(uint16_t tx, uint16_t ty) {
         if (cy < ty) cy += (ty - cy > 4) ? 4 : ty - cy; else if (cy > ty) cy -= (cy - ty > 4) ? 4 : cy - ty;
         cam_to(cx, cy); if (vmode && (guard == NPC_GREGOR) != NORTH) set_guard();       /* the one who is in sight has the tiles */
         if (SKIP) continue;
-        hero_show(); wait_vbl_done();
+        hero_show(); anim();
     }
     hero_show();
 }
@@ -363,7 +363,7 @@ static uint8_t can_open(uint8_t o);
 static uint8_t gnode;          /* the stop beside Gregor */
 static void set_guard(void) {
     npc_left = 0;
-    guard = NORTH ? NPC_GREGOR : !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.met & MET_SB ? 0 : NPC_SB;
+    guard = NORTH ? NPC_GREGOR : !stage ? (can_open(1) ? 0 : NPC_ROAD) : sv.flags & FL_SB ? 0 : NPC_SB;
     guard_in = 0;
     if (guard == NPC_GREGOR) {
         if ((sv.revealed >> 7) & 1) { guard_x = GR_X2; guard_y = GR_Y2; } else { guard_x = GR_X; guard_y = GR_Y; }
@@ -445,9 +445,9 @@ static void level_map(uint8_t w) {
     music(M_LVL + w); sfx(SFX_CLOSE);
     fade_in();
     stroll(J_UP, DOOR_WAY);
-    if (!(sv.met & MET_WORLD(w)) && !world_done(w)) {        /* the first time: what this world is about */
+    if (!((sv.met >> w) & 1) && !world_done(w)) {        /* the first time: what this world is about */
         hdir = 1; hero_show();
-        sv.met |= MET_WORLD(w); slot_write();
+        sv.met |= 1U << w; slot_write();
         help_rises(); text_mode(); world_help(w, 0);
         map_enter(hx, hy); hdir = 1; hero_show(); lm_hud(0);
     }
@@ -486,8 +486,8 @@ static void level_map(uint8_t w) {
             uint8_t j = f;
             while (j < FLT_LEVEL && sv.done[j]) j++;
             {
-                uint8_t *b = w < 8 ? &sv.told : (uint8_t *)&sv.fresh + 1, bit = w < 8 ? 1 << w : (FRESH_TOLD >> 8) << (w - 8);
-                if (world_done(w) && !(*b & bit)) { npc_talk(w, TALK_DONE); *b |= bit; slot_write(); }        /* once */
+                uint16_t bit = 1U << w;
+                if (world_done(w) && !(sv.told & bit)) { npc_talk(w, TALK_DONE); sv.told |= bit; slot_write(); }        /* once */
                 else npc_talk(w, w == W_POWER && j == FLT_LEVEL && !sv.done[j] ? TALK_GREET : TALK_HINT);         /* only Fermat's Last Theorem is left: another hint */
             }
             lm_hud(0);
@@ -570,11 +570,10 @@ static uint8_t add_path(uint8_t a, uint8_t b, uint8_t n, uint8_t x1, uint8_t y1,
 }
 /* The island lies under a sea of clouds. A world is uncovered once all the worlds it builds on are complete, the shop
    together with Addition after the Tutorial, and the sandbox once every world is complete and the man before it is paid. sv.revealed bit w: world w
-   (bit 11: the sandbox) has been uncovered. The sets that can occur are the stages of src/art/island.py: each has a map. */
-#define OWN_SB 11
+   (bit OWN_SB: the sandbox) has been uncovered. The sets that can occur are the stages of src/art/island.py: each has a map. */
 #define ALL_DONE (!(~wdone & ((1U << NWORLDS) - 1)))
 static uint8_t can_open(uint8_t o) {
-    if (o == OWN_SB) return ALL_DONE && (sv.met & MET_SB);
+    if (o == OWN_SB) return ALL_DONE && (sv.flags & FL_SB);
     return !(worlds[o].prereq & ~wdone);
 }
 /* the stage for sv.revealed; files of earlier builds may have more or other places open than this one allows */
@@ -582,7 +581,7 @@ static const uint16_t stage_mask[NSTAGE] = STAGE_MASKS;
 static void find_stage(void) {
     uint16_t m = 1;
     uint8_t o;
-    if (((sv.revealed >> OWN_SB) & 1) && ALL_DONE) sv.met |= MET_SB;     /* open in an earlier build: it stays open */
+    if (((sv.revealed >> OWN_SB) & 1) && ALL_DONE) sv.flags |= FL_SB;     /* open in an earlier build: it stays open */
     for (o = 1; o <= OWN_SB; o++) if (((sv.revealed >> o) & 1) && can_open(o)) m |= 1U << o;
     for (stage = NSTAGE - 1; stage && (stage_mask[stage] & ~m); stage--) ;
     sv.revealed = stage_mask[stage];
@@ -708,7 +707,7 @@ static void wm_reveal_new(uint8_t cur) {
     if (n > 3) {                               /* a file from an earlier build: all at once */
         for (i = 0; i < sizeof(order); i++) if (can_open(order[i])) sv.revealed |= 1U << order[i];
         fade_out(); wm_build(); map_enter(hx, hy); fade_in();
-        place_panel(12, 0, 0);
+        place_panel(OWN_SB + 1, 0, 0);
     } else {
         hud("", "");
         pause_for(30);
@@ -731,7 +730,7 @@ static void wm_reveal_new(uint8_t cur) {
             if (o == 1) show_place(shopnode, 0, 3);
         }
     }
-    if (more) show_place(shopnode, 13, 3);      /* new tactics for sale */
+    if (more) show_place(shopnode, OWN_SB + 2, 3);      /* new tactics for sale */
     slot_write();
     pan_to(hx, hy); set_guard(); hero_show();
     wm_hud(cur);
@@ -787,7 +786,7 @@ static uint8_t sandbox_man(uint8_t cur) {
     else if (npc_talk(NPC_SB, TALK_OFFER)) {
         {
             ok = 1;
-            sv.spent += SB_PRICE; sv.met |= MET_SB; slot_write();
+            sv.spent += SB_PRICE; sv.flags |= FL_SB; slot_write();
             wm_hud(cur); sfx(SFX_COIN);
             pause_for(30);
             npc_talk(NPC_SB, TALK_THANKS);
@@ -817,7 +816,7 @@ static void tight_talk(uint8_t who, uint8_t kind) {
 static void gregor(void) { tight_talk(NPC_GREGOR, (sv.revealed >> 7) & 1 ? TALK_HINT : world_done(2) ? TALK_STARS : TALK_MILL); }
 /* the last scene: Fermat's Last Theorem is proved, and the hero comes back to the island (finale.c: the credits; it does not return) */
 void credits(void) BANKED;
-#define FINALE (sv.done[FLT_LEVEL] && !(sv.met & MET_FINALE))
+#define FINALE (sv.done[FLT_LEVEL] && !(sv.flags & FL_FINALE))
 /* Somebody is standing on the road beside the hero when he comes back from a world that is complete now, says something and goes off along the road:
    the dog, who runs down to the hero's house, and Claude */
 void dog_frame(uint8_t slot, uint8_t f) BANKED;    /* rooms.c */
@@ -837,8 +836,8 @@ static void visitor(uint8_t who, uint8_t kind) {
         if (dog) guard_y++; else guard_x++;
         if (!(n & 15)) sfx(SFX_STEP);
         if (SKIP) continue;
-        wait_vbl_done();                    /* (the dog as fast as everybody walks; Claude strolls) */
-        if (!dog) wait_vbl_done();           /* one pixel every two frames */
+        anim();                             /* (the dog as fast as everybody walks; Claude strolls) */
+        if (!dog) anim();           /* one pixel every two frames */
         if (f != (n & 8)) { f = n & 8; if (dog) dog_frame(NPC_SLOT, f >> 3); else npc_frame(NPC_CLAUDE, f); }
         npc_show();
     }
@@ -856,7 +855,7 @@ static void gregor_at(uint8_t p, uint8_t back) {
 }
 static uint8_t gregor_runs(void) {
     uint8_t n, p = 0;
-    sv.fresh |= FRESH_GREGOR; sv.last_world = 9; slot_write();
+    sv.flags |= FL_GREGOR; sv.last_world = 9; slot_write();
     hud("", "");
     for (n = 0; n < 96; n++) {                  /* the hero: along the road and halfway up */
         if (n < 32) { hx++; hdir = 2; hflip = 0; } else { hy--; hdir = 1; }
@@ -864,12 +863,12 @@ static uint8_t gregor_runs(void) {
         if (SKIP) { if (!(n & 7)) cam_to(hx, hy); continue; }
         if (!(n & 7)) hanim ^= 1;
         if (!(n & 15)) sfx(SFX_STEP);
-        cam_to(hx, hy); hero_show(); wait_vbl_done();
+        cam_to(hx, hy); hero_show(); anim();
     }
     cam_to(hx, hy); npc_frame(NPC_GREGOR, 0); stand();
     pause_for(16);
     tight_talk(NPC_GREGOR, TALK_ROAD);
-    while (p) { p -= 2; gregor_at(p, 1); if (SKIP) continue; npc_show(); if (!(p & 15)) sfx(SFX_STEP); wait_vbl_done(); }
+    while (p) { p -= 2; gregor_at(p, 1); if (SKIP) continue; npc_show(); if (!(p & 15)) sfx(SFX_STEP); anim(); }
     npc_left = 0; npc_frame(NPC_GREGOR, 0); npc_show();
     pause_for(16);
     stroll(J_UP, 40); stroll(J_LEFT, 64); stand();
@@ -886,7 +885,7 @@ static void world_map(void) {
     shop_known = shop_open();
     cur = (sv.last_world < NWORLDS && ((sv.revealed >> sv.last_world) & 1)) ? wnode[sv.last_world] : 0;
     if (start_sandbox && ((sv.revealed >> OWN_SB) & 1)) { cur = sbnode; start_sandbox = 0; }
-    first = !(cur | sv.met | sv.done[0]);
+    first = !(cur | sv.met | sv.flags | sv.done[0]);
     while (1) {
         hero_at(cur); hero_in = 0; near = 0;
         if (out) music_stop();
@@ -895,7 +894,7 @@ static void world_map(void) {
         if (BGP_REG) blank();               /* back from the house or the shop: it fades in */
         {
         uint16_t now = retire();
-        uint8_t who = now == 1U << 1 && !(sv.met & MET_DOG) ? NPC_DOG : now == 1U << 10 ? NPC_CLAUDE : 0, last = FINALE && cur == wnode[W_POWER];
+        uint8_t who = now == 1U << 1 && !(sv.flags & FL_DOG) ? NPC_DOG : now == 1U << 10 ? NPC_CLAUDE : 0, last = FINALE && cur == wnode[W_POWER];
         if (last) who = NPC_CLAUDE;
         map_enter(hx, hy); if (who) { visitor_here(who, cur); hero_show(); }
         if (first) { hero_in = 1; all_clouds(); hud("", ""); } else wm_hud(cur);
@@ -928,7 +927,7 @@ static void world_map(void) {
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;
-                n2 = d == J_RIGHT && cur == wnode[7] && ((sv.revealed >> 9) & 1) && !world_done(9) && !(sv.fresh & FRESH_GREGOR) ? gregor_runs() : try_move(cur, d);
+                n2 = d == J_RIGHT && cur == wnode[7] && ((sv.revealed >> 9) & 1) && !world_done(9) && !(sv.flags & FL_GREGOR) ? gregor_runs() : try_move(cur, d);
                 fast = 0;
                 if (n2 != cur) {
                     cur = n2;
@@ -1013,7 +1012,7 @@ void ui_main(void) BANKED {
     {   /* back from the sandbox (warm restart)? */
         uint8_t mark, slot;
         ENABLE_RAM; SWITCH_RAM(0); mark = SRAM[0x1FFE]; slot = SRAM[0x1FFF]; SRAM[0x1FFE] = 0; DISABLE_RAM;
-        if (mark == 0x5B && slot < 3 && slot_read(slot, &sv)) {
+        if (mark == 0x5B && slot < 3 && slot_read(slot, &sv) == SLOT_OK) {
             cur_slot = slot; start_sandbox = 1;
             opts_file();
             text_mode();

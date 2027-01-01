@@ -77,10 +77,9 @@ gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 11)
 check('paid', gb.has(str(5 * N - PRICE[11])) and not gb.has('A:buy') and not gb.has('Yours'))
 gb.press('a', 20); says('asked about what is his', OWNED); check('  and nothing happens', gb.has(str(5 * N - PRICE[11])))
 to(9); gb.press('a', 200); gb.press('a', 20); says('bought', SOLD + 9); check('paid', gb.has(str(5 * N - PRICE[11] - PRICE[9])))
-SV = int(re.search(r'([0-9A-F]{8})\s+_sv\b', open(ROOT + '/src/gb/nng4.map').read())[1], 16) & 0xFFFF; SP = SV + 13 + 2 * N + 6; m[SP], m[SP + 1] = 164, 1
-to(3); gb.press('a', 200); gb.press('a', 100); check('ring (150) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL')); m[SP], m[SP + 1] = PRICE[11] + PRICE[9], 0
-off = 0xA000 + 16 + 13 + 2 * N + 8
-check('saved: both shop bytes and spent', m[0, off] == 0 and m[0, off + 1] == 0x0A and m[0, off - 2] + 256 * m[0, off - 1] == PRICE[11] + PRICE[9] and m[0, 0xA013] == ord('G'))
+from tests.saves import Rec, Sv; V = Sv(gb); V.spent = 420
+to(3); gb.press('a', 200); gb.press('a', 100); check('ring (150) is too expensive: A does nothing', 'ring?' in panel() and gb.has('A:buy')); gb.press('b', 40); check('  and B leaves', gb.has('A:buy SEL')); V.spent = PRICE[11] + PRICE[9]
+check('saved: what is bought, and spent', Rec(gb).items == {9, 11} and Rec(gb).spent == PRICE[11] + PRICE[9] and Rec(gb).good())
 gb.press('b', 250); check('out on the map', 'Tactic shop' in gb.hud()[0])
 gb.press('a', 160); says('second visit', 1)
 gb.shot('/tmp/allist.png')
@@ -99,7 +98,7 @@ for _ in range(10):
 gb.tick(60); gb.press('a', 40); gb.tick(720); gb.press('right', 200); gb.press('up', 200); gb.press('left', 200); gb.press('a', 160)
 says('he knows us', 1); check('everything but claude is bought, enough is left', gb.has(str(earn - spent)))
 gb.press('up', 20); gb.press('a', 200); gb.shot('/tmp/alend.png'); check('the offer', 'claude?' in panel()); gb.press('a', 20); says('claude', SOLD + 6)
-check('all bought', gb.has(str(earn - cost)) and m[0, off] == 0xFF)
+check('all bought', gb.has(str(earn - cost)) and len(Rec(gb).items) == 16)
 gb.press('b', 250); gb.press('a', 160); says('all owned', 2)
 # all levels at 100%, but the coins are gone: claude for what is left, or for nothing. With one level at 99 there is no discount
 def poor(left, short=False):
@@ -120,7 +119,7 @@ def tell(i):
         gb.tick(260); check(f'  {p[:34]}', panel() == p.split()); gb.shot(f'/tmp/deal{i}{k}.png')
         if k + 1 < len(ps): gb.press('a', 20)
 for left, line in ((123, DEAL), (0, GIFT)):
-    poor(left); check(f'{left} coins left, everything at 100%', True); tell(line); gb.press('b', 60); check('  B: no', m[0, off] & 64 == 0)
-    gb.press('a', 200); tell(line); gb.press('a', 20); says('  A: claude', SOLD + 6); check('  bought, and no coins left', m[0, off] & 64 and gb.text()[0].split('¢')[1].strip() == '0')
-poor(123, True); check('one level at 99: the price stays', panel() == 'Alfons: claude? That is 666 coins. Do you want it?'.split()); gb.press('a', 100); check('  and A does nothing', 'claude?' in panel() and m[0, off] & 64 == 0)
+    poor(left); check(f'{left} coins left, everything at 100%', True); tell(line); gb.press('b', 60); check('  B: no', 6 not in Rec(gb).items)
+    gb.press('a', 200); tell(line); gb.press('a', 20); says('  A: claude', SOLD + 6); check('  bought, and no coins left', 6 in Rec(gb).items and gb.text()[0].split('¢')[1].strip() == '0')
+poor(123, True); check('one level at 99: the price stays', panel() == 'Alfons: claude? That is 666 coins. Do you want it?'.split()); gb.press('a', 100); check('  and A does nothing', 'claude?' in panel() and 6 not in Rec(gb).items)
 print('ALL OK' if ok else 'SOME FAILED')

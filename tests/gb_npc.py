@@ -80,7 +80,8 @@ gb.press('right', 200); check('  the Tutorial', 'Tutorial' in gb.hud()[0], gb.hu
 # ---- the man before the sandbox
 def wallet(gb): return int(gb.hud()[1].split('\t')[0].split()[1])
 PRICE = int(T.PRICE)
-spent = lambda gb: gb.p.memory[0, 0xA010 + 13 + 2 * N + 6] | gb.p.memory[0, 0xA010 + 13 + 2 * N + 7] << 8      # (in front of him the bottom line has no coins)
+from tests.saves import Rec, DOG, SB
+spent = lambda gb: Rec(gb).spent      # (in front of him the bottom line has no coins)
 def at_crossing(ws, coins=5, revealed=0x7FF, spent=0):
     gb = GB.__new__(GB); gb.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb.p.set_emulation_speed(0)
     data = [ord(c) for c in 'NGBG'] + [ord(c) for c in 'NPC'] + [0] * 6 + [1 if l['world'] in ws and l['title'] != "Fermat's Last Theorem" else 0 for l in RP.LEVELS] + [coins] * N + [revealed & 255, revealed >> 8, 255, 0, 0, 0, spent & 255, spent >> 8, 0] + [0] * 24
@@ -119,7 +120,7 @@ for k in (13, 20):
         if not q2[0] and len(xs) > 40: break
     check('  he walks into the sandbox, never diagonally, and is gone', len(xs) > 40 and xs[-1] > xs[0] + 20 and not q2[0] and not diag, (xs[:3], xs[-3:], diag))
     gb.tick(700); gb.shot('/tmp/sb6.png'); gb.press('a', 300); gb.shot('/tmp/sb7.png'); m = gb.p.memory
-    check('  the sandbox is uncovered and saved', m[0, 0xA010 + 13 + 2 * N + 1] & 8 and m[0, 0xA010 + 13 + 2 * N + 5] & 0x20, gb.hud())
+    check('  the sandbox is uncovered and saved', Rec(gb).sandbox and Rec(gb).flags & SB, gb.hud())
     gb.press('right', 200); check('  and the way is free', gb.hud()[0] == 'Sandbox', gb.hud())
 gb = at_crossing(set(range(11)), revealed=0xFFF); gb.press('right', 200); check('open in an earlier build: it stays open, free of charge', gb.hud()[0] == 'Sandbox' and wallet(gb) == 5 * N, gb.hud())
 # ---- Power World: a hint once only Fermat's Last Theorem is left, and only when asked
@@ -164,7 +165,6 @@ def near():
         b = ('right' if x > p else 'left') if abs(x - p) > 5 else ('down' if y > q else 'up')
         gb.p.button_press(b); gb.tick(6); gb.p.button_release(b); gb.tick(2)
 check('the dog can be reached', near(), gb.hud())
-MET = 0xA010 + 13 + 2 * N + 4
 def pet(n):
     out = []
     while len(out) < n:
@@ -172,8 +172,8 @@ def pet(n):
         if 'house' not in r and 'pet' not in r: out.append(r)        # (else he had walked off)
     return out
 said = pet(4); gb.press('b', 200); gb.press('a', 200); said += pet(4)
-check('4 + 4 times in two visits: no coins', not any('20 coins' in s for s in said) and not gb.p.memory[0, MET + 1] & 16, said)
-r = pet(1); check('the fifth time: 20 coins, saved', '20 coins' in r[0] and gb.p.memory[0, MET + 1] & 16, r)
+check('4 + 4 times in two visits: no coins', not any('20 coins' in s for s in said) and not Rec(gb).flags & DOG, said)
+r = pet(1); check('the fifth time: 20 coins, saved', '20 coins' in r[0] and Rec(gb).flags & DOG, r)
 said += pet(8); check('only once; 12 different barks', not any('20 coins' in s for s in said) and len(set(said)) == 12, said)
 gb.press('b', 200); check('in the wallet', chr(27) + ' %d' % (5 * N + 20) in gb.hud()[1], gb.hud())
 print('\n'.join(sorted(set(said)))); print('ALL OK' if ok else 'SOME FAILED')

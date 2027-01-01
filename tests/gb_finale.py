@@ -3,9 +3,9 @@ Claude lives in the house, and none of it comes again. gb_finale.py film DIR: ev
 from paths import ROOT
 import os
 from tests.gb_retire import *; from tests import gb_retire as RET
-from tests.gb_visit import hear, up, panel, SV, MET
+from tests.gb_visit import hear, up, panel
 from PIL import Image
-import numpy as np
+import numpy as np; from tests.saves import Rec, Sv, FINALE, FLAGS, LAST
 def begin(anim=0, done=None):
     d = (set(range(N)) if done is None else done) | {FLT}
     gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', ROOT + '/src/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
@@ -32,13 +32,13 @@ if __name__ == '__main__' and sys.argv[1:2] == ['film']:
     print(k)
 elif __name__ == '__main__':
     NOW = sym('song_now'); song = lambda gb: gb.p.memory[NOW]
-    def met(gb): return gb.p.memory[MET] | gb.p.memory[MET + 1] << 8
+    def met(gb): return Sv(gb).flags
     gb = begin(); gb.press('a', 200); hear(gb, 14, 1, 'Claude, back on the island'); check('  with his music', song(gb) == 20, song(gb))
     for _ in range(200):
         gb.tick(10)
         if credits(gb): break
     check('then the credits, with their own music', credits(gb) and song(gb) == 21, song(gb))
-    check('  and it is saved at once', gb.p.memory[0, 0xA110 + 13 + 2 * N + 5] & 0x80, '')
+    check('  and it is saved at once', Rec(gb, 1).flags & FINALE, '')
     # the text as it goes out at the top, pixel by pixel
     from src.gb.generate import gen_finale as F
     m = gb.p.memory
@@ -101,8 +101,8 @@ elif __name__ == '__main__':
     for _ in range(10):
         if gb.has('PICK A FILE'): break
         gb.press('start', 40)
-    gb.tick(40); gb.press('down', 20); gb.press('a', 500); check('the next time the map as ever', not up(gb) and song(gb) == 0 and met(gb) & 0x8000, (gb.hud(), song(gb)))
-    gb = begin(); gb.p.memory[0, 0xA110 + 13 + 2 * N + 5] = 0xFF; gb.p.memory[0, 0xA110 + 13 + 2 * N + 2] = 0
+    gb.tick(40); gb.press('down', 20); gb.press('a', 500); check('the next time the map as ever', not up(gb) and song(gb) == 0 and met(gb) & FINALE, (gb.hud(), song(gb)))
+    gb = begin(); Rec(gb, 1)[FLAGS] |= FINALE; Rec(gb, 1)[LAST] = 0
     gb.press('a', 500); gb.press('left', 250); gb.press('left', 250); gb.press('up', 400); check('in the house', gb.hud()[0] == 'Your house', gb.hud())
     for _ in range(60):
         gb.p.button('left', delay=2); gb.tick(3)

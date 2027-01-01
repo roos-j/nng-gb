@@ -29,11 +29,11 @@ enum { T_BVAR, T_FVAR, T_MVAR, T_SORT, T_CONST, T_APP, T_LAM, T_PI, T_LET, T_LET
 #define SB_ARENA_BANK0 2                 /* (1: the drafts of proofs) */
 #define SB_ARENA_BANKS 8
 #define SB_NODES_PER_BANK 1024
-#define SB_MAX_NODE (SB_ARENA_BANKS * SB_NODES_PER_BANK)
+#define SB_MAX_NODE (SB_ARENA_BANKS * SB_NODES_PER_BANK - 512)      /* the upper half of the last bank, 9, holds the save files (SAVES_BANK in save.h) */
 #define SB_HASH_BANK 11          /* 8192 entries over banks 11-12 */
 #define SB_HASH_SIZE 8192
 #define SB_USER_BANK 13          /* user names, user declarations, big literals */
-#define SB_LCTX_ADDR 0xA800      /* in bank 0, after the game's save files */
+#define SB_LCTX_ADDR 0xA800      /* in bank 0, behind the save files of builds 101 to 109 */
 
 /* bank 0 helpers (in sb_mem.c) */
 void sb_rd(E id, SbNode *n) NONBANKED;

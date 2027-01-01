@@ -132,7 +132,7 @@ uint8_t draft_begin(uint8_t lvl) BANKED {
 }
 uint8_t draft_next(void) BANKED {
     uint8_t t = 255;
-    shop_owned = SHOP_BITS(&sv);
+    shop_owned = sv.shop;
     if (rd >= rd_end) return t;
     ON;
     wr = 0; pos = rd; t = step(0); rd = pos + 1;
@@ -147,7 +147,7 @@ uint8_t draft_redo(void) BANKED {
 }
 uint8_t draft_same(uint8_t r) BANKED {
     if (r == E_OK && st.ng && csum() == sum) return 1;
-    rd = rd_end; shop_owned = SHOP_BITS(&sv);
+    rd = rd_end; shop_owned = sv.shop;
     return 0;
 }
 void draft_add(uint8_t tt) BANKED {

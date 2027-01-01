@@ -106,8 +106,8 @@ static uint8_t choose(void) {
             if (k & J_UP) cur = cur ? cur - 1 : MENU_N - 1; else cur = cur + 1 < MENU_N ? cur + 1 : 0;
             cursor(cur, 1); sfx(SFX_MOVE);
         }
-        if (k & (J_B | J_START)) { cur = MENU_RESUME; sfx(SFX_BACK); break; }
-        if (k & J_A) { sfx(SFX_OK); break; }
+        if (k & J_B) { cur = MENU_RESUME; sfx(SFX_BACK); break; }
+        if (k & (J_A | J_START)) { sfx(cur == MENU_RESUME ? SFX_BACK : SFX_OK); break; }
     }
     if (cur != MENU_RESUME) return cur;
     memset(blank, WHITE, MW);
@@ -131,9 +131,9 @@ void opts_load(void) BANKED {
     opts = SET[0] == 'O' && SET[1] == 'P' && SET[2] == (uint8_t)~SET[3] ? SET[2] & ~OPT_SMALL : 0;
     DISABLE_RAM;
 }
-void opts_file(void) BANKED { cheat_on = (sv.fresh & FRESH_CHEAT) != 0; opts &= ~OPT_SMALL; if (is_away(AWAY_SMALL)) opts |= OPT_SMALL; }
+void opts_file(void) BANKED { cheat_on = (sv.flags & FL_CHEAT) != 0; opts &= ~OPT_SMALL; if (is_away(AWAY_SMALL)) opts |= OPT_SMALL; }
 static void opts_save(void) {
-    uint8_t o = opts & ~OPT_SMALL;
+    uint8_t o = opts & ~(OPT_SMALL | OPT_HURRY);
     ENABLE_RAM; SWITCH_RAM(0);
     SET[0] = 'O'; SET[1] = 'P'; SET[2] = o; SET[3] = ~o;
     DISABLE_RAM;
@@ -162,14 +162,14 @@ static void settings(uint8_t song) {
         k = getkey();
         if (k & J_UP) { cur = cur ? cur - 1 : 3; sfx(SFX_MOVE); dirty = 1; }
         if (k & J_DOWN) { cur = cur < 3 ? cur + 1 : 0; sfx(SFX_MOVE); dirty = 1; }
-        if (k & (J_LEFT | J_RIGHT | J_A)) {
+        if (k & (J_LEFT | J_RIGHT | J_A | J_START)) {
             opts ^= 1 << cur;
             if (cur == 1) { flip_away(AWAY_SMALL); slot_write(); text_mode_b(); }            /* the other font */
             else opts_save();
             if (!cur) { music_stop(); music(song); }
             sfx(SFX_OK); dirty = 1;
         }
-        if (k & (J_B | J_START)) { sfx(SFX_BACK); return; }
+        if (k & J_B) { sfx(SFX_BACK); return; }
     }
 }
 

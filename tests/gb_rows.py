@@ -42,10 +42,10 @@ gb.press('a', 24); gb.press('down', 6) if tac_row(gb)[0] == 'rfl' else None; che
 gb.press('start', 40); gb.press('down', 14); gb.press('down', 14); gb.press('a', 100); gb.press('a', 24); gb.press('down', 6) if tac_row(gb)[0] == 'rfl' else None
 print('after a restart:', tac_row(gb))
 # put away: rw's variant, and a whole row
-from tests.drive2 import sym
-gb, P = start(100); m = gb.p.memory; sv = sym('sv'); base = len(gen.lem_sorted); N = len(RP.LEVELS)
+from tests.saves import Sv
+gb, P = start(100); m = gb.p.memory; base = len(gen.lem_sorted); N = len(RP.LEVELS)
 def away(t):
-    k = base + gen.GB_TACTICS.index(t); m[sv + 13 + 2 * N + 10 + 23 + 6 + N + (k >> 3) - 4] |= 1 << (k & 7)
+    k = base + gen.GB_TACTICS.index(t); Sv(gb).flip(k)
 away('rwa'); away('symm'); gb.press('start', 40); gb.press('down', 14); gb.press('a', 60); gb.press('b', 60)
 while not gb.has('A:tactic'): gb.press('b', 40)
 r = rows(gb); check('what is put away is not in the rows', ['rw', 'nth_rewrite', 'repeat rw'] in r and ['symm'] not in r and r[-1] == ['More...'], r)

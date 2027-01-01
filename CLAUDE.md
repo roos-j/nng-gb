@@ -104,17 +104,21 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - Automation costs all style marks (`style_features` in `src/gb/house.c`): simp, simp_add, decide, tauto and trivial in the worlds before Algorithm World (`PRE_ALGO`), ring, simp_all and
   norm_num in those before Divisibility World (`PRE_DIV`), norm_num also in the five levels it does alone (`NO_NORM` in `gen.py`; their introductions say "Try without `norm_num`", its help page
   does not name them), claude everywhere but in Fermat's Last Theorem, and with claude the steps count only a quarter. The results name the tactic (`blame` in the state): `gb_rules.py`.
-  What is bought is in `shop` and `shop2`, the simp packs behind the tactics. Save format NGBG (first part up to the hints at 0xA010, 256 bytes for each file; the rest from `away` on at 0xA480, 128 bytes each); older files are converted when they are
-  read (`src/gb/convert.c`: all of them to NGBF, then `lift` to what it is now; tables of old levels and hints in `src/gb/oldsave.h`): `gb_migrate.py`. When levels move, make a new format.
-  Older saves may break: the game is not released yet, so a better save format goes before converting old files.
+  What is bought is in `sv.shop`, the simp packs behind the tactics.
+- Saves (`src/gb/saves.c`, format NGBH, meant to last): the upper half of bank 9 of the cartridge RAM, 1360 bytes for each file, one copy. The work RAM (`sv`) has only the scores and the marks (`FL_*`, and a bit per world in `revealed`,
+  `met`, `told`, `fresh`); coins, best steps and hints of a level are read and written in the cartridge (`lv_get`, `lv_put`, `lv_won`). There is room for 255 levels, 32 worlds, 256 theorems, 64 tactics and 32 items of the shop.
+  Every one of them has a permanent number, its place in `src/gb/generate/save_ids.json`: `gen.py` appends what is new (commit it) and stops when something known is missing: renamed (a level's key is world and title): change the entry in its
+  place; taken out: put `gone: ` in front of it. Never insert, delete or reorder entries. Within a level new hints go to the end. So levels may move and worlds may come without a new format. More than 15 worlds or 16 items need wider marks in `Save`.
+  A wrong check sum repairs a file, never rejects it. What a build does not know in a file stays there. NGBG (builds 101 to 109, bank 0) is converted when it is read and stays until the file is erased; the numbers it needs are in `src/gb/oldsave.h`, which never changes. Older files are
+  shown as "Too old", later formats as "Newer file". `gb_migrate.py`, `gb_saves.py`; `tests/saves.py` reads files and `sv` for the tests, most of which begin with an NGBG file in bank 0 (not read any more once bank 9 has the file).
 - Music: classical pieces in the public domain only, arranged in `gen_music.py`, which writes `src/gb/generated/music.c` (longer pieces note by note in `music_notes.py`); `src/gb/player.c` plays it, with the effects, once per frame. The user wants it soft and
   beautiful: tones that are struck and fade, no long notes that just stand there, little above C6; levels have a battle theme that leaves room to think, bosses a dramatic one.
   `music(M_*)` lets a song that is playing go on; a jingle interrupts it and it begins again afterwards. Switch the screen off with `lcd_off()`/`lcd_on()`, which keep the music going.
 - Into a level: `sweep()` (`src/gb/sweep.c`) blackens the screen like a clock's hand while JG_ENTER climbs; the level's song is asked for meanwhile and follows by itself.
 - The official proof of a level is the one in its source, unless a text of the level (introduction, hints, after the victory) shows another one that needs nothing that comes later: then it is that one
   (`proofs.py`, checked by `replay.py`), and it sets par. `repeat t` is one step. Style asks only for what the introduction tells the player to do, never for what only a hint says (`gen.py`).
-- The person of a world explains it at the first talk (`MET_WORLD`), then gives hints. Those who block a road wait to be spoken to (`near` in `world_map`).
-- Cheat mode, of a file for good (`FRESH_CHEAT`, `cheat_on`): in the second file only, DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT before the house (`cheat_key` in `src/gb/reveal.c`), with a sound and sparkles. An arrow that leads nowhere then wins the world or level on whose circle the hero stands (`cheat_world`, `cheat_win`); Fermat's
+- The person of a world explains it at the first talk (`sv.met`), then gives hints. Those who block a road wait to be spoken to (`near` in `world_map`).
+- Cheat mode, of a file for good (`FL_CHEAT`, `cheat_on`): in the second file only, DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT before the house (`cheat_key` in `src/gb/reveal.c`), with a sound and sparkles. An arrow that leads nowhere then wins the world or level on whose circle the hero stands (`cheat_world`, `cheat_win`); Fermat's
   Last Theorem only when all the rest of Power World is perfect. A dot in the lower right corner of every screen shows it: sprite 39, put there at every refresh (`vbl_split`). Its tile is another one on every kind of screen
   (`mark_set`, `mark_text` in `src/gb/rows.c`): whoever hides or clears sprites or uses tiles 255, 157 or 224 has to think of it. The credits have none. No files are made in advance any more.
 - The region of proportional text (`vw_a`, `vw_n`) belongs to the screen being made; what is on the screen is `vs_a`, `vs_n`, taken over
@@ -138,7 +142,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
   is full). Only leaving saves, not every step. Entering the level makes the steps again (`resume` in `src/gb/main.c`); each has a check sum of the state after it. A new tactic with inputs must be
   added to `step` in `draft.c`. `DRAFT_SIG` (`gen.py`) drops the drafts when tactics, theorems or levels change. On the map such a level has three dots. `gb_draft.py`, `gb_monkey.py`.
 - Limits: ten hypotheses, five goals, 64 steps of undo; the log keeps 128 lines; the counter of steps stops at 255. Only the first goal is in the work RAM. The others wait in bank 0 of the
-  cartridge RAM (`WG` in `src/gb/engine.h`): what goes there switches the cartridge RAM on, `execute` switches it off. Undo has banks 2-13, the log bank 14 (`src/gb/shop.c`, `src/gb/view.h`). Bank 15 has the
+  cartridge RAM (`WG` in `src/gb/engine.h`): what goes there switches the cartridge RAM on, `execute` switches it off. Undo has banks 2-8 and 10-13 (154 goals), the log bank 14 (`src/gb/shop.c`, `src/gb/view.h`). Bank 15 has the
   user's sandbox files: never touch it. `gb_limits.py`.
 - In the log `have h : P` ends in `:= by`, and what proves P is indented (`log_step`); no other step does that.
 - Texts write `cases h`, `induction n`, `strong_induction n` without `with ...`, as the game chooses the names (`gbify` in `gen.py`).
@@ -165,7 +169,9 @@ Nothing but the texts of the project and `paths.py` lies at the top.
   road; the hero always stops there, and only A makes him talk). He takes the step aside when the clouds part (`gregor_aside`; his four tiles are kept out of that
   step's script in `gfx_maps.py`). He and Herr K. turn to the left while they talk to the hero beside them (`LEFT` in `src/art/people.py`). The dog after Addition World and Claude after the Temple stand on the road when the hero
   comes out, speak once and go off along the road (`visitor_here`, `visitor`, on what `retire()` says has just been completed). Up there tiles are scarce: these figures have four tiles, and their portraits go into slots that are free at the moment (`tight_talk`; `gfx_maps.py`
-  makes sure of 20). On the first way up to Divisibility World Gregor runs after the hero (`gregor_runs`; `FRESH_GREGOR` in `sv.fresh`: a test that walks there meets him). The reference proof of a level (`replay.run_level`) is the official one (`run_given`) with `repeat` for what is there several times (`par.py`), and its length is par; what a level needs, its style and what retires go by the official one. The first entry into a world (`MET_WORLD` not set, world not complete): its text slides up (`help_rises`): test saves need those bits. What Herr K. and Gregor say by chance: `SAYINGS_K`, `SAYINGS_G` in `npcs.py`, `src/gb/sayings*.c` (generated); one screen each, own words, never a translator's. A new game begins under clouds (`all_clouds`, `clouds_leave` in `src/gb/reveal.c`; the last move of `gfx_maps.py`, `beginning()` in `src/art/island.py`). `gb_visit.py`. Claude is a floating starburst with fixed eyes.
+  makes sure of 20). On the first way up to Divisibility World Gregor runs after the hero (`gregor_runs`; `FL_GREGOR` in `sv.flags`: a test that walks there meets him). The reference proof of a level (`replay.run_level`) is the official one (`run_given`) with `repeat` for what is there several times (`par.py`), and its length is par; what a level needs, its style and what retires go by the official one. The first entry into a world (its bit in `sv.met` not set, world not complete): its text slides up (`help_rises`): test saves need those bits. What Herr K. and Gregor say by chance: `SAYINGS_K`, `SAYINGS_G` in `npcs.py`, `src/gb/sayings*.c` (generated); one screen each, own words, never a translator's. A new game begins under clouds (`all_clouds`, `clouds_leave` in `src/gb/reveal.c`; the last move of `gfx_maps.py`, `beginning()` in `src/art/island.py`). `gb_visit.py`. Claude is a floating starburst with fixed eyes.
+- The sandbox has 7680 terms (`SB_MAX_NODE`; the files are in the rest of its last bank). Its largest example takes 3731.
+- SDCC compiles `f(...) >> k` and some sums of `uint8_t` and `uint16_t` wrongly (the value is lost): put the result into a variable and shift that in a loop, or use pointers, and test with values in every slot.
 - The sandbox's stack lies over the data of everything linked between `main.c` and `sb_mem.c` (`SOURCES` in `src/gb/build.py`). What the sandbox itself uses of the game (`rows.c`, `view.c`) must be linked
   after that. `gb_sandbox.py` checks all its examples and compares the messages with the Python reference; `gb_folders.py`: the user's folders and files (bank 15).
   What the sandbox is (SELECT on its circle and in the list of files) is one text, `TEXT_SANDBOX` in `gen.py`; inside the sandbox `src/gb/sb/sb_doc.c` shows it, as the game's pager would write over the stack.
@@ -176,7 +182,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - The folder Levels of the sandbox: `src/reference/sandbox/gen_levels.py` writes the reference proofs of each world to `src/reference/sandbox/levels/` (Fermat's Last Theorem is sorry). They are modules as well, in ROM without
   the proofs. After a change of levels: gen_levels, gen_sbenv, gen_sbfiles, `src/reference/sandbox/tests/run_tests.py`, `gb_sandbox.py Levels` (20 minutes). After a change of tokens: gen_sbtok, and
   `fs_convert` for the user's files.
-- The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `src/gb/world.c`, `SB_PRICE` and `MET_SB` in
+- The sandbox is sold by the man on the road stub before its clouds (`sandbox_man` in `src/gb/world.c`, `SB_PRICE` and `FL_SB` in
   `src/gb/save.h`), once every level but Fermat's Last Theorem is done.
 - `term_builder` (`src/gb/builder.c`) builds numbers and statements from the outside in, offers only what fits the next gap, and is done when there
   is none. SELECT copies a statement of the context or a part of it (`copy_part`); it is one entry for B. Numbers from 10 on are entered digit by digit (`T_DIAL`), up to 999. Players
@@ -201,7 +207,8 @@ Nothing but the texts of the project and `paths.py` lies at the top.
   lines of 7 pixels; `tile_font` is its companion for everything on the 8 x 8 grid) the region has more lines than rows: use `vw_last`, never a constant. `vw_page` (`src/gb/page.c`) sets whole pages of text with it.
 - START on the world map, in the worlds and in the house: `map_menu` (`src/gb/menu.c`) lays the window over the picture, which does not move, and
   borrows tiles that the visible part does not use; they are saved behind the map's cells and put back. The settings (`opts`) are there, too; they lie at 0xA000 of the cartridge RAM, for all files.
-- Every wait or animation must respect `SKIP` (`pause_for()`, fades, walks, panels, typed texts).
+- Every wait or animation must respect `SKIP` (`pause_for()`, fades, walks, panels, typed texts), and look at it in every step: A during an animation makes it true (`anim()` in place of `wait_vbl_done()`, or `hurry()`) until the next `getkey` or
+  `wait_release`. So that press does nothing else: a test waits for the end of an animation before it presses A. START does what A does in lists, menus and texts, except where it has a function of its own; the hints on the screen name A only. `gb_hurry.py`.
 - The shop lists everything: the first batch that is not for sale by name, later ones as ????? (`shop_batch` in `src/gb/shop.c`). A new tactic for sale is announced on the map (`shop_known`).
 - A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
@@ -209,7 +216,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - `web/`: the browser version: `template.html`, fonts, licences; `python3 -m web.build_web` puts the ROM and binjgb into `docs/index.html`, which the workflow puts on GitHub Pages. Run it for every release. It also makes `docs/trailer.html`, the trailer's page, from `trailer.html` (its still: `python3 -m trailer.make stills`). `docs/screenshots/` are the README's pictures.
 - `python3 -m tests.debug_at` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
-  targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.
+  targeted emulator checks. `gb_saves.py`: unknown contents, damage, switching off, undo and sandbox beside the files. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.
   `gb_cheat.py`: cheat mode and its mark, and `rw` forgetting its direction. `gb_record.py DIR [SECONDS]` records every song.
 - `gb_menu.py`: the menu over the map (every tile comes back), its screens, the settings, new tactics in the shop, the shop's list.
 - `gb_have.py`: the statement builder with its copying helper, and proofs with quantified statements.
@@ -226,10 +233,10 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - `getkey` gives one button at a time, the arrows first. The rest comes with the next call.
 - `gb_draft.py`: drafts; with numbers: these levels, each left before its last step and entered again (all of them take 20 minutes).
 - The last scene (`src/gb/finale.c`, pictures and tables from `gen_finale.py`): once Fermat's Last Theorem is proved and the hero is back on the island at Power World's door, Claude speaks (`visitor` in
-  `src/gb/world.c`), leaves, and `credits()` rolls the text in `gen_finale.py` (Computer Modern; the tiles for the letters in sight are counted there). It sets `MET_FINALE` first and ends with a restart into the title. From then on Claude lives in the house (`src/gb/rooms.c`).
+  `src/gb/world.c`), leaves, and `credits()` rolls the text in `gen_finale.py` (Computer Modern; the tiles for the letters in sight are counted there). It sets `FL_FINALE` first and ends with a restart into the title. From then on Claude lives in the house (`src/gb/rooms.c`).
   The hero, the dog and Claude walk in front of the people: their shapes are cut out of the people's tiles (`guests()`), as a Game Boy puts the sprite further left in front. The loop must stay within one picture. Text, way, people and their feet go by one clock (`BEAT`, `step`): people in every
   fourth picture, letters in the others; what is not ready stops all of them. Tiles of the sky go through `sky_tile()`: `set_bkg_data` depends on the line that is being drawn. The licence is the original's (Apache 2.0, `LICENSE`). Worlds of ours are never credited to the original's authors.
-  `gb_finale.py`; `gb_finale.py film DIR` saves the pictures. A test save with that level done and Power World as the last one needs `MET_FINALE` (0x8000 of `met`), or the scene begins.
+  `gb_finale.py`; `gb_finale.py film DIR` saves the pictures. A test save with that level done and Power World as the last one needs `FL_FINALE` (0x8000 of `met` in an NGBG file), or the scene begins.
 - `gb_npc.py`: every page the people say, the man before the sandbox, the dog, and no diagonal steps in the house.
 - `gb_maps.py`: walks every map, plays every step of the clouds, and compares the screen with the picture, pixel by pixel.
 - `gb_monkey.py SEED SECONDS`: random buttons in random levels, with checks of the state, the screen and the stack; for a hunt, not in the suite.

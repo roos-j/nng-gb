@@ -144,7 +144,7 @@ extern uint16_t rowsum[];                   /* view.c: 1 is a blank row */
 extern uint8_t *volatile title_tab;
 extern const uint8_t vr_bgp[6];             /* bank 0 */
 void enter_white(void) BANKED {
-    if (opts & OPT_SKIP) return;
+    if (SKIP) return;
     nothing[3] = LCDC_REG; nothing[4] = 0xFF;            /* (the rest is 0: white) */
     CRITICAL { title_tab = nothing; split_on = 3; LYC_REG = 255; IF_REG &= ~LCD_IFLAG; }
     wait_vbl_done();
@@ -156,7 +156,7 @@ static uint8_t *seg(uint8_t *p, uint8_t *last, uint8_t y, uint8_t scy, uint8_t c
     return p + 4;
 }
 void enter_proof(void) BANKED {
-    uint8_t k[18], last[5], t, r, h, o, b, y, z, d, *p, *q;
+    uint8_t k[18], last[5], f = 0, t, r, h, o, b, y, z, d, *p, *q;
     if (split_on != 3) return;
     rows_now(k);
     for (r = vw_last; r && rowsum[r] == 1; r--) ;           /* (the rows below are blank) */
@@ -166,13 +166,14 @@ void enter_proof(void) BANKED {
     for (t = 1; t <= ENTER_N; t++) {
         uint8_t e = ENTER_N - t;
         o = (uint16_t)h * e * e / (ENTER_N * ENTER_N); b = d - (uint16_t)d * e * e / (ENTER_N * ENTER_N);
-        p = q = MM.p.scratch + (t & 1 ? 0 : 128);
+        p = q = MM.p.scratch + (f ^= 128);
         for (r = (o + 1) >> 3; r < h >> 3; r++) { y = r << 3; p = seg(p, last, y > o + 1 ? y - o : 0, o, k[r]); }      /* (no change after line 0) */
         p = seg(p, last, h - o, 0, VR_WHITE);
         for (r = z, y = 144 - b; r < 18 && y < 144; r++, y += 8) p = seg(p, last, y, b - d, k[r]);
         *p = 0xFF;
         CRITICAL { title_tab = q; }
         for (y = (uint8_t)sys_time; (uint8_t)sys_time == y; ) ;     /* (wait_vbl_done would not wait if a refresh was missed, and this one is still in use) */
+        if (t < ENTER_N && hurry()) t = ENTER_N - 1;        /* the last step */
     }
     while (LY_REG < 138 || LY_REG > 143) ;                  /* this picture's last change is over, and the next begins as always */
     CRITICAL { split_on = 0; vw_cur = 0; IF_REG &= ~LCD_IFLAG; }

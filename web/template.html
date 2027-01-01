@@ -243,7 +243,7 @@ $('#shell').addEventListener('contextmenu', ev => ev.preventDefault());
 
 // the keyboard: keys by their place (code), so that it does not depend on the layout; which key does what can be changed below
 const KEYS_KEY = 'nng4-gb-keys';
-const KEYS0 = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyX:'a', KeyZ:'b', Enter:'start', ShiftLeft:'select', ShiftRight:'select' };
+const KEYS0 = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyZ:'a', KeyX:'b', Enter:'start', ShiftLeft:'select', ShiftRight:'select' };
 const NAMES = { ArrowUp:'\u2191', ArrowDown:'\u2193', ArrowLeft:'\u2190', ArrowRight:'\u2192', ShiftLeft:'Shift', ShiftRight:'Shift', ControlLeft:'Ctrl', ControlRight:'Ctrl', AltLeft:'Alt', AltRight:'Alt', Space:'Space' };
 let keys = { ...KEYS0 }, label = {}, waiting = null;
 try { const k = JSON.parse(localStorage.getItem(KEYS_KEY)); if (k && Object.values(KEYS0).every(b => Object.values(k.keys).includes(b))) { keys = k.keys; label = k.label || {}; } } catch(_){}

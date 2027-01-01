@@ -51,7 +51,7 @@ static void stats_draw(uint8_t w, uint8_t top) {
     vw_row(0);
     for (i = 0; i < c; i++) {
         const Level *lv = &levels[f + i];
-        uint8_t d = sv.done[f + i], best = sv.best[f + i], y = i - top;
+        uint8_t d = sv.done[f + i], best = lv_get(LV_BEST, f + i), y = i - top;
         if (d) { nd++; if (best & BEST_SHOP) shop = 1; }
         if (i < top || y >= SROWS) continue;
         right(14, b, num2(b, i + 1));
@@ -249,8 +249,8 @@ static void dog_pet(void) {
     gdir = 3; gflip = 0; gleft = 150; gheart = 45; gfollow = 6;
     sfx(SFX_BARK);
     msg = 180;
-    if (++pets == 5 && !(sv.met & MET_DOG)) {      /* five times during one visit: he digs up his coins, once */
-        sv.met |= MET_DOG; slot_write();
+    if (++pets == 5 && !(sv.flags & FL_DOG)) {      /* five times during one visit: he digs up his coins, once */
+        sv.flags |= FL_DOG; slot_write();
         hud("Little Fermat brings", "you 20 coins. Woof!"); sfx(SFX_COIN);
         return;
     }
@@ -341,7 +341,7 @@ static void go(uint8_t r, uint8_t x, uint8_t y, uint8_t d) { pets = 0; room = r;
 
 void house_rooms(void) BANKED {
     uint8_t k, d, c, i, alt = 0, was = 0, way = 0;
-    dog_in = has_medal(1); claude_in = dog_in && (sv.met & MET_FINALE);
+    dog_in = has_medal(1); claude_in = dog_in && (sv.flags & FL_FINALE);
     cy = C_TOP; cdown = 1; cwait = 200;
     dog_home();
     go(0, 72, 92, 1);

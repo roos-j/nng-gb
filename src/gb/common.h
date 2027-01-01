@@ -62,7 +62,11 @@ void mark_set(uint8_t tile, uint8_t prop) BANKED;      /* gfxload.c: the tile th
 #define OPT_SKIP 4              /* no animations one has to wait for */
 #define OPT_PLAIN 8             /* proofs without syntax highlighting */
 extern uint8_t opts;
-#define SKIP (opts & OPT_SKIP)
+#define OPT_HURRY 16            /* not a setting: A was pressed during an animation. What is left of it goes by at once, until the next button is asked for (getkey, wait_release) */
+#define SKIP (opts & (OPT_SKIP | OPT_HURRY))
+void anim(void);                /* wait_vbl_done() for animations: A makes SKIP true */
+uint8_t hurry(void);            /* only that: has A been pressed? Returns SKIP */
+void calm(void);                /* forget the buttons, and the hurry */
 void pause_for(uint8_t frames);
 void cls(void);
 void flush(void);

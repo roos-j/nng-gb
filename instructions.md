@@ -644,3 +644,9 @@ exact wording was not kept; they are summarized.
   - The README says briefly how to build; `BUILDING.md` has the options, help with problems, and what everything else needs.
 - **2027-01-01 14:53** — Update the look and movement of the Claude-like character.
 - **2027-01-01 15:04** — Correct the build 109 attribution and make the commit prefix and co-author match the working agent in both instruction files and the standing rules above.
+- **2027-01-01 15:27** — Build 110.
+  - A new save format that is made to last, so that new worlds, levels, theorems and tactics can come without breaking a file. No second copies. The files take half of one bank of the cartridge RAM from undo and the sandbox, the other half stays the sandbox's. Only what is needed is held in the work RAM.
+    A wrong check sum repairs a file. Files of builds 101 to 109 are taken over, older ones are named as too old. Before it the sandbox's examples were tested with the lower limit of terms.
+  - On the web page Z is A and X is B now (it was the other way round). Keys that somebody has chosen stay.
+  - In lists, menus and texts START does the same as A, except where it has a function of its own. The button hints on the screen stay as they are.
+  - A pressed during an animation, such as the one at the start of a new game, makes the rest of it go by at once.

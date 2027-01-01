@@ -56,13 +56,15 @@ uint8_t getkey(void) {
     uint8_t k, p, dirs;
     wait_vbl_done();
     CRITICAL { k = joy_now; p = joy_new; p &= -p; joy_new ^= p; }
+    if (opts & OPT_HURRY) opts &= ~OPT_HURRY;          /* (written only then: the tests set opts from outside) */
     dirs = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT);
     if (dirs) { if (p & dirs) rep = 18; else if (--rep == 0) { rep = 5; if (!p) p = dirs & -dirs; } }
     lastkey_raw = k;
     return p;
 }
 uint8_t key_down(void) { return joy_now; }
-void wait_release(void) { while (joy_now) wait_vbl_done(); joy_new = 0; }
+void calm(void) { joy_new = 0; if (opts & OPT_HURRY) opts &= ~OPT_HURRY; }
+void wait_release(void) { while (joy_now) wait_vbl_done(); calm(); }
 
 /* ------------------------------------------------------------ sound: player.c, in MUSIC_BANK */
 void snd_tick(void); void p_music(uint8_t id); void p_jingle(uint8_t id); void p_sfx(uint8_t id); void p_init(void); uint8_t p_busy(void);
@@ -94,8 +96,10 @@ static void in_bank(void (*f)(uint8_t), uint8_t id) {
 void music(uint8_t id) { in_bank(p_music, id); }         /* goes on if it is playing already */
 void jingle(uint8_t id) { in_bank(p_jingle, id); }       /* once; then the song that was playing, or that music() has asked for since */
 void sfx(uint8_t id) { in_bank(p_sfx, id); }
-/* waiting for an animation, unless the player has switched them off */
-void pause_for(uint8_t n) { if (!(opts & OPT_SKIP)) while (n--) wait_vbl_done(); }
+/* waiting for an animation, unless the player has switched them off or presses A */
+uint8_t hurry(void) { if (joy_new & J_A) { CRITICAL { joy_new &= ~J_A; } opts |= OPT_HURRY; } return SKIP; }
+void anim(void) { wait_vbl_done(); hurry(); }
+void pause_for(uint8_t n) { while (n-- && !SKIP) anim(); }
 uint8_t jingle_busy(void) {
     uint8_t save = _current_bank, r;
     SWITCH_ROM(MUSIC_BANK); r = p_busy(); SWITCH_ROM(save);

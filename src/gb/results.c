@@ -502,7 +502,7 @@ static uint8_t popc(uint32_t m) { uint8_t n = 0; while (m) { n += (uint8_t)(m & 
 /* old: the best score so far, 0: the first proof. Returns the score now */
 uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BANKED {
     const Level *lv = &levels[lvl];
-    uint8_t b, o, c, most = steps < lv->par ? lv->par : steps;
+    uint8_t b, c, most = steps < lv->par ? lv->par : steps;
     uint32_t feat = last_feat;
     LevelStyle ls;
     level_style(lvl, &ls);
@@ -520,12 +520,9 @@ uint8_t level_result(uint8_t lvl, uint8_t steps, uint8_t old, uint8_t quiet) BAN
     c = lv->diff * R.score / 10;
     if (!c) c = 1;
     if (R.over) { uint16_t c2 = c + (uint16_t)BONUS * (lv->par - steps); c = c2 > 230 ? 230 : (uint8_t)c2; }
-    R.was = sv.coins[lvl]; R.gain = c > R.was ? c - R.was : 0;
-    sv.coins[lvl] = R.was + R.gain;
-    /* the best number of steps; one with automation only counts while there is none without */
-    b = steps > 127 ? 127 : steps; o = sv.best[lvl];
+    b = steps > 127 ? 127 : steps;
     if (last_feat & F_SHOP) b |= BEST_SHOP;
-    if (!o || b < o) sv.best[lvl] = b;
+    R.was = lv_won(lvl, c, b); R.gain = c > R.was ? c - R.was : 0;
     sv.done[lvl] = R.score > old ? R.score : old;
     slot_write();          /* before the show: switching off during it must not lose the level */
     draft_drop(cur_slot, lvl);

@@ -1,17 +1,16 @@
 """Hints for coins, the file card, medals, the rooms of the house, level statistics, best steps, the two-part save."""
 import os, sys; from paths import ROOT
-from tests.debug_at import *
+from tests.debug_at import *; from tests.saves import Rec, Sv
 ok = True
 def check(name, c, gb):
     global ok
     print(('PASS ' if c else 'FAIL ') + name)
     if not c: ok = False; print('\n'.join(gb.text())); print(gb.hud())
 N = len(RP.LEVELS)
-NH = int(__import__('re').search(r'NHINTS (\d+)', open(ROOT + '/src/gb/generated/data.h').read()).group(1))
-MAIN, EXT = 0xA010, 0xA486; HB = (NH + 7) // 8; HM = MAIN + 13 + 2 * N + 10
-def spent(gb): m = gb.p.memory; o = MAIN + 13 + 2 * N + 6; return m[0, o] + 256 * m[0, o + 1]
-def bits(gb): return sum(bin(gb.p.memory[0, HM + k]).count('1') for k in range(HB))
-def best(gb, i): return gb.p.memory[0, EXT + i]
+MAIN = 0xA010
+def spent(gb): return Rec(gb).spent
+def bits(gb): return Rec(gb).hints()
+def best(gb, i): return Rec(gb).best(i)
 
 # ---- hints
 drive2.CUR_WORLD[0] = 1          # (in the Tutorial they are free, see below)
@@ -45,7 +44,7 @@ def boot(done, coins=5, magic='NGBG'):
 gb = boot([0] * N, 0)
 check('the name in the first card', gb.text()[1][4:12] == 'ABCDEFGH', gb)
 check('a new game starts without coins', gb.text()[2][14:].startswith('0'), gb)
-gb.p.memory[0, MAIN + 13 + 2 * N + 6] = 8; gb.press('down', 20); gb.press('up', 20)          # spend 8 of them
+Rec(gb)[14] = 8; gb.press('down', 20); gb.press('up', 20)          # spend 8 of them
 gb.press('a', 200); gb.press('right', 200); gb.press('right', 200); gb.press('a', 200); gb.press('right', 300)
 while 'rfl' not in gb.hud()[0]: gb.press('b', 60); gb.press('right', 200)
 gb.press('a', 200)
@@ -54,13 +53,13 @@ gb.press('a', 60); gb.settle(); check('  it is free', spent(gb) == 8 and bits(gb
 while not gb.has('A:tactic'): gb.press('b', 60)
 check('...and back in the level', spent(gb) == 8, gb)
 # ---- later they cost something
-_i = [k for k, l in enumerate(RP.LEVELS) if l['world'] == 1][0]; drive2.CUR_WORLD[0] = 1; gb = gb_with_progress(_i); goto_level(gb, _i); _m = gb.p.memory
-_sp = (int(__import__('re').search(r'([0-9A-F]{8})\s+_sv\b', open(ROOT + '/src/gb/nng4.map').read())[1], 16) & 0xFFFF) + 13 + 2 * N + 6; _c = sum(_m[_sp - 6 - N + k] for k in range(N)) - 2; _m[_sp], _m[_sp + 1] = _c & 255, _c >> 8
+_i = [k for k, l in enumerate(RP.LEVELS) if l['world'] == 1][0]; drive2.CUR_WORLD[0] = 1; gb = gb_with_progress(_i); goto_level(gb, _i)
+_v = Sv(gb); _v.spent = _c = _v.earned - 2
 gb.press('select', 60); gb.press('select', 300)
 for _ in range(4):
     if gb.has('A:buy'): break
     gb.press('a', 200)
-gb.press('a', 60); check('2 coins: A does nothing', gb.has('A:buy') and _m[_sp] + 256 * _m[_sp + 1] == _c, gb)
+gb.press('a', 60); check('2 coins: A does nothing', gb.has('A:buy') and _v.spent == _c, gb)
 gb.press('b', 60); check('...and back in the level', gb.has('A:tactic'), gb)
 
 # ---- medal and best steps

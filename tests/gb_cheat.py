@@ -2,7 +2,7 @@
 import sys; from paths import ROOT
 from tests.debug_at import *
 from pyboy import PyBoy
-import re, numpy as np
+import re, numpy as np; from tests.saves import Rec, Sv, FINALE
 ok = True
 def check(name, c, gb):
     global ok; print(('PASS ' if c else 'FAIL ') + name)
@@ -16,7 +16,7 @@ def boot(slot):
     gb.tick(60)
     for _ in range(slot): gb.press('down', 20)
     return gb
-def done(gb, slot, i): return gb.p.memory[0, 0xA010 + 256 * slot + 13 + i]
+def done(gb, slot, i): return Rec(gb, slot).done(i)
 KEYS = ('down', 'down', 'left', 'left', 'down', 'left', 'down', 'left')
 def secret(gb, keys=KEYS):
     for b in keys: gb.press(b, 60)
@@ -66,7 +66,7 @@ check('  on to the second', gb.hud()[0].startswith('2 '), gb)
 gb.press('right', 700); check('RIGHT, where the road is not open yet: won, too', done(gb, 1, 1) == 100, gb); gb.tick(200)
 gb.press('b', 400); check('back on the island', 'Tutorial' in gb.hud()[0], gb)
 def world(gb, w): return [done(gb, 1, i) for i, l in enumerate(RP.LEVELS) if l['world'] == w]
-def money(gb, w): return [gb.p.memory[0, 0xA010 + 256 + 13 + N + i] for i, l in enumerate(RP.LEVELS) if l['world'] == w]
+def money(gb, w): return [Rec(gb, 1).coins(i) for i, l in enumerate(RP.LEVELS) if l['world'] == w]
 def still(gb):
     for _ in range(60):
         gb.tick(60)
@@ -74,15 +74,15 @@ def still(gb):
         elif '/103' in gb.hud()[1] or '%' in gb.hud()[1] or '\t0/' in gb.hud()[1]: break
     gb.tick(300)
 gb.press('right', 200); still(gb); check('an arrow that leads nowhere wins the world, with all of its coins', world(gb, 0) == [100] * len(world(gb, 0)) and all(money(gb, 0)), gb)
-check('  and Addition is open', gb.p.memory[0, 0xA010 + 256 + 13 + 2 * N] & 2, gb); print(gb.hud())
+check('  and Addition is open', Rec(gb, 1).world(1) & 1, gb); print(gb.hud())
 for b in ('left', 'up', 'up', 'up'):
     if 'Addition' in gb.hud()[0]: break
     gb.press(b, 300)
 gb.press('left', 100); gb.tick(900); still(gb); check('LEFT at Addition World', world(gb, 1) == [100] * len(world(gb, 1)), gb)
 # ---- it stays: the same cartridge again
-gb.tick(60); sav = [gb.p.memory[0, 0xA000 + k] for k in range(0x600)]
+gb.tick(60); sav = [(b, k, gb.p.memory[b, k]) for b, k in [(0, 0xA000 + k) for k in range(0x600)] + [(9, 0xB000 + k) for k in range(0x1000)]]
 gb2 = GB.__new__(GB); gb2.p = PyBoy(ROOT + '/src/gb/nng4.gb', window='null', sound_emulated=False); gb2.p.set_emulation_speed(0)
-for k, v in enumerate(sav): gb2.p.memory[0, 0xA000 + k] = v
+for b, k, v in sav: gb2.p.memory[b, k] = v
 gb = gb2; gb.tick(90)
 for _ in range(10):
     if gb.has('PICK A FILE'): break
@@ -112,9 +112,9 @@ for w in range(11):
     if w == 3:
         gb.press(b, 300); check('  once more: the last theorem', own()[-1] == 100, gb)
         for _ in range(40):
-            if m[adr('_sv') + 13 + 2 * N + 5] & 0x80: break
+            if Sv(gb).flags & FINALE: break
             gb.press('a', 60)
-        check('  and the credits begin', m[adr('_sv') + 13 + 2 * N + 5] & 0x80, gb)
+        check('  and the credits begin', Sv(gb).flags & FINALE, gb)
 # ---- not in the other files
 gb = gb_with_progress(3); drive2.CUR_WORLD[0] = 0; goto_level(gb, 3); gb.tick(60); was = gb.hud(); check('not in the other files: no mark', not dot(gb) and not on(gb), gb)
 for s in (0, 2):

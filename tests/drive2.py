@@ -238,7 +238,7 @@ class Player:
         group = [gen.TAC_LABEL(t) for t in next(g for g in gen.TAC_GROUPS if name in g)]; name = gen.TAC_LABEL(name)
         if not again:
             for _ in range(80):                       # repeat may take a while
-                if gb.text()[16].startswith(' A:tactic') or gb.has('CLEAR') or gb.has('PERFECT'): break
+                if gb.text()[16].startswith(' A:tactic') and gb.p.memory[sym('split_on')] != 3 or gb.has('CLEAR') or gb.has('PERFECT'): break
                 gb.tick(5)
             gb.press('a', 24)
         for _ in range(60):

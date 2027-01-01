@@ -24,7 +24,7 @@ uint8_t warn_missing_b(uint8_t li) BANKED {
     wait_release();
     while (1) {
         k = getkey();
-        if (k & J_A) { sfx(SFX_OK); return 1; }
+        if (k & (J_A | J_START)) { sfx(SFX_OK); return 1; }
         if (k & J_B) { sfx(SFX_BACK); return 0; }
     }
 }

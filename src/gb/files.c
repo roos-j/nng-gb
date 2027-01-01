@@ -23,15 +23,15 @@ void window(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) BANKED {
     frame(x0, y0, x1, y1);
 }
 
-/* what the screen shows of the three files. They are read once: older ones are converted each time, which takes a while */
-typedef struct { uint8_t valid, done, score; uint16_t coins; char name[9]; } Card;
+/* what the screen shows of the three files. They are read once, which takes a moment */
+typedef struct { uint8_t valid /* SLOT_* */, done, score; uint16_t coins; char name[9]; } Card;
 #define CARD ((Card *)(MM.p.scratch + sizeof(Save)))
 static void look(uint8_t s) {
     Save *t = (Save *)MM.p.scratch;
     Card *c = &CARD[s];
     uint8_t i, n = 0;
     c->valid = slot_read(s, t);
-    if (!c->valid) return;
+    if (c->valid != SLOT_OK) return;
     for (i = 0; i < NLEVELS; i++) if (t->done[i]) n++;
     c->done = n; c->coins = wallet_of(t); c->score = avg_score(t, NWORLDS);
     memcpy(c->name, t->name, 8);
@@ -93,11 +93,14 @@ static void draw(uint8_t cur) {
     for (s = 0, y = 0; s < 3; s++, y += 4) {
         const Card *t = &CARD[s];
         if (s == cur) frame(0, y, 19, y + 3); else putc_at(2, y + 1, '1' + s);
-        if (t->valid) {
+        if (t->valid == SLOT_OK) {
             put(4, y + 1, t->name, 0);
             putc_at(4, y + 2, C_CHECK); num_at(5, y + 2, t->done, "/" NLEVELS_STR);
             putc_at(13, y + 2, C_COIN); num_at(14, y + 2, t->coins, "");
             i = t->score; num_at(i > 99 ? 14 : i > 9 ? 15 : 16, y + 1, i, "%");
+        } else if (t->valid) {
+            i = t->valid == SLOT_NEW;
+            put(4, y + 1, i ? "Newer file" : "Too old", 0); put(4, y + 2, i ? "needs an update" : "needs build 109", 0);
         } else put(4, y + 1, "New game", 0);
         if (s != cur) for (i = 0; i < 40; i++) if (scr[y + 1][i] != ' ') scr[y + 1][i] |= 0x80;
     }
@@ -146,7 +149,7 @@ static uint8_t confirm_erase(uint8_t s) {
     while (1) {
         uint8_t k = getkey();
         if (k & J_SELECT) return 1;
-        if (k & (J_A | J_B)) { sfx(SFX_BACK); return 0; }
+        if (k & (J_A | J_START | J_B)) { sfx(SFX_BACK); return 0; }
     }
 }
 
@@ -171,13 +174,13 @@ uint8_t file_select_b(void) BANKED {
             open_picker(cur, 0); wait_release(); continue;
         }
         if (!(k & (J_A | J_START))) continue;
+        if (CARD[cur].valid > SLOT_OK) { sfx(SFX_ERR); continue; }
         sfx(SFX_OK);
         close_picker();
         cur_slot = cur;
         if (CARD[cur].valid) { slot_read(cur, &sv); return cur; }
         memset(&sv, 0, sizeof(sv));
         name_entry(sv.name);
-        sv.magic[0] = 'N'; sv.magic[1] = 'G'; sv.magic[2] = 'B'; sv.magic[3] = SAVE_VERSION;
         sv.revealed = 1; sv.last_world = 255; sv.fresh = ALL_FRESH;
         slot_write();
         return cur;

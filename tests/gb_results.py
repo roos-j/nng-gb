@@ -1,12 +1,12 @@
 """The screen after a level, for every level and several outcomes (level_result is called with other arguments than the game gives): score, coins, what
-the lines at the bottom say, no cell without a tile, the new theorem and tactics, and what a skip leaves out. gb_results.py [shots]: pictures in /tmp/res_*.png"""
+the lines at the bottom say, no cell without a tile, the new theorem and tactics, and what a skip leaves out. gb_results.py [LEVEL ...] [shots]: pictures in /tmp/res_*.png"""
 import sys, os, re; from paths import ROOT
-from tests.debug_at import *
+from tests.debug_at import *; from tests.saves import Rec, Sv, COINS, BEST, LEVEL
 D = open(ROOT + '/src/gb/generated/data9.c').read(); LS = [(int(a), [int(x) for x in b.split(',')], int(c)) for a, b, c in re.findall(r'\{(\d+)UL,\{([\d,]*)\},(\d+)\}', D[D.index('lstyle['):])]
 from tests.check_coins import diff
 A = open(ROOT + '/src/gb/generated/data.c').read(); A = A[A.index('const Level levels'):].split('\n')[1:104]; PAR = [int(re.search(r'(\d+), (\d+)\},?$', l.strip())[1]) for l in A]
 MAP = open(ROOT + '/src/gb/nng4.map').read(); f = lambda n: int(re.search(rf'([0-9A-F]{{8}})\s+{n}\b', MAP)[1], 16)
-FEAT, ENTRY, MMA, SV = f('_last_fea') & 0xFFFF, f('_level_re'), f('_MM') & 0xFFFF, f('_sv') & 0xFFFF
+FEAT, ENTRY, MMA = f('_last_fea') & 0xFFFF, f('_level_re'), f('_MM') & 0xFFFF
 F_SHOP, F_RULE = 1 << 26, 1 << 27; ok = True; low = 999; most = 0
 from src.gb.generate import gen; RING, CLAUDE = (gen.GB_TACTICS.index(t) for t in ('ring', 'claude'))
 def expect(i, steps, miss, shop, was):
@@ -28,9 +28,9 @@ def run(gb, i, steps, miss, shop=False, old=0, was=0, most=1500):
         for k, v in enumerate((i, steps, old, 0)): m[sp + 6 + k] = v
         m[f('_last_bla') & 0xFFFF] = shop
         for k in range(4): m[FEAT + k] = feat >> 8 * k & 255
-        m[SV + 13 + 103 + i] = was; m[SV + 13 + 103 + 103 + 10 + 23 + i] = 0
+        r = Rec(gb, 1); r[COINS + LEVEL[i]] = was; r[BEST + LEVEL[i]] = 0
     gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
-    m[SV + 13:SV + 13 + 103] = [50] * 103; gb.press('up', 10)
+    d = Sv(gb).done; m[d:d + 103] = [50] * 103; gb.press('up', 10)
     for _ in range(most):
         gb.tick(1)
         if m[f('_res_on') & 0xFFFF] == 1 and 'map' in gb.text()[17]: break
@@ -61,7 +61,7 @@ def news(i):
     return out
 if __name__ == '__main__':
     gb = boot(); shots = 'shots' in sys.argv
-    for i in range(103):
+    for i in [int(a) for a in sys.argv[1:] if a.isdigit()] or range(103):          # (numbers: only these levels)
         style, keys, rule = LS[i]; bits = [1 << b for b in range(32) if style >> b & 1]
         for name, steps, miss, shop, old, was in (('perfect', PAR[i], 0, 0, 0, 0), ('nothing', PAR[i] + max(1, PAR[i] // 2), style, 0, 0, 0), ('replay', PAR[i], bits[-1] if bits else 0, 0, 40, 3), ('under', max(1, PAR[i] - 1), 0, 0, 87, 9), ('auto', PAR[i], style, RING, 0, 0), ('claude', 1, style, CLAUDE, 0, 0)):
             t = run(gb, i, steps, miss, shop, old, was); s, c, st = expect(i, steps, miss, shop, was); j = ' '.join(t); m = gb.p.memory
@@ -87,7 +87,7 @@ if __name__ == '__main__':
         sp = gb.p.register_file.SP
         for k, v in enumerate((i, PAR[i] + 3, 48, 0)): m[sp + 6 + k] = v
     gb.p.hook_register(27, ENTRY & 0xFFFF, cb, None)
-    m[SV + 13:SV + 13 + 103] = [50] * 103; gb.press('up', 10); num = []
+    d = Sv(gb).done; m[d:d + 103] = [50] * 103; gb.press('up', 10); num = []
     for _ in range(300):
         gb.p.tick(1, True); num.append(gb.p.screen.ndarray[72:80, 64:152, 0].tobytes())
         if m[f('_res_on') & 0xFFFF] == 1: seen.append(int((gb.p.screen.ndarray[45, 10:150, 0] == 0).sum()))

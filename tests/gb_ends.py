@@ -28,7 +28,7 @@ gb, P, av = play(81, 0, 'decide'); t = end(gb, 'decide_ok'); check('decide where
 F = next(i for i, l in enumerate(RP.LEVELS) if l['title'] == "Fermat's Last Theorem")
 for i in (F - 1, F):
     os.environ['SHOP'] = '0x7F'; drive2.CUR_WORLD[0] = RP.LEVELS[i]['world']
-    gb = gb_with_progress(i); gb.p.memory[0, 0xA010 + 13 + F] = 0
+    gb = gb_with_progress(i); gb.p.memory[0, 0xA010 + 13 + F] = 0      # (not read yet)
     goto_level(gb, i); P = Player(gb); P.level_start(); P.choose_tactic(gb_avail(i) + SHOPT, 'claude'); gb.tick(500); gb.press('a', 300)
     check('Fermat proved: the Power medal' if i == F else 'Fermat still open: no medal, on to the last level', gb.has('Power medal') if i == F else 'FLT' in gb.hud()[0] or 'Fermat' in gb.hud()[0], gb)
 print('ALL OK' if ok else 'SOME FAILED')

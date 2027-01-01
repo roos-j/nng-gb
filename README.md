@@ -4,7 +4,7 @@
 
 This is an interpretation of Lean's [Natural Number Game](https://github.com/leanprover-community/NNG4) for the Game Boy.
 
-[Play in the browser](https://roos-j.github.io/nng-gb/) · [Watch the trailer](https://roos-j.github.io/nng-gb/trailer.html) · [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest) (needs an emulator, or physical device)
+[Play in the browser](https://roos-j.github.io/nng-gb/) · [Watch the trailer](https://roos-j.github.io/nng-gb/trailer.html) · [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest)
 
 <p>
 <img src="docs/screenshots/title.png" alt="Title" width="165">
@@ -26,9 +26,11 @@ This is an interpretation of Lean's [Natural Number Game](https://github.com/lea
 - an animated world with NPCs
 - sandbox mode with a full Lean 4 kernel checker
 
-This project started with the question whether the game boy could reasonably run a Lean 4 kernel checker (it can, and much more).
+This project started with the question whether the classic Game Boy (DMG) could reasonably run a Lean 4 kernel checker. It can, and much more.
 Of course silly questions such as this can now be answered quite easily with AI.
-Hardware parameters are tight: a 4 MHz Z80-like 8-bit processor, 8 KB internal RAM + slower cartridge RAM up to 128 KB.
+Hardware parameters are tight: a 4 MHz Z80-like 8-bit processor, 8 KB internal RAM + additional cartridge RAM in 8 KB banks.
+
+The ROM is playable on a physical device, just flash it to a 1MB MBC5 cartridge with 128 KB RAM.
 
 While the game levels are running on a bespoke engine tailored to requirements of the game, the game also contains a "sandbox mode" which allows the player to write programs using some reasonable subset of Lean 4's language features, which can then be checked on-device by a full Lean 4 kernel. In particular, one can inspect all the underlying code for the game.
 

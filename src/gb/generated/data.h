@@ -91,7 +91,7 @@
 typedef struct { uint8_t bank; const char *p; } TextRef;
 typedef struct { const char *name; const uint8_t *stmt; uint8_t nvars; uint8_t intro; uint8_t strict; uint16_t doc; } Lemma;
 typedef struct { uint8_t world, num; const char *title; const char *thm; uint8_t nvars; const char *vars;
-  uint8_t nh; const char *hnames; const uint8_t *hyps; const uint8_t *goal; uint16_t intro, concl; uint8_t hint0, nhint; uint8_t par, diff; } Level;
+  uint8_t nh; const char *hnames; const uint8_t *hyps; const uint8_t *goal; uint16_t intro, concl; uint8_t nhint; uint8_t par, diff; } Level;      /* its hints: hint_first */
 typedef struct { uint16_t anchor; uint16_t text; uint8_t hidden; } Hint;
 typedef struct { const char *name; const char *mname; uint8_t first, count; uint16_t prereq; uint16_t intro; } World;
 extern const TextRef text_table[];

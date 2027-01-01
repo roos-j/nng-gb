@@ -19,7 +19,7 @@ static uint8_t rbuf[132];
 
 /* ------------------------------------------------------------ what is equipped: the lists in a level show only that, and "More..." the rest */
 extern uint8_t cur_level;
-static uint8_t *away_byte(uint8_t k) { k >>= 3; return k < 4 ? sv.away + k : sv.away2 + (k - 4); }
+static uint8_t *away_byte(uint8_t k) { return sv.away + (k >> 3); }
 uint8_t is_away(uint8_t k) BANKED { return (*away_byte(k) >> (k & 7)) & 1; }
 void flip_away(uint8_t k) BANKED { *away_byte(k) ^= 1 << (k & 7); }
 /* On the world map: for every world that is complete and has just been left for the first time so, put away the theorems that needed it last. It happens once, and without a word; the library can undo it */
@@ -28,10 +28,10 @@ void flip_away(uint8_t k) BANKED { *away_byte(k) ^= 1 << (k & 7); }
 uint16_t retire(void) BANKED {
     uint16_t done = 0, now;
     uint8_t w, i;
-    if (!sv.fresh) return 0;
     for (w = 0; w < NWORLDS; w++) {
         for (i = worlds[w].first; i < worlds[w].first + worlds[w].count; i++) if (!sv.done[i] && i != FLT_LEVEL) break;
         if (i == worlds[w].first + worlds[w].count) done |= 1U << w;
+        else sv.fresh |= 1U << w;               /* (a new version of the game has added a level) */
     }
     now = done & sv.fresh;
     if (!now) return 0;
@@ -121,7 +121,7 @@ static void lemma_detail(uint8_t i) {
     while (1) {
         k = getkey();
         if ((k & J_SELECT) && lemmas[i].doc != 0xFFFF) { show_text_id(lemmas[i].doc, lemmas[i].name, "A:back"); return; }
-        if (k & (J_B | J_A)) { sfx(SFX_BACK); return; }
+        if (k & (J_B | J_A | J_START)) { sfx(SFX_BACK); return; }
     }
 }
 /* The library: tactics, theorems, definitions. SELECT equips a tactic, a theorem or a whole world or puts it away; every mark is kept for
@@ -171,10 +171,10 @@ void house_list(uint8_t tab) BANKED {
         if (k & J_DOWN) { if (cur + 1 < n) cur++; sfx(SFX_MOVE); dirty = 1; }
         if (k & (J_LEFT | J_RIGHT)) { tab = k & J_RIGHT ? (tab == 2 ? 0 : tab + 1) : tab ? tab - 1 : 2; cur = 0; top = 0; sfx(SFX_MOVE); dirty = 2; }
         if (k & J_B) { sfx(SFX_BACK); if (changed) slot_write(); return; }
-        if (!n || !(k & (J_A | J_SELECT))) continue;
+        if (!n || !(k & (J_A | J_START | J_SELECT))) continue;
         i = items[cur];
         if (tab == 1 && i & 0x80) i = AWAY_WORLD(i & 0x7F);
-        else if (k & J_A) {
+        else if (k & (J_A | J_START)) {
             sfx(SFX_MOVE);
             if (tab == 0) show_text_id(TACTIC_DOC(i), tactic_names[i], "A:back");
             else if (tab == 2) { strcpy((char *)rbuf, defs[i].name); show_text_id(defs[i].doc, (char *)rbuf, "A:back"); }
