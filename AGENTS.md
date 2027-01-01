@@ -14,10 +14,11 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 4. **Commit conventions** (every commit):
    - Author: the user. Take the name and email from the previous commits' author
      (`git log -1 --format='%an <%ae>'`); never write them into files.
-   - Co-author: Claude, as a trailer that names the model that did the work, for example
-     `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
-   - Message: a single line `[claude] TEXT`, at most 150 columns in total, followed only by trailers.
-   - Example: `git -c user.name="<name>" -c user.email="<email>" commit -m "[claude] Add X" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"`
+   - Use the agent that did the work (Claude or Codex) for both the prefix and the co-author trailer.
+   - Write a single line `[agent] TEXT`, at most 150 columns in total, followed only by trailers.
+     Replace `[agent]` with `[claude]` or `[codex]`. Name the actual model in the trailer.
+   - Claude example: `[claude] Add X` with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+   - Codex example: `[codex] Add X` with `Co-Authored-By: Codex (GPT-6) <noreply@openai.com>`.
 5. Refer to the user only as "user" in files: no name or other personal details anywhere in the repository
    (the commit author field is the only exception).
 6. Keep this file and `CLAUDE.md` identical in content; when a general instruction is added, update both.

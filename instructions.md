@@ -1,6 +1,6 @@
 # Instructions from the user
 
-Every instruction given to Claude for this project, in Claude's words, with US Eastern date and time.
+Every instruction given to an agent (Claude or Codex) for this project, in the agent's words, with US Eastern date and time.
 Times marked ~ are estimates. Instructions before 2026-12-06 08:10 come from earlier parts of the conversation whose
 exact wording was not kept; they are summarized.
 
@@ -8,10 +8,10 @@ exact wording was not kept; they are summarized.
 
 - **2026-12-06 19:44** — Keep one commit per prompt that changes project files (none for brainstorms or questions);
   each commit includes the prompt record and the changes for it.
-- **2026-12-06 19:44** — Keep this file: record every instruction, past and future, in Claude's words with an
+- **2026-12-06 19:44** — Keep this file: record every instruction, past and future, in the agent's words with an
   Eastern timestamp.
-- **2026-12-06 19:44** — Every commit is authored by the user, co-authored by Claude, and has a one-line message
-  `[claude] TEXT` of at most 150 columns. Record these general rules in AGENTS.md and CLAUDE.md.
+- **2026-12-06 19:44** — Every commit is authored by the user, co-authored by the agent that did the work, and has a one-line message
+  `[agent] TEXT` of at most 150 columns. Use `[claude]` or `[codex]` to match the agent (Claude or Codex). Record these general rules in AGENTS.md and CLAUDE.md.
 
 ## History
 
@@ -643,3 +643,4 @@ exact wording was not kept; they are summarized.
   - `.gitattributes` keeps LF line endings everywhere. A workflow builds the ROM on Windows and Linux and checks that it is the same.
   - The README says briefly how to build; `BUILDING.md` has the options, help with problems, and what everything else needs.
 - **2027-01-01 14:53** — Update the look and movement of the Claude-like character.
+- **2027-01-01 15:04** — Correct the build 109 attribution and make the commit prefix and co-author match the working agent in both instruction files and the standing rules above.
