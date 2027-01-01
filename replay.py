@@ -463,7 +463,7 @@ class Replay:
                 cx = self.ctx(g)
                 term = self.build(rs2, g); enc = self.enc(term, g)
                 hn = None if loc == '⊢' else self.names.get(loc, loc)
-                li = self.loc_index(g, hn)
+                li = self.loc_index(g, None if loc == '⊢' else loc)          # (the source's name; hn is the game's already)
                 if n_occ is None:
                     new = L.t_rw(self.ctxo(g), term, rev, hn)
                     self.replace_goal(new); self.actions.append(('rw', enc, rev, li, cx))

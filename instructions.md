@@ -605,3 +605,5 @@ exact wording was not kept; they are summarized.
   - The minigames are shelved and kept outside of the repository.
   - Repaired: when a level began, the font on black could flash for one picture, in most worlds. The music's first notes took so long that the first lines of the picture were missed; the picture comes first now (`gb_enter.py`).
   - Beside the build: a trailer of 20 seconds, made of the game's own pictures and music.
+- **2027-01-01 06:44** — README: the pictures are title, island, Herr K., the Count, Euclid's theorem almost proved, a result with style marks, and the sandbox. Links to roos-j's GitHub pages. The minigames stay in the history.
+  - Found on the way: the tests' reading of `rw ... at h` mixed up two names in Euclid's theorem (the game is right), and the last two levels were not in the ranges of the long tests. Both repaired; they pass.

@@ -2,19 +2,21 @@
 
 Lean's [Natural Number Game](https://github.com/leanprover-community/NNG4) for the Game Boy.
 
-[![Title screen](docs/screenshots/title.png)](https://OWNER.github.io/nng-gb/)
+[![Title screen](docs/screenshots/title.png)](https://roos-j.github.io/nng-gb/) ![The island](docs/screenshots/island.png)
 
-**[Play in the browser](https://OWNER.github.io/nng-gb/)** · [Download the ROM](https://github.com/OWNER/nng-gb/releases/latest)
+**[Play in the browser](https://roos-j.github.io/nng-gb/)** · [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest)
 
 The original worlds and more: Divisibility World and the Temple of Primes, which ends with Euclid's theorem.
 
-![Clouds part over the Temple of Primes](docs/screenshots/clouds.png) ![The Count says: From falsehood, anything follows. Except good manners.](docs/screenshots/dialogue.png)
+![Herr K. before the clouds](docs/screenshots/gatekeeper.png) ![The Count says: From falsehood, anything follows. Except good manners.](docs/screenshots/dialogue.png)
 
 Prove theorems, earn coins, and spend them on new tactics.
 
-![A proof of add_comm](docs/screenshots/proof.png) ![The tactic shop](docs/screenshots/shop.png)
+![Euclid's theorem, almost proved](docs/screenshots/proof.png) ![A perfect score](docs/screenshots/result.png)
 
 In the sandbox you can write Lean 4, checked by a kernel on the Game Boy.
+
+![The sandbox](docs/screenshots/sandbox.png)
 
 ## Controls
 
