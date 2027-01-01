@@ -642,3 +642,4 @@ exact wording was not kept; they are summarized.
   - `src/gb/build.py` is the whole build, the same on Windows, Linux and macOS, with Python and GBDK-2020 only, which it can download; `build.sh` and `release.sh` call it.
   - `.gitattributes` keeps LF line endings everywhere. A workflow builds the ROM on Windows and Linux and checks that it is the same.
   - The README says briefly how to build; `BUILDING.md` has the options, help with problems, and what everything else needs.
+- **2027-01-01 14:53** — Update the look and movement of the Claude-like character.

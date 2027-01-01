@@ -833,13 +833,12 @@ static void visitor(uint8_t who, uint8_t kind) {
     uint8_t dog = who == NPC_DOG, n, f = 9;
     pause_for(30);
     tight_talk(who, kind);
-    npc_left = 3;                              /* (Claude; the dog has pictures of his own) */
     for (n = 0; dog ? guard_y <= camy + 104 : guard_x < cam + 160; n++) {
         if (dog) guard_y++; else guard_x++;
         if (!(n & 15)) sfx(SFX_STEP);
         if (SKIP) continue;
         wait_vbl_done();                    /* (the dog as fast as everybody walks; Claude strolls) */
-        if (!dog && n & 1) wait_vbl_done();
+        if (!dog) wait_vbl_done();           /* one pixel every two frames */
         if (f != (n & 8)) { f = n & 8; if (dog) dog_frame(NPC_SLOT, f >> 3); else npc_frame(NPC_CLAUDE, f); }
         npc_show();
     }

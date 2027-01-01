@@ -6,7 +6,7 @@
 #include <gb/gb.h>
 typedef struct { const char *name; uint16_t pitch; const uint8_t *say[5]; } Npc;   /* TALK_* */
 extern const Npc npcs[17];                /* 0-10: one for each world; then those on the map */
-extern const uint8_t npc_fig[23][128], npc_face[17][256];
+extern const uint8_t npc_fig[22][128], npc_face[17][256];
 #define NPC_BANK 15        /* the pictures */
 #define NPC_ROAD 11
 #define NPC_SB 12

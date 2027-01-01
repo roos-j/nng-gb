@@ -61,7 +61,20 @@ if __name__ == '__main__':
     import numpy as np
     gb = win(1, [0]); hear(gb, 15, 0, 'the dog after Addition World', '/tmp/v_dog.png'); gb.tick(900); check('  then the map goes on', gb.hud()[1].endswith('%') and not up(gb), gb.hud())
     gb = win(1, [0], 0x7F); gb.tick(120); check('  not if he has given his coins already', not up(gb) or 'Little' not in panel(gb)[0], panel(gb))
-    gb = win(10, [0, 1, 2, 4, 3, 5, 6, 7, 8, 9]); hear(gb, 14, 0, 'Claude after the Temple', '/tmp/v_claude.png'); gb.tick(900); check('  then the map goes on', gb.hud()[1].endswith('%'), gb.hud())
+    gb = win(10, [0, 1, 2, 4, 3, 5, 6, 7, 8, 9])
+    m = gb.p.memory; opts = sym('opts'); saved = m[opts]
+    m[opts] = saved & ~4  # enable animations for the departure
+    hear(gb, 14, 0, 'Claude after the Temple', '/tmp/v_claude.png')
+    start = m[0xFE11]  # x of sprite 4, the top left of Claude
+    xs = []
+    for _ in range(240):
+        gb.tick()
+        x = m[0xFE11]
+        if x >= 168: break
+        if x != start: xs.append(x)
+    m[opts] = saved
+    check('  glides one pixel every two frames', 0 < start < 160 and xs == [x for x in range(start + 1, 168) for _ in range(2)], xs)
+    gb.tick(900); check('  then the map goes on', gb.hud()[1].endswith('%'), gb.hud())
     gb = boot(upto(range(11)), 10, 0, 0); gb.tick(300); check('  only once', not up(gb), gb.hud())
     # Gregor in the way
     for ws, kind, why in (([0, 1, 4, 5], 4, 'neither stars nor mill'), ([0, 1, 4, 5, 6], 4, 'the mill'), ([0, 1, 2, 4, 5], 3, 'the stars')):
