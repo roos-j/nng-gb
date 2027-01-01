@@ -6,6 +6,7 @@
 #include "common.h"
 #include "data.h"
 #include "mapgfx.h"
+#include "save.h"
 
 static const uint16_t stage_mask9[NSTAGE] = STAGE_MASKS;
 static Move mv;          /* the current one: the table is in this bank, out of world.c's sight */
@@ -69,14 +70,28 @@ void locked_reason(uint8_t t) BANKED {
 
 /* ------------------------------------------------------------ the panel */
 static const char *const ptitle[] = {"NOW OPEN", "NEW WORLD", "NOW OPEN", "UPDATED", "New tactics"};
-/* eight sparkles fly out from (x, y) on the screen */
-static void sparkles(uint8_t x, uint8_t y, uint8_t t) {
+/* eight sparkles (sprites from s on) fly out from (x, y) on the screen */
+static void sparkles(uint8_t s, uint8_t x, uint8_t y, uint8_t t) {
     static const int8_t dx[8] = {0, 3, 4, 3, 0, -3, -4, -3}, dy[8] = {-4, -3, 0, 3, 4, 3, 0, -3};
-    for (uint8_t k = 0; k < 8; k++) {
-        if (t > 24 || ((t & 3) == 3 && t > 14) || y + (dy[k] * (int8_t)t) / 3 > WIN_TOP) { move_sprite(4 + k, 0, 0); continue; }
-        set_sprite_tile(4 + k, MT_SPARK); set_sprite_prop(4 + k, 0);
-        move_sprite(4 + k, (uint8_t)(x + 4 + (dx[k] * (int8_t)t) / 3), (uint8_t)(y + 12 + (dy[k] * (int8_t)t) / 3));
+    for (uint8_t k = 0; k < 8; k++, s++) {
+        if (t > 24 || ((t & 3) == 3 && t > 14) || s < 28 && y + (dy[k] * (int8_t)t) / 3 > WIN_TOP) { move_sprite(s, 0, 0); continue; }
+        set_sprite_tile(s, MT_SPARK); set_sprite_prop(s, 0);
+        move_sprite(s, (uint8_t)(x + 4 + (dx[k] * (int8_t)t) / 3), (uint8_t)(y + 12 + (dy[k] * (int8_t)t) / 3));
     }
+}
+/* before the house in the second file: DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT, and cheat mode begins (common.h), with sparkles around the hero. k: 0 elsewhere */
+void cheat_key(uint8_t k) BANKED {
+    static uint8_t last, n;                  /* the last eight, a bit for each: 1 is DOWN */
+    if (!(k & (J_DOWN | J_LEFT))) { n = 0; return; }
+    last = last << 1 | (k == J_DOWN); if (n < 8) n++;
+    if (n < 8 || last != 0xCA || cur_slot != 1) return;
+    n = 0; cheat_on = 1; sv.fresh |= FRESH_CHEAT; slot_write(); mark_set(MARK_MAP, 0);
+    for (k = 0; k < 2 && !SKIP; k++) {
+        sfx(k ? SFX_BLING : SFX_MAGIC);
+        for (n = 0; n < 28; n++) { sparkles(28, shadow_OAM[0].x, shadow_OAM[0].y - 8, n); wait_vbl_done(); }
+    }
+    if (SKIP) sfx(SFX_MAGIC);
+    n = 0;
 }
 static void centre(uint8_t *row, const char *s) {
     uint8_t n = strlen(s), x = n < 20 ? (uint8_t)(20 - n) >> 1 : 0;
@@ -102,7 +117,7 @@ void place_panel(uint8_t o, uint8_t sx, uint8_t sy) BANKED {
     else t[0] = 0;
     centre(buf + (o == 12 ? 100 : 120), t);
     sfx(SFX_MAGIC);
-    if (o != 12 && !SKIP) for (i = 0; i < 28; i++) { sparkles(sx, sy, i); wait_vbl_done(); }      /* once */
+    if (o != 12 && !SKIP) for (i = 0; i < 28; i++) { sparkles(4, sx, sy, i); wait_vbl_done(); }      /* once */
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
     if (shadow_OAM[2].y > WIN_TOP + 8) for (i = 0; i < 4; i++) move_sprite(i, 0, 0);     /* the hero would stand on the text */
     jingle(o == 11 ? JG_MEDAL : o && o != 13 ? JG_WORLD : JG_UNLOCK);

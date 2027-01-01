@@ -1,4 +1,4 @@
-"""Cheat mode: DOWN DOWN LEFT LEFT before the house, then arrows that lead nowhere win levels and worlds; the mark in the corner. And rw forgets the reversed direction with the level."""
+"""Cheat mode: DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT before the house in the second file, then arrows that lead nowhere win levels and worlds; the mark in the corner. And rw forgets the reversed direction with the level."""
 import sys; from paths import ROOT
 from tests.debug_at import *
 from pyboy import PyBoy
@@ -17,7 +17,8 @@ def boot(slot):
     for _ in range(slot): gb.press('down', 20)
     return gb
 def done(gb, slot, i): return gb.p.memory[0, 0xA010 + 256 * slot + 13 + i]
-def secret(gb, keys=('down', 'down', 'left', 'left')):
+KEYS = ('down', 'down', 'left', 'left', 'down', 'left', 'down', 'left')
+def secret(gb, keys=KEYS):
     for b in keys: gb.press(b, 60)
     gb.tick(30)
 def dot(gb):
@@ -37,9 +38,17 @@ MAP = open(ROOT + '/src/gb/nng4.map').read(); adr = lambda n: int(re.search(rf'(
 def on(gb): return gb.p.memory[adr('_cheat_on')]
 gb = boot(0); check('three empty files: none is made any more', sum('New game' in l for l in gb.text()) == 3, gb)
 gb = new_game(1); check('a new game', gb.hud()[0].startswith('Home of') and not on(gb), gb)
-secret(gb, ('down', 'left', 'left')); check('something else does nothing', not on(gb) and not dot(gb), gb)
-secret(gb, ('down', 'down', 'left', 'up')); gb.tick(300); gb.press('b', 400); check('  nor does this', not on(gb), gb)
-secret(gb); check('DOWN DOWN LEFT LEFT: cheat mode, with its mark', on(gb) and dot(gb), gb)
+secret(gb, KEYS[1:]); check('something else does nothing', not on(gb) and not dot(gb), gb)
+secret(gb, KEYS[:7] + ('up',)); gb.tick(300); gb.press('b', 400); check('  nor does this', not on(gb), gb)
+secret(gb, KEYS[:4]); check('  nor the old four', not on(gb), gb)
+def last_key(gb):
+    """the last key, and in every picture after it: the sparkles (sprites 28 to 35) in sight"""
+    secret(gb, KEYS[:7]); gb.p.button('left', delay=3); m = gb.p.memory; seen = []
+    for _ in range(130): gb.p.tick(1, True); seen.append(sum(0 < m[0xFE00 + 4 * k] < 160 for k in range(28, 36)))
+    gb.tick(60); return seen
+gb.press('up', 400); gb.press('b', 400)                          # (the keys begin anew)
+seen = last_key(gb); check('DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT: cheat mode, with its mark', on(gb) and dot(gb), gb)
+check(f'  sparkles around the hero, twice ({max(seen)}), and then they are gone', max(seen) == 8 and seen[-1] == 0 and any(a == 0 and b for a, b in zip(seen[seen.index(8):], seen[seen.index(8) + 1:])), gb)
 gb.press('up', 400); check('the mark in the house', dot(gb), gb); gb.press('b', 400)
 gb.press('start', 120); check('  behind the menu', dot(gb), gb); gb.press('down', 20); gb.press('a', 200); check('  in the library', dot(gb), gb); gb.press('b', 400)
 gb.press('start', 120); [gb.press('down', 20) for _ in range(4)]; gb.press('a', 200); check('  in the settings', dot(gb), gb); gb.press('b', 400)
@@ -108,6 +117,8 @@ for w in range(11):
         check('  and the credits begin', m[adr('_sv') + 13 + 2 * N + 5] & 0x80, gb)
 # ---- not in the other files
 gb = gb_with_progress(3); drive2.CUR_WORLD[0] = 0; goto_level(gb, 3); gb.tick(60); was = gb.hud(); check('not in the other files: no mark', not dot(gb) and not on(gb), gb)
+for s in (0, 2):
+    gb = new_game(s); secret(gb); check(f'file {s + 1}: the keys do nothing', not on(gb) and not dot(gb), gb)
 # ---- rw's direction
 lv = [i for i in range(N) if 'rw' in gb_avail(i)][1]
 gb = gb_with_progress(lv); drive2.CUR_WORLD[0] = RP.LEVELS[lv]['world']; goto_level(gb, lv)

@@ -189,7 +189,7 @@ def bakery():
             c.px(x, y0 + d, 3)
         c.hl(x0 + 1, x1 - 1, y1 - 3, 2)
     for x in (16, 24, 32, 40): c.rect(x - 1, 4, x, 9, 0, 3); c.px(x, 1, 3); c.px(x - 1, 2, 3); c.px(x, 2, 0); c.px(x - 1, 3, 3); c.px(x, 3, 3)
-    c.rect(18, 13, 37, 21, 0, 3); c.text(21, 15, '3|12')
+    c.rect(18, 12, 37, 22, 0, 3); c.text(22, 15, 'a'); c.vl(27, 14, 20); c.text(30, 15, 'b')
     door(c, 24, 28); window(c, 10, 30, 7, 5); window(c, 39, 30, 7, 5)
     return c
 def temple():

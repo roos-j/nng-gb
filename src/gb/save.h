@@ -51,6 +51,7 @@ uint8_t lemma_away(uint8_t i) BANKED;          /* it or its world is; never in i
 /* the first talk with a world's person, who explains the world: bits 1-10, and bit 11 for the Tutorial */
 #define MET_WORLD(w) (1U << ((w) ? (w) : 11))
 #define DRAFT_BANK 1            /* of the cartridge RAM (draft.c) */
+void cheat_key(uint8_t k) BANKED;
 void cheat_win(uint8_t lvl) BANKED;
 void cheat_world(uint8_t w) BANKED;        /* all of it; Fermat's Last Theorem only when nothing else is left (the credits follow) */
 #define START_COINS 0           /* everyone begins with these */

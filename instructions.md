@@ -635,3 +635,6 @@ exact wording was not kept; they are summarized.
   - A section "Use of AI": the models the project was made with, and that `instructions.md` has detailed notes on most of the development, though some work was done without being recorded there.
 - **2027-01-01 14:03** — The trailer starts by itself on its page. In it "New worlds to explore" takes the place of "The original worlds and more".
   - README: a badge with the state of the build under the title, the links in one line, the screenshots next to each other without a heading, as many in a row as fit.
+- **2027-01-01 14:09** — Build 108.
+  - Cheat mode begins only in the second file, with DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT before the house. A sound plays, and sparkles fly out from the hero. Files that have it already keep it.
+  - The sign on the roof of Divisibility World says "a|b" instead of "3|12".

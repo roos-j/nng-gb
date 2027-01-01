@@ -111,7 +111,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
 - The official proof of a level is the one in its source, unless a text of the level (introduction, hints, after the victory) shows another one that needs nothing that comes later: then it is that one
   (`proofs.py`, checked by `replay.py`), and it sets par. `repeat t` is one step. Style asks only for what the introduction tells the player to do, never for what only a hint says (`gen.py`).
 - The person of a world explains it at the first talk (`MET_WORLD`), then gives hints. Those who block a road wait to be spoken to (`near` in `world_map`).
-- Cheat mode, of a file for good (`FRESH_CHEAT`, `cheat_on`): DOWN DOWN LEFT LEFT before the house. An arrow that leads nowhere then wins the world or level on whose circle the hero stands (`cheat_world`, `cheat_win`); Fermat's
+- Cheat mode, of a file for good (`FRESH_CHEAT`, `cheat_on`): in the second file only, DOWN DOWN LEFT LEFT DOWN LEFT DOWN LEFT before the house (`cheat_key` in `src/gb/reveal.c`), with a sound and sparkles. An arrow that leads nowhere then wins the world or level on whose circle the hero stands (`cheat_world`, `cheat_win`); Fermat's
   Last Theorem only when all the rest of Power World is perfect. A dot in the lower right corner of every screen shows it: sprite 39, put there at every refresh (`vbl_split`). Its tile is another one on every kind of screen
   (`mark_set`, `mark_text` in `src/gb/rows.c`): whoever hides or clears sprites or uses tiles 255, 157 or 224 has to think of it. The credits have none. No files are made in advance any more.
 - The region of proportional text (`vw_a`, `vw_n`) belongs to the screen being made; what is on the screen is `vs_a`, `vs_n`, taken over

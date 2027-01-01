@@ -908,7 +908,7 @@ static void world_map(void) {
         }
         wm_reveal_new(cur);
         wait_release();
-        uint8_t leave = 0, combo = 0;
+        uint8_t leave = 0;
         while (!leave) {
             uint8_t k = getkey();
             if (guard) npc_show();
@@ -925,10 +925,7 @@ static void world_map(void) {
             }
             if ((k & J_UP) && (!cur || cur == shopnode || cur == sbnode || node_world(cur) != 255)) k = J_A;      /* walk in */
             if ((k & J_UP) && cur == gnode) { hdir = 1; hero_show(); k = 0; }       /* only A talks */
-            if (k && !cheat_on) {               /* cheat mode begins: DOWN DOWN LEFT LEFT before the house */
-                combo = cur ? 0 : k == (combo < 2 ? J_DOWN : J_LEFT) ? combo + 1 : k == J_DOWN;
-                if (combo == 4) { cheat_on = 1; sv.fresh |= FRESH_CHEAT; slot_write(); mark_set(MARK_MAP, 0); wm_hud(cur); sfx(SFX_MAGIC); wait_release(); continue; }
-            }
+            if (k && !cheat_on) { cheat_key(cur ? 0 : k); if (cheat_on) { wm_hud(cur); wait_release(); continue; } }
             if (k & (J_UP | J_DOWN | J_LEFT | J_RIGHT)) {
                 uint8_t d = k & (J_UP | J_DOWN | J_LEFT | J_RIGHT), n2;
                 d &= (uint8_t)-d;

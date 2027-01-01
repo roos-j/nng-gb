@@ -227,7 +227,7 @@ with open(OUT + 'hero.c', 'w') as f:
 from PIL import Image
 o = Image.new('RGB', (640, 11 * 124), (40, 40, 40))
 for i in range(NW): o.paste(image(maps[i]['cv'], 1), (0, i * 124))
-o.save('shots/maps.png')
+__import__('os').makedirs('shots', exist_ok=True); o.save('shots/maps.png')
 o = Image.new('RGB', (5 * 264, 3 * (I.H * 8 + 8)), (40, 40, 40))
 for i, m in enumerate(maps[NW:]): o.paste(image(m['cv'], 1), (i % 5 * 264, i // 5 * (I.H * 8 + 8)))
 o.save('shots/stages.png')
