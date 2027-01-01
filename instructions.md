@@ -629,3 +629,4 @@ exact wording was not kept; they are summarized.
   - The source of the game is in `src/`: `gb/` with the generators in it, `reference/` (the Python twins: `engine/`, which was `game/`, and `sandbox/`), `levels/`, `art/`. `fuzz/` is in `tests/`.
   - `web/` and `trailer/` stay at the top. `paths.py` is a file at the top, `tools/` and `texts.py` are gone.
   - Commit it according to the conventions.
+- **2027-01-01 13:32** — A trivial change, to try out pushing to GitHub from here (this entry).
