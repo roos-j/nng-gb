@@ -24,8 +24,10 @@ venv/
 # checkouts of other projects (tools/paths.py)
 ext/
 
-# what the tests write
+# what the tests and the trailer write (the film is made for the website by .github/workflows/pages.yml)
 shots/
+trailer/clips/
+_site/
 
 # archives, recordings, logs
 *.bundle

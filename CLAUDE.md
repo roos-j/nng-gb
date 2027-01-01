@@ -43,6 +43,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 | `fuzz/` | random checks of the engine, the tactics and the sandbox |
 | `tools/` | `paths.py` (where things are), `texts.py` (export and import of `texts/`) |
 | `web/`, `docs/` | the browser version, and the page GitHub shows |
+| `trailer/` | the film: `record.py` films the scenes on the emulator, `make.py` puts them together. The mp4 is never in git: `.github/workflows/pages.yml` makes it and puts it on the website with `docs/` |
 
 Python files are modules of these folders and run from the top of the repository: `python3 -m tests.gb_house`, `python3 -m generate.gen`. Below they are mostly named without their folder.
 Nothing but the texts of the project lies at the top.
@@ -205,7 +206,7 @@ Nothing but the texts of the project lies at the top.
 - A talk's pages ('|', or the lists in `npcs.py`) are joined while there is room: nobody presses A for text that would fit.
 - `eng.py`, `lean.py`, `replay.py`: Python model of the game's engine; `replay.py` checks every official solution.
 - `sandbox/`: Python reference of the Lean sandbox (kernel, elaborator, tactics), its library and files.
-- `web/`: the browser version: `template.html`, fonts, licences; `python3 -m web.build_web` puts the ROM and binjgb into `docs/index.html`, which GitHub Pages serves. Run it for every release. `docs/screenshots/` are the README's pictures.
+- `web/`: the browser version: `template.html`, fonts, licences; `python3 -m web.build_web` puts the ROM and binjgb into `docs/index.html`, which the workflow puts on GitHub Pages. Run it for every release. `docs/screenshots/` are the README's pictures.
 - `python3 -m tests.debug_at` replays every level on the emulator and compares states with the Python model.
 - `gb_neg.py`, `gb_shop.py`, `gb_shopui.py`, `gb_normnum.py`, `gb_migrate.py`, `gb_claude.py`, `gb_map5.py`:
   targeted emulator checks. `gb_house.py`: hints, medals, the rooms, statistics, saves. `gb_music.py`: which song plays where, and map walks.

@@ -1,0 +1,63 @@
+# The website: what is in docs/, and the trailer, which is filmed here on the emulator and is not in the repository.
+# Needs Settings > Pages > Source: GitHub Actions. The trailer is only made again when something it depends on has changed (about ten minutes).
+name: Website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+env:
+  GBDK: 4.3.0
+  NNG4_COMMIT: e32d568da864ea82931023609f6f9fff833e7db5        # the levels in game/nng4full.json come from this one
+jobs:
+  website:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: film
+        uses: actions/cache@v4
+        with:
+          path: trailer/nng-gb-trailer.mp4
+          key: trailer-${{ hashFiles('.github/workflows/pages.yml', 'trailer/*.py', 'gb/**', 'art/**', 'game/**', 'generate/**', 'levels/**', 'sandbox/**', 'texts/edits.json', 'tests/*.py', 'tools/*.py') }}
+      - if: steps.film.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Tools
+        if: steps.film.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg texlive-base
+          pip install -q pyboy==2.9.0 numpy pillow
+          curl -fsSL "https://github.com/gbdk-2020/gbdk-2020/releases/download/$GBDK/gbdk-linux64.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gbdk/bin" >> "$GITHUB_PATH"
+          git init -q ext/nng4
+          git -C ext/nng4 fetch -q --depth 1 https://github.com/leanprover-community/NNG4.git "$NNG4_COMMIT"
+          git -C ext/nng4 checkout -q FETCH_HEAD
+          python3 -m levels.mk
+      - name: Build the game
+        if: steps.film.outputs.cache-hit != 'true'
+        run: sh gb/build.sh
+      - name: Make the trailer
+        if: steps.film.outputs.cache-hit != 'true'
+        run: |
+          python3 -m trailer.record
+          python3 -m trailer.make
+      - name: Put the website together
+        run: |
+          cp -r docs _site
+          cp trailer/nng-gb-trailer.mp4 _site/trailer.mp4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deploy
+        uses: actions/deploy-pages@v4

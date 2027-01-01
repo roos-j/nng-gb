@@ -1,5 +1,6 @@
 from PIL import Image, ImageDraw, ImageFont, ImageChops
-PFB = '/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb'
+from tools.paths import tex_font
+PFB = tex_font('msbm10')
 SS = 16
 def render(h, ox, oy, W=72, H=56):
     """the glyph N of msbm10 (blackboard-bold N), cap height about h px, box-filtered to W x H; 255 = paper"""

@@ -19,6 +19,8 @@ While the game levels are running on a bespoke engine tailored to requirements o
 
 [Play in the browser](https://roos-j.github.io/nng-gb/)
 
+[Watch the trailer](https://roos-j.github.io/nng-gb/trailer.mp4)
+
 [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest) (needs an emulator, or physical device)
 
 Screenshots:

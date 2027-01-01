@@ -3,6 +3,7 @@ gb/generated/finalefont.c (bank 48), gb/generated/finaletext.c (bank 38) and gb/
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from tools.paths import tex_font
 from art.title import bank
 from art.px import Cv
 # what the background shows is inverted there (BGP 0x1B): white letters on a black sky. s: the shades as one sees them
@@ -154,10 +155,9 @@ the License.
 *Proved by
 @""".split('\n')
 SIZE = 13; BASE = 12                                                           # the height of the letters; the base line in the 16 lines of a row
-CM = '/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/%s.pfb'
 def glyph(font, ch):
     """advance, first column, columns: two words of 16 lines each, the top line in the lowest bit"""
-    f = ImageFont.truetype(CM % font, SIZE * 8); im = Image.new('L', (24 * 8, 16 * 8)); d = ImageDraw.Draw(im); acc = {'í': ('\u0131', '\u00b4'), 'á': ('a', '\u00b4'), 'ř': ('r', '\u02c7')}.get(ch)
+    f = ImageFont.truetype(tex_font(font), SIZE * 8); im = Image.new('L', (24 * 8, 16 * 8)); d = ImageDraw.Draw(im); acc = {'í': ('\u0131', '\u00b4'), 'á': ('a', '\u00b4'), 'ř': ('r', '\u02c7')}.get(ch)
     if acc:                                                                    # (Computer Modern has the accents by themselves)
         ch = acc[0]; b0, b1 = f.getbbox(ch, anchor='ls'), f.getbbox(acc[1], anchor='ls'); d.text((32 + (b0[0] + b0[2] - b1[0] - b1[2]) // 2, BASE * 8), acc[1], 255, f, anchor='ls')
     d.text((32, BASE * 8), ch, 255, f, anchor='ls')

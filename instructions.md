@@ -623,3 +623,4 @@ exact wording was not kept; they are summarized.
   - The repository is in order: nothing but texts at the top, every Python file in a folder by what it does (`game/`, `generate/`, `tests/`, `tools/`, `art/`, `levels/`), what the generators write for the Game Boy in `gb/generated/`. `AGENTS.md` has the table. Files that nothing used any more are gone.
   - `.gitignore` has the usual things: build results, caches, archives, the bundle.
   - Beside it: in the trailer the Count says "Modus ponens...", Herr K. "It is possible. But not now.", Gregor "One morning I woke up...".
+- **2027-01-01 09:14-09:15** — The trailer comes into the repository as scripts (`trailer/`), the mp4 does not, nor is it part of a release: a GitHub workflow films it and puts it on the website. The README links to it there.
