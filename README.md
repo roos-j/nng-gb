@@ -4,7 +4,7 @@
 
 This is an interpretation of Lean's [Natural Number Game](https://github.com/leanprover-community/NNG4) for the Game Boy.
 
-[Play in the browser](https://roos-j.github.io/nng-gb/) · [Watch the trailer](https://roos-j.github.io/nng-gb/trailer.html) · [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest)
+[Play in the browser](https://roos-j.github.io/nng-gb/) · [Watch the trailer](https://roos-j.github.io/nng-gb/trailer.html) · [Download the ROM](https://roos-j.github.io/nng-gb/nng-gb.gb)
 
 <p>
 <img src="docs/screenshots/cover.png" alt="The cartridge" width="165">

@@ -45,7 +45,7 @@ nng-gb: Lean's Natural Number Game (NNG4) as a Game Boy ROM, plus two new worlds
 | `tests/fuzz/` | random checks of the engine, the tactics and the sandbox |
 | `paths.py` | where things are |
 | `web/`, `docs/` | the browser version, and the page GitHub shows |
-| `trailer/` | the film: `record.py` films the scenes on the emulator, `make.py` puts them together. The mp4 is never in git: `.github/workflows/pages.yml` makes it and puts it on the website with `docs/` |
+| `trailer/` | the film: `record.py` films the scenes on the emulator, `make.py` puts them together. The mp4 is never in git: `.github/workflows/pages.yml` makes it and puts it on the website with `docs/` and the ROM (`nng-gb.gb`, to which the README links) |
 
 Python files are modules of these folders and run from the top of the repository: `python3 -m tests.gb_house`, `python3 -m src.gb.generate.gen`. Below they are mostly named without their folder.
 Nothing but the texts of the project and `paths.py` lies at the top.

@@ -668,3 +668,4 @@ exact wording was not kept; they are summarized.
 - **2027-01-01 17:31** — Build 113: after the screen of a new world "NEW WORLD" was still to be seen in the bottom lines for a moment. Nothing of a panel stays there any more, after talks neither.
 - **2027-01-01 17:55** — The trailer's page plays with sound: at once where the browser allows it, else from the first click, touch or key on.
 - **2027-01-01 17:57** — The browser version has its sound on from the beginning, and below the console only the controls and their keys.
+- **2027-01-01 18:05** — The README's link to the ROM leads to the file on the website (`nng-gb.gb`), which the workflow puts there with every push.

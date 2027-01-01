@@ -57,6 +57,7 @@ jobs:
         run: |
           cp -r docs _site
           cp trailer/nng-gb-trailer.mp4 _site/trailer.mp4
+          cp src/gb/nng4.gb _site/nng-gb.gb
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: deploy
