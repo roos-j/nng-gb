@@ -150,7 +150,7 @@ def draw(T):
         put(c,panel(title[min(86+T,899)]),77,15-190*smooth((T-T1+26)/30)); return pale(c,max(3-T//4,0))
     if T1<=T<T2:
         t=T-T1; y=smooth((t-44)/18)-smooth((t-194)/18)
-        if y>0: put(c,cap(('The original','worlds and more'),176),72,180-57*y)
+        if y>0: put(c,cap(('New worlds','to explore'),176),72,180-57*y)
     if T<T2-8: return c
     j=max([0]+[i for i in range(len(SC)) if T>=BD[i]]); d,side,fn,lines=SC[j]; t=T-BD[j]
     # where the game is: it glides from one side to the other

@@ -633,3 +633,5 @@ exact wording was not kept; they are summarized.
 - **2027-01-01 13:50** — The trailer has a page of its own on the website (`trailer.html`: a player, a button to the game), and the README links to it.
   - README in this order: title, one sentence, links, screenshots (with a proper heading), then the description as "Features". The section on the controls is gone.
   - A section "Use of AI": the models the project was made with, and that `instructions.md` has detailed notes on most of the development, though some work was done without being recorded there.
+- **2027-01-01 14:03** — The trailer starts by itself on its page. In it "New worlds to explore" takes the place of "The original worlds and more".
+  - README: a badge with the state of the build under the title, the links in one line, the screenshots next to each other without a heading, as many in a row as fit.

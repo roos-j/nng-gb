@@ -1,23 +1,21 @@
 # Natural Number Game – GB edition
 
+[![Build](https://github.com/roos-j/nng-gb/actions/workflows/pages.yml/badge.svg)](https://github.com/roos-j/nng-gb/actions/workflows/pages.yml)
+
 This is an interpretation of Lean's [Natural Number Game](https://github.com/leanprover-community/NNG4) for the Game Boy.
 
-[Play in the browser](https://roos-j.github.io/nng-gb/)
+[Play in the browser](https://roos-j.github.io/nng-gb/) · [Watch the trailer](https://roos-j.github.io/nng-gb/trailer.html) · [Download the ROM](https://github.com/roos-j/nng-gb/releases/latest) (needs an emulator, or physical device)
 
-[Watch the trailer](https://roos-j.github.io/nng-gb/trailer.html)
-
-[Download the ROM](https://github.com/roos-j/nng-gb/releases/latest) (needs an emulator, or physical device)
-
-## Screenshots
-
-<img src="docs/screenshots/title.png" alt="Title" width="24%">
-<img src="docs/screenshots/island.png" alt="Island" width="24%">
-<img src="docs/screenshots/gatekeeper.png" alt="Herr K." width="24%">
-<img src="docs/screenshots/dialogue.png" alt="The Count" width="24%">
-<img src="docs/screenshots/proof.png" alt="Proof" width="24%">
-<img src="docs/screenshots/result.png" alt="Result" width="24%">
-<img src="docs/screenshots/sandbox.png" alt="Sandbox" width="24%">
-<a href="https://roos-j.github.io/nng-gb/trailer.html"><img src="docs/screenshots/trailer.png" alt="Watch the trailer" width="24%"></a>
+<p>
+<img src="docs/screenshots/title.png" alt="Title" width="165">
+<img src="docs/screenshots/island.png" alt="Island" width="165">
+<img src="docs/screenshots/gatekeeper.png" alt="Herr K." width="165">
+<img src="docs/screenshots/dialogue.png" alt="The Count" width="165">
+<img src="docs/screenshots/proof.png" alt="Proof" width="165">
+<img src="docs/screenshots/result.png" alt="Result" width="165">
+<img src="docs/screenshots/sandbox.png" alt="Sandbox" width="165">
+<a href="https://roos-j.github.io/nng-gb/trailer.html"><img src="docs/screenshots/trailer.png" alt="Watch the trailer" width="165"></a>
+</p>
 
 ## Features
 

@@ -219,11 +219,22 @@ nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 nav a{font:14px Silkscreen,monospace;min-height:44px;padding:0 20px;border-radius:22px;border:2px solid var(--ink);color:var(--ink);text-decoration:none;display:flex;align-items:center}
 nav a.play{background:var(--berry);border-color:var(--berry);color:#fff}
 nav a:focus-visible{outline:3px solid var(--berry);outline-offset:3px}
+.film{position:relative}
+#loud{position:absolute;left:50%;top:14px;transform:translateX(-50%);font:14px Silkscreen,monospace;min-height:44px;padding:0 20px;border-radius:22px;border:2px solid #fff;background:var(--berry);color:#fff;cursor:pointer;white-space:nowrap}
+#loud[hidden]{display:none}
+#loud:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
 <h1>Natural Number Game – GB edition</h1>
-<div class="bezel"><i></i><video src="trailer.mp4" poster="poster.png" controls playsinline preload="metadata" aria-label="The trailer: scenes of the game with music, 31 seconds">Your browser does not play this video. <a href="trailer.mp4">Download it</a>.</video></div>
+<div class="bezel"><i></i><div class="film"><video src="trailer.mp4" poster="poster.png" controls playsinline preload="metadata" aria-label="The trailer: scenes of the game with music, 31 seconds">Your browser does not play this video. <a href="trailer.mp4">Download it</a>.</video><button id="loud" type="button" hidden>Turn on sound</button></div></div>
 <nav><a class="play" href="./">Play the game</a><a href="https://github.com/roos-j/nng-gb">Source and ROM</a></nav>
+<script>
+// it plays by itself: with sound where the browser allows that, else without, and a button turns the sound on
+const v = document.querySelector('video'), loud = document.querySelector('#loud');
+v.play().catch(() => { v.muted = true; return v.play().then(() => { loud.hidden = false; }); }).catch(() => { v.muted = false; });
+loud.addEventListener('click', () => { v.muted = false; v.currentTime = 0; v.play(); });
+v.addEventListener('volumechange', () => { if (!v.muted) loud.hidden = true; });
+</script>
 </body>
 </html>
