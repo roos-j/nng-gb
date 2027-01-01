@@ -659,3 +659,4 @@ exact wording was not kept; they are summarized.
   - The README's pictures of Herr K., the Count and the result are the ones from the trailer, as regular screenshots.
   - Three proposals of a cover, shown on a grey cartridge, in the style of the labels of the time. Chosen: the Temple of Primes at sunset, the title in Computer Modern (ivory, no gold), N in blackboard bold in the sun, "GB edition" like the title and nothing else below. As a realistic cartridge (a 3D model), straight from the front and without a margin, it is the first picture of the README, as high as the others; the title screen is the second, and the picture of the island goes.
   - Afterwards: a hunt for bugs and glitches in the pictures, and a build with what it finds.
+- **2027-01-01 16:55** — The cartridge in the README gets a white margin, so that it takes the same space as the screenshots and the grid is even.
