@@ -39,9 +39,14 @@ nav a:focus-visible{outline:3px solid var(--berry);outline-offset:3px}
 <div class="bezel"><i></i><div class="film"><video src="trailer.mp4" poster="poster.png" controls playsinline preload="metadata" aria-label="The trailer: scenes of the game with music, 31 seconds">Your browser does not play this video. <a href="trailer.mp4">Download it</a>.</video><button id="loud" type="button" hidden>Turn on sound</button></div></div>
 <nav><a class="play" href="./">Play the game</a><a href="https://github.com/roos-j/nng-gb">Source and ROM</a></nav>
 <script>
-// it plays by itself: with sound where the browser allows that, else without, and a button turns the sound on
+// it plays by itself, with sound. Where the browser does not allow that before the first touch, click or key, it begins without, and that one turns the sound on (the button: from the beginning)
 const v = document.querySelector('video'), loud = document.querySelector('#loud');
 v.play().catch(() => { v.muted = true; return v.play().then(() => { loud.hidden = false; }); }).catch(() => { v.muted = false; });
+const wake = ev => {
+  if (loud.hidden || ev.target === loud) return;
+  v.muted = false; setTimeout(() => { if (v.muted) return; if (v.paused && !v.ended) v.play().catch(() => { v.muted = true; v.play(); }); }, 50);      // (a click on the film has stopped it)
+};
+for (const t of ['click', 'touchend', 'keydown']) addEventListener(t, wake, true);
 loud.addEventListener('click', () => { v.muted = false; v.currentTime = 0; v.play(); });
 v.addEventListener('volumechange', () => { if (!v.muted) loud.hidden = true; });
 </script>

@@ -67,30 +67,22 @@ canvas{display:block;width:100%;aspect-ratio:10/9;image-rendering:pixelated;back
     </div>
     <div class="ss"><div class="pill" data-k="SELECT" data-b="select"></div><div class="pill" data-k="START" data-b="start"></div></div>
   </div>
-  <div class="bar"><button id="snd" type="button">Sound: off</button><button id="exp" type="button">Export save</button><button id="imp" type="button">Import save</button><button id="rst" type="button">Reset console</button><input id="file" type="file" accept=".sav,.zip" hidden></div>
+  <div class="bar"><button id="snd" type="button">Sound: on</button><button id="exp" type="button">Export save</button><button id="imp" type="button">Import save</button><button id="rst" type="button">Reset console</button><input id="file" type="file" accept=".sav,.zip" hidden></div>
   <div id="status">Loading…</div>
 </section>
 
 <style>
 .info{max-width:820px;margin:0 auto;padding:12px max(5vw,16px) 48px}
-.info h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:18px 0 6px;text-wrap:balance}
-.info h2{font-size:20px;margin:28px 0 8px}
+.info h2{font-size:20px;margin:28px auto 8px}
+.info h2,.info .keys,#keymsg{max-width:420px;margin-inline:auto}
 .info p{max-width:68ch;margin:8px 0}
 .keys{display:grid;grid-template-columns:auto minmax(96px,auto) 1fr;gap:6px 14px;font-size:15px;align-items:center;max-width:460px}
 .keys b{font-weight:600;color:var(--muted);font-size:13px}
 .keys button,#keyrst{font:13px Silkscreen,monospace;color:var(--ink);background:var(--card);border:1px solid var(--muted);border-radius:6px;min-height:36px;padding:2px 10px;cursor:pointer}
 .keys button:focus-visible,#keyrst:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
 .keys button.wait{background:var(--berry);color:#fff;border-color:var(--berry)}
-small{color:var(--muted)}
 </style>
 <section class="info">
-  <h1>Natural Number Game – GB edition</h1>
-  <p>Lean's <a href="https://github.com/leanprover-community/NNG4">Natural Number Game</a> for the Game Boy.</p>
-  <ul>
-    <li>The original worlds and more: Divisibility World and the Temple of Primes, which ends with Euclid's theorem</li>
-    <li>A map to explore, coins, and a tactic shop</li>
-    <li>A sandbox for writing Lean 4, checked by a kernel on the Game Boy</li>
-  </ul>
   <h2>Controls</h2>
   <div class="keys">
     <b>Button</b><b>Key</b><b>What it does</b>
@@ -104,8 +96,6 @@ small{color:var(--muted)}
     <span>START</span><button type="button" data-key="start"></button><span>Menu</span>
   </div>
   <p id="keymsg">Click a key to change it. <button id="keyrst" type="button">Default keys</button></p>
-  <p>Your game is saved in this browser. <b>Export save</b> gives you the save as a file.</p>
-  <p><small>Based on the Natural Number Game (NNG4) by Kevin Buzzard, Jon Eugster and contributors, Apache 2.0. Adapted for the Game Boy: texts shortened and edited, levels and worlds added. Emulator: <a href="https://github.com/binji/binjgb">binjgb</a> by Ben Smith. Not affiliated with or endorsed by Nintendo.</small></p>
 </section>
 
 <script>/*BINJGB*/</script>
@@ -117,7 +107,7 @@ const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const $ = s => document.querySelector(s);
 const status = $('#status');
 const PAL = [[155,188,15],[139,172,15],[48,98,48],[15,56,15]];
-let mod = null, e = 0, raf = 0, lastSec = 0, leftover = 0, imgData, ctx, fb, audio = null, soundOn = false;
+let mod = null, e = 0, raf = 0, lastSec = 0, leftover = 0, imgData, ctx, fb, soundOn = true;
 const TPS = 4194304, AUDIO_FRAMES = 4096;
 const SAVE_KEY = 'nng4-gb-extram-v2';
 
@@ -164,7 +154,7 @@ function start(){
 let ctxA = null, abuf = null, aStart = 0;
 function audioRate(){ try { ctxA = ctxA || new (window.AudioContext || window.webkitAudioContext)(); return ctxA.sampleRate; } catch(_) { return 44100; } }
 function pushAudio(){
-  if (!soundOn || !ctxA) return;
+  if (!soundOn || !ctxA || ctxA.state !== 'running') return;      // (what is given to it while it waits would all be played later)
   if (!abuf) abuf = wbuf(mod._get_audio_buffer_ptr(e), mod._get_audio_buffer_capacity(e));
   const now = ctxA.currentTime;
   if (aStart < now) aStart = now + 0.1;
@@ -283,9 +273,12 @@ addEventListener('keyup', ev => { const k = keys[ev.code]; if (k && held.delete(
 addEventListener('blur', () => { for (const k of held) joy(k, 0); held.clear(); });
 document.addEventListener('click', ev => { const b = ev.target.closest?.('button'); if (b && ev.detail) b.blur(); });      // or Enter would press it again
 
+// the sound is on, but a browser lets it begin only after the first touch, click or key
+function wake(){ try { if (soundOn && ctxA && ctxA.state !== 'running') ctxA.resume(); } catch(_){} }
+for (const t of ['pointerdown', 'pointerup', 'keydown', 'click']) addEventListener(t, wake, true);
 $('#snd').addEventListener('click', () => {
   soundOn = !soundOn;
-  try { if (ctxA) soundOn ? ctxA.resume() : ctxA.suspend(); } catch(_){}
+  if (soundOn) wake(); else try { ctxA?.suspend(); } catch(_){}
   $('#snd').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
 });
 $('#rst').addEventListener('click', () => { if (mod) { saveRam(); start(); } });

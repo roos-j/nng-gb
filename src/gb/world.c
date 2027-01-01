@@ -805,10 +805,10 @@ static void tight_talk(uint8_t who, uint8_t kind) {
     memset(used, 0, 32);
     for (i = 0; i < 16; i++, r++) for (x = 0; x < 32; x++) { k = MB(r, x); used[k >> 3] |= 1 << (k & 7); }        /* nor behind the panel: it slides away with the portrait */
     for (i = 0, k = 255; i < 20 && k > 135; k--) if (!((used[k >> 3] >> (k & 7)) & 1) && (k < NPC_SLOT || k > NPC_SLOT + 3)) talk_slot[i++] = k;
+    if (who != NPC_GREGOR) hud("", "");          /* (he goes off afterwards) */
     talk_tight = 1;
     npc_talk(who, kind);
     talk_tight = 0;
-    if (who == NPC_GREGOR && kind != TALK_ROAD) guard_hud(); else hud("", "");
     mg_full(tl_lo, tl_hi); npc_frame(who, 0);
 }
 static void gregor(void) { tight_talk(NPC_GREGOR, (sv.revealed >> 7) & 1 ? TALK_HINT : world_done(2) ? TALK_STARS : TALK_MILL); }

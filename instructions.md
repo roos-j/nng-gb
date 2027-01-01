@@ -665,3 +665,6 @@ exact wording was not kept; they are summarized.
   - A new game begins with a clean slate: erasing a file really clears it, and above all its settings. So every file has its own settings, and a new game the default ones.
   - Par of 2+2=4, the boss of Tutorial World, is 6.
   - Three level introductions say which buttons the new thing needs: START for inputs (Precision rewriting), left and right in the list of tactics (2+2=4), SELECT to copy (`have`). The others stay as they are.
+- **2027-01-01 17:31** — Build 113: after the screen of a new world "NEW WORLD" was still to be seen in the bottom lines for a moment. Nothing of a panel stays there any more, after talks neither.
+- **2027-01-01 17:55** — The trailer's page plays with sound: at once where the browser allows it, else from the first click, touch or key on.
+- **2027-01-01 17:57** — The browser version has its sound on from the beginning, and below the console only the controls and their keys.

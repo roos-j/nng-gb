@@ -55,7 +55,7 @@ void win_slide(uint8_t up) BANKED {
     /* the edges of black discs (world.c) would show through the panel: they wait below the screen */
     if (up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > WIN_TOP + 8) shadow_OAM[i].y += 100;
     if (up) { for (y = 118; y > WIN_TOP && !SKIP; y -= 4) win_y(y); win_y(WIN_TOP); }
-    else { for (y = WIN_TOP; y < 120 && !SKIP; y += 4) win_y(y); win_y(120); }
+    else { for (y = WIN_TOP; y < 120 && !SKIP; y += 4) win_y(y); hud_draw(); win_y(120); }      /* (the bottom lines again before it is there: its first lines would stand in their place) */
     if (!up) for (i = 12; i < 28; i++) if (shadow_OAM[i].y > 180) shadow_OAM[i].y -= 100;
 }
 

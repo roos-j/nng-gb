@@ -78,7 +78,7 @@ Nothing but the texts of the project and `paths.py` lies at the top.
   Names are short and not those of real people; personality shows in the manner of speaking, not in jokes or puns, and what they teach stays correct. Nobody ever moves diagonally.
 - `src/gb/build.py` compiles only what changed (objects in `src/gb/obj/`, not in git).
 - The maps' two bottom lines and the panels are window tiles in the normal font (`hud()` in `src/gb/common.c`, `hud_draw` and
-  `win_slide` in `src/gb/npc.c`); a tab in the second line makes the rest flush right. The tests read the text from RAM (`GB.hud()`).
+  `win_slide` in `src/gb/npc.c`); a tab in the second line makes the rest flush right. A panel that slides down brings them back itself, from what `hud()` was given last. The tests read the text from RAM (`GB.hud()`).
 - Numbers in an expression: 0 is `T_ZERO`, 1 to 95 one byte, larger ones two (`src/gb/engine.h`; `num_toks`, `num_val` in `eng.py`). Always through `num_val` and `num_put`; code that
   walks through the parts by `arity` treats a number as having none. The tactics compute up to `NUM_MAX` (999); what exceeds 60000 on the way counts as unknown, never as equal.
 - `prime p` is 2 ≤ p and: every divisor of p is 1 or p. `a < b` is notation for S a ≤ b. `constructor` and `cases` open definitions, `tauto` does

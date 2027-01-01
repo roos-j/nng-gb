@@ -48,9 +48,21 @@ def leaves(gb, name):
     m = gb.p.memory; o = m[sym('opts')]; m[sym('opts')] = 0; gb.tick(400); box = gb.p.screen.ndarray[80:140, :120, 0].copy(); gb.p.button('a', delay=3); ys = []; whole = True
     for _ in range(60):
         y = m[0xFF4A]; gb.tick(1); ys.append(y)                # (the picture shows what was set before it)
-        if 80 < y < 116: whole = whole and max((gb.p.screen.ndarray[z + 8:140, :120, 0] == box[8:140 - z]).mean() for z in (y, y + 4)) > .97
+        if 80 < y < 112: whole = whole and max((gb.p.screen.ndarray[z + 8:140, :120, 0] == box[8:140 - z]).mean() for z in (y, y + 4)) > .97
         if y >= 120: break
     still = ys.count(80); check(f'{name}: the panel slides away at once and whole', whole and still < 8 and ys[-1] >= 120, (whole, ys)); gb.tick(60); m[sym('opts')] = o
+def bar(gb, name, n, calls=()):
+    """n frames: whenever no panel is up, the bottom lines say what hud() has put there, and nothing of the panel (its first lines lie there, too). Panels are closed with A, held for a while"""
+    m = gb.p.memory; o = m[sym('opts')]; m[sym('opts')] = 0; bad = []; ups = 0; was = 120; left = 0
+    for f in range(n):
+        gb.tick(1); y = m[0xFF4A]; ups += y == 80 and was != 80
+        left = 40 if y == 120 and was != 120 else max(left - 1, 0)              # (a panel that comes begins there)
+        if y == 120 and left:
+            want = [t.split('\t')[0][:6].strip() for t in gb.hud()]; have = [''.join(chr(c) if 32 < c < 127 else ' ' for c in m[0x9C00 + 32 * r:0x9C14 + 32 * r]).strip() for r in (1, 2)]
+            if (not any(gb.hud()) and any(have)) or not all(a.startswith(b) for a, b in zip(have, want) if b.isalpha()) or any(w in h for h in have for w in ('NEW WORLD', 'next', 'then')): bad.append((f, have, gb.hud()))
+        if f % 60 == 59 and y == 80: gb.p.button('a', delay=25)
+        was = y
+    check(f'{name}: nothing of the panel in the bottom lines', ups and not bad, (ups, bad[:4])); m[sym('opts')] = o
 def up_there(gb): return (gb.p.memory[0xFE02] & 0x7F, gb.p.memory[0xFE06] & 0x7F)
 def win(w, ws, no=DOG | FINALE):
     """the last level of world w by cheat mode, then the medal"""
@@ -84,6 +96,7 @@ if __name__ == '__main__':
     m[opts] = saved
     check('  glides one pixel every two frames', 0 < start < 160 and xs == [x for x in range(start + 1, 168) for _ in range(2)], xs)
     gb.tick(900); check('  then the map goes on', gb.hud()[1].endswith('%'), gb.hud())
+    bar(win(2, [0, 1]), 'new worlds', 1500); g = boot(upto([0, 1]), 1, 0, 0); g.press('a', 500); g.p.button('a', delay=12); bar(g, 'a talk in a world', 900)
     gb = boot(upto(range(11)), 10, 0, 0); gb.tick(300); check('  only once', not up(gb), gb.hud())
     # Gregor in the way
     for ws, kind, why in (([0, 1, 4, 5], 4, 'neither stars nor mill'), ([0, 1, 4, 5, 6], 4, 'the mill'), ([0, 1, 2, 4, 5], 3, 'the stars')):
