@@ -669,3 +669,4 @@ exact wording was not kept; they are summarized.
 - **2027-01-01 17:55** — The trailer's page plays with sound: at once where the browser allows it, else from the first click, touch or key on.
 - **2027-01-01 17:57** — The browser version has its sound on from the beginning, and below the console only the controls and their keys.
 - **2027-01-01 18:05** — The README's link to the ROM leads to the file on the website (`nng-gb.gb`), which the workflow puts there with every push.
+- **2027-01-01 19:19** — Build 114. Trace and fix the damaged portrait in Claude's second conversation. Give Little Fermat and Claude the usual portrait panels in the house. Commit and push the release, then put the computer in standby.

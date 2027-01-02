@@ -113,6 +113,13 @@ def canvas(a):
     c = Cv(a.shape[1], a.shape[0]); c.p = a.tolist(); return c
 base = np.array(I.land().p)
 for st in I.STAGES: add_map(canvas(I.clouds(base, I.full(st))), 16 + AHEAD, True, people(st))
+# Claude's second conversation can occur before the clouds have lifted.
+# tight_talk keeps the 21 visible columns at Power World's door, including the panel area.
+for st, m in zip(I.STAGES, maps[NW:]):
+    if 3 in st:
+        x, y = I.NODES[3]
+        used = {c for row in m['cells'][y-7:y+9] for c in row[x-10:x+11]}
+        assert len(set(range(136, 256)) - used - set(range(232, 236))) >= 20, st
 u = sorted({s[2] for m in maps[NW:] for s in m['spans']}); num = {t: k for k, t in enumerate(u)}; tb = pool('island_tiles', u)
 for k, st in enumerate(I.STAGES): write_map(NW + k, 'island_tiles', tb, num)
 print('island tiles', len(u), 'slots', [m['used'] for m in maps[NW:]])

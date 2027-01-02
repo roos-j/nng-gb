@@ -4,6 +4,7 @@ import sys, os, random; from paths import ROOT
 from tests import gb_maps as G; from src.gb.generate import gen_npcs as T
 from tests.gb_maps import *
 from src.gb.generate.gen import enc
+from tests.gb_visit import panel, portrait, up
 ok = True
 def check(name, c, info=''):
     global ok; ok = ok and bool(c); print(('PASS ' if c else 'FAIL ') + name, '' if c else info, flush=True)
@@ -170,8 +171,14 @@ check('the dog can be reached', near(), gb.hud())
 def pet(n):
     out = []
     while len(out) < n:
-        near(); gb.press('a', 20); r = ' / '.join(r for r in gb.hud() if r); gb.tick(190)
-        if 'house' not in r and 'pet' not in r: out.append(r)        # (else he had walked off)
+        assert near()
+        gb.press('a', 120)
+        if not up(gb): continue
+        lines = panel(gb)
+        assert lines[0] == 'Little Fermat:' and portrait(gb, 15), lines
+        out.append(' '.join(lines[1:]).strip())
+        gb.press('a', 60)
+        assert not up(gb)
     return out
 said = pet(4); gb.press('b', 200); gb.press('a', 200); said += pet(4)
 check('4 + 4 times in two visits: no coins', not any('20 coins' in s for s in said) and not Rec(gb).flags & DOG, said)

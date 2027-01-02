@@ -20,20 +20,24 @@ from tests.saves import Rec, Sv, DOG, FINALE, GREGOR, SB
 def panel(gb):
     m = gb.p.memory; return [''.join(chr(c) if 32 <= c < 127 else '?' for c in m[0x9C00 + 32 * y + 5:0x9C00 + 32 * y + 20]).rstrip() for y in range(2, 7)]
 def up(gb): return gb.p.memory[0xFF4A] == 80
+def portrait(gb, who):
+    """Compare all 16 window tiles with the speaker's artwork."""
+    m = gb.p.memory
+    cells = [m[0x9C00 + 32 * (2 + i // 4) + i % 4] for i in range(16)]
+    return all(c >= 128 and list(m[0x8000 + 16*c:0x8010 + 16*c]) == list(t)
+               for c, t in zip(cells, G.fig_tiles(G.P.FACES[who]())))
 def hear(gb, who, kind, name, shot=None):
     """somebody speaks: every page, then the portrait is a picture of him"""
     for _ in range(60):
         if up(gb): break
         gb.tick(10)
-    ok_ = up(gb); face = None; seen = []
+    ok_ = up(gb); face = True; seen = []
     for k, p in enumerate(pages(G.talk(who, kind))):
         gb.tick(500); got = lines_on_screen(gb); bad = [panel(gb)] if not all(g == drawn(q) for g, q in zip(got, p)) else []; ok_ = ok_ and not bad; seen += bad
-        m = gb.p.memory; cells = [m[0x9C00 + 32 * (2 + (i >> 2)) + (i & 3)] for i in range(16)]
-        face = [m[0x8000 + 16 * c:0x8010 + 16 * c] for c in cells]
+        face &= portrait(gb, who)
         if shot and not k: gb.shot(shot)
         gb.press('a', 6)
-    want = [t for r in __import__('src.art.px', fromlist=['x']).tiles_of(G.P.FACES[who]()) for t in r]
-    check(f'{name}: the words', ok_, seen); check(f'  and the portrait', [list(f) for f in face] == [list(t) for t in want])
+    check(f'{name}: the words', ok_, seen); check('  and the portrait', face)
 def by_chance(gb, who, extra=()):
     """one of the sayings of Herr K. (0) or Gregor (1), then what comes after it: which one, and the last page is still there. None: something else is on the screen"""
     want = [[[drawn(q) for q in p] for p in pages(s) + (pages(extra) if extra else [])] for s in T.SAY[who]]; seen = []

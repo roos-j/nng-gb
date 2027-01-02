@@ -168,7 +168,7 @@ extern const uint8_t dog_tiles[];
 #define DOG_SLOT 222          /* 8 frames (down, up, side, sitting), then a heart */
 /* running sideways, for the world map: one of two pictures */
 void dog_frame(uint8_t slot, uint8_t f) BANKED { set_sprite_data(slot, 4, dog_tiles + f * 64); }
-static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, msg, pets;     /* gleft: steps, or how long he sits */
+static uint8_t gx, gy, gdir, gflip, gclock, gleft, gfollow, gheart, pets;     /* gleft: steps, or how long he sits */
 static void dog_home(void) { gx = 96; gy = 60; gdir = 3; gflip = 0; gleft = 90; gfollow = 0; gheart = 0; }
 static uint8_t far(uint8_t a, uint8_t b) { return a > b ? a - b : b - a; }
 static uint8_t on_dog(uint8_t x, uint8_t y) { return !room && dog_in && far(x, gx) < 12 && far(y, gy) < 9; }
@@ -229,48 +229,29 @@ static void dog_step(void) {
     }
     dog_show();
 }
-static void dog_pet(void) {
-    /* he barks what he knows of Fermat's little theorem */
-    static const char *const says[][2] = {
-        {"Woof^p = woof", "(mod p)"},
-        {"Woof = woof.", ""},
-        {"Arf^(p-1) = 1", "if p does not | arf."},
-        {"Bark + 0 = bark.", ""},
-        {"2^5 - 2 = 30 = 5 * 6", "Woof!"},
-        {"p | bark^p - bark", ""},
-        {"Arf -> arf!", ""},
-        {"3^10 = 1 (mod 11)", "Yip!"},
-        {"Grrr... p prime...", "Grrr..."},
-        {"Woof <-> woof.", ""},
-        {"Ruff^13 = ruff", "(mod 13)"},
-        {"2^7 - 2 = 7 * 18", "Arf!"}};
-    static uint8_t n;
-    if (msg > 130) return;                         /* one bark at a time */
-    gdir = 3; gflip = 0; gleft = 150; gheart = 45; gfollow = 6;
-    sfx(SFX_BARK);
-    msg = 180;
-    if (++pets == 5 && !(sv.flags & FL_DOG)) {      /* five times during one visit: he digs up his coins, once */
-        sv.flags |= FL_DOG; slot_write();
-        hud("Little Fermat brings", "you 20 coins. Woof!"); sfx(SFX_COIN);
-        return;
+static void house_talk(uint8_t who, uint8_t kind) {
+    /* The hero, the dog, his heart and Claude can all stand in front of the window. */
+    uint8_t y[13], i;
+    for (i = 0; i < 13; i++) {
+        y[i] = shadow_OAM[i].y;
+        if (y[i] > WIN_TOP + 8) shadow_OAM[i].y = 0;
     }
-    hud(says[n][0], says[n][1]);
-    if (++n == sizeof(says) / sizeof(says[0])) n = 0;
+    npc_talk(who, kind);
+    for (i = 0; i < 13; i++) shadow_OAM[i].y = y[i];
 }
-/* what he is doing: one word, by chance, but not the same twice in a row */
+static void dog_pet(void) {
+    uint8_t kind = TALK_HOME;
+    gdir = 3; gflip = 0; gleft = 150; gheart = 45; gfollow = 6;
+    dog_show();
+    if (++pets == 5 && !(sv.flags & FL_DOG)) {
+        sv.flags |= FL_DOG; slot_write();
+        kind = TALK_COINS;
+    }
+    house_talk(NPC_DOG, kind);
+}
 static void claude_talk(void) {
-    static const char *const doing[] = {"Clauding", "Combobulating", "Discombobulating", "Recombobulating", "Pondering", "Cogitating", "Percolating", "Noodling", "Ruminating", "Schlepping", "Moseying", "Vibing", "Marinating", "Simmering", "Spelunking", "Finagling", "Reticulating", "Puttering", "Musing", "Mulling", "Conjuring", "Herding", "Honking", "Hustling", "Incubating", "Manifesting", "Shimmying", "Smooshing", "Transmuting", "Unfurling", "Wibbling", "Whirring", "Wizarding", "Booping", "Brewing", "Churning", "Tinkering", "Galloping", "Forging", "Deciphering"};
-    static uint8_t last;
-    char b[21]; uint8_t n;
-    if (msg > 130) return;
     cwait = 150;
-    sfx(SFX_BLING);
-    msg = 180;
-    n = (uint8_t)(DIV_REG + cclock) % (sizeof(doing) / sizeof(doing[0]) - 1);
-    if (n >= last) n++;                               /* (last: 0 at first, so Clauding comes later) */
-    last = n;
-    strcpy(b, doing[n]); strcat(b, "...");
-    hud(b, "");
+    house_talk(NPC_CLAUDE, TALK_HOME);
 }
 static uint8_t shown;
 static void room_hud(uint8_t c) {
@@ -326,7 +307,6 @@ static void enter(void) {
     for (i = 4; i < 28; i++) { move_sprite(i, 0, 0); set_sprite_prop(i, 0); }      /* (the maps use so many) */
     if (!room && dog_in) { set_sprite_data(DOG_SLOT, 33, dog_tiles); dog_show(); }
     if (!room && claude_in) claude_step();
-    msg = 0;
     move_win(7, 120);
     room_hud(0);
     show();
@@ -372,8 +352,7 @@ void house_rooms(void) BANKED {
         c = facing();
         if (!room && dog_in) { dog_step(); if (dog_near()) c = DOG; }
         if (!room && claude_in) { claude_step(); if (c != DOG && claude_near()) c = NPC_CLAUDE; }
-        if (msg) { if (!--msg || (c != DOG && c != NPC_CLAUDE && msg < 100)) { msg = 0; room_hud(c); } }
-        else if (c != shown) room_hud(c);
+        if (c != shown) room_hud(c);
         if (k & J_B) {
             if (!room) { sfx(SFX_OPEN); wait_vbl_done(); BGP_REG = 0; OBP0_REG = 0; split_set(0); for (i = 4; i < 14; i++) move_sprite(i, 0, 0); return; }
             sfx(SFX_OPEN); go(0, room == 1 ? 32 : 112, 26, 0); continue;

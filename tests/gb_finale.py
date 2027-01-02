@@ -3,14 +3,14 @@ Claude lives in the house, and none of it comes again. gb_finale.py film DIR: ev
 from paths import ROOT
 import os
 from tests.gb_retire import *; from tests import gb_retire as RET
-from tests.gb_visit import hear, up, panel
+from tests.gb_visit import hear, up, panel, portrait
 from PIL import Image
 import numpy as np; from tests.saves import Rec, Sv, FINALE, FLAGS, LAST
-def begin(anim=0, done=None):
+def begin(anim=0, done=None, revealed=0x7ff):
     d = (set(range(N)) if done is None else done) | {FLT}
     gb = GB.__new__(GB); gb.p = PyBoy(os.environ.get('ROM', ROOT + '/src/gb/nng4.gb'), window='null', sound_emulated=False); gb.p.set_emulation_speed(0); m = gb.p.memory
     s = [100 if i in d else 0 for i in range(N)]
-    data = [ord(c) for c in 'NGBGEMMY'] + [0] * 5 + s + [5 if x else 0 for x in s] + [0xFF, 7, 3, 0, 0xFF, 0x7F, 0, 0, 0xFF, 0xFF] + [0] * 23
+    data = [ord(c) for c in 'NGBGEMMY'] + [0] * 5 + s + [5 if x else 0 for x in s] + [revealed & 255, revealed >> 8, 3, 0, 0xFF, 0x7F, 0, 0, 0xFF, 0xFF] + [0] * 23
     for i, b in enumerate(data): m[0, 0xA110 + i] = b
     for i in range(128): m[0, 0xA500 + i] = 0
     if not anim: m[0, 0xA000], m[0, 0xA001], m[0, 0xA002], m[0, 0xA003] = 79, 80, 4, 251
@@ -33,6 +33,9 @@ if __name__ == '__main__' and sys.argv[1:2] == ['film']:
 elif __name__ == '__main__':
     NOW = sym('song_now'); song = lambda gb: gb.p.memory[NOW]
     def met(gb): return Sv(gb).flags
+    # Power World under clouds: only eight tiles are free if offscreen columns are counted.
+    gb = begin(revealed=0x1f); gb.press('a', 400)
+    check('Claude at Power World before the clouds lift', up(gb) and portrait(gb, 14), panel(gb))
     gb = begin(); gb.press('a', 200); hear(gb, 14, 1, 'Claude, back on the island'); check('  with his music', song(gb) == 20, song(gb))
     for _ in range(200):
         gb.tick(10)
@@ -114,8 +117,14 @@ elif __name__ == '__main__':
     for k in range(300):                                            # (the dog comes by and wants to be petted, too: then wait)
         if len(said) == 12: break
         if gb.hud()[0] != 'Claude': gb.tick(20); continue
-        gb.press('a', 8); said.add(tuple(gb.hud())); gb.tick(200 + k * k % 23)      # (chance comes from the clock: not always the same time)
-    check('  and is busy with all sorts of things', len(said) == 12 and all(s[0].endswith('ing...') and len(s[0]) <= 20 for s in said), said)
+        gb.press('a', 120)
+        if not up(gb): continue
+        lines = panel(gb)
+        if lines[0] == 'Claude:':
+            assert portrait(gb, 14)
+            said.add(''.join(lines[1:]).replace('-', ''))
+        gb.press('b', 60 + k * k % 23)
+    check('  and is busy with all sorts of things', len(said) == 12 and all(s.endswith('ing...') for s in said), said)
     gb = begin(1); gb.press('a', 300)
     for _ in range(60):
         if credits(gb): break

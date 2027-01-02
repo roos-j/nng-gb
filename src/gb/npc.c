@@ -75,11 +75,40 @@ static uint8_t pressed(void) {      /* newly pressed buttons */
     uint8_t k = key_down(), n = k & ~held;
     held = k; return n;
 }
+/* One house panel, up to 15 characters per line. The dog cycles through his
+   barks. Claude's activity is random but never repeats immediately. */
+static void home_line(char *line, uint8_t w, uint8_t kind) {
+    static const char *const barks[] = {
+        "Woof^p = woof\376(mod p)", "Woof = woof.", "Arf^(p-1) = 1\376if p does not\376| arf.",
+        "Bark + 0 =\376bark.", "2^5 - 2 = 30\376= 5 * 6\376Woof!", "p | bark^p\376- bark",
+        "Arf -> arf!", "3^10 = 1\376(mod 11)\376Yip!", "Grrr... p\376prime...\376Grrr...",
+        "Woof <-> woof.", "Ruff^13 = ruff\376(mod 13)", "2^7 - 2 = 7\376* 18\376Arf!"
+    };
+    static const char *const doing[] = {"Clauding", "Combobu-\376lating", "Discombobu-\376lating", "Recombobu-\376lating", "Pondering", "Cogitating", "Percolating", "Noodling", "Ruminating", "Schlepping", "Moseying", "Vibing", "Marinating", "Simmering", "Spelunking", "Finagling", "Reticulating", "Puttering", "Musing", "Mulling", "Conjuring", "Herding", "Honking", "Hustling", "Incubating", "Manifesting", "Shimmying", "Smooshing", "Transmuting", "Unfurling", "Wibbling", "Whirring", "Wizarding", "Booping", "Brewing", "Churning", "Tinkering", "Galloping", "Forging", "Deciphering"};
+    static uint8_t bark, last;
+    uint8_t n;
+    strcpy(line, npcs[w].name); strcat(line, ":\376");
+    if (kind == TALK_COINS) strcat(line, "I dug up\376" "20 coins. Woof!");
+    else if (w == NPC_DOG) {
+        strcat(line, barks[bark]);
+        if (++bark == sizeof(barks) / sizeof(barks[0])) bark = 0;
+    } else {
+        n = DIV_REG % (sizeof(doing) / sizeof(doing[0]) - 1);
+        if (n >= last) n++;
+        last = n;
+        strcat(line, doing[n]);
+        strcat(line, "...");
+    }
+}
 /* kind: TALK_HINT or one of the four texts. An offer (a last page that asks) is answered with A (returns 1) or B (0) */
 uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
     uint8_t buf[PANEL_ROWS * 20], x, y, i, t = 0, skip = 0, ask = w == NPC_SB && kind == TALK_OFFER, line[SAY_MAX];
     const uint8_t *p;
-    if (w == NPC_SB ? kind != TALK_THANKS : w == NPC_GREGOR && kind != TALK_ROAD) {        /* a saying, then what matters now */
+    uint8_t home = kind == TALK_HOME || kind == TALK_COINS, slot = home ? HOME_FACE : FACE_SLOT;
+    if (home) {
+        home_line((char *)line, w, kind);
+        p = line;
+    } else if (w == NPC_SB ? kind != TALK_THANKS : w == NPC_GREGOR && kind != TALK_ROAD) {        /* a saying, then what matters now */
         i = saying(line, w == NPC_GREGOR);
         if (kind && kind != TALK_HINT) { line[i] = 255; strcpy((char *)line + i + 1, (const char *)npcs[w].say[kind]); }
         p = line;
@@ -89,16 +118,17 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
         if (!p) p = npcs[w].say[0];
     }
 #define MORE (*p)
-    if (!talk_tight) load(FACE_SLOT, 16, npc_face[w]);
+    if (!talk_tight) load(slot, 16, npc_face[w]);
     memset(buf, ' ', sizeof(buf)); memset(buf, MT_BORDER, 20);
-    for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) if (!talk_tight) buf[(uint16_t)(y + 2) * 20 + x] = FACE_SLOT + y * 4 + x;
+    for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) if (!talk_tight) buf[(uint16_t)(y + 2) * 20 + x] = slot + y * 4 + x;
     if (ask) {                                             /* what one has, below the portrait */
         uint16_t c = wallet_of(&sv), d = 1000; uint8_t *q = buf + 140;
         *q++ = C_COIN;
         for (; d; d /= 10) if (c >= d || d == 1) *q++ = '0' + c / d % 10;
     }
     set_win_tiles(0, 0, 20, PANEL_ROWS, buf);
-    sfx(SFX_PAGE); calm();
+    sfx(!home ? SFX_PAGE : kind == TALK_COINS ? SFX_COIN : w == NPC_DOG ? SFX_BARK : SFX_BLING);
+    calm();
     win_slide(1);
     if (talk_tight) {
         for (i = 0; i < 20; i++) {
@@ -123,9 +153,10 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
                 wait_vbl_done();
                 k = pressed(); if (k & J_B) skip = 1; if (k & (J_A | J_START | J_B)) fast = 1;
             }
-            bob((++t >> 2) & 1);
+            t++;
+            if (!home) bob((t >> 2) & 1);
         }
-        bob(0);
+        if (!home) bob(0);
         if (skip && !ask) break;
         {
             uint8_t row[15];
@@ -135,7 +166,7 @@ uint8_t npc_talk(uint8_t w, uint8_t kind) BANKED {
             set_win_tiles(5, 7, 15, 1, row);
         }
         while (1) {
-            wait_vbl_done(); t++; bob((t >> 5) & 1); i = pressed();
+            wait_vbl_done(); t++; if (!home) bob((t >> 5) & 1); i = pressed();
             if ((i & (J_A | J_START)) && !MORE && ask && wallet_of(&sv) < SB_PRICE) { sfx(SFX_ERR); continue; }
             if (i & (J_A | J_START | J_B)) break;
         }

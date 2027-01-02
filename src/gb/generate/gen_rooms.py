@@ -150,7 +150,7 @@ with open('src/gb/generated/roomdata.c', 'w') as f:
     c, m = hall(); datacentre(c, 8, 56); new = [r[1:6] for r in tiles_of(c)[7:10]]; uniq = []
     for r in new: uniq += [t for t in r if t not in uniq]
     f.write('const uint8_t claude_px[] = {\n' + ''.join(','.join(map(str, t)) + ',\n' for t in uniq) + '};\nconst uint8_t claude_cells[15] = {' + ','.join(str(C_SLOT + uniq.index(t)) for r in new for t in r) + f'}};\nconst uint8_t claude_n = {len(uniq)};\n')
-    assert not C_SLOT <= BORDER < C_SLOT + 24 and slots[counts[0]] <= C_SLOT
+    assert not C_SLOT <= BORDER < C_SLOT + 24 and slots[counts[0]] <= 160  # HOME_FACE in npc.h
     f.write('const uint8_t medal_x[11] = {' + ','.join(str(x) for x, _ in SPOTS) + '};\nconst uint8_t medal_y[11] = {' + ','.join(str(y) for _, y in SPOTS) + '};\n')
 print('room tiles', counts, 'free for medals', len(slots) - counts[2])
 assert counts[0] <= 222 - 25                       # the dog's tiles begin at 222 (rooms.c)

@@ -803,7 +803,12 @@ static uint8_t sandbox_man(uint8_t cur) {
 static void tight_talk(uint8_t who, uint8_t kind) {
     uint8_t used[32], i, k, r = camy >> 3, x;
     memset(used, 0, 32);
-    for (i = 0; i < 16; i++, r++) for (x = 0; x < 32; x++) { k = MB(r, x); used[k >> 3] |= 1 << (k & 7); }        /* nor behind the panel: it slides away with the portrait */
+    /* Keep the whole viewport, including the rows behind the sliding panel.
+       At Power World the offscreen columns must be available to the portrait. */
+    uint8_t left = cam >> 3, right = (cam + 159) >> 3;
+    for (i = 0; i < 16; i++, r++) for (x = left; x <= right; x++) {
+        k = MB(r, x); used[k >> 3] |= 1 << (k & 7);
+    }
     for (i = 0, k = 255; i < 20 && k > 135; k--) if (!((used[k >> 3] >> (k & 7)) & 1) && (k < NPC_SLOT || k > NPC_SLOT + 3)) talk_slot[i++] = k;
     if (who != NPC_GREGOR) hud("", "");          /* (he goes off afterwards) */
     talk_tight = 1;

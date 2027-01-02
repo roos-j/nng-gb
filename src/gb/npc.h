@@ -32,8 +32,10 @@ extern const uint8_t npc_fig[22][128], npc_face[17][256];
 extern uint8_t npc_left;    /* 1: Herr K. and Gregor look to the left, at who stands before them on the road; who walks looks where he goes: also 2: up, 3: to the right */
 void npc_load(uint8_t w) BANKED;
 void npc_frame(uint8_t w, uint8_t f) BANKED;    /* only one of the two pictures, in the first four of the slots */
-/* Up on the island the slots from 236 on are taken: there a portrait (16 tiles) and the figure's second picture are put into slots that the lines above the
-   panel do not use (talk_free() in world.c). The panel stays up afterwards, until the map's own tiles are back */
+/* Island dialogue borrows 16 portrait tiles and four animation tiles outside the visible map. */
+#define TALK_HOME 7
+#define TALK_COINS 8
+#define HOME_FACE 160       /* the hall ends below this, the data centre begins at 190 */
 extern uint8_t talk_tight;
 #define talk_slot (MM.raw + 3536)          /* 20 of them, before HUD_TXT (modemem.h) */
 void npc_name(char *b, uint8_t w) BANKED;
